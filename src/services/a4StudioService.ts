@@ -38,8 +38,12 @@ const contentOf = (block: WorksheetBlock): Record<string, unknown> => {
   return {};
 };
 
-const pagesOf = (data: WorksheetData): SingleWorksheetData[] =>
-  Array.isArray(data) ? data.filter((page) => !!page && typeof page === 'object') : [];
+const pagesOf = (data: WorksheetData): SingleWorksheetData[] => {
+  if (Array.isArray(data)) return data.filter((page) => !!page && typeof page === 'object');
+  // Tek sayfa nesnesi döndüren jeneratörler için (bkz. a4EditorService.normalize).
+  if (data && typeof data === 'object') return [data as unknown as SingleWorksheetData];
+  return [];
+};
 
 /* -------------------------------------------------------------------------- */
 /* 1. Satır içi (sayfa üzerinde) düzenleme hedefleri                           */
@@ -949,7 +953,7 @@ export const materializeWorksheetBlocks = (data: WorksheetData): WorksheetData =
   });
 
   if (!changed) return data;
-  return Array.isArray(data) ? nextPages : data;
+  return Array.isArray(data) ? nextPages : (nextPages[0] as unknown as WorksheetData);
 };
 
 /** Yaklaşık bellek boyutu (UTF-16 karakter başına 2 bayt). */

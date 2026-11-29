@@ -163,6 +163,8 @@
 13. **İnceleme Yorumları**: Blok bazlı `reviewComment` / `reviewResolved`; denetim panelinde açık yorum listesi ve "çözüldü" akışı
 14. **Performans Bütçesi**: Geçmiş 40 adımla sınırlı, ayrıca 4 MB bayt bütçesi aşılırsa en eski anlık görüntü düşer (`HISTORY_BYTE_BUDGET`)
 15. **Tablet/Dokunmatik**: `max-lg` alt sayfa (bottom sheet) paneli, 28 px dokunma hedefleri, araç çubuğu her zaman görünür
+16. **Evrensel Blok Dönüşümü**: Blok üretmeyen (legacy/domain) etkinliklerde `materializeWorksheetBlocks` sayfa başlığı, yönergesi ve içerik öğelerini (`items`, `questions`, `puzzles`, `rows`, `pairs`, `cells`...) düzenlenebilir bloklara çevirir. Ham alanlar korunur; böylece katman/stil/denetim/cevap anahtarı araçları **her etkinlikte** çalışır. Panelde Ekle/Katman/Stil/Sayfa/Denetim sekmelerinden ve komut paletinden tetiklenebilir.
+17. **Blok Katmanı Tek Doğruluk Kaynağı**: Üreticiler blokları `layoutArchitecture.blocks` altında tutar; `UnifiedContentRenderer` önce bu katmanı okur (kök `blocks` yalnızca eski şemalar için yedektir). Tasarımcı düzenlemeleri bu katmana yazıldığı için sayfaya anında yansır. Blok kimlikleri panel açılışında `adoptBlockIds()` ile verilir (geçmişi kirletmeden); tek sayfa **nesnesi** döndüren jeneratörler de tek sayfa olarak normalize edilir.
 
 **Use Cases**:
 - BEP hedeflerine özel çalışma kâğıdı tasarlama
@@ -975,11 +977,12 @@ bdmind v2 mimarisinde `App.tsx` içerisindeki (God Component) yoğun state yöne
 - `selectedBlockId`, `selectedBlockIds`, `editingBlockId`
 - `history`, `future`, `historyBytes`, `mergeKey`, `mergeAt`, `dirty`, `lastSavedAt`
 - `bridge` — `ContentArea` tarafından kaydedilen `{ get, set }` veri köprüsü
+- `pendingBase` / `pendingData` — aynı tikteki ardışık mutasyonların birbirini ezmesini önleyen zincir tabanı
 - `answerKeyMode`, `printLayout`, `cutLines`, `diagnostics` (`splitBlockIds`, `overflowBlockIds`, `measuredPages`)
 - `commandPaletteOpen`, `src` / `showGrid` / `showRulers` / `showSafeArea` / `isPrintPreview`
 - `copiedStyle`, `excalidrawElements`
 
-**Eylemler**: `applyMutation` (geçmiş + bayt bütçesi), `undo/redo`, `updateBlockStyle/Content/Flags/Meta`, `addBlock`, `applyBlockAction`, `applyLayout`, `registerBridge`, `markSaved`, `setDiagnostics`
+**Eylemler**: `applyMutation` (geçmiş + bayt bütçesi + zincirleme taban), `undo/redo`, `updateBlockStyle/Content/Flags/Meta`, `addBlock`, `applyBlockAction`, `applyLayout`, `adoptBlockIds` (yapısal kimlik atama), `materializeBlocks` (legacy → blok katmanı), `registerBridge`, `markSaved`, `setDiagnostics`
 
 #### 9.1.5 useCreativeStore
 **Dosya**: `store/useCreativeStore.ts`

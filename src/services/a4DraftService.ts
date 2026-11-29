@@ -53,15 +53,19 @@ const newId = (): string => {
 
 const isWorksheetData = (value: unknown): value is WorksheetData =>
   value === null ||
+  // Tek sayfa nesnesi de geçerlidir (bazı jeneratörler dizi değil nesne döndürür).
+  (!Array.isArray(value) && !!value && typeof value === 'object') ||
   (Array.isArray(value) && value.every((item) => !!item && typeof item === 'object'));
 
 export const versionStorageKey = (activityKey: string): string =>
   `${VERSION_PREFIX}:${activityKey || 'genel'}`;
 
 const countBlocks = (data: WorksheetData): number => {
-  if (!Array.isArray(data)) return 0;
-  return data.reduce((total, page) => {
-    const blocks = page?.layoutArchitecture?.blocks ?? page?.blocks ?? [];
+  if (!data) return 0;
+  const pages = Array.isArray(data) ? data : [data];
+  return pages.reduce((total, page) => {
+    if (!page || typeof page !== 'object') return total;
+    const blocks = page.layoutArchitecture?.blocks ?? page.blocks ?? [];
     return total + (Array.isArray(blocks) ? blocks.length : 0);
   }, 0);
 };

@@ -17,11 +17,25 @@ export interface BlockEntry {
   block: WorksheetBlock;
 }
 
-const normalize = (data: WorksheetData): SingleWorksheetData[] =>
-  Array.isArray(data) ? data.filter((page): page is SingleWorksheetData => !!page && typeof page === 'object') : [];
+/**
+ * Veriyi sayfa listesine çevirir.
+ *
+ * Bazı jeneratörler (WorksheetBuilder, withAI üreticileri) tek bir sayfa
+ * NESNESİ döndürür; `WorksheetData` tipi dizi olsa da uygulama bu şekli
+ * kabul eder. Burada nesne de tek sayfa sayılır, aksi halde tasarımcı
+ * hiçbir bileşen göremez ve tüm düzenlemeler sessizce yok olur.
+ */
+const normalize = (data: WorksheetData): SingleWorksheetData[] => {
+  if (Array.isArray(data)) {
+    return data.filter((page): page is SingleWorksheetData => !!page && typeof page === 'object');
+  }
+  if (data && typeof data === 'object') return [data as unknown as SingleWorksheetData];
+  return [];
+};
 
+/** Giriş şeklini korur: dizi dizisi, tekil nesne tek nesne olarak döner. */
 const restore = (original: WorksheetData, pages: SingleWorksheetData[]): WorksheetData =>
-  Array.isArray(original) ? pages : null;
+  Array.isArray(original) ? pages : ((pages[0] ?? null) as unknown as WorksheetData);
 
 export const cloneValue = <T,>(value: T): T => {
   if (value === null || typeof value !== 'object') return value;

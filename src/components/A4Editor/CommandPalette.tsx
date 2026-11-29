@@ -1,6 +1,6 @@
 import React from 'react';
 import type { WorksheetData } from '../../types';
-import { createBlock } from '../../services/a4EditorService';
+import { allBlockIds, createBlock } from '../../services/a4EditorService';
 import {
   PAGE_TEMPLATES,
   applyPageTemplate,
@@ -90,19 +90,27 @@ export const CommandPalette = ({
       hint: template.description,
       icon: template.icon,
       run: () => {
-        store().applyMutation((data) => applyPageTemplate(data, template.id));
-        toast.success(`${template.label} şablonu uygulandı.`);
+        let applied = false;
+        store().applyMutation((data) => {
+          const next = applyPageTemplate(data, template.id);
+          applied = next !== data;
+          return next;
+        });
+        if (applied) toast.success(`${template.label} şablonu uygulandı.`);
+        else toast.warning('Şablon için önce blok katmanına dönüştürün.');
       },
     }));
 
     const downloadWord = () => {
-      const html = worksheetToHtml(worksheetData, {
-        title: worksheetData?.[0]?.title,
+      // Kaydedilmemiş düzenlemeler de çıktıya girsin: canlı köprü verisi kullanılır.
+      const data = store().bridge?.get() ?? worksheetData;
+      const html = worksheetToHtml(data, {
+        title: data?.[0]?.title,
         includeAnswers: store().answerKeyMode !== 'off',
       });
       const ok = downloadTextFile(
         html,
-        `${sanitizeFileBaseName(worksheetData?.[0]?.title ?? 'bdmind-etkinlik')}.doc`,
+        `${sanitizeFileBaseName(data?.[0]?.title ?? 'bdmind-etkinlik')}.doc`,
         'application/msword;charset=utf-8'
       );
       if (ok) toast.success('Word belgesi indirildi.');
@@ -160,16 +168,22 @@ export const CommandPalette = ({
         run: () => {
           const state = store();
           if (!state.bridge) return;
-          const data = state.bridge.get();
-          const all =
-            Array.isArray(data) && data.length
-              ? data.flatMap((page) =>
-                  (page?.layoutArchitecture?.blocks ?? page?.blocks ?? [])
-                    .map((block) => block.id)
-                    .filter((id): id is string => typeof id === 'string')
-                )
-              : [];
-          state.selectBlocks(all);
+          state.selectBlocks(allBlockIds(state.bridge.get()));
+        },
+      },
+      {
+        id: 'materialize',
+        group: 'Düzenleme',
+        label: 'Blok katmanına dönüştür',
+        hint: 'Özel şablonlu içerikte tüm tasarım araçlarını açar',
+        icon: 'fa-wand-magic-sparkles',
+        run: () => {
+          if (store().materializeBlocks()) {
+            toast.success('İçerik düzenlenebilir bloklara dönüştürüldü.');
+            onOpenTab('layers');
+          } else {
+            toast.info('Bu sayfa zaten blok katmanı kullanıyor.');
+          }
         },
       },
       {

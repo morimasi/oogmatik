@@ -9,7 +9,6 @@ import {
   View,
   StudentProfile,
   Curriculum,
-  WorksheetBlock,
 } from '../types';
 import { Toolbar } from './Toolbar';
 import { SavedWorksheetsView } from './SavedWorksheetsView';
@@ -452,7 +451,9 @@ const ContentArea: React.FC<ContentAreaProps> = ({
                   // arşive yazılırsa içerik her açılışta yeniden bölünür.
                   const rawPages: SingleWorksheetData[] = Array.isArray(worksheetData)
                     ? worksheetData
-                    : [];
+                    : worksheetData
+                      ? [worksheetData as unknown as SingleWorksheetData]
+                      : [];
                   await onSave(
                     activeWorksheetTitle || 'Etkinlik',
                     activityType,

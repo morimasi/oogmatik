@@ -103,6 +103,13 @@ export const InsightsPanel = ({
     if (!blockId) return;
     setSelectedBlockId(blockId);
     setEditorTab('content');
+    if (typeof document !== 'undefined') {
+      window.setTimeout(() => {
+        document
+          .querySelector(`[data-block-id="${blockId}"]`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
+    }
   };
 
   const applyFix = (issue: AuditIssue) => {

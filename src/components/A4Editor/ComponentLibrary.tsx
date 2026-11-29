@@ -13,7 +13,7 @@ import {
 } from '../../services/a4DraftService';
 import { useA4EditorStore } from '../../store/useA4EditorStore';
 import { useToastStore } from '../../store/useToastStore';
-import { EmptyState, MiniButton, Section } from './controls';
+import { MiniButton, Section } from './controls';
 
 export interface ComponentDefinition {
   type:
@@ -115,6 +115,20 @@ export const ComponentLibrary = ({
   const applyMutation = useA4EditorStore((state) => state.applyMutation);
   const selectedBlockId = useA4EditorStore((state) => state.selectedBlockId);
   const bridge = useA4EditorStore((state) => state.bridge);
+
+  /** Eklenen bileşen seçilir ve sayfada görünür alana kaydırılır. */
+  const addAndReveal = (block: ReturnType<typeof createBlock>, label: string) => {
+    addBlock(block, afterId ?? null);
+    useA4EditorStore.getState().selectBlocks(block.id ? [block.id] : []);
+    if (typeof document !== 'undefined') {
+      window.setTimeout(() => {
+        document
+          .querySelector(`[data-block-id="${block.id}"]`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 80);
+    }
+    toast.success(`${label} eklendi.`);
+  };
   const toast = useToastStore();
   const [library, setLibrary] = React.useState<A4SavedBlock[]>(() => loadBlockLibrary());
 
@@ -156,8 +170,14 @@ export const ComponentLibrary = ({
               key={template.id}
               type="button"
               onClick={() => {
-                applyMutation((data) => applyPageTemplate(data, template.id));
-                toast.success(`${template.label} şablonu eklendi.`);
+                let applied = false;
+                applyMutation((data) => {
+                  const next = applyPageTemplate(data, template.id);
+                  applied = next !== data;
+                  return next;
+                });
+                if (applied) toast.success(`${template.label} şablonu eklendi.`);
+                else toast.warning('Şablon için önce sayfayı blok katmanına dönüştürün.');
               }}
               className="group flex w-full items-center gap-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-paper)] px-2.5 py-2 text-left transition-colors hover:border-[var(--accent-color)] hover:bg-[var(--surface-elevated)]"
             >
@@ -195,7 +215,9 @@ export const ComponentLibrary = ({
             <button
               key={definition.type}
               type="button"
-              onClick={() => addBlock(createBlock(definition.type, definition.content), afterId ?? null)}
+              onClick={() =>
+                addAndReveal(createBlock(definition.type, definition.content), definition.label)
+              }
               className="group flex w-full items-center gap-2.5 overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-paper)] px-2.5 py-2 text-left transition-colors hover:border-[var(--accent-color)] hover:bg-[var(--surface-elevated)]"
             >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] transition-colors group-hover:text-[var(--accent-color)]">
@@ -233,10 +255,9 @@ export const ComponentLibrary = ({
               >
                 <button
                   type="button"
-                  onClick={() => {
-                    addBlock(cloneBlockForLibrary(entry.block), afterId ?? null);
-                    toast.success('Kütüphaneden eklendi.');
-                  }}
+                  onClick={() =>
+                    addAndReveal(cloneBlockForLibrary(entry.block), 'Bileşen')
+                  }
                   className="min-w-0 flex-1 text-left"
                   title="Bu bileşeni sayfaya ekle"
                 >

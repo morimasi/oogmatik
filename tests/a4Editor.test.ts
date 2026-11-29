@@ -200,11 +200,17 @@ describe('useA4EditorStore — geçmiş, seçim ve canlı düzenleme', () => {
     expect(blocksOf(data)[1].style?.fontSize).toBeUndefined();
   });
 
-  it('çoğaltma işlemi seçili kimliği korur ve yeni bileşen ekler', () => {
+  it('çoğaltma işlemi kopyayı ekler ve düzenlemek için kopyayı seçer', () => {
     useA4EditorStore.setState({ selectedBlockIds: ['b3'], selectedBlockId: 'b3' });
     useA4EditorStore.getState().applyBlockAction('duplicate', ['b3']);
-    expect(blocksOf(data)).toHaveLength(4);
-    expect(useA4EditorStore.getState().selectedBlockId).toBe('b3');
+    const blocks = blocksOf(data);
+    expect(blocks).toHaveLength(4);
+
+    const copy = blocks[3];
+    expect(copy.id).not.toBe('b3');
+    expect(copy.content).toEqual(blocks[2].content);
+    // Yeni kopya seçilir: kullanıcı hemen düzenlemeye devam edebilir.
+    expect(useA4EditorStore.getState().selectedBlockId).toBe(copy.id);
   });
 
   it('çoklu seçim eklemeli çalışır', () => {

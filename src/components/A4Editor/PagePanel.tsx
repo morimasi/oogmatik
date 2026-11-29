@@ -1,4 +1,4 @@
-import type { StyleSettings, WorksheetData } from '../../types';
+import type { SingleWorksheetData, StyleSettings, WorksheetData } from '../../types';
 import { useA4EditorStore } from '../../store/useA4EditorStore';
 import {
   ColorField,
@@ -67,7 +67,11 @@ export const PagePanel = ({
   const setCutLines = useA4EditorStore((state) => state.setCutLines);
   const materializeBlocks = useA4EditorStore((state) => state.materializeBlocks);
 
-  const pages = Array.isArray(worksheetData) ? worksheetData : [];
+  const pages: SingleWorksheetData[] = Array.isArray(worksheetData)
+    ? worksheetData
+    : worksheetData
+      ? [worksheetData as unknown as SingleWorksheetData]
+      : [];
   const architecture = pages.find((page) => page.layoutArchitecture)?.layoutArchitecture;
   const hasBlocks = pages.some((page) => page.layoutArchitecture || page.blocks);
   const disabled = !onStyleChange;

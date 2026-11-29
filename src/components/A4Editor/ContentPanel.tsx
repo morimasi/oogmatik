@@ -1,5 +1,5 @@
 import React from 'react';
-import type { WorksheetBlock, WorksheetData } from '../../types';
+import type { SingleWorksheetData, WorksheetBlock, WorksheetData } from '../../types';
 import { blockTypeIcon, blockTypeLabel, flattenBlocks } from '../../services/a4EditorService';
 import { useA4EditorStore } from '../../store/useA4EditorStore';
 import { Field, MiniButton, Section, TextField } from './controls';
@@ -46,9 +46,22 @@ export const ContentPanel = ({
   const updatePageHeader = useA4EditorStore((state) => state.updatePageHeader);
   const setSelectedBlockId = useA4EditorStore((state) => state.setSelectedBlockId);
 
-  const firstPage = Array.isArray(worksheetData) && worksheetData.length > 0 ? worksheetData[0] : null;
-  const pageTitle = firstPage?.title ?? '';
-  const pageInstruction = firstPage?.instruction ?? '';
+  const pages = React.useMemo<SingleWorksheetData[]>(() => {
+    if (Array.isArray(worksheetData)) return worksheetData;
+    // Tek sayfa nesnesi döndüren jeneratörler (bkz. a4EditorService.normalize).
+    return worksheetData ? [worksheetData as unknown as SingleWorksheetData] : [];
+  }, [worksheetData]);
+  const [pageIndex, setPageIndex] = React.useState(0);
+  // Sayfa sayısı azalırsa (yeni etkinlik / geri al) seçim geçerli aralığa çekilir.
+  React.useEffect(() => {
+    setPageIndex((current) => Math.min(current, Math.max(0, pages.length - 1)));
+  }, [pages.length]);
+
+  const activePageIndex = Math.min(pageIndex, Math.max(0, pages.length - 1));
+  const activePage = pages[activePageIndex] ?? null;
+  const pageTitle = typeof activePage?.title === 'string' ? activePage.title : '';
+  const pageInstruction =
+    typeof activePage?.instruction === 'string' ? activePage.instruction : '';
   const allEntries = React.useMemo(() => (worksheetData ? flattenBlocks(worksheetData) : []), [worksheetData]);
 
   if (!selectedBlock) {
@@ -57,13 +70,34 @@ export const ContentPanel = ({
         <Section
           title="Sayfa Başlığı & Yönerge"
           icon="fa-heading"
-          description="Çalışma kağıdının ana başlığını ve öğrenci yönergesini anında güncelleyin."
+          description="Çalışma kağıdının başlığını ve öğrenci yönergesini anında güncelleyin. Her sayfa ayrı düzenlenir."
         >
+          {pages.length > 1 && (
+            <Field label="Düzenlenen Sayfa" hint={`${activePageIndex + 1} / ${pages.length}`}>
+              <div className="flex flex-wrap gap-1">
+                {pages.map((_page, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    onClick={() => setPageIndex(index)}
+                    aria-pressed={index === activePageIndex}
+                    className={`h-6 min-w-6 rounded-md border px-1.5 text-[9px] font-black transition-colors ${
+                      index === activePageIndex
+                        ? 'border-[var(--accent-color)] bg-[var(--accent-muted)] text-[var(--accent-color)]'
+                        : 'border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {index + 1}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          )}
           <Field label="Etkinlik Başlığı">
             <TextField
               value={pageTitle}
               placeholder="Örn: Hızlı Okuma & Anlama Çalışması"
-              onChange={(title) => updatePageHeader({ title })}
+              onChange={(title) => updatePageHeader({ title }, activePageIndex)}
             />
           </Field>
           <Field label="Öğrenci Yönergesi">
@@ -72,7 +106,7 @@ export const ContentPanel = ({
               rows={3}
               value={pageInstruction}
               placeholder="Örn: Aşağıdaki metni dikkatlice okuyup soruları cevaplayınız."
-              onChange={(instruction) => updatePageHeader({ instruction })}
+              onChange={(instruction) => updatePageHeader({ instruction }, activePageIndex)}
             />
           </Field>
         </Section>
