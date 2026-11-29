@@ -58,12 +58,15 @@ export interface GrafikVeriOgesi {
   birim?: string;
   x?: number;
   y?: number;
+  renk?: string;
 }
 
 // ─── Grafik Verisi ────────────────────────────────────────────
 export interface GrafikVerisi {
   tip: GrafikVeriTipi | string;
   baslik: string;
+  x_ekseni?: string;
+  y_ekseni?: string;
   veri: GrafikVeriOgesi[];
   not?: string;
   x?: number;

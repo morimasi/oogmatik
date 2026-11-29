@@ -1,4 +1,4 @@
-import React, { memo, useState, useRef, useEffect } from 'react';
+﻿import React, { memo, useState, useRef, useEffect } from 'react';
 import {
   ActivityType,
   WorksheetData,
@@ -301,7 +301,7 @@ const ContentArea: React.FC<ContentAreaProps> = ({
     // passive: false is critical to allow preventDefault()
     scroller.addEventListener('wheel', handleWheel, { passive: false });
     return () => scroller.removeEventListener('wheel', handleWheel);
-  }, [currentView, processedData.length, isLoading]);
+  }, [currentView, processedData.length, isLoading, zoomScale, setZoomScale]);
 
   const breadcrumbs =
     currentView === 'savedList'

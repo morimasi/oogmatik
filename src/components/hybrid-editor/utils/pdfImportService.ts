@@ -88,9 +88,9 @@ export const importPdfToHybridPages = async (
       }
 
       await page.render({
-        canvasContext: ctx,
+        canvasContext: ctx as unknown as Parameters<typeof page.render>[0]['canvasContext'],
         viewport,
-      }).promise;
+      } as Parameters<typeof page.render>[0]).promise;
 
       const pageDataUrl = canvas.toDataURL('image/png', 0.95);
 

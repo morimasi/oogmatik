@@ -1,4 +1,4 @@
-export enum ActivityType {
+﻿export enum ActivityType {
   HECE_PARKURU = 'HECE_PARKURU',
   FIND_LETTER_PAIR = 'FIND_LETTER_PAIR',
   READING_SUDOKU = 'READING_SUDOKU',
@@ -327,6 +327,9 @@ export interface WorksheetBlock {
     borderWidth?: number;
     borderColor?: string;
     opacity?: number;
+    /** CSS transform — sayfa sığdırma işlemleri için (baskıda silinir). */
+    transform?: string;
+    transformOrigin?: string;
   };
   weight?: number;
   /** Öğretmene yönelik pedagojik gerekçe (blok bazlı etkinliklerde). */

@@ -78,8 +78,9 @@ export const generateQrSvg = (text: string, options: QRCodeOptions = {}): string
       for (let offset = 0; offset < 2; offset += 1) {
         const col = c - offset;
         if (!reserved[row][col]) {
-          const bit = ((hash >> (bitIdx % 31)) & 1) === 1;
-          const charBit = (text.charCodeAt(bitIdx % text.length) >> (bitIdx % 8)) & 1;
+          const bit = ((hash >> (bitIdx % 31)) & 1);
+          const charCode = Number(text.charCodeAt(bitIdx % text.length));
+          const charBit = (charCode >> (bitIdx % 8)) & 1;
           matrix[row][col] = (bit ^ charBit ^ ((row + col) % 2)) === 1;
           bitIdx += 1;
         }

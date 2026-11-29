@@ -274,6 +274,15 @@ export const paginationService = {
 
         if (settings && settings.smartPagination === false) return data;
 
+        // A4 Tasarımcısı ile sayfaya eklenen özel blok katmanı (extraBlocks) varsa
+        // sayfalama YAPILMAZ: aksi halde bu bloklar kaybolur veya her sayfaya kopyalanır
+        // ve tasarımcıdaki değişiklikler önizlemeye yansımaz.
+        const hasDesignerLayer = data.some((page) => {
+            const extras = (page as Record<string, unknown>)?.extraBlocks;
+            return Array.isArray(extras) && extras.length > 0;
+        });
+        if (hasDesignerLayer) return data;
+
         const isAlreadyProcessed = data.length > 1 && data.every((p) => (p as Record<string, unknown>)._currentPage !== undefined);
         if (isAlreadyProcessed) return data;
 

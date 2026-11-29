@@ -1,17 +1,16 @@
-// @ts-nocheck
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useCreativeStore } from '../../store/useCreativeStore';
 import { convertToLayoutItems } from './UniversalAdapter';
 import { UniversalCanvas } from './UniversalCanvas';
 import { UniversalPropertiesPanel } from './UniversalPropertiesPanel';
-import { SingleWorksheetData, ActivityType } from '../../types';
+import { SingleWorksheetData, ActivityType, StyleSettings } from '../../types';
 import { SheetRenderer } from '../SheetRenderer';
 
 interface UniversalWorksheetWrapperProps {
   worksheetData: SingleWorksheetData[];
   activityType: ActivityType | null;
   scale: number;
-  styleSettings: any;
+  styleSettings: StyleSettings;
 }
 
 const DesignModeToolbar = () => {
@@ -126,7 +125,7 @@ const UniversalWorksheetInner = ({
   scale,
   styleSettings,
 }: UniversalWorksheetWrapperProps) => {
-  const { setLayout, designMode, _setDesignMode } = useCreativeStore();
+  const { setLayout, designMode } = useCreativeStore();
   const [isAdapterRunning, setIsAdapterRunning] = useState(true);
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   DndContext,
   closestCenter,
@@ -138,7 +138,17 @@ export const ExtraBlocksZone: React.FC<{ blocks: WorksheetBlock[] }> = ({ blocks
   const editorChrome = isEditorOpen && !isPrintPreview;
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
   const visibleBlocks = blocks.filter((b) => !b.hidden || editorChrome);
-  if (!visibleBlocks.length) return null;
+  // Editor modunda boş bile olsa drop alanını göster (addCustomBlock ile eklenen ilk blok görünsün)
+  if (!visibleBlocks.length && !editorChrome) return null;
+  if (!visibleBlocks.length && editorChrome) {
+    return (
+      <div className="mt-4 pt-3 border-t-2 border-dashed border-indigo-300/60">
+        <p className="text-center text-[9px] font-black uppercase tracking-widest text-indigo-400 py-4">
+          <i className="fa-solid fa-plus mr-1"></i>Bileşen eklemek için Ekle sekmesini kullanın
+        </p>
+      </div>
+    );
+  }
 
   const snapModifier: Modifier = ({ transform }) => {
     if (!transform || !snapToGrid) return transform;
@@ -284,7 +294,8 @@ export const A4PageShell: React.FC<{
 
         <div className="flex-1 flex flex-col">{children}</div>
 
-        {extraBlocks.length > 0 && <ExtraBlocksZone blocks={extraBlocks} />}
+        {/* Editor modunda boş olsa bile görünür (yeni blokların eklenmesine olanak tanır) */}
+        {(extraBlocks.length > 0 || editorChrome) && <ExtraBlocksZone blocks={extraBlocks} />}
 
         {settings?.showFooter !== false && (
           <div className="mt-auto pt-4 border-t-2 border-zinc-900 flex justify-between items-center text-[7px] font-black uppercase tracking-[0.4em] text-zinc-400">

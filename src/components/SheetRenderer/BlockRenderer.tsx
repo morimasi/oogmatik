@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { WorksheetBlock } from '../../types';
 import { EditableText } from '../Editable';
 import { recursiveSafeText } from '../../utils/textUtils';
@@ -6,8 +6,9 @@ import { ImageDisplay } from '../sheets/common';
 
 // BOLT OPTIMIZATION: Memoize BlockRenderer to prevent unnecessary re-renders of individual blocks
 export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) => {
-  const content: any = block.content;
-  if (!content) return null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const content = block.content as Record<string, any>;
+  if (!block.content) return null;
 
   const blockTextStyle: React.CSSProperties = {
     textAlign: (block.style?.textAlign as React.CSSProperties['textAlign']) || undefined,

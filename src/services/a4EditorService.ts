@@ -1,4 +1,4 @@
-import type { SingleWorksheetData, WorksheetBlock, WorksheetData } from '../types';
+﻿import type { SingleWorksheetData, WorksheetBlock, WorksheetData } from '../types';
 
 /**
  * a4EditorService — A4 Tasarımcısı saf veri işlemleri.
@@ -172,16 +172,51 @@ export const updateBlockFlags = (
     blocks.map((block) => (block.id && ids.includes(block.id) ? { ...block, ...flags } : block))
   );
 
+export const createBlockId = (): string =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `block_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
 export const createBlock = (
   type: WorksheetBlock['type'],
   content: Record<string, unknown>,
   style?: BlockStylePatch
-): WorksheetBlock => {
-  const id =
-    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `block_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  return { id, type, content, style };
+): WorksheetBlock => ({ id: createBlockId(), type, content, style });
+
+/**
+ * Sayfada düzenlenebilir bir blok katmanı var mı? (içi boş `blocks: []` katman sayılmaz)
+ */
+export const pageHasBlockLayer = (page: SingleWorksheetData): boolean => {
+  if (Array.isArray(page.layoutArchitecture?.blocks) && page.layoutArchitecture.blocks.length > 0) {
+    return true;
+  }
+  if (Array.isArray(page.blocks) && page.blocks.length > 0) return true;
+  const extras = (page as Record<string, unknown>).extraBlocks;
+  return Array.isArray(extras) && extras.length > 0;
+};
+
+/**
+ * Üretilen bloklara kimlik kazandırır. Tasarımcı seçim/sürükleme/stil
+ * işlemleri kimlik üzerinden çalışır; kimliksiz blok düzenlenemez.
+ * Değişiklik gerekmiyorsa **aynı referans** döner (gereksiz render yok).
+ */
+export const ensureBlockIds = (data: WorksheetData): WorksheetData => {
+  const pages = normalize(data);
+  if (!pages.length) return data;
+  let changed = false;
+
+  const nextPages = pages.map((page) => {
+    const blocks = getPageBlocks(page);
+    if (!blocks.length) return page;
+    if (blocks.every((block) => !!block.id)) return page;
+    changed = true;
+    return withPageBlocks(
+      page,
+      blocks.map((block) => (block.id ? block : { ...block, id: createBlockId() }))
+    );
+  });
+
+  return changed ? restore(data, nextPages) : data;
 };
 
 export const addBlock = (
@@ -241,8 +276,12 @@ export const addCustomBlock = (
     return addBlock(data, block, afterId);
   }
 
+  // Mevcut extraBlocks listesine ekle (üzerine yazma değil, ekleme)
+  const existingExtras = Array.isArray((pages[targetIndex] as Record<string, unknown>)?.extraBlocks)
+    ? ((pages[targetIndex] as Record<string, unknown>).extraBlocks as WorksheetBlock[])
+    : [];
   const nextPages = pages.map((page, index) =>
-    index === targetIndex ? { ...page, extraBlocks: [block] } : page
+    index === targetIndex ? { ...page, extraBlocks: [...existingExtras, block] } : page
   );
   return restore(data, nextPages);
 };
