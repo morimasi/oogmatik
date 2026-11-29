@@ -15,6 +15,7 @@ import { paginateDomContent } from './SmartGridPaginator';
 import { buildExportPages, releaseExportStage } from './SmartLayout';
 
 import { logError } from '../../utils/logger.js';
+import { useToastStore } from '../../store/useToastStore.js';
 import { activityLogService } from '../../services/activityLogService';
 import { auth } from '../../services/firebaseClient';
 /**
@@ -66,32 +67,49 @@ export const printService = {
       const action = options?.action ?? 'print';
       const grayscale = options?.grayscale ?? false;
 
+      let blob: Blob | null = null;
+
       if (action === 'download') {
-        return await generateRealPdf(elementSelector, title, {
+        blob = await generateRealPdf(elementSelector, title, {
           paperSize,
           quality: options?.quality ?? 'high',
           grayscale,
           selectedPages: options?.selectedPages,
+          footerNote: options?.footerNote,
+          bookmarks: options?.bookmarks,
           onProgress: options?.onProgress,
         });
       } else {
         const originalTitle = document.title;
         if (title) document.title = title.replace(/[^a-z0-9ğüşıöç]/gi, '_');
-        await print(elementSelector, paperSize, grayscale);
+        await print(elementSelector, paperSize, grayscale, {
+          selectedPages: options?.selectedPages,
+          showPageNumbers: options?.showPageNumbers,
+        });
         if (title)
           setTimeout(() => {
             document.title = originalTitle;
           }, 1000);
       }
 
+      // Dışa aktarma kaydı (indirme ve yazdırma için ortak)
       const currentUser = auth?.currentUser;
       if (currentUser) {
-        activityLogService.logActivity(currentUser.uid, 'export', 'PDF Dışa Aktarma', title, elementSelector);
+        activityLogService.logActivity(
+          currentUser.uid,
+          'export',
+          action === 'download' ? 'PDF Dışa Aktarma' : 'Yazdırma',
+          title,
+          elementSelector
+        );
       }
-      return null;
+      return blob;
     } catch (error) {
       logError('PDF Generation Error:', typeof error === 'object' && error !== null && !Array.isArray(error) ? error as Record<string, unknown> : undefined);
       document.body.classList.remove('printing-mode', 'print-ink-saver');
+      useToastStore
+        .getState()
+        .error('Dışa aktarma tamamlanamadı. Lütfen tekrar deneyin.', 5000, 'Dışa Aktarma Hatası');
       return null;
     }
   },
@@ -101,6 +119,22 @@ export const printService = {
 export { ensurePrintStyle, forceRenderAllPages, clearRenderAllPagesFlag } from './CSSInjector';
 export { preloadFontsForCapture, onCloneForCapture, captureAllPages, collectPages, hasRenderableContent } from './CaptureEngine';
 export { renderPagePreview, renderAllPagesPreview } from './PreviewRenderer';
+export {
+  pdfSafeText,
+  buildSafePdfMetadata,
+  applySafePdfMetadata,
+  stampPdfChrome,
+  addPdfOutlines,
+  fitImageInBox,
+  resolveImageEncoding,
+  clampCaptureScale,
+  footerReservePx,
+  formatPdfDate,
+  BDMIND_PDF_AUTHOR,
+  PDF_FOOTER_BAND_MM,
+  type SafePdfMetadata,
+  type PdfChromeOptions,
+} from './pdfChrome';
 export { renderPaginatedPreview } from './PaginatedPreview';
 export {
   buildExportPages,

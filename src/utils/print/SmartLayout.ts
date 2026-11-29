@@ -907,6 +907,13 @@ export interface PaginateOptions {
   landscape?: boolean;
   /** Devam sayfalarında gösterilecek etiket (boş → rozet eklenmez) */
   continuationLabel?: string;
+  /**
+   * Alt bilgi (footer) için sayfa altında ayrılacak bant (px).
+   * PDFGenerator, yazdırma ve önizleme aynı değeri geçirir; böylece hem
+   * sayfa sayısı üç çıktıda birebir aynı olur hem de footer içeriğin üzerine
+   * binmez / sayfa sonuna boş sayfa eklemez.
+   */
+  footerReservePx?: number;
 }
 
 export interface ExportPage {
@@ -1226,6 +1233,15 @@ export const buildExportPages = (
       (p) => p.classList.contains('landscape') || p.classList.contains('orientation-landscape')
     );
   const box = resolvePageBox(paperSize, options.marginMm ?? DEFAULT_PRINT_MARGIN_MM, landscape);
+  const footerReservePx = Math.max(0, Math.round(options.footerReservePx ?? 0));
+  // Yerleşim kutusu: footer bandı kadar kısaltılmış kullanılabilir yükseklik.
+  const layoutBox: PageBox =
+    footerReservePx > 0
+      ? {
+          ...box,
+          contentHeightPx: Math.max(160, box.contentHeightPx - footerReservePx),
+        }
+      : box;
   const stage = ensureExportStage(box.contentWidthPx);
   const continuationLabel = options.continuationLabel ?? 'Devam';
 
@@ -1242,11 +1258,11 @@ export const buildExportPages = (
       releaseClippedDescendants(clone);
       // 297mm min-height gibi kağıdı aşan kilitleri ÖLÇÜMDEN ÖNCE kaldır.
       // Aksi halde sayfa taşmış sayılır ve sonuna boş sayfa eklenir.
-      releaseOversizedMinimumHeights(clone, box.contentHeightPx);
+      releaseOversizedMinimumHeights(clone, layoutBox.contentHeightPx);
       // Layout'u zorla (ölçüm için)
       void clone.offsetHeight;
 
-      const pieces = paginatePageElement(clone, box, stage, continuationLabel, sourceIndex);
+      const pieces = paginatePageElement(clone, layoutBox, stage, continuationLabel, sourceIndex);
       pieces.forEach((piece, pieceIndex) => {
         if (!piece.isConnected) stage.appendChild(piece);
         collected.push({
@@ -1265,7 +1281,7 @@ export const buildExportPages = (
   // Kağıda sığmayan min-height kilitlerini temizle (boş sayfa önlemi)
   collected.forEach(({ element }) => {
     if (!sourcePages.includes(element)) {
-      releaseOversizedMinimumHeights(element, box.contentHeightPx);
+      releaseOversizedMinimumHeights(element, layoutBox.contentHeightPx);
     }
   });
 

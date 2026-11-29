@@ -10,7 +10,13 @@
 import type { PaperSize } from './types';
 import { PAPER_DIMENSIONS, PAGE_SELECTORS } from './constants';
 import { preloadFontsForCapture } from './CaptureEngine';
-import { buildExportPages, releaseExportStage, DEFAULT_PRINT_MARGIN_MM } from './SmartLayout';
+import {
+  buildExportPages,
+  releaseExportStage,
+  DEFAULT_PRINT_MARGIN_MM,
+  PX_PER_MM,
+} from './SmartLayout';
+import { footerReservePx } from './pdfChrome';
 
 export interface PaginatedPreviewResult {
   /** Yazdırılacak toplam sayfa sayısı (mizanpaj sonrası) */
@@ -106,6 +112,9 @@ export const renderPaginatedPreview = async (
     paperSize,
     marginMm: DEFAULT_PRINT_MARGIN_MM,
     continuationLabel: 'Devam',
+    // Yazdırma/PDF ile aynı footer bandı ayrılır → önizlemedeki sayfa sayısı
+    // ve sayfa sonları çıktıyla birebir aynı olur.
+    footerReservePx: footerReservePx(PX_PER_MM),
   });
 
   container.innerHTML = '';

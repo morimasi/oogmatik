@@ -5,6 +5,7 @@
 
 import jsPDF from 'jspdf';
 import type { Sinav, Soru } from '../types/sinav';
+import { pdfSafeText, stampPdfChrome } from './print/pdfChrome';
 
 export interface PrintConfig {
   fontSize: number;       // 9 | 10 | 11 | 12
@@ -26,21 +27,12 @@ export const DEFAULT_PRINT_CONFIG: PrintConfig = {
   textAlign: 'left',
 };
 
-/** Türkçe özel karakterleri latin-1 muadilleriyle değiştirir (jsPDF Helvetica uyumu) */
-const tr = (s: string): string =>
-  s
-    .replace(/İ/g, 'I')
-    .replace(/ı/g, 'i')
-    .replace(/Ğ/g, 'G')
-    .replace(/ğ/g, 'g')
-    .replace(/Ş/g, 'S')
-    .replace(/ş/g, 's')
-    .replace(/Ö/g, 'O')
-    .replace(/ö/g, 'o')
-    .replace(/Ü/g, 'U')
-    .replace(/ü/g, 'u')
-    .replace(/Ç/g, 'C')
-    .replace(/ç/g, 'c');
+/**
+ * jsPDF yerleşik Helvetica (WinAnsi) için güvenli metin dönüşümü.
+ * Paylaşılan motor kullanılır: Ç/Ö/Ü korunur, yalnızca WinAnsi dışı harfler
+ * (Ğ, Ş, İ, ı) dönüştürülür. Böylece "ÇÖZÜM" → "COZUM" kaybı yaşanmaz.
+ */
+const tr = pdfSafeText;
 
 export const generateExamPDF = (sinav: Sinav, config: PrintConfig = DEFAULT_PRINT_CONFIG): void => {
   // Critical null safety check
@@ -63,12 +55,6 @@ export const generateExamPDF = (sinav: Sinav, config: PrintConfig = DEFAULT_PRIN
   const getX = (offset = 0) => M + currentCol * (colW + colGap) + offset;
 
   const newPage = () => {
-    // Sayfa numarası footer
-    doc.setFontSize(8);
-    doc.setFont(FF, 'normal');
-    doc.setTextColor(160);
-    doc.text(`Sayfa ${pageNum} — EduMind Sınav Stüdyosu`, PAGE_W / 2, PAGE_H - 6, { align: 'center' });
-    doc.setTextColor(0);
     doc.addPage();
     pageNum++;
     y = M;
@@ -225,12 +211,6 @@ export const generateExamPDF = (sinav: Sinav, config: PrintConfig = DEFAULT_PRIN
     y += QS; // Sorular arası boşluk
   });
 
-  // Sayfa footer son sayfa (içerik bittikten sonra)
-  doc.setFontSize(8);
-  doc.setFont(FF, 'normal');
-  doc.setTextColor(160);
-  doc.text(`Sayfa ${pageNum} — EduMind Sınav Stüdyosu`, PAGE_W / 2, PAGE_H - 6, { align: 'center' });
-  doc.setTextColor(0);
 
   // ── CEVAP ANAHTARI (yeni sayfa) ─────────────────────────────
   doc.addPage();
@@ -290,11 +270,15 @@ export const generateExamPDF = (sinav: Sinav, config: PrintConfig = DEFAULT_PRIN
   doc.setTextColor(0);
   y += 12;
 
-  // Footer son sayfa
-  doc.setFontSize(8);
-  doc.setFont(FF, 'normal');
-  doc.setTextColor(160);
-  doc.text(`Sayfa ${pageNum} — EduMind Sınav Stüdyosu`, PAGE_W / 2, PAGE_H - 6, { align: 'center' });
+  // Tek biçimli marka alt bilgisi + doğru "Sayfa x / y" (cevap anahtarı dahil).
+  // Eski sürümde cevap anahtarı sayfaları numara almıyordu.
+  stampPdfChrome(doc, {
+    title: sinav.baslik,
+    footerNote: 'bdmind Sinav Studyosu',
+    pageNumbers: true,
+    marginMm: M,
+    footerBandMm: 0,
+  });
 
   // ── İNDİR ────────────────────────────────────────────────
   const safeFileName = sinav.baslik.replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');

@@ -1570,13 +1570,16 @@ Tüm bdmind modülleri/stüdyoları için AI destekli, özelleştirilebilir rekl
 
 **Lider & Direktör**: **Prof. Dr. Zafer Aydın** (Ordinaryüs PDF & Baskı Sistemleri Başmühendisi)
 
-### 15.1 Gerçek PDF Üretim Motoru v3.0 (`PDFGenerator.ts`)
+### 15.1 Gerçek PDF Üretim Motoru v4.0 (`PDFGenerator.ts`)
 **Dosya Konumu**: `src/utils/print/PDFGenerator.ts`
 - **Çalışma Prensibi**: Akıllı mizanpaj (`SmartLayout.buildExportPages`) ile içerik kağıda tam oturan sayfalara bölünür -> `html2canvas` her sayfayı yüksek çözünürlüklü yakalar -> `jsPDF` ile tek PDF dosyasına birleştirir.
 - **Kırpma Yok**: Kör piksel dilimleme kaldırıldı; bir soru/kart/ızgara-tablo satırı asla iki sayfaya bölünmez. En-boy oranı korunur, sığmayan içerik küçültülür (asla kırpılmaz).
 - **Gerçek Kenar Boşluğu**: İçerik (0,0) yerine `marginMm` (varsayılan 8mm) hizasına basılır; yazıcının basılamaz kenarına taşma olmaz.
-- **Sayfa Numarası**: Çok sayfalı çıktılarda alt ortada `n / toplam` bilgisi eklenir (`hidePageNumbers` ile kapatılabilir).
-- **KVKK**: PDF metadata'sına öğrenci adı/tanısı yazılmaz; yalnızca `ozel-destek-aktif` / `standart` destek profili eklenir.
+- **Marka Alt Bilgisi (v4.0)**: `pdfChrome.stampPdfChrome` tüm sayfalara ince ayırıcı + materyal adı + tarih + `Sayfa n / toplam` basar. Numara iki geçiş gerektirmez; alt bilgi için mizanpajda 6mm bant ayrılır (`footerReservePx`), içerik footer'ın altına taşmaz.
+- **PDF Yer İmleri**: Her kaynak sayfa için `outline` bölümü eklenir (`bookmarks: false` ile kapatılabilir).
+- **Dosya Boyutu**: Yalnızca `print` kalitesi PNG; `high`/`standard` JPEG (`resolveImageEncoding`). Önceden `high` de PNG idi ve tabletlerde 40–70 MB dosya üretiyordu.
+- **Bellek Koruması**: `clampCaptureScale` aşırı büyük sayfalarda yakalama ölçeğini düşürür (sekme çökmesi önlenir).
+- **KVKK**: PDF metadata'sı `buildSafePdfMetadata` ile üretilir; öğrenci adı, tanı ve destek profili YAZILMAZ (v3.0'daki tanı-türevli `subject` alanı veri sızıntısıydı, kaldırıldı).
 - **Tüm Platformlar**: Masaüstü, tablet ve mobil cihazlarda aynı piksel-mükemmel çıktıyı üretir.
 - **Desteklenen Kâğıt Boyutları**:
   - `A4` (210 x 297 mm) — Standart çalışma kâğıtları ve fasiküller
@@ -1603,8 +1606,10 @@ Tüm bdmind modülleri/stüdyoları için AI destekli, özelleştirilebilir rekl
 ### 15.3 Sınav Stüdyosu PDF Motoru (`sinavPdfGenerator.ts`)
 **Dosya Konumu**: `src/utils/sinavPdfGenerator.ts`
 - **Özellikler**: 1 veya 2 sütunlu kompakt A4 LGS/MEB sınav kitapçığı formatı.
-- **Karakter Kodlama Normalizasyonu**: jsPDF Helvetica motoru için Türkçe özel karakterleri latin-1 muadilleriyle hatasız encode eder.
+- **Karakter Kodlama Normalizasyonu**: Paylaşılan `pdfChrome.pdfSafeText` kullanılır; yalnızca WinAnsi dışı harfler (Ğ, Ş, İ, ı) dönüştürülür, **Ç/Ö/Ü korunur** (eski yerel `tr()` tüm Türkçe harfleri ASCII'ye düşürüyordu: "ÇÖZÜM" → "COZUM").
+- **Alt Bilgi**: `stampPdfChrome` ile tüm sayfalar (cevap anahtarı dahil) tek biçimli marka alt bilgisi ve doğru `Sayfa n / toplam` alır. Eski sürümde cevap anahtarı sayfaları numara almıyordu.
 - **Dinamik Sütun ve Sayfa Kırma**: Soru yüksekliğini (`y + need > PAGE_H - 14`) hesaplayarak soruları sayfa veya sütun ortasında bölmeden bir sonraki sütuna/sayfaya aktarır.
+- **`problemPdfGenerator.ts`** aynı paylaşılan motoru kullanır (metin güvenliği + alt bilgi).
 
 ### 15.4 Fasikül PDF Motoru (`buildFasciclePdf.tsx`)
 **Dosya Konumu**: `src/utils/buildFasciclePdf.tsx`
@@ -1635,7 +1640,18 @@ Tüm bdmind modülleri/stüdyoları için AI destekli, özelleştirilebilir rekl
 - **Devam Rozeti**: Sonraki sayfaların başına `Devam · n/toplam` rozeti eklenir; rozet yüksekliği yalnızca gerçekten çok sayfa varsa düşülür.
 - **Sayfa Koruması**: `releaseOversizedMinimumHeights` studyolardaki `minHeight: 297mm` kilidini kaldırarak hayalet boş sayfaları önler.
 - **Saf Çekirdek**: `chunkByHeights`, `rebalanceChunks`, `planBreakOffsets`, `resolvePageBox` DOM'suz test edilebilir (`tests/smartLayout.test.ts`).
+- **Footer Bandı**: `PaginateOptions.footerReservePx` ile sayfa altında alt bilgi bandı ayrılır. PDF, yazdırma ve canlı önizleme aynı değeri geçirir → üç çıktıda sayfa sayısı ve sayfa sonları birebir aynıdır.
 - **Kullananlar**: `PDFGenerator`, `OverlayPrinter.print`, `PaginatedPreview`, `snapshotService` (PNG/ZIP).
+
+### 15.6b Paylaşılan PDF Chrome Katmanı (`pdfChrome.ts`)
+**Dosya Konumu**: `src/utils/print/pdfChrome.ts`
+- **`pdfSafeText`**: WinAnsi güvenli metin (Ğ/Ş/İ/ı dönüşür; Ç/Ö/Ü korunur; tipografik tırnak-tire-üç nokta ve emoji temizlenir).
+- **`buildSafePdfMetadata` / `applySafePdfMetadata`**: KVKK Madde 6 uyumlu metadata (beyaz liste: title, author, subject, keywords, creator, creationDate).
+- **`stampPdfChrome`**: Tüm sayfalara marka alt bilgisi + `Sayfa n / toplam`; `addPdfOutlines` yer imleri.
+- **`fitImageInBox`**: Bitmap'i en-boy oranını koruyarak kutuya sığdırır ve ortalar (asla kırpmaz).
+- **`resolveImageEncoding`**: `print` → PNG, `high` → JPEG 0.94, `standard` → JPEG 0.86.
+- **`clampCaptureScale`**: 24 MP üstü yakalamalarda ölçeği güvenli aralığa çeker.
+- **Testler**: `tests/printPdfChrome.test.ts` (23 test).
 
 ### 15.7 Yazdırma Teması & Mürekkep Tasarrufu (`theme-print.css`)
 **Dosya Konumu**: `src/styles/theme-print.css`

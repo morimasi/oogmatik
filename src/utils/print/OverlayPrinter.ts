@@ -26,7 +26,13 @@ import {
   pixelLockElement,
   onCloneForCapture,
 } from './CaptureEngine';
-import { buildExportPages, releaseExportStage, DEFAULT_PRINT_MARGIN_MM } from './SmartLayout';
+import {
+  buildExportPages,
+  releaseExportStage,
+  DEFAULT_PRINT_MARGIN_MM,
+  PX_PER_MM,
+} from './SmartLayout';
+import { footerReservePx } from './pdfChrome';
 import { generateRealPdf } from './PDFGenerator';
 
 import { logError } from '../../utils/logger.js';
@@ -106,15 +112,29 @@ const buildCapturedPrintOverlay = (
 
 // ─── DOM Klon Yazdırma (print) ──────────────────────────────────────────────
 
+export interface PrintRunOptions {
+  /** 1 tabanlı kaynak sayfa seçimi (yalnızca seçilen sayfalar basılır) */
+  selectedPages?: number[];
+  /** Sayfa altı numara bandı (varsayılan: açık) */
+  showPageNumbers?: boolean;
+}
+
 /**
- * Premium Yazdırma Motoru v4.0 — (Akıllı Mizanpaj & Native Overlay)
+ * Premium Yazdırma Motoru v4.1 — (Akıllı Mizanpaj & Native Overlay)
  * Iframe kullanmak yerine ana sayfa üzerinde görünmez bir katman (Overlay) açar
  * ve native yazdırma komutunu kullanır. İçerik önce sayfalara bölünür.
+ *
+ * v4.1 düzeltmeleri:
+ *  - Mizanpaj öncesi fontlar beklenir (yanlış sayfa bölünmesini önler).
+ *  - Sayfa numarası bandı için mizanpajda yer ayrılır → her sayfadan sonra
+ *    oluşan boş sayfa (footer taşması) giderildi.
+ *  - Seçili sayfa desteği eklendi.
  */
 export const print = async (
   elementSelector: string = '.worksheet-page',
   paperSize: PaperSize = 'A4',
-  grayscale: boolean = false
+  grayscale: boolean = false,
+  options: PrintRunOptions = {}
 ): Promise<void> => {
   if (typeof window === 'undefined') return;
 
@@ -154,6 +174,14 @@ export const print = async (
   pages.length = 0;
   pages.push(...uniquePages);
 
+  // Yalnızca seçilen sayfalar
+  if (options.selectedPages && options.selectedPages.length > 0) {
+    const allowed = new Set(options.selectedPages);
+    const selected = pages.filter((_, idx) => allowed.has(idx + 1));
+    pages.length = 0;
+    pages.push(...selected);
+  }
+
   if (pages.length === 0) {
     try {
       window.print();
@@ -171,12 +199,19 @@ export const print = async (
       (p) => p.classList.contains('orientation-landscape') || p.classList.contains('landscape')
     );
 
-  // 2. Akıllı mizanpaj — kağıda tam oturan sayfalar
+  // 2. Akıllı mizanpaj — kağıda tam oturan sayfalar.
+  //    Ölçüm doğruluğu için fontlar önce yüklenir. (jsdom'da font motoru yok;
+  //    test ortamında beklemek overlay'in senkron kurulmasını engeller.)
+  if (!isTestEnv) {
+    await preloadFontsForCapture();
+  }
+  const showPageNumbers = options.showPageNumbers ?? true;
   const exportPages = buildExportPages(pages, {
     paperSize,
     landscape: isLandscape,
     marginMm: DEFAULT_PRINT_MARGIN_MM,
     continuationLabel: 'Devam',
+    footerReservePx: showPageNumbers ? footerReservePx(PX_PER_MM) : 0,
   });
 
   const printablePages =
@@ -248,12 +283,14 @@ export const print = async (
     wrapper.className = 'bdmind-print-wrapper';
     wrapper.appendChild(clone);
 
-    if (printablePages.length > 1) {
+    if (showPageNumbers && printablePages.length > 1) {
       const footer = document.createElement('div');
       footer.className = 'bdmind-print-page-footer';
       footer.textContent = `Sayfa ${pageIdx + 1} / ${printablePages.length}`;
+      // Yükseklik, mizanpajda ayrılan footer bandının (6mm) altında kalmalı;
+      // aksi hâlde her sayfadan sonra boş sayfa üretilir.
       footer.style.cssText =
-        'width:100%;text-align:center;font-family:Lexend,Inter,sans-serif;font-size:8pt;color:#64748b;margin-top:2mm;padding-top:1mm;';
+        'width:100%;text-align:center;font-family:Lexend,Inter,sans-serif;font-size:7.5pt;line-height:1.15;color:#64748b;margin:1mm 0 0 0;padding:0.5mm 0 0 0;';
       wrapper.appendChild(footer);
     }
 
@@ -344,6 +381,24 @@ export const captureAndPrint = async (
 
     await preloadFontsForCapture();
 
+    // Mobil tarayıcılarda window.print() katmanı güvenilir basmıyor ve
+    // "afterprint" sonrası temizlik yarışı boş sayfa üretebiliyor.
+    // Bu nedenle mobilde doğrudan PDF üretilir (tek ve güvenilir yol).
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (action === 'print' && isMobile) {
+      const blob = await generateRealPdf(rootSelector, title, { paperSize, grayscale });
+      if (blob) {
+        useToastStore
+          .getState()
+          .info(
+            'Mobil cihazda yazdırma PDF olarak hazırlandı. Dosyayı açıp yazdırabilirsiniz.',
+            6000,
+            'Mobil Yazdırma'
+          );
+      }
+      return;
+    }
+
     const html2canvasModule = await import('html2canvas');
     const html2canvas = html2canvasModule.default || html2canvasModule;
     const dataUrls: string[] = [];
@@ -422,8 +477,8 @@ export const captureAndPrint = async (
 
     document.body.classList.add('printing-mode');
     document.body.classList.toggle('print-ink-saver', grayscale);
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    document.body.offsetHeight;
+    // Layout senkronu (değer kullanılmıyor, sadece reflow zorlanır)
+    void document.body.offsetHeight;
 
     const prevTheme = document.documentElement.className;
     document.documentElement.className = 'theme-light';
@@ -439,33 +494,6 @@ export const captureAndPrint = async (
         if (overlay) overlay.innerHTML = '';
       }
     }, 120);
-
-    // Mobil fallback
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (isMobile) {
-      setTimeout(async () => {
-        if (document.body.classList.contains('printing-mode')) {
-          document.documentElement.className = prevTheme;
-          document.body.classList.remove('printing-mode', 'print-ink-saver');
-          if (overlay) {
-            overlay.innerHTML = '';
-            overlay.style.display = 'none';
-          }
-          try {
-            const blob = await generateRealPdf(rootSelector, title, { paperSize });
-            if (blob) {
-              const blobUrl = URL.createObjectURL(blob);
-              window.open(blobUrl, '_blank');
-              setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-            }
-          } catch (fallbackErr: unknown) {
-            logError('Mobile print fallback failed', {
-              error: fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr),
-            });
-          }
-        }
-      }, 3000);
-    }
   } finally {
     clearRenderAllPagesFlag();
   }

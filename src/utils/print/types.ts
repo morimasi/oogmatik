@@ -35,6 +35,12 @@ export interface PrintOptions {
   onProgress?: (percent: number, message: string) => void;
   /** Tema renklerini PDF'de koru (varsayılan: false - siyah-beyaz) */
   preserveTheme?: boolean;
+  /** Yazdırma/PDF alt bilgisinde sayfa numarası (varsayılan: açık) */
+  showPageNumbers?: boolean;
+  /** PDF alt bilgisinin solunda görünecek marka/materyal notu */
+  footerNote?: string;
+  /** PDF yer imleri (outline) üret (varsayılan: açık) */
+  bookmarks?: boolean;
 }
 
 /** Kağıt fiziksel boyutları (mm cinsinden CSS değerleri) */
