@@ -67,6 +67,15 @@ export const A4EditorPanel = ({
   const [draft, setDraft] = React.useState<DraftPayload | null>(null);
   const [isSaving, setIsSaving] = React.useState(false);
   const applyMutation = useA4EditorStore((state) => state.applyMutation);
+  const adoptBlockIds = useA4EditorStore((state) => state.adoptBlockIds);
+  const materializeBlocks = useA4EditorStore((state) => state.materializeBlocks);
+
+  // Tasarımcı seçim/sürükleme/stil işlemleri blok kimliğiyle çalışır.
+  // Üretilen bloklarda kimlik yoksa panel açılışında bir kez atanır (geçmişi kirletmez).
+  React.useEffect(() => {
+    if (!isEditorOpen) return;
+    adoptBlockIds();
+  }, [adoptBlockIds, isEditorOpen, worksheetData]);
 
   const entries = React.useMemo(() => flattenBlocks(worksheetData), [worksheetData]);
   const pages = React.useMemo(
@@ -365,6 +374,15 @@ export const A4EditorPanel = ({
             {selectedBlockIds.length > 0 && (
               <MiniButton icon="fa-xmark" label="Seçimi Bırak" title="Seçimi temizle" onClick={clearSelection} />
             )}
+            <MiniButton
+              icon="fa-object-group"
+              title="Legacy içeriği düzenlenebilir blok katmanına dönüştür"
+              onClick={() => {
+                if (materializeBlocks()) {
+                  setEditorTab('layers');
+                }
+              }}
+            />
             <MiniButton
               icon="fa-eye"
               title="Baskı önizlemesi (düzenleme çerçeveleri gizlenir)"

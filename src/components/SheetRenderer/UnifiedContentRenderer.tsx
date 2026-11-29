@@ -434,13 +434,30 @@ export const UnifiedContentRenderer = ({
   const isValidData = true;
 
   const architecture = activeData?.layoutArchitecture;
-  const rawBlocksRaw = activeData?.blocks ||
-       activeData?.puzzles ||
-       activeData?.operations ||
-       activeData?.items ||
-       activeData?.problems ||
-       activeData?.steps;
-  const rawBlocks: WorksheetBlock[] = Array.isArray(rawBlocksRaw) ? rawBlocksRaw : [];
+  /**
+   * Blok katmanının tek doğruluk kaynağı `layoutArchitecture.blocks`'tur.
+   * Üreticiler (WorksheetBuilder, AI jeneratörleri) blokları yalnızca burada
+   * tutar; kök seviyedeki `blocks` eski şemalardan gelir. Öncelik sırası
+   * korunmazsa sayfa boş render edilir ve tasarımcıdaki değişiklikler görünmez.
+   */
+  const blockLayer = Array.isArray(architecture?.blocks)
+    ? architecture.blocks
+    : Array.isArray(activeData?.blocks)
+      ? (activeData.blocks as WorksheetBlock[])
+      : null;
+  const domainBlocksRaw =
+    activeData?.puzzles ||
+    activeData?.operations ||
+    activeData?.items ||
+    activeData?.problems ||
+    activeData?.steps ||
+    activeData?.questions ||
+    activeData?.exercises;
+  const rawBlocks: WorksheetBlock[] = Array.isArray(blockLayer)
+    ? blockLayer
+    : Array.isArray(domainBlocksRaw)
+      ? (domainBlocksRaw as WorksheetBlock[])
+      : [];
   const cols = (architecture?.cols && architecture.cols > 1) ? architecture.cols : (settings?.columns || 1);
 
   const snapModifier: Modifier = ({ transform }) => {
@@ -590,6 +607,9 @@ export const UnifiedContentRenderer = ({
 
   if (!data || !isValidData) return null;
 
+  const typeScale =
+    settings?.fontSize === 'küçük' ? 0.94 : settings?.fontSize === 'büyük' ? 1.08 : 1;
+
   const renderPage = (pageBlocks: WorksheetBlock[], pageIdx: number) => {
     const isLandscape = settings?.orientation === 'landscape';
     const textureClass = settings?.paperTexture && settings.paperTexture !== 'none'
@@ -625,6 +645,8 @@ export const UnifiedContentRenderer = ({
           fontFamily: settings?.fontFamily || 'Lexend, sans-serif',
           fontSize: `${fontSizePx}px`,
           lineHeight: settings?.lineHeight ? String(settings.lineHeight) : '1.6',
+          letterSpacing: `${settings?.letterSpacing ?? 0}px`,
+          wordSpacing: `${settings?.wordSpacing ?? 0}px`,
           '--worksheet-border-color': settings?.borderColor || '#000',
           '--worksheet-border-width': `${settings?.borderWidth ?? 2}px`,
           '--worksheet-font-size': `${fontSizePx}px`,
@@ -641,7 +663,7 @@ export const UnifiedContentRenderer = ({
         <div
           className="w-full flex-1 flex flex-col relative print:overflow-visible"
           style={{
-            zoom: settings?.contentScale ?? 1,
+            zoom: (settings?.contentScale ?? 1) * typeScale,
             width: '100%',
             maxWidth: '100%'
           }}

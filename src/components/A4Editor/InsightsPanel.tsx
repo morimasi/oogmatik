@@ -53,6 +53,7 @@ export const InsightsPanel = ({
   const setEditorTab = useA4EditorStore((state) => state.setEditorTab);
   const updateBlockStyle = useA4EditorStore((state) => state.updateBlockStyle);
   const updateBlockMeta = useA4EditorStore((state) => state.updateBlockMeta);
+  const materializeBlocks = useA4EditorStore((state) => state.materializeBlocks);
   const diagnostics = useA4EditorStore((state) => state.diagnostics);
   const answerKeyMode = useA4EditorStore((state) => state.answerKeyMode);
   const setAnswerKeyMode = useA4EditorStore((state) => state.setAnswerKeyMode);
@@ -301,7 +302,21 @@ export const InsightsPanel = ({
           ))}
         </div>
 
-        {issues.length === 0 ? (
+        {entries.length === 0 ? (
+          <div className="space-y-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2 py-1.5">
+            <p className="text-[9px] leading-relaxed text-[var(--text-muted)]">
+              <i className="fa-solid fa-circle-info mr-1"></i>
+              Bu etkinlik özel şablonla çizilmiş; denetim, cevap anahtarı ve taşma ölçümü
+              blok katmanı gerektirir.
+            </p>
+            <MiniButton
+              icon="fa-wand-magic-sparkles"
+              label="Blok Katmanına Dönüştür"
+              title="Sayfa içeriğini düzenlenebilir bloklara çevir"
+              onClick={() => materializeBlocks()}
+            />
+          </div>
+        ) : issues.length === 0 ? (
           <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1.5 text-[9px] font-bold text-emerald-600 dark:text-emerald-400">
             <i className="fa-solid fa-circle-check mr-1"></i>
             Tüm denetimler temiz. Baskıya hazır.

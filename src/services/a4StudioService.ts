@@ -9,6 +9,7 @@ import {
   blockTypeLabel,
   cloneValue,
   createBlock,
+  createBlockId,
   flattenBlocks,
   getPageBlocks,
   withPageBlocks,
@@ -723,6 +724,232 @@ export const sanitizeFileBaseName = (value: string, fallback = 'bdmind-etkinlik'
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
   return cleaned.slice(0, 80) || fallback;
+};
+
+/* -------------------------------------------------------------------------- */
+/* 7. Evrensel blok dönüşümü (legacy içerik → A4 tasarım katmanı)             */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A4 Tasarımcısı yalnızca blok katmanını düzenler. Blok üretmeyen (legacy/domain)
+ * etkinliklerde tasarım araçlarının tamamının çalışabilmesi için sayfa içeriği
+ * düzenlenebilir bloklara dönüştürülür. Dönüşüm kayıpsızdır: ham alanlar
+ * (items, puzzles, rows...) sayfada korunur, yalnızca yeni bir blok katmanı eklenir.
+ */
+const DOMAIN_LIST_KEYS = [
+  'items',
+  'questions',
+  'exercises',
+  'puzzles',
+  'problems',
+  'operations',
+  'steps',
+  'wordProblems',
+  'sentences',
+  'words',
+  'pairs',
+  'cards',
+  'numbers',
+  'syllables',
+  'letters',
+  'rows',
+  'grid',
+  'cells',
+] as const;
+
+const toPair = (value: unknown): { text: string } => {
+  if (isRecord(value)) {
+    const text =
+      asString(value.text) ||
+      asString(value.label) ||
+      asString(value.word) ||
+      asString(value.value) ||
+      Object.values(value).map(asString).filter(Boolean).join(' ');
+    return { text: text.trim() };
+  }
+  return { text: asString(value).trim() };
+};
+
+const arrayField = (record: Record<string, unknown>, keys: string[]): unknown[] | null => {
+  for (const key of keys) {
+    const value = record[key];
+    if (Array.isArray(value) && value.length > 0) return value;
+  }
+  return null;
+};
+
+/** Tek bir domain öğesini en uygun A4 bloğuna çevirir. */
+const legacyItemToBlock = (item: unknown): WorksheetBlock | null => {
+  if (item === null || item === undefined) return null;
+
+  if (typeof item === 'string' || typeof item === 'number') {
+    const text = String(item).trim();
+    return text ? createBlock('text', { text }) : null;
+  }
+
+  if (Array.isArray(item)) {
+    const cells = item.map(asString).filter((cell) => cell.trim().length > 0);
+    return cells.length ? createBlock('grid', { cols: Math.min(6, cells.length), cells }) : null;
+  }
+
+  if (!isRecord(item)) return null;
+
+  // Zaten bir WorksheetBlock ise kimliğini tazeleyerek koru.
+  if (typeof item.type === 'string' && 'content' in item) {
+    return { ...(item as unknown as WorksheetBlock), id: createBlockId() };
+  }
+
+  const options = arrayField(item, ['options', 'choices', 'alternatives']);
+  const questionText =
+    asString(item.question) ||
+    asString(item.text) ||
+    asString(item.sentence) ||
+    asString(item.prompt) ||
+    asString(item.word) ||
+    asString(item.label) ||
+    asString(item.title);
+
+  if (options && questionText) {
+    return createBlock('question', {
+      text: questionText,
+      options: options.map(asString).filter((option) => option.trim().length > 0),
+      answer: asString(item.answer) || asString(item.correctAnswer),
+    });
+  }
+
+  const headers = Array.isArray(item.headers) ? item.headers.map(asString) : [];
+  const rows = Array.isArray(item.rows) ? item.rows : null;
+  if (headers.length || rows) {
+    const normalizedRows = (rows ?? []).map((row) =>
+      Array.isArray(row) ? row.map(asString) : [asString(row)]
+    );
+    if (headers.length || normalizedRows.length) {
+      return createBlock('table', { headers, rows: normalizedRows });
+    }
+  }
+
+  const cells = arrayField(item, ['cells', 'values']);
+  if (cells) {
+    return createBlock('grid', {
+      cols: typeof item.cols === 'number' && item.cols > 0 ? item.cols : Math.min(6, cells.length),
+      cells: cells.map(asString),
+    });
+  }
+
+  const left = arrayField(item, ['leftColumn', 'left', 'pairsLeft']);
+  const right = arrayField(item, ['rightColumn', 'right', 'pairsRight']);
+  if (left && right) {
+    return createBlock('match_columns', {
+      leftColumn: left.map(toPair),
+      rightColumn: right.map(toPair),
+    });
+  }
+
+  const clozeText = asString(item.text);
+  if (clozeText && /\[[^\]]+\]/.test(clozeText)) {
+    return createBlock('cloze_test', { text: clozeText });
+  }
+
+  if (questionText) return createBlock('text', { text: questionText });
+
+  const joined = Object.values(item).map(asString).filter((value) => value.trim().length > 0).join(' • ');
+  return joined ? createBlock('text', { text: joined }) : null;
+};
+
+/** Legacy/domain bir sayfanın içeriğinden düzenlenebilir blok listesi üretir. */
+export const blocksFromLegacyPage = (page: SingleWorksheetData): WorksheetBlock[] => {
+  const blocks: WorksheetBlock[] = [];
+
+  const title = asString(page.title).trim();
+  if (title) blocks.push(createBlock('header', { text: title }, { textAlign: 'center' }));
+
+  const instruction = asString(page.instruction).trim();
+  if (instruction) {
+    blocks.push(createBlock('text', { text: instruction }, { fontStyle: 'italic' }));
+  }
+
+  const seen = new Set<string>();
+  DOMAIN_LIST_KEYS.forEach((key) => {
+    const value = (page as Record<string, unknown>)[key];
+    if (!Array.isArray(value) || value.length === 0) return;
+
+    // Aynı içerik birden fazla alanda (items/puzzles) tutuluyorsa iki kez eklenmez.
+    let fingerprint: string;
+    try {
+      fingerprint = JSON.stringify(value);
+    } catch {
+      fingerprint = `${key}:${value.length}`;
+    }
+    if (seen.has(fingerprint)) return;
+    seen.add(fingerprint);
+
+    // Salt satır matrisi ise tabloya çevir.
+    if (key === 'rows' && value.every((row) => Array.isArray(row))) {
+      blocks.push(
+        createBlock('table', {
+          headers: [],
+          rows: value.map((row) => (row as unknown[]).map(asString)),
+        })
+      );
+      return;
+    }
+
+    value.forEach((item) => {
+      const block = legacyItemToBlock(item);
+      if (block) blocks.push(block);
+    });
+  });
+
+  const extras = (page as Record<string, unknown>).extraBlocks;
+  if (Array.isArray(extras)) {
+    extras.forEach((extra) => {
+      if (extras.length && isRecord(extra)) {
+        blocks.push({
+          ...(extra as unknown as WorksheetBlock),
+          id: (extra as unknown as WorksheetBlock).id || createBlockId(),
+        });
+      }
+    });
+  }
+
+  return blocks;
+};
+
+/**
+ * Blok katmanı olmayan sayfaları düzenlenebilir blok katmanına dönüştürür.
+ * Böylece tüm tasarımcı araçları (stil, sıralama, cevap anahtarı, denetim)
+ * her etkinlik türünde ve sayfadaki her bileşende çalışır hale gelir.
+ */
+export const materializeWorksheetBlocks = (data: WorksheetData): WorksheetData => {
+  const pages = pagesOf(data);
+  if (!pages.length) return data;
+
+  let changed = false;
+  const nextPages = pages.map((page) => {
+    const hasBlocks =
+      (Array.isArray(page.layoutArchitecture?.blocks) && page.layoutArchitecture.blocks.length > 0) ||
+      (Array.isArray(page.blocks) && page.blocks.length > 0);
+    if (hasBlocks) return page;
+
+    const blocks = blocksFromLegacyPage(page);
+    if (!blocks.length) return page;
+
+    changed = true;
+    const next: Record<string, unknown> = {
+      ...(page as Record<string, unknown>),
+      layoutArchitecture: {
+        cols: page.layoutArchitecture?.cols ?? 1,
+        gap: page.layoutArchitecture?.gap ?? 16,
+        blocks,
+      },
+    };
+    // Ek blok katmanı artık asıl katmana taşındı; çifte render edilmemeli.
+    delete next.extraBlocks;
+    return next as unknown as SingleWorksheetData;
+  });
+
+  if (!changed) return data;
+  return Array.isArray(data) ? nextPages : data;
 };
 
 /** Yaklaşık bellek boyutu (UTF-16 karakter başına 2 bayt). */

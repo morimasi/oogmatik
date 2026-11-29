@@ -217,9 +217,25 @@ export const A4PageShell: React.FC<{
     showRulers,
     showSafeArea,
     setSelectedBlockId,
+    printLayout,
+    cutLines,
   } = useA4EditorStore();
 
+  // Kağıt ekonomisi ve kesme kılavuzları tüm şablonlarda (legacy dahil) geçerli olsun.
+  React.useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const body = document.body;
+    body.classList.toggle('a4-nup-2', printLayout === 'nup2');
+    body.classList.toggle('a4-cut-lines', cutLines);
+    return () => {
+      body.classList.remove('a4-nup-2');
+      body.classList.remove('a4-cut-lines');
+    };
+  }, [printLayout, cutLines]);
+
   const editorChrome = isEditorOpen && !isPrintPreview;
+  const typeScale =
+    settings?.fontSize === 'küçük' ? 0.94 : settings?.fontSize === 'büyük' ? 1.08 : 1;
   const isLandscape = settings?.orientation === 'landscape';
   const textureClass =
     settings?.paperTexture && settings.paperTexture !== 'none'
@@ -259,6 +275,8 @@ export const A4PageShell: React.FC<{
           fontFamily: settings?.fontFamily || 'Lexend, sans-serif',
           fontSize: `${fontSizePx}px`,
           lineHeight: String(settings?.lineHeight ?? 1.6),
+          letterSpacing: `${settings?.letterSpacing ?? 0}px`,
+          wordSpacing: `${settings?.wordSpacing ?? 0}px`,
           '--worksheet-border-color': settings?.borderColor || '#000',
           '--worksheet-border-width': `${settings?.borderWidth ?? 2}px`,
           '--worksheet-font-size': `${fontSizePx}px`,
@@ -285,7 +303,7 @@ export const A4PageShell: React.FC<{
       <div
         className="w-full flex-1 flex flex-col relative print:overflow-visible z-[1]"
         style={{
-          zoom: settings?.contentScale ?? 1,
+          zoom: (settings?.contentScale ?? 1) * typeScale,
           width: '100%',
           maxWidth: '100%',
         }}

@@ -114,6 +114,7 @@ export const StylePanel = ({
   const updateBlockStyle = useA4EditorStore((state) => state.updateBlockStyle);
   const applyBlockAction = useA4EditorStore((state) => state.applyBlockAction);
   const copiedStyle = useA4EditorStore((state) => state.copiedStyle);
+  const materializeBlocks = useA4EditorStore((state) => state.materializeBlocks);
   const dataSnapshot = worksheetData;
 
   if (!selectedBlock) {
@@ -121,8 +122,15 @@ export const StylePanel = ({
       <EmptyState
         icon="fa-palette"
         title="Bileşen Seçilmedi"
-        description="Stilini değiştirmek istediğiniz bileşene sayfadan veya Katmanlar sekmesinden tıklayın."
-      />
+        description="Stilini değiştirmek istediğiniz bileşene sayfadan veya Katmanlar sekmesinden tıklayın. Özel şablonlu etkinliklerde tüm stiller için önce blok katmanına dönüştürün."
+      >
+        <MiniButton
+          icon="fa-wand-magic-sparkles"
+          label="Blok Katmanına Dönüştür"
+          title="Sayfa içeriğini düzenlenebilir bloklara çevir"
+          onClick={() => materializeBlocks()}
+        />
+      </EmptyState>
     );
   }
 

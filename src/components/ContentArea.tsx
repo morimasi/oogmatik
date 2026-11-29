@@ -220,19 +220,8 @@ const ContentArea: React.FC<ContentAreaProps> = ({
         ? [worksheetData]
         : [];
 
-    // Assign IDs to blocks if they don't have one, to allow editor selection
-    safeData.forEach((ws) => {
-      if (ws && typeof ws === 'object') {
-        const blocks: WorksheetBlock[] = ws.layoutArchitecture?.blocks || ws.blocks || [];
-        if (Array.isArray(blocks)) {
-          blocks.forEach((block, idx) => {
-            if (block && typeof block === 'object' && !block.id)
-              block.id = `block_${Date.now()}_${idx}_${Math.random().toString(36).substr(2, 5)}`;
-          });
-        }
-      }
-    });
-
+    // Blok kimlikleri render sırasında DEĞİL, tasarımcı açıldığında
+    // `useA4EditorStore.adoptBlockIds()` ile verilir; render saf kalır.
     const isModernArchitecture = safeData.some(
       (d) =>
         d &&
@@ -459,7 +448,16 @@ const ContentArea: React.FC<ContentAreaProps> = ({
           onSave={
             activityType
               ? async () => {
-                  await onSave(activeWorksheetTitle || 'Etkinlik', activityType, processedData);
+                  // Kaynak veri saklanır: sayfalanmış türev (_pageIndex/_totalPages)
+                  // arşive yazılırsa içerik her açılışta yeniden bölünür.
+                  const rawPages: SingleWorksheetData[] = Array.isArray(worksheetData)
+                    ? worksheetData
+                    : [];
+                  await onSave(
+                    activeWorksheetTitle || 'Etkinlik',
+                    activityType,
+                    rawPages.length ? rawPages : processedData
+                  );
                 }
               : undefined
           }

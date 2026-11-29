@@ -65,6 +65,7 @@ export const PagePanel = ({
   const setPrintLayout = useA4EditorStore((state) => state.setPrintLayout);
   const cutLines = useA4EditorStore((state) => state.cutLines);
   const setCutLines = useA4EditorStore((state) => state.setCutLines);
+  const materializeBlocks = useA4EditorStore((state) => state.materializeBlocks);
 
   const pages = Array.isArray(worksheetData) ? worksheetData : [];
   const architecture = pages.find((page) => page.layoutArchitecture)?.layoutArchitecture;
@@ -127,6 +128,23 @@ export const PagePanel = ({
           icon="fa-compress"
           checked={!!styleSettings.compact}
           onChange={(compact) => update({ compact })}
+        />
+      </Section>
+
+      <Section
+        title="Tasarımcı Katmanı"
+        icon="fa-wand-magic-sparkles"
+        description={
+          hasBlocks
+            ? 'Sayfa düzenlenebilir blok katmanı kullanıyor; kolon, tipografi ve stil ayarları tüm bileşenlere anında uygulanır.'
+            : 'Bu etkinlik özel şablonla çizilmiş. Bloğa dönüştürünce kolon, tipografi, stil ve cevap anahtarı araçları etkinleşir.'
+        }
+      >
+        <MiniButton
+          icon="fa-object-group"
+          label={hasBlocks ? 'Blokları Yeniden Üret' : 'Blok Katmanına Dönüştür'}
+          title="Sayfa başlığı, yönergesi ve içerik öğelerini düzenlenebilir bloklara çevir (ham veri korunur)"
+          onClick={() => materializeBlocks()}
         />
       </Section>
 
@@ -255,10 +273,13 @@ export const PagePanel = ({
         />
         <ToggleRow
           label="Cevaplar"
-          hint="Öğrenci nüshasında gizli kalır (KVKK)"
+          hint="Yalnızca düzenleme/öğretmen nüshasında; öğrenci çıktısında asla (KVKK)"
           icon="fa-key"
-          checked={!!styleSettings.showAnswers}
-          onChange={(showAnswers) => update({ showAnswers })}
+          checked={answerKeyMode !== 'off'}
+          onChange={(showAnswers) => {
+            update({ showAnswers });
+            setAnswerKeyMode(showAnswers ? 'overlay' : 'off');
+          }}
         />
         <ToggleRow
           label="İpuçları"

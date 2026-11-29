@@ -22,6 +22,7 @@ export const LayersPanel = ({
   const selectedBlockIds = useA4EditorStore((state) => state.selectedBlockIds);
   const setSelectedBlockId = useA4EditorStore((state) => state.setSelectedBlockId);
   const applyBlockAction = useA4EditorStore((state) => state.applyBlockAction);
+  const materializeBlocks = useA4EditorStore((state) => state.materializeBlocks);
 
   const entries = flattenBlocks(worksheetData);
   const pages = Array.isArray(worksheetData) ? worksheetData.length : worksheetData ? 1 : 0;
@@ -31,9 +32,17 @@ export const LayersPanel = ({
       <EmptyState
         icon="fa-layer-group"
         title="Katman Yok"
-        description="Bu etkinlik blok tabanlı bir düzene sahip değil. Sayfa ayarları ve çıktı seçenekleri kullanılabilir; bileşen düzenleme için bloklu etkinlikler gerekir."
+        description="Bu etkinlik özel şablonla çizilmiş. İçeriği düzenlenebilir blok katmanına dönüştürerek tüm tasarım araçlarını açabilirsiniz. Ham veri korunur."
       >
-        <MiniButton icon="fa-sliders" label="Sayfa Ayarları" title="Sayfa ayarlarına git" onClick={setEditorTab} />
+        <div className="flex flex-col gap-1.5">
+          <MiniButton
+            icon="fa-wand-magic-sparkles"
+            label="Blok Katmanına Dönüştür"
+            title="Sayfa başlığı, yönergesi ve içerik öğelerini düzenlenebilir bloklara çevir"
+            onClick={() => materializeBlocks()}
+          />
+          <MiniButton icon="fa-sliders" label="Sayfa Ayarları" title="Sayfa ayarlarına git" onClick={setEditorTab} />
+        </div>
       </EmptyState>
     );
   }

@@ -7,6 +7,7 @@ import {
   applyLayoutSettings,
   copyBlockStyle,
   duplicateBlocks as duplicateBlocksInData,
+  ensureBlockIds as ensureBlockIdsInData,
   moveBlocks as moveBlocksInData,
   removeBlocks as removeBlocksInData,
   resetBlockStyle as resetBlockStyleInData,
@@ -18,6 +19,7 @@ import {
   updateBlockStyle as updateBlockStyleInData,
   type BlockStylePatch,
 } from '../services/a4EditorService';
+import { materializeWorksheetBlocks } from '../services/a4StudioService';
 
 export type A4EditorTab =
   | 'library'
@@ -161,6 +163,15 @@ interface A4EditorState {
   bridge: DataBridge | null;
   registerBridge: (bridge: DataBridge | null) => void;
 
+  /** Köprü prop'ları gecikmeli güncellendiği için zincirleme mutasyon tabanı. */
+  pendingBase: WorksheetData | null;
+  pendingData: WorksheetData | null;
+
+  /** Kimliksiz bloklara kimlik verir; geçmişi kirletmez (yapısal düzeltme). */
+  adoptBlockIds: () => boolean;
+  /** Bloksuz (legacy) sayfaları düzenlenebilir blok katmanına dönüştürür. */
+  materializeBlocks: () => boolean;
+
   applyMutation: (
     updater: (data: WorksheetData) => WorksheetData,
     mergeKey?: string
@@ -282,12 +293,53 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
   lastSavedAt: null,
 
   bridge: null,
-  registerBridge: (bridge) => set({ bridge }),
+  pendingBase: null,
+  pendingData: null,
+  registerBridge: (bridge) => set({ bridge, pendingBase: null, pendingData: null }),
+
+  adoptBlockIds: () => {
+    const { bridge, pendingBase, pendingData } = get();
+    if (!bridge) return false;
+    const raw = bridge.get();
+    // Henüz prop'lara yansımayan son mutasyon varsa onun üzerinden devam et.
+    const current = pendingBase === raw && pendingData ? pendingData : raw;
+    const next = ensureBlockIdsInData(current);
+    if (next === current) return false;
+    bridge.set(next);
+    set({ pendingBase: raw, pendingData: next });
+    return true;
+  },
+
+  materializeBlocks: () => {
+    const { bridge } = get();
+    if (!bridge) return false;
+    let changed = false;
+    get().applyMutation((current) => {
+      const next = materializeWorksheetBlocks(current);
+      changed = next !== current;
+      return next;
+    }, 'materialize');
+    return changed;
+  },
 
   applyMutation: (updater, mergeKey) => {
-    const { bridge, history, future, mergeKey: currentMergeKey, mergeAt } = get();
+    const {
+      bridge,
+      history,
+      future,
+      mergeKey: currentMergeKey,
+      mergeAt,
+      pendingBase,
+      pendingData,
+    } = get();
     if (!bridge) return;
-    const current = bridge.get();
+    const raw = bridge.get();
+    /**
+     * Aynı tik içinde art arda gelen mutasyonlar ("tümünü düzelt", toplu
+     * işlemler, sürüm geri yükleme) aksi halde aynı eski veriden türeyip
+     * birbirini ezer. Sonuç, henüz prop'lara yansımamışsa ondan devam edilir.
+     */
+    const current = pendingBase === raw && pendingData ? pendingData : raw;
     const next = updater(current);
     if (next === current) return;
 
@@ -306,6 +358,8 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
       mergeKey: mergeKey ?? null,
       mergeAt: now,
       dirty: true,
+      pendingBase: raw,
+      pendingData: next,
     });
   },
 
@@ -325,6 +379,8 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
       mergeAt: 0,
       dirty: true,
       editingBlockId: null,
+      pendingBase: null,
+      pendingData: null,
     });
     return true;
   },
@@ -346,6 +402,8 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
       mergeAt: 0,
       dirty: true,
       editingBlockId: null,
+      pendingBase: null,
+      pendingData: null,
     });
     return true;
   },
@@ -368,6 +426,8 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
       selectedBlockIds: [],
       editingBlockId: null,
       diagnostics: EMPTY_DIAGNOSTICS,
+      pendingBase: null,
+      pendingData: null,
     }),
 
   updateBlockStyle: (ids, patch, mergeKey) =>
@@ -393,12 +453,22 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
 
   applyBlockAction: (action, ids) => {
     if (!ids.length) return;
-    const { applyMutation, copiedStyle, setCopiedStyle, setSelectedBlockId, clearSelection, bridge } = get();
+    const { applyMutation, copiedStyle, setCopiedStyle, selectBlocks, clearSelection, bridge, pendingBase, pendingData } = get();
+    const liveData = (): WorksheetData => {
+      if (!bridge) return null;
+      const raw = bridge.get();
+      return pendingBase === raw && pendingData ? pendingData : raw;
+    };
 
     switch (action) {
-      case 'duplicate':
+      case 'duplicate': {
+        const before = allBlockIds(liveData());
         applyMutation((data) => duplicateBlocksInData(data, ids));
+        const after = allBlockIds(liveData());
+        const created = after.filter((id) => !before.includes(id));
+        if (created.length) selectBlocks(created);
         break;
+      }
       case 'delete':
         applyMutation((data) => removeBlocksInData(data, ids));
         clearSelection();
@@ -425,7 +495,7 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
         applyMutation((data) => resetBlockStyleInData(data, ids));
         break;
       case 'copy-style': {
-        const data = bridge?.get() ?? null;
+        const data = liveData();
         const style = data ? copyBlockStyle(data, ids[0]) : null;
         setCopiedStyle(style);
         break;
@@ -438,7 +508,6 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
       default:
         break;
     }
-    if (action === 'duplicate') setSelectedBlockId(ids[0]);
   },
 
   excalidrawElements: [],
