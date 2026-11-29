@@ -1646,7 +1646,7 @@ Tüm bdmind modülleri/stüdyoları için AI destekli, özelleştirilebilir rekl
 ### 15.6b Paylaşılan PDF Chrome Katmanı (`pdfChrome.ts`)
 **Dosya Konumu**: `src/utils/print/pdfChrome.ts`
 - **`pdfSafeText`**: WinAnsi güvenli metin (Ğ/Ş/İ/ı dönüşür; Ç/Ö/Ü korunur; tipografik tırnak-tire-üç nokta ve emoji temizlenir).
-- **`buildSafePdfMetadata` / `applySafePdfMetadata`**: KVKK Madde 6 uyumlu metadata (beyaz liste: title, author, subject, keywords, creator, creationDate).
+- **`buildSafePdfMetadata` / `applySafePdfMetadata`**: KVKK Madde 6 uyumlu metadata (beyaz liste: title, author, subject, keywords, creator).
 - **`stampPdfChrome`**: Tüm sayfalara marka alt bilgisi + `Sayfa n / toplam`; `addPdfOutlines` yer imleri.
 - **`fitImageInBox`**: Bitmap'i en-boy oranını koruyarak kutuya sığdırır ve ortalar (asla kırpmaz).
 - **`resolveImageEncoding`**: `print` → PNG, `high` → JPEG 0.94, `standard` → JPEG 0.86.

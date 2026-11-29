@@ -8,8 +8,8 @@
  */
 
 import type { PaperSize } from './types';
-import { PAPER_DIMENSIONS, PAGE_SELECTORS } from './constants';
-import { preloadFontsForCapture } from './CaptureEngine';
+import { PAPER_DIMENSIONS } from './constants';
+import { collectPages, preloadFontsForCapture } from './CaptureEngine';
 import {
   buildExportPages,
   releaseExportStage,
@@ -26,26 +26,6 @@ export interface PaginatedPreviewResult {
   cleanup: () => void;
   scrollToPage: (index: number) => void;
 }
-
-const collectSourcePages = (selector: string): HTMLElement[] => {
-  const roots = Array.from(document.querySelectorAll(selector)) as HTMLElement[];
-  const pages: HTMLElement[] = [];
-  const selectorText = PAGE_SELECTORS.join(',');
-
-  roots.forEach((root) => {
-    if (root.matches(selectorText)) {
-      pages.push(root);
-      return;
-    }
-    const nested = Array.from(root.querySelectorAll(selectorText)) as HTMLElement[];
-    if (nested.length > 0) pages.push(...nested);
-    else pages.push(root);
-  });
-
-  return pages.filter(
-    (page, index) => !pages.some((other, otherIndex) => otherIndex !== index && other.contains(page))
-  );
-};
 
 const createPageBreakIndicator = (fromPage: number, toPage: number): HTMLElement => {
   const indicator = document.createElement('div');
@@ -99,7 +79,7 @@ export const renderPaginatedPreview = async (
 
   if (typeof document === 'undefined' || !container) return emptyResult;
 
-  const sources = collectSourcePages(sourceSelector);
+  const sources = collectPages(sourceSelector);
   if (sources.length === 0) {
     container.innerHTML = '';
     renderEmptyState(container);

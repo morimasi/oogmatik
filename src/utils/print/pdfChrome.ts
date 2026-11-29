@@ -60,7 +60,7 @@ const WINANSI_MAP: ReadonlyArray<readonly [RegExp, string]> = [
 /** Metni PDF'e güvenle basılabilecek hâle getirir. */
 export const pdfSafeText = (input: string): string => {
   if (!input) return '';
-  let out = String(input);
+  let out = input;
   for (const [pattern, replacement] of WINANSI_MAP) {
     out = out.replace(pattern, replacement);
   }
@@ -74,10 +74,11 @@ export const pdfSafeText = (input: string): string => {
 export const clampFooterTitle = (input: string, max = PDF_FOOTER_TITLE_MAX): string => {
   const text = pdfSafeText(input);
   if (text.length <= max) return text;
-  const sliced = text.slice(0, Math.max(1, max - 1));
+  const budget = Math.max(1, max - 3);
+  const sliced = text.slice(0, budget);
   const lastSpace = sliced.lastIndexOf(' ');
-  const base = lastSpace > max * 0.5 ? sliced.slice(0, lastSpace) : sliced;
-  return `${base.trimEnd()}…`.replace('…', '...');
+  const base = lastSpace > budget * 0.5 ? sliced.slice(0, lastSpace) : sliced;
+  return `${base.trimEnd()}...`;
 };
 
 // ─── KVKK Uyumlu Metadata ───────────────────────────────────────────────────
@@ -88,14 +89,11 @@ export interface SafePdfMetadata {
   subject: string;
   keywords: string;
   creator: string;
-  creationDate: string;
 }
 
 export interface SafePdfMetadataOptions {
   /** Kullanıcıya gösterilen materyal adı. Öğrenci kimliği buraya yazılmaz. */
   title?: string;
-  /** Tarih damgası (test edilebilirlik için dışarıdan verilebilir). */
-  createdAt?: Date;
 }
 
 /**
@@ -106,18 +104,13 @@ export interface SafePdfMetadataOptions {
  * türetip PDF konusuna yazıyordu — bu bir veri sızıntısıydı.)
  */
 export const buildSafePdfMetadata = (options: SafePdfMetadataOptions = {}): SafePdfMetadata => {
-  const rawTitle = (options.title ?? '').trim();
-  const title = pdfSafeText(rawTitle || 'bdmind Calisma Kagidi').slice(0, 120);
-  const createdAt = options.createdAt ?? new Date();
+  const title = pdfSafeText(options.title?.trim() || 'bdmind Calisma Kagidi').slice(0, 120);
   return {
     title,
     author: BDMIND_PDF_AUTHOR,
     subject: 'Ozel egitim destek materyali',
     keywords: 'disleksi, ozel egitim, egitim materyali, bdmind',
     creator: BDMIND_PDF_CREATOR,
-    creationDate: Number.isNaN(createdAt.getTime())
-      ? new Date().toISOString()
-      : createdAt.toISOString(),
   };
 };
 
@@ -174,15 +167,14 @@ export const stampPdfChrome = (doc: jsPDF, options: PdfChromeOptions = {}): PdfC
   const pageW = pageSize.getWidth ? pageSize.getWidth() : pageSize.width;
   const pageH = pageSize.getHeight ? pageSize.getHeight() : pageSize.height;
   const marginMm = Math.max(2, options.marginMm ?? 8);
-  const bandMm = Math.max(0, Math.min(options.footerBandMm ?? PDF_FOOTER_BAND_MM, marginMm + 6));
+  const bandMm = Math.max(0, options.footerBandMm ?? PDF_FOOTER_BAND_MM);
   const pageNumbers = options.pageNumbers ?? true;
   const footerNote = clampFooterTitle(options.footerNote ?? 'bdmind', 34);
   const title = clampFooterTitle(options.title ?? '');
-  const showDate = options.date !== null;
-  const dateText = showDate ? formatPdfDate(options.date ?? new Date()) : '';
+  const dateText = options.date === null ? '' : formatPdfDate(options.date ?? new Date());
 
   const bandBottom = pageH - marginMm;
-  const hairlineY = bandMm > 0 ? bandBottom - bandMm + 0.4 : bandBottom - 0.4;
+  const hairlineY = bandBottom - bandMm + 0.4;
   const baselineY = bandMm > 0 ? hairlineY + 3.8 : bandBottom - 1.8;
 
   const left = pdfSafeText([footerNote, dateText].filter(Boolean).join(' - '));
@@ -203,9 +195,7 @@ export const stampPdfChrome = (doc: jsPDF, options: PdfChromeOptions = {}): PdfC
     if (left) doc.text(left, marginMm, baselineY);
     if (center) doc.text(center, pageW / 2, baselineY, { align: 'center' });
     if (pageNumbers) {
-      doc.text(pdfSafeText(`Sayfa ${page} / ${total}`), pageW - marginMm, baselineY, {
-        align: 'right',
-      });
+      doc.text(`Sayfa ${page} / ${total}`, pageW - marginMm, baselineY, { align: 'right' });
     }
   }
 
@@ -331,9 +321,8 @@ export const clampCaptureScale = (
   const w = Math.max(1, cssWidth);
   const h = Math.max(1, cssHeight);
   const wanted = Number.isFinite(desiredScale) && desiredScale > 0 ? desiredScale : 1;
-  const area = w * h;
-  const maxScale = Math.sqrt(Math.max(1, maxPixels) / area);
-  return Math.max(1, Math.min(wanted, Number.isFinite(maxScale) ? maxScale : wanted));
+  const maxScale = Math.sqrt(Math.max(1, maxPixels) / (w * h));
+  return Math.max(1, Math.min(wanted, maxScale));
 };
 
 /** Footer bandı için piksel karşılığı (mizanpaj motoruna verilir). */

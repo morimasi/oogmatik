@@ -94,20 +94,13 @@ export const resolvePageBox = (
  *
  * @returns Her eleman, `heights` dizisindeki indekslerden oluşan bir gruptur.
  */
-export const chunkByHeights = (
-  heights: number[],
-  contentHeight: number,
-  minFillRatio = 0
-): number[][] => {
+export const chunkByHeights = (heights: number[], contentHeight: number): number[][] => {
   if (!Array.isArray(heights) || heights.length === 0) return [];
   if (!Number.isFinite(contentHeight) || contentHeight <= 0) return [heights.map((_, i) => i)];
 
   const groups: number[][] = [];
   let current: number[] = [];
   let used = 0;
-  // minFillRatio yalnızca dengeleme (rebalanceChunks) için anlamlıdır; paketleme
-  // her zaman sayfayı mümkün olduğunca doldurur.
-  void minFillRatio;
 
   heights.forEach((rawHeight, index) => {
     const height = Number.isFinite(rawHeight) && rawHeight > 0 ? rawHeight : 0;
@@ -662,6 +655,65 @@ const buildContainerPart = (container: HTMLElement, items: HTMLElement[]): HTMLE
   return part;
 };
 
+interface LayoutInfo {
+  display: string;
+  rowGap: number;
+  flexWrap: string;
+  flexDir: string;
+}
+
+/** Öğenin hesaplanmış yerleşim bilgisi (ölçüm yapılamazsa güvenli varsayılan). */
+const readLayout = (el: HTMLElement): LayoutInfo => {
+  try {
+    const cs = window.getComputedStyle(el);
+    return {
+      display: cs.display || '',
+      rowGap: parseFloat(cs.rowGap) || 0,
+      flexWrap: cs.flexWrap || '',
+      flexDir: cs.flexDirection || '',
+    };
+  } catch {
+    return { display: '', rowGap: 0, flexWrap: '', flexDir: '' };
+  }
+};
+
+/** Kart ızgarası mı? (CSS grid, flex-wrap veya Tailwind grid-cols sınıfı) */
+const isGridLayout = (el: HTMLElement, layout: LayoutInfo): boolean =>
+  layout.display.includes('grid') ||
+  (layout.display.includes('flex') && layout.flexWrap === 'wrap') ||
+  (typeof el.className === 'string' && el.className.includes('grid-cols'));
+
+/** Görsel satırların yükseklikleri (en yüksek hücre + satır aralığı). */
+const rowGroupHeights = (rows: HTMLElement[][], rowGap: number): number[] =>
+  rows.map((row) => {
+    const tallest = Math.max(
+      ...row.map((cell) => cell.getBoundingClientRect().height || cell.offsetHeight || 0)
+    );
+    return Math.max(1, tallest + rowGap);
+  });
+
+/** Dikey akış öğelerinin yükseklikleri (dış yükseklik + aralık). */
+const itemHeights = (items: HTMLElement[], gap: number): number[] =>
+  items.map((item) => Math.max(1, measureOuterHeight(item) + gap));
+
+/** Tablo parçası üretir; başlık (thead) her parçada tekrarlanır. */
+const buildTablePart = (
+  table: HTMLTableElement,
+  rows: HTMLElement[],
+  head: Element | null
+): HTMLElement => {
+  const wrapper = document.createElement('div');
+  wrapper.style.width = '100%';
+  const part = table.cloneNode(false) as HTMLTableElement;
+  part.style.width = '100%';
+  if (head) part.appendChild(head.cloneNode(true));
+  const body = document.createElement('tbody');
+  rows.forEach((row) => body.appendChild(row.cloneNode(true)));
+  part.appendChild(body);
+  wrapper.appendChild(part);
+  return wrapper;
+};
+
 /**
  * Kalan alana sığmayan bir bloğu, satır bütünlüğünü koruyarak iki parçaya böler.
  * Öncelik: CSS Grid satırları → tablo satırları (başlık tekrarlanır).
@@ -673,19 +725,7 @@ const splitBlockForSpace = (
 ): { head: HTMLElement; tail: HTMLElement } | null => {
   if (typeof window === 'undefined') return null;
 
-  let display = '';
-  let rowGap = 0;
-  let flexWrap = '';
-  let flexDir = '';
-  try {
-    const cs = window.getComputedStyle(el);
-    display = cs.display || '';
-    rowGap = parseFloat(cs.rowGap) || 0;
-    flexWrap = cs.flexWrap || '';
-    flexDir = cs.flexDirection || '';
-  } catch {
-    /* ölçüm yok */
-  }
+  const layout = readLayout(el);
 
   if (isAtomicElement(el)) return null;
 
@@ -694,17 +734,10 @@ const splitBlockForSpace = (
   );
 
   // 1) CSS Grid veya Flex-Wrap kart ızgarası → görsel satır bütünlüğü
-  const looksLikeGrid =
-    display.includes('grid') ||
-    (display.includes('flex') && flexWrap === 'wrap') ||
-    (typeof el.className === 'string' && el.className.includes('grid-cols'));
-
-  if (looksLikeGrid && kids.length > 1) {
+  if (isGridLayout(el, layout) && kids.length > 1) {
     const rows = groupChildrenIntoRows(kids);
     if (rows.length > 1) {
-      const rowHeights = rows.map((row) =>
-        Math.max(1, Math.max(...row.map((cell) => cell.getBoundingClientRect().height || cell.offsetHeight || 0)) + rowGap)
-      );
+      const rowHeights = rowGroupHeights(rows, layout.rowGap);
       const take = planRowSplit(rowHeights, availableHeight);
       if (take !== null) {
         return {
@@ -731,21 +764,9 @@ const splitBlockForSpace = (
       const rowHeights = rows.map((row) => Math.max(1, row.getBoundingClientRect().height || 0));
       const take = planRowSplit(rowHeights, Math.max(0, availableHeight - headHeight - 2));
       if (take !== null) {
-        const makePart = (partRows: HTMLElement[]): HTMLElement => {
-          const wrapper = document.createElement('div');
-          wrapper.style.width = '100%';
-          const part = directTable.cloneNode(false) as HTMLTableElement;
-          part.style.width = '100%';
-          if (head) part.appendChild(head.cloneNode(true));
-          const body = document.createElement('tbody');
-          partRows.forEach((row) => body.appendChild(row.cloneNode(true)));
-          part.appendChild(body);
-          wrapper.appendChild(part);
-          return wrapper;
-        };
         return {
-          head: makePart(rows.slice(0, take)),
-          tail: makePart(rows.slice(take)),
+          head: buildTablePart(directTable, rows.slice(0, take), head),
+          tail: buildTablePart(directTable, rows.slice(take), head),
         };
       }
     }
@@ -753,12 +774,12 @@ const splitBlockForSpace = (
 
   // 3) Dikey Liste / Flex-Col / Çoklu-Çocuk Kapsayıcı → çocuk bütünlüğü (orphan başlık bırakmaz)
   const isVerticalContainer =
-    (display.includes('flex') && flexDir.includes('column')) ||
-    display === 'block' ||
+    (layout.display.includes('flex') && layout.flexDir.includes('column')) ||
+    layout.display === 'block' ||
     el.tagName === 'UL' ||
     el.tagName === 'OL';
   if (isVerticalContainer && kids.length > 1) {
-    const kidHeights = kids.map((k) => Math.max(1, measureOuterHeight(k) + rowGap));
+    const kidHeights = itemHeights(kids, layout.rowGap);
     let take = planRowSplit(kidHeights, availableHeight);
     // Son alınan eleman bir başlık/yönergeyse bir öncekine geri çek (orphan heading önlemi)
     if (take !== null && take > 1 && isHeadingOrInstruction(kids[take - 1])) {
@@ -787,32 +808,13 @@ const splitOversizedElement = (el: HTMLElement, box: PageBox): HTMLElement[] => 
     (c): c is HTMLElement => c instanceof HTMLElement && isFlowChild(c)
   );
 
-  let display = '';
-  let rowGap = 0;
-  let flexWrap = '';
-  let flexDir = '';
-  try {
-    const cs = window.getComputedStyle(el);
-    display = cs.display || '';
-    rowGap = parseFloat(cs.rowGap) || 0;
-    flexWrap = cs.flexWrap || '';
-    flexDir = cs.flexDirection || '';
-  } catch {
-    /* devam */
-  }
+  const layout = readLayout(el);
 
   // 1) CSS Grid veya Flex-Wrap kart ızgarası → satır bütünlüğü
-  const looksLikeGrid =
-    display.includes('grid') ||
-    (display.includes('flex') && flexWrap === 'wrap') ||
-    (typeof el.className === 'string' && el.className.includes('grid-cols'));
-  if (looksLikeGrid && kids.length > 1) {
+  if (isGridLayout(el, layout) && kids.length > 1) {
     const rows = groupChildrenIntoRows(kids);
     if (rows.length > 1) {
-      const rowHeights = rows.map((row) => {
-        const tallest = Math.max(...row.map((cell) => cell.getBoundingClientRect().height || cell.offsetHeight || 0));
-        return Math.max(1, tallest + rowGap);
-      });
+      const rowHeights = rowGroupHeights(rows, layout.rowGap);
       const rowGroups = rebalanceChunks(
         chunkByHeights(rowHeights, contentHeight),
         rowHeights,
@@ -843,18 +845,13 @@ const splitOversizedElement = (el: HTMLElement, box: PageBox): HTMLElement[] => 
         Math.max(80, contentHeight - headHeight - 4)
       );
       if (rowGroups.length > 1) {
-        return rowGroups.map((group) => {
-          const wrapper = document.createElement('div');
-          wrapper.style.width = '100%';
-          const part = table.cloneNode(false) as HTMLTableElement;
-          part.style.width = '100%';
-          if (head) part.appendChild(head.cloneNode(true));
-          const tbody = document.createElement('tbody');
-          group.forEach((rowIndex) => tbody.appendChild(allRows[rowIndex].cloneNode(true)));
-          part.appendChild(tbody);
-          wrapper.appendChild(part);
-          return wrapper;
-        });
+        return rowGroups.map((group) =>
+          buildTablePart(
+            table,
+            group.map((rowIndex) => allRows[rowIndex]),
+            head
+          )
+        );
       }
     }
   }
@@ -862,12 +859,12 @@ const splitOversizedElement = (el: HTMLElement, box: PageBox): HTMLElement[] => 
   // 3) Dikey Kapsayıcı / Liste / Flex-Col → çocuk bütünlüğünü koruyarak böl
   const isVerticalContainer =
     !isAtomicElement(el) &&
-    ((display.includes('flex') && flexDir.includes('column')) ||
-      display === 'block' ||
+    ((layout.display.includes('flex') && layout.flexDir.includes('column')) ||
+      layout.display === 'block' ||
       el.tagName === 'UL' ||
       el.tagName === 'OL');
   if (isVerticalContainer && kids.length > 1) {
-    const kidHeights = kids.map((kid) => Math.max(1, measureOuterHeight(kid) + rowGap));
+    const kidHeights = itemHeights(kids, layout.rowGap);
     const kidGroups = rebalanceChunks(
       chunkByHeights(kidHeights, contentHeight),
       kidHeights,

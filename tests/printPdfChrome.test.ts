@@ -47,7 +47,7 @@ describe('buildSafePdfMetadata — KVKK Madde 6', () => {
   it('yalnızca beyaz listedeki alanları üretir', () => {
     const meta = buildSafePdfMetadata({ title: 'Hızlı Okuma Çalışması' });
     expect(Object.keys(meta).sort()).toEqual(
-      ['author', 'creationDate', 'creator', 'keywords', 'subject', 'title'].sort()
+      ['author', 'creator', 'keywords', 'subject', 'title'].sort()
     );
   });
 
@@ -65,11 +65,6 @@ describe('buildSafePdfMetadata — KVKK Madde 6', () => {
     const meta = buildSafePdfMetadata({ title: '  Ğ ile Ş  ' });
     expect(meta.title).toBe('G ile S');
     expect(buildSafePdfMetadata({ title: '   ' }).title).toBe('bdmind Calisma Kagidi');
-  });
-
-  it('tarih damgası ISO biçimindedir', () => {
-    const meta = buildSafePdfMetadata({ title: 'X', createdAt: new Date('2026-11-29T10:00:00Z') });
-    expect(meta.creationDate).toBe('2026-11-29T10:00:00.000Z');
   });
 });
 

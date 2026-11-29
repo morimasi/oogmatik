@@ -10,7 +10,7 @@
  */
 
 import type { PaperSize } from './types';
-import { PAPER_DIMENSIONS, PAGE_SELECTORS } from './constants';
+import { PAPER_DIMENSIONS } from './constants';
 import {
   ensurePrintStyle,
   injectPrintLockCSS,
@@ -40,6 +40,51 @@ import { useToastStore } from '../../store/useToastStore.js';
 
 // ─── Overlay Oluşturma Yardımcıları ────────────────────────────────────────
 
+type StylePairs = ReadonlyArray<readonly [string, string]>;
+
+/**
+ * Yazdırma overlay'ini hazırlar: mevcut katmanı temizler, yerleşimi uygular.
+ * Tek yerden yönetilir; hem DOM klon hem capture yolu aynı katmanı kullanır.
+ */
+const preparePrintOverlay = (layout: StylePairs): HTMLElement => {
+  let overlay = document.getElementById('print-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'print-overlay';
+    document.body.appendChild(overlay);
+  }
+  overlay.innerHTML = '';
+  layout.forEach(([prop, value]) => overlay.style.setProperty(prop, value));
+  return overlay;
+};
+
+/** Capture penceresi: ekranı kaplar, sayfalar kaydırılabilir. */
+const CAPTURE_OVERLAY_LAYOUT: StylePairs = [
+  ['display', 'block'],
+  ['position', 'fixed'],
+  ['top', '0'],
+  ['left', '0'],
+  ['right', '0'],
+  ['bottom', '0'],
+  ['background-color', '#fff'],
+  ['overflow', 'auto'],
+  ['z-index', '2147483647'],
+];
+
+/** DOM klon yazdırma katmanı: sayfalar normal akışta alt alta durur. */
+const PRINT_OVERLAY_LAYOUT: StylePairs = [
+  ['display', 'block'],
+  ['position', 'absolute'],
+  ['top', '0'],
+  ['left', '0'],
+  ['width', '100%'],
+  ['margin', '0'],
+  ['padding', '0'],
+  ['overflow', 'visible'],
+  ['background-color', '#fff'],
+  ['z-index', '2147483647'],
+];
+
 /**
  * Data URL görsellerden print overlay oluşturur.
  * captureAndPrint'in sonunda kullanılır.
@@ -54,51 +99,29 @@ const buildCapturedPrintOverlay = (
   ensurePrintStyle(paperSize);
   document.title = (title || 'EduMind').replace(/[^a-z0-9ğüşıöç]/gi, '_');
 
-  let overlay = document.getElementById('print-overlay');
-  if (!overlay) {
-    overlay = document.createElement('div');
-    overlay.id = 'print-overlay';
-    document.body.appendChild(overlay);
-  }
-
-  overlay.innerHTML = '';
-  overlay.style.display = 'block';
-  overlay.style.position = 'fixed';
-  overlay.style.inset = '0';
-  overlay.style.background = 'white';
-  overlay.style.zIndex = '2147483647';
-  overlay.style.overflow = 'auto';
+  const overlay = preparePrintOverlay(CAPTURE_OVERLAY_LAYOUT);
 
   const dims = PAPER_DIMENSIONS[paperSize] || PAPER_DIMENSIONS.A4;
+  const pageWidth = dims?.width || '210mm';
 
   dataUrls.forEach((url) => {
     const page = document.createElement('div');
     page.className = 'print-page';
-    page.style.width = dims?.width || '210mm';
-    page.style.maxWidth = dims?.width || '210mm';
     // 297mm min-height + 8mm @page marjı = her görsel için ikinci boş sayfa.
     // Yükseklik görselin en-boy oranına bırakılır.
-    page.style.minHeight = '0';
-    page.style.height = 'auto';
-    page.style.margin = '0 auto';
-    page.style.background = '#fff';
-    page.style.pageBreakAfter = 'always';
-    page.style.breakAfter = 'page';
-    page.style.pageBreakInside = 'avoid';
-    page.style.breakInside = 'avoid';
+    page.style.cssText =
+      `width:${pageWidth};max-width:${pageWidth};height:auto;min-height:0;margin:0 auto;` +
+      'background:#fff;page-break-after:always;break-after:page;' +
+      'page-break-inside:avoid;break-inside:avoid;';
 
     const img = document.createElement('img');
     img.src = url;
     img.alt = 'print-page';
-    img.style.display = 'block';
-    img.style.width = '100%';
-    img.style.maxWidth = '100%';
-    img.style.height = 'auto';
-    img.style.maxHeight = '100%';
-    img.style.objectFit = 'contain';
+    img.style.cssText =
+      'display:block;width:100%;max-width:100%;height:auto;max-height:100%;object-fit:contain;';
 
     page.appendChild(img);
-    overlay!.appendChild(page);
+    overlay.appendChild(page);
   });
 
   const lastPage = overlay.lastElementChild as HTMLElement | null;
@@ -111,6 +134,28 @@ const buildCapturedPrintOverlay = (
 };
 
 // ─── DOM Klon Yazdırma (print) ──────────────────────────────────────────────
+
+/** Klonun yazdırma geometrisi — her sayfaya aynı zorunlu değerler uygulanır. */
+const CLONE_PRINT_STYLES: StylePairs = [
+  ['display', 'block'],
+  ['visibility', 'visible'],
+  ['opacity', '1'],
+  ['transform', 'none'],
+  ['transform-origin', 'top left'],
+  ['zoom', '1'],
+  ['margin', '0 auto'],
+  ['width', '100%'],
+  ['min-width', '100%'],
+  ['max-width', '100%'],
+  ['height', 'auto'],
+  ['max-height', 'none'],
+  ['min-height', '0'],
+  ['overflow', 'visible'],
+  ['box-shadow', 'none'],
+  ['border', 'none'],
+  ['padding', '0'],
+  ['box-sizing', 'border-box'],
+];
 
 export interface PrintRunOptions {
   /** 1 tabanlı kaynak sayfa seçimi (yalnızca seçilen sayfalar basılır) */
@@ -144,42 +189,17 @@ export const print = async (
     await forceRenderAllPages();
   }
 
-  // 1. Yazdırılacak sayfaları topla
-  const roots = Array.from(document.querySelectorAll(elementSelector)) as HTMLElement[];
-  const pages: HTMLElement[] = [];
-  const selectorText = PAGE_SELECTORS.join(',');
-
-  if (roots.length === 0) {
-    // Fallback: verilen seçici bulunamadıysa bilinen sayfa seçicilerini topla
-    const fallbackRoots = Array.from(
-      document.querySelectorAll('.worksheet-page, .print-exact')
-    ) as HTMLElement[];
-    pages.push(...fallbackRoots);
-  } else {
-    roots.forEach((root) => {
-      if (root.matches(selectorText)) {
-        pages.push(root);
-      } else {
-        const nested = Array.from(root.querySelectorAll(selectorText)) as HTMLElement[];
-        if (nested.length > 0) pages.push(...nested);
-        else pages.push(root);
-      }
-    });
+  // 1. Yazdırılacak sayfaları topla (CaptureEngine ile aynı, test edilmiş toplayıcı)
+  let pages = collectPages(elementSelector);
+  if (pages.length === 0) {
+    // Seçici eşleşmediyse bilinen sayfa seçicilerine düş
+    pages = collectPages('.worksheet-page, .print-exact');
   }
-
-  // İç içe geçmiş (nested) sayfa elemanlarını tekilleştir
-  const uniquePages = pages.filter((page, index) => {
-    return !pages.some((otherPage, otherIndex) => otherIndex !== index && otherPage.contains(page));
-  });
-  pages.length = 0;
-  pages.push(...uniquePages);
 
   // Yalnızca seçilen sayfalar
   if (options.selectedPages && options.selectedPages.length > 0) {
     const allowed = new Set(options.selectedPages);
-    const selected = pages.filter((_, idx) => allowed.has(idx + 1));
-    pages.length = 0;
-    pages.push(...selected);
+    pages = pages.filter((_, idx) => allowed.has(idx + 1));
   }
 
   if (pages.length === 0) {
@@ -214,37 +234,10 @@ export const print = async (
     footerReservePx: showPageNumbers ? footerReservePx(PX_PER_MM) : 0,
   });
 
-  const printablePages =
-    exportPages.length > 0
-      ? exportPages.map((p) => p.element)
-      : pages.map((p) => p.cloneNode(true) as HTMLElement);
+  const printablePages = exportPages.length > 0 ? exportPages.map((p) => p.element) : pages;
 
   // 3. Overlay Hazırlığı
-  let overlay = document.getElementById('print-overlay');
-  if (overlay) {
-    overlay.innerHTML = '';
-  } else {
-    overlay = document.createElement('div');
-    overlay.id = 'print-overlay';
-    overlay.style.position = 'absolute';
-    overlay.style.top = '0';
-    overlay.style.left = '0';
-    overlay.style.width = '100%';
-    overlay.style.height = 'auto';
-    overlay.style.overflow = 'visible';
-    overlay.style.margin = '0';
-    overlay.style.padding = '0';
-    overlay.style.zIndex = '2147483647';
-    document.body.appendChild(overlay);
-  }
-
-  overlay.style.position = 'absolute';
-  overlay.style.top = '0';
-  overlay.style.left = '0';
-  overlay.style.width = '100%';
-  overlay.style.backgroundColor = 'white';
-  overlay.style.zIndex = '2147483647';
-  overlay.style.display = 'block';
+  const overlay = preparePrintOverlay(PRINT_OVERLAY_LAYOUT);
 
   const wrapperContainer = document.createElement('div');
   wrapperContainer.className = 'print-pages-container';
@@ -258,26 +251,10 @@ export const print = async (
     const clone = page.cloneNode(true) as HTMLElement;
 
     clone.classList.remove('hidden', 'invisible', 'opacity-0', 'd-none');
-    clone.style.display = 'block';
-    clone.style.visibility = 'visible';
-    clone.style.opacity = '1';
-    clone.style.transform = 'none';
-    clone.style.zoom = '1';
-    clone.style.margin = '0 auto';
-
     // @page marjı (8mm) tarayıcı tarafından uygulanacağı için klon tam genişlik alır
-    clone.style.setProperty('width', '100%', 'important');
-    clone.style.setProperty('min-width', '100%', 'important');
-    clone.style.setProperty('max-width', '100%', 'important');
-    clone.style.setProperty('height', 'auto', 'important');
-    clone.style.setProperty('max-height', 'none', 'important');
-    clone.style.setProperty('min-height', '0', 'important');
-    clone.style.setProperty('overflow', 'visible', 'important');
-    clone.style.setProperty('box-shadow', 'none', 'important');
-    clone.style.setProperty('border', 'none', 'important');
-    clone.style.setProperty('padding', '0', 'important');
-    clone.style.setProperty('box-sizing', 'border-box', 'important');
-    clone.style.transformOrigin = 'top left';
+    CLONE_PRINT_STYLES.forEach(([prop, value]) =>
+      clone.style.setProperty(prop, value, 'important')
+    );
 
     const wrapper = document.createElement('div');
     wrapper.className = 'bdmind-print-wrapper';

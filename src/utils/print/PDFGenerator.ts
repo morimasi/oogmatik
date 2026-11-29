@@ -32,6 +32,7 @@ import {
   releaseExportStage,
   resolvePageBox,
   DEFAULT_PRINT_MARGIN_MM,
+  PX_PER_MM,
 } from './SmartLayout';
 import {
   PDF_FOOTER_BAND_MM,
@@ -40,6 +41,7 @@ import {
   buildSafePdfMetadata,
   clampCaptureScale,
   fitImageInBox,
+  footerReservePx,
   resolveImageEncoding,
   stampPdfChrome,
 } from './pdfChrome';
@@ -81,9 +83,6 @@ const resolveJsPdfConstructor = async (): Promise<JsPdfConstructor> => {
   if (!ctor) throw new Error('jsPDF yüklenemedi');
   return ctor;
 };
-
-/** Alt bilgi bandının mizanpaj karşılığı (px). PDF ve yazdırma aynı bandı kullanır. */
-const pdfFooterReservePx = (): number => Math.round(PDF_FOOTER_BAND_MM * (96 / 25.4));
 
 /**
  * GERÇEK PDF MOTORU v4.0
@@ -170,7 +169,7 @@ export const generateRealPdf = async (
       landscape: isLandscape,
       marginMm,
       continuationLabel: 'Devam',
-      footerReservePx: pdfFooterReservePx(),
+      footerReservePx: footerReservePx(PX_PER_MM),
     });
 
     if (exportPages.length === 0) {
@@ -269,7 +268,6 @@ export const generateRealPdf = async (
       }
     } finally {
       restoreUI();
-      releaseExportStage();
     }
 
     if (renderedPages === 0) {
@@ -336,22 +334,22 @@ export const generateRealPdf = async (
  * Android/Desktop: download attribute ile indir
  */
 const downloadBlob = (blob: Blob, fileName: string): void => {
+  const blobUrl = URL.createObjectURL(blob);
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 
   if (isIOS || isSafari) {
-    const blobUrl = URL.createObjectURL(blob);
     window.open(blobUrl, '_blank');
     setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-  } else {
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = blobUrl;
-    a.download = fileName;
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+    return;
   }
+
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = fileName;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
 };
