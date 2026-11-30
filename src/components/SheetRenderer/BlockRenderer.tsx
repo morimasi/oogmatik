@@ -29,6 +29,26 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
     color: block.style?.color || undefined,
   };
 
+  /**
+   * Liste, ızgara ve eşleştirme öğeleri kendi sınıflarında punto/rengi
+   * sabitler (text-xs, text-zinc-800 ...). Bu yardımcı, paneldeki tipografi ve
+   * renk araçlarını satır içi stil olarak öğelere yazar; böylece araçlar
+   * gerçekten etki eder, sınıf ezmez.
+   */
+  const itemTypography = (extra?: React.CSSProperties): React.CSSProperties => ({
+    fontSize: block.style?.fontSize ? `${block.style.fontSize}px` : undefined,
+    fontWeight: (block.style?.fontWeight as React.CSSProperties['fontWeight']) || undefined,
+    fontStyle: block.style?.fontStyle,
+    textDecoration: block.style?.textDecoration,
+    textTransform: block.style?.textTransform,
+    letterSpacing:
+      block.style?.letterSpacing !== undefined ? `${block.style.letterSpacing}px` : undefined,
+    lineHeight: block.style?.lineHeight,
+    color: block.style?.color || undefined,
+    textAlign: (block.style?.textAlign as React.CSSProperties['textAlign']) || undefined,
+    ...extra,
+  });
+
   switch (block.type) {
     case 'header': {
       const uppercase = content.uppercase !== false;
@@ -343,10 +363,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
           <div className="flex-1">
             <h4
               className="text-sm font-black tracking-tight uppercase"
-              style={{
-                fontSize: block.style?.fontSize ? `${block.style.fontSize}px` : undefined,
-                lineHeight: block.style?.lineHeight,
-              }}
+              style={itemTypography()}
             >
               {typeof content.title === 'string' && content.title.trim()
                 ? content.title
@@ -354,10 +371,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
             </h4>
             <p
               className="text-[10px] text-zinc-400 font-medium leading-tight italic"
-              style={{
-                fontSize: block.style?.fontSize ? `${block.style.fontSize}px` : undefined,
-                lineHeight: block.style?.lineHeight,
-              }}
+              style={itemTypography({ fontStyle: block.style?.fontStyle ?? 'italic' })}
             >
               <EditableText value={recursiveSafeText(content.text || content.label || 'Çalışmanı tamamladıktan sonra doğrula.')} tag="span" />
             </p>
@@ -397,8 +411,15 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
       const shapeSize = Number(content.size) > 0 ? `${Number(content.size)}px` : '8rem';
       const strokeWidth = Number(content.strokeWidth) > 0 ? Number(content.strokeWidth) : 3;
       const filled = content.fill === true || content.fill === 'solid';
+      // Stil panelindeki hizalama sembol kutusunu da taşır.
+      const shapeJustify =
+        block.style?.textAlign === 'left'
+          ? 'justify-start'
+          : block.style?.textAlign === 'right'
+            ? 'justify-end'
+            : 'justify-center';
       return (
-        <div className="block-svg-shape flex justify-center mb-4 break-inside-avoid print:break-inside-avoid">
+        <div className={`block-svg-shape flex ${shapeJustify} mb-4 break-inside-avoid print:break-inside-avoid`}>
           <div
             className="svg-container p-2 border-2 rounded-2xl bg-white shadow-sm"
             style={{
@@ -498,6 +519,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
                   <span
                     key={j}
                     className="block-cat-item px-2 py-1 bg-zinc-100 border border-zinc-200 rounded-lg text-xs font-black text-zinc-700"
+                    style={itemTypography()}
                   >
                     {recursiveSafeText(item.label || item)}
                   </span>
@@ -518,6 +540,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
                       <div
                         key={j}
                         className="block-cat-item px-2 py-1 bg-white border border-zinc-200 rounded-lg text-xs font-bold flex items-center gap-1.5"
+                        style={itemTypography()}
                       >
                         <div className="w-1 h-1 rounded-full bg-zinc-300 flex-shrink-0"></div>
                         {recursiveSafeText(item.label || item)}
@@ -563,6 +586,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
                 <div
                   key={i}
                   className="block-match-item flex items-center gap-2 p-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-xs font-bold"
+                  style={itemTypography()}
                 >
                   <span className="block-match-circled text-indigo-500 font-black flex-shrink-0">
                     {CIRCLED[i] || i + 1}
@@ -587,6 +611,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
                 <div
                   key={i}
                   className="block-match-item flex items-center gap-2 p-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-xs font-bold"
+                  style={itemTypography()}
                 >
                   <div className="w-2.5 h-2.5 rounded-full border-2 border-zinc-400 bg-white flex-shrink-0"></div>
                   <span className="flex-1">{recursiveSafeText(item.text || item)}</span>
@@ -645,6 +670,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
                   <div
                     key={`${sideKey}-${rowIndex}-${cellIndex}`}
                     className="flex aspect-square items-center justify-center rounded-md border border-zinc-400 bg-white text-[11px] font-black text-zinc-800"
+                    style={itemTypography({ textAlign: 'center' })}
                   >
                     {recursiveSafeText(cell)}
                   </div>
@@ -657,6 +683,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
                 <div
                   key={`${sideKey}-${index}`}
                   className="flex items-start gap-2 text-xs font-bold text-zinc-800"
+                  style={itemTypography()}
                 >
                   {numbering !== 'none' && (
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-zinc-400 text-[9px] font-black">
@@ -716,7 +743,10 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
             <h5 className="text-[9px] font-black text-indigo-500 uppercase tracking-[0.15em] mb-0.5">
               {content?.title || 'KLİNİK İPUCU'}
             </h5>
-            <p className="text-xs font-bold text-zinc-700 leading-snug italic">
+            <p
+              className="text-xs font-bold text-zinc-700 leading-snug italic"
+              style={itemTypography({ fontStyle: block.style?.fontStyle ?? 'italic' })}
+            >
               {content.clue || content.description}
             </p>
           </div>
@@ -811,8 +841,14 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
       const fit = content.fit === 'contain' ? 'object-contain' : 'object-cover';
       const radius = Number(content.radius) >= 0 ? `${Number(content.radius)}px` : '2rem';
       const borderWidth = Number(content.borderWidth) >= 0 ? Number(content.borderWidth) : 4;
+      // Hizalama: içerik ayarı yoksa Stil panelindeki hizalama geçerlidir.
+      // (Önceden yalnızca content.align okunuyordu; panelden seçim etkisizdi.)
+      const alignSource =
+        typeof content.align === 'string' && content.align
+          ? content.align
+          : block.style?.textAlign;
       const align =
-        content.align === 'left' ? 'justify-start' : content.align === 'right' ? 'justify-end' : 'justify-center';
+        alignSource === 'left' ? 'justify-start' : alignSource === 'right' ? 'justify-end' : 'justify-center';
       const width = content.wide === false ? 'min(420px, 100%)' : '100%';
       return (
         <figure

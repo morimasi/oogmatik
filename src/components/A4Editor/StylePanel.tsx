@@ -24,6 +24,9 @@ const TEXT_BLOCKS: Array<WorksheetBlock['type']> = [
   'visual_clue_card',
   'table',
   'grid',
+  'match_columns',
+  'categorical_sorting',
+  'dual_column',
 ];
 const ALIGN_BLOCKS: Array<WorksheetBlock['type']> = [
   'header',
@@ -32,6 +35,9 @@ const ALIGN_BLOCKS: Array<WorksheetBlock['type']> = [
   'footer_validation',
   'image',
   'svg_shape',
+  'match_columns',
+  'categorical_sorting',
+  'dual_column',
 ];
 
 const STYLE_PRESETS: Array<{
@@ -271,19 +277,6 @@ export const StylePanel = ({
               />
             </Field>
 
-            <Field label="Hizalama" hint={supportsAlign ? undefined : 'bu blokta sabittir'}>
-              <Segmented<string>
-                ariaLabel="Metin hizalaması"
-                value={style.textAlign ?? 'left'}
-                options={[
-                  { value: 'left', icon: 'fa-align-left', title: 'Sola' },
-                  { value: 'center', icon: 'fa-align-center', title: 'Ortaya' },
-                  { value: 'right', icon: 'fa-align-right', title: 'Sağa' },
-                  { value: 'justify', icon: 'fa-align-justify', title: 'İki yana yay' },
-                ]}
-                onChange={(textAlign) => patch({ textAlign })}
-              />
-            </Field>
           </>
         ) : (
           <p className="rounded-lg border border-dashed border-[var(--border-color)] px-2 py-2 text-[9px] leading-relaxed text-[var(--text-muted)]">
@@ -293,6 +286,30 @@ export const StylePanel = ({
           </p>
         )}
       </Section>
+
+      {/*
+        Hizalama ayrı bölümde: görsel ve sembol blokları metin tipografisi
+        desteklemez ama hizalanabilir. Önceki sürümde bu araç hiç görünmüyordu.
+      */}
+      {supportsAlign && (
+        <Section
+          title="Hizalama"
+          icon="fa-align-left"
+          description="Bileşenin sayfa içindeki yatay duruşu; ekran ve baskıda aynı anda uygulanır."
+        >
+          <Segmented<string>
+            ariaLabel="Bileşen hizalaması"
+            value={style.textAlign ?? 'left'}
+            options={[
+              { value: 'left', icon: 'fa-align-left', title: 'Sola' },
+              { value: 'center', icon: 'fa-align-center', title: 'Ortaya' },
+              { value: 'right', icon: 'fa-align-right', title: 'Sağa' },
+              { value: 'justify', icon: 'fa-align-justify', title: 'İki yana yay' },
+            ]}
+            onChange={(textAlign) => patch({ textAlign })}
+          />
+        </Section>
+      )}
 
       <Section title="Aralıklar" icon="fa-text-height" description="Okunabilirlik ve disleksi dostu ritim.">
         <RangeField

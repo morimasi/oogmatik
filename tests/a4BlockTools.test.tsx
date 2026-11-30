@@ -272,6 +272,62 @@ describe('A4 Tasarımcısı — içerik alanlarının render karşılığı', ()
   });
 });
 
+describe('A4 Tasarımcısı — liste/ızgara öğelerinde tipografi ve hizalama', () => {
+  it('eşleştirme öğeleri blok punto, ağırlık ve rengini izler', () => {
+    const html = render({
+      id: 'm1',
+      type: 'match_columns',
+      content: { leftColumn: [{ text: 'Kedi' }], rightColumn: [{ text: 'Miyav' }] },
+      style: { fontSize: 17, fontWeight: 'bold', color: '#E11D48' },
+    });
+    expect(html).toContain('Kedi');
+    expect(html).toContain('font-size:17px');
+    expect(html).toContain('font-weight:bold');
+    expect(html).toMatch(/#E11D48/i);
+  });
+
+  it('iki kolon ve gruplama öğeleri blok tipografisini izler', () => {
+    const dual = render({
+      id: 'dc3',
+      type: 'dual_column',
+      content: { left: { items: ['3 + 5'] }, right: { items: ['9 - 4'] } },
+      style: { fontSize: 18 },
+    });
+    expect(dual).toContain('font-size:18px');
+
+    const categorical = render({
+      id: 'cs1',
+      type: 'categorical_sorting',
+      content: {
+        categories: ['Meyve'],
+        items: [{ label: 'Elma', category: 'Meyve' }],
+      },
+      style: { fontSize: 19 },
+    });
+    expect(categorical).toContain('font-size:19px');
+  });
+
+  it('görsel hizalaması stil panelinden uygulanır', () => {
+    const html = render({
+      id: 'i2',
+      type: 'image',
+      content: { src: 'https://example.com/a.png', alt: 'Şekil' },
+      style: { textAlign: 'left' },
+    });
+    expect(html).toContain('justify-start');
+  });
+
+  it('sembol kutusu stil hizalamasını izler', () => {
+    const html = render({
+      id: 's2',
+      type: 'svg_shape',
+      content: { paths: ['M0 0 L10 10'] },
+      style: { textAlign: 'right' },
+    });
+    expect(html).toContain('justify-end');
+  });
+});
+
 describe('A4 Tasarımcısı — bileşen kütüphanesi kapsamı', () => {
   it('sayfadaki 15 bileşen türünün tamamı eklenebilir', () => {
     const types = COMPONENT_DEFINITIONS.map((definition) => definition.type);
