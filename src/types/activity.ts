@@ -348,6 +348,11 @@ export interface WorksheetBlock {
   hidden?: boolean;
   /** A4 tasarımcısı: kilitli bileşen sürüklenemez, yalnızca panelle düzenlenir. */
   locked?: boolean;
+  /**
+   * Özel şablonlu (legacy) sayfada bu bloğun yazdığı ham alan.
+   * Doluysa blok bir ayna bileşendir: düzenlemeler ham alana yazılır, şablon korunur.
+   */
+  legacySource?: { field: string; index?: number };
 }
 
 export type CognitiveErrorTag =

@@ -311,6 +311,14 @@ export const paginationService = {
             if (key !== targetKey) delete originalPageTemplate[key];
         });
 
+        // Ayna katman (legacyMirror) yalnızca tasarımcı içindir. Sayfalama şablonu
+        // kopyaladığı için bu katman da her sayfaya kopyalanır; o zaman tıklanan
+        // öğe yanlış sayfanın bileşenine eşlenir. Ham veride kalır, kopyalara geçmez.
+        const templateArchitecture = originalPageTemplate.layoutArchitecture as
+            | { legacyMirror?: boolean }
+            | undefined;
+        if (templateArchitecture?.legacyMirror) delete originalPageTemplate.layoutArchitecture;
+
         const rawItems: unknown[] = [];
         data.forEach((page) => {
             const pRec = page as Record<string, unknown>;

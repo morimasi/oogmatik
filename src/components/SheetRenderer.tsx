@@ -736,8 +736,13 @@ export const SheetRenderer = React.memo(
       />
     );
 
-    // Modern layout: blocks with layoutArchitecture
-    const isModernLayout = activeData?.layoutArchitecture || (Array.isArray(activeData?.blocks) && activeData.blocks.some((b: any) => b?.type));
+    // Modern layout: blocks with layoutArchitecture.
+    // Ayna katman (legacyMirror) özel şablonun yerini almaz; sayfa şablonla çizilir.
+    const isLegacyMirror = activeData?.layoutArchitecture?.legacyMirror === true;
+    const isModernLayout =
+      !isLegacyMirror &&
+      (activeData?.layoutArchitecture ||
+        (Array.isArray(activeData?.blocks) && activeData.blocks.some((b: any) => b?.type)));
 
     if (isModernLayout) {
       return (

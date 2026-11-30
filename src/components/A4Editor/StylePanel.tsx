@@ -142,6 +142,33 @@ export const StylePanel = ({
     );
   }
 
+  // Özel şablonlu sayfadan eşlenen bileşenlerin görünümünü şablon çizer;
+  // burada etkisiz stil denetimleri göstermek yerine doğru araçlara yönlendirilir.
+  if (selectedBlock.legacySource) {
+    return (
+      <EmptyState
+        icon="fa-brush"
+        title="Şablon Bileşeni"
+        description="Bu bileşenin görünümünü etkinliğin kendi şablonu çizer. Punto, renk ve aralıklar sayfa geneli ayarlardan yönetilir; metni İçerik sekmesinden anında değiştirebilirsiniz."
+      >
+        <div className="flex flex-col gap-1.5">
+          <MiniButton
+            icon="fa-pen-to-square"
+            label="İçeriği Düzenle"
+            title="Bileşenin içerik araçlarını aç"
+            onClick={() => useA4EditorStore.getState().setEditorTab('content')}
+          />
+          <MiniButton
+            icon="fa-file-lines"
+            label="Sayfa Ayarları"
+            title="Sayfa geneli tipografi ve düzen ayarları"
+            onClick={() => useA4EditorStore.getState().setEditorTab('page')}
+          />
+        </div>
+      </EmptyState>
+    );
+  }
+
   const style: Style = selectedBlock.style ?? {};
   const ids = selectedIds.length ? selectedIds : selectedBlock.id ? [selectedBlock.id] : [];
   const supportsText = TEXT_BLOCKS.includes(selectedBlock.type);

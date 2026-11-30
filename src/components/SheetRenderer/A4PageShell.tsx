@@ -217,8 +217,7 @@ export const A4PageShell: React.FC<{
     showRulers,
     showSafeArea,
     setSelectedBlockId,
-    setEditorOpen,
-    setEditorTab,
+    openLegacyInspector,
     printLayout,
     cutLines,
   } = useA4EditorStore();
@@ -262,17 +261,26 @@ export const A4PageShell: React.FC<{
           return;
         }
         if (isPrintPreview) return;
-        // Özel şablonlu (legacy) sayfalarda bileşene tıklamak tasarımcıyı
-        // doğrudan içerik araçlarıyla açar; kullanıcı paneli aramak zorunda kalmaz.
-        const hasBlockLayer = !!(
-          (pageData as Record<string, unknown> | undefined)?.layoutArchitecture ??
-          (pageData as Record<string, unknown> | undefined)?.blocks
-        );
+        const record = pageData as
+          | (Record<string, unknown> & { layoutArchitecture?: { legacyMirror?: boolean } })
+          | undefined;
+        const hasMirrorLayer = record?.layoutArchitecture?.legacyMirror === true;
+        // Ayna katmanlı sayfa hâlâ şablonla çizilir; tıklama bileşene eşlenmelidir.
+        const hasBlockLayer = !hasMirrorLayer && !!(record?.layoutArchitecture ?? record?.blocks);
         if (hasBlockLayer) return;
         const target = event.target as HTMLElement | null;
         if (target?.closest('button, a, input, textarea, select, label, [role="button"]')) return;
-        setEditorOpen(true);
-        setEditorTab('content');
+        // Tıklanan öğenin kendi metni; taşma varsa en yakın metin taşıyan üst öğe kullanılır.
+        const textOf = (node: HTMLElement | null): string =>
+          (node?.textContent ?? '').replace(/\s+/g, ' ').trim();
+        const ownText = textOf(target);
+        const fallback = target?.closest('p, li, td, th, h1, h2, h3, h4, figcaption') as
+          | HTMLElement
+          | null;
+        const clickedText = ownText && ownText.length <= 320 ? ownText : textOf(fallback);
+        // Özel şablonlu (legacy) sayfalarda tıklanan öğe ilgili bileşene eşlenir ve
+        // tasarımcı doğrudan onun içerik araçlarıyla açılır; şablon korunur.
+        openLegacyInspector(pageData ?? null, clickedText.slice(0, 320));
       }}
       className={`worksheet-page ultra-print-page print-page group mb-8 shadow-2xl relative bg-white flex flex-col ${
         isLandscape ? 'landscape landscape-print' : ''

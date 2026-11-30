@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import type { WorksheetData, WorksheetBlock } from '../types';
+import type { SingleWorksheetData, WorksheetData, WorksheetBlock } from '../types';
+import {
+  duplicateLegacyMirrorBlock,
+  prepareLegacyInspector,
+  syncLegacyMirror,
+} from '../services/a4LegacyBridge';
 import {
   addBlock as addBlockToData,
   addCustomBlock as addCustomBlockToData,
@@ -118,6 +123,11 @@ interface A4EditorState {
    * o bileşenin düzenleme araçlarını (varsayılan: İçerik) öne getirir.
    */
   openBlockInspector: (id: string, tab?: A4EditorTab) => void;
+  /**
+   * Özel şablonlu sayfada tıklanan öğeyi ilgili bileşene eşler, ayna katmanı
+   * (şablonu bozmadan) kurar ve o bileşenin içerik araçlarını açar.
+   */
+  openLegacyInspector: (page: SingleWorksheetData | null, text: string) => void;
 
   snapToGrid: boolean;
   setSnapToGrid: (snap: boolean) => void;
@@ -248,6 +258,25 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
       editingBlockId: null,
     }),
 
+  openLegacyInspector: (page, text) => {
+    const { applyMutation } = get();
+    let targetId: string | null = null;
+    applyMutation((current) => {
+      const result = prepareLegacyInspector(current, page, text);
+      targetId = result.blockId;
+      return result.data;
+    }, 'legacy-inspector');
+
+    set({
+      isEditorOpen: true,
+      isPrintPreview: false,
+      selectedBlockId: targetId,
+      selectedBlockIds: targetId ? [targetId] : [],
+      editorTab: 'content',
+      editingBlockId: null,
+    });
+  },
+
   snapToGrid: false,
   setSnapToGrid: (snap: boolean) => set({ snapToGrid: snap }),
   gridSize: 10,
@@ -354,7 +383,11 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
      * birbirini ezer. Sonuç, henüz prop'lara yansımamışsa ondan devam edilir.
      */
     const current = pendingBase === raw && pendingData ? pendingData : raw;
-    const next = updater(current);
+    /**
+     * Ayna katmanlı (özel şablonlu) sayfalarda panel düzenlemeleri ham alanlara
+     * yazılır; şablon korunur, değişiklik anında görünür ve tek adımda geri alınır.
+     */
+    const next = syncLegacyMirror(updater(current), current);
     if (next === current) return;
 
     const snapshot = serialize(current);
@@ -476,6 +509,13 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
 
     switch (action) {
       case 'duplicate': {
+        // Özel şablonlu sayfada çoğaltma, şablonun okuduğu ham listede yapılmalı.
+        const legacy = ids.length === 1 ? duplicateLegacyMirrorBlock(liveData(), ids[0]) : null;
+        if (legacy) {
+          applyMutation(() => legacy.data);
+          if (legacy.blockId) selectBlocks([legacy.blockId]);
+          break;
+        }
         const before = allBlockIds(liveData());
         applyMutation((data) => duplicateBlocksInData(data, ids));
         const after = allBlockIds(liveData());

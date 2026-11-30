@@ -1343,16 +1343,20 @@ export const ContentPanel = ({
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <MiniButton icon="fa-clone" title="Bu bileşeni çoğalt" onClick={() => id && applyBlockAction('duplicate', [id])} />
-          <MiniButton
-            icon={selectedBlock.hidden ? 'fa-eye' : 'fa-eye-slash'}
-            title={selectedBlock.hidden ? 'Göster' : 'Gizle'}
-            onClick={() => id && applyBlockAction(selectedBlock.hidden ? 'show' : 'hide', [id])}
-          />
-          <MiniButton
-            icon={selectedBlock.locked ? 'fa-lock-open' : 'fa-lock'}
-            title={selectedBlock.locked ? 'Kilidi aç' : 'Kilitle'}
-            onClick={() => id && applyBlockAction(selectedBlock.locked ? 'unlock' : 'lock', [id])}
-          />
+          {!selectedBlock.legacySource && (
+            <>
+              <MiniButton
+                icon={selectedBlock.hidden ? 'fa-eye' : 'fa-eye-slash'}
+                title={selectedBlock.hidden ? 'Göster' : 'Gizle'}
+                onClick={() => id && applyBlockAction(selectedBlock.hidden ? 'show' : 'hide', [id])}
+              />
+              <MiniButton
+                icon={selectedBlock.locked ? 'fa-lock-open' : 'fa-lock'}
+                title={selectedBlock.locked ? 'Kilidi aç' : 'Kilitle'}
+                onClick={() => id && applyBlockAction(selectedBlock.locked ? 'unlock' : 'lock', [id])}
+              />
+            </>
+          )}
           <MiniButton
             icon="fa-trash-can"
             title="Bileşeni sil"
@@ -1367,6 +1371,14 @@ export const ContentPanel = ({
           <i className="fa-solid fa-object-group mr-1"></i>
           İçerik formu birincil bileşeni düzenler. Stil sekmesindeki değişiklikler seçili tüm
           bileşenlere uygulanır.
+        </p>
+      )}
+
+      {selectedBlock.legacySource && (
+        <p className="rounded-lg border border-[var(--accent-color)] bg-[var(--accent-muted)] px-2 py-1.5 text-[9px] leading-relaxed text-[var(--text-secondary)]">
+          <i className="fa-solid fa-link mr-1"></i>
+          Bu bileşen özel şablondan geliyor. Yazılan her değişiklik şablona anında işlenir;
+          Ctrl+Z ile tümüyle geri alınabilir.
         </p>
       )}
 

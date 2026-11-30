@@ -45,6 +45,11 @@ export interface SingleWorksheetData extends BaseActivityData {
     cols?: number;
     gap?: number;
     blocks: WorksheetBlock[];
+    /**
+     * Ayna katman: bloklar özel şablonun ham alanlarından türetilir ve sayfa
+     * yine şablonla çizilir. Tasarımcı düzenlemeleri ham alanlara yazılır.
+     */
+    legacyMirror?: boolean;
   };
   metadata?: Record<string, unknown>;
   id?: string;

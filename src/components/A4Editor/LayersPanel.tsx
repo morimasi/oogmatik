@@ -127,16 +127,20 @@ export const LayersPanel = ({
                       onClick={() => block.id && applyBlockAction('move-down', [block.id])}
                       disabled={entry.index >= entries.filter((item) => item.pageIndex === entry.pageIndex).length - 1}
                     />
-                    <RowAction
-                      icon={block.hidden ? 'fa-eye' : 'fa-eye-slash'}
-                      title={block.hidden ? 'Göster' : 'Gizle'}
-                      onClick={() => block.id && applyBlockAction(block.hidden ? 'show' : 'hide', [block.id])}
-                    />
-                    <RowAction
-                      icon={block.locked ? 'fa-lock-open' : 'fa-lock'}
-                      title={block.locked ? 'Kilidi aç' : 'Kilitle'}
-                      onClick={() => block.id && applyBlockAction(block.locked ? 'unlock' : 'lock', [block.id])}
-                    />
+                    {!block.legacySource && (
+                      <>
+                        <RowAction
+                          icon={block.hidden ? 'fa-eye' : 'fa-eye-slash'}
+                          title={block.hidden ? 'Göster' : 'Gizle'}
+                          onClick={() => block.id && applyBlockAction(block.hidden ? 'show' : 'hide', [block.id])}
+                        />
+                        <RowAction
+                          icon={block.locked ? 'fa-lock-open' : 'fa-lock'}
+                          title={block.locked ? 'Kilidi aç' : 'Kilitle'}
+                          onClick={() => block.id && applyBlockAction(block.locked ? 'unlock' : 'lock', [block.id])}
+                        />
+                      </>
+                    )}
                     <RowAction
                       icon="fa-clone"
                       title="Çoğalt"
