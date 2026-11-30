@@ -59,6 +59,17 @@ const getBlockWeight = (block: WorksheetBlock): number => {
       const leftLen = (content.leftColumn || content.left || []).length;
       return 60 + leftLen * 45;
     }
+    case 'dual_column': {
+      const sideUnits = (side: unknown): number => {
+        if (Array.isArray(side)) return side.length;
+        if (!side || typeof side !== 'object') return 0;
+        const record = side as Record<string, unknown>;
+        const rows = Array.isArray(record.grid) ? record.grid.length : 0;
+        const items = Array.isArray(record.items) ? record.items.length : 0;
+        return Math.max(rows, items);
+      };
+      return 70 + Math.max(sideUnits(content.left), sideUnits(content.right)) * 32;
+    }
     case 'visual_clue_card':
       return 100;
     case 'neuro_marker':

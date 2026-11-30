@@ -533,6 +533,110 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
       );
     }
 
+    case 'dual_column': {
+      const readSide = (key: 'left' | 'right') => {
+        const raw = content[key];
+        const obj =
+          raw && typeof raw === 'object' && !Array.isArray(raw)
+            ? (raw as Record<string, unknown>)
+            : null;
+        const grid = obj && Array.isArray(obj.grid) ? (obj.grid as unknown[][]) : undefined;
+        const items = obj
+          ? Array.isArray(obj.items)
+            ? obj.items
+            : []
+          : Array.isArray(raw)
+            ? raw
+            : raw === undefined || raw === null
+              ? []
+              : [raw];
+        return { title: obj ? recursiveSafeText(obj.title ?? '') : '', items, grid };
+      };
+      const left = readSide('left');
+      const right = readSide('right');
+      const columns = Math.max(1, Math.min(Number(content.columns) || 4, 10));
+      const gap = Number(content.gap) >= 0 ? Number(content.gap) : 8;
+      const numbering =
+        content.numbering === 'letter' ? 'letter' : content.numbering === 'none' ? 'none' : 'number';
+      const divider =
+        content.divider === 'none' ? 'none' : content.divider === 'solid' ? 'solid' : 'dashed';
+      const mark = (index: number) =>
+        numbering === 'letter' ? String.fromCharCode(65 + index) : String(index + 1);
+      const renderSide = (side: ReturnType<typeof readSide>, sideKey: 'left' | 'right') => (
+        <div className="flex-1 min-w-0">
+          {side.title && (
+            <p className="mb-1 text-[9px] font-black uppercase tracking-widest text-zinc-500">
+              {side.title}
+            </p>
+          )}
+          {side.grid ? (
+            <div
+              className="grid"
+              style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: `${gap}px` }}
+            >
+              {side.grid.map((row, rowIndex) =>
+                (Array.isArray(row) ? row : [row]).map((cell, cellIndex) => (
+                  <div
+                    key={`${sideKey}-${rowIndex}-${cellIndex}`}
+                    className="flex aspect-square items-center justify-center rounded-md border border-zinc-400 bg-white text-[11px] font-black text-zinc-800"
+                  >
+                    {recursiveSafeText(cell)}
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col" style={{ gap: `${gap}px` }}>
+              {side.items.map((item, index) => (
+                <div
+                  key={`${sideKey}-${index}`}
+                  className="flex items-start gap-2 text-xs font-bold text-zinc-800"
+                >
+                  {numbering !== 'none' && (
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-zinc-400 text-[9px] font-black">
+                      {mark(index)}
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    {recursiveSafeText(
+                      item && typeof item === 'object'
+                        ? (item as Record<string, unknown>).text
+                        : item
+                    )}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+      return (
+        <div
+          className="block-dual-column mb-3 print:mb-2 break-inside-avoid print:break-inside-avoid"
+          style={{
+            ...blockStyle,
+            textAlign:
+              content.align === 'center' || content.align === 'right' || content.align === 'left'
+                ? content.align
+                : blockStyle.textAlign,
+          }}
+        >
+          <div className="flex items-stretch gap-4">
+            {renderSide(left, 'left')}
+            {divider !== 'none' && (
+              <div
+                aria-hidden="true"
+                className={`w-px shrink-0 ${
+                  divider === 'solid' ? 'bg-zinc-300' : 'border-l border-dashed border-zinc-300'
+                }`}
+              />
+            )}
+            {renderSide(right, 'right')}
+          </div>
+        </div>
+      );
+    }
+
     case 'visual_clue_card':
       return (
         <div
@@ -553,18 +657,29 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
         </div>
       );
 
-    case 'neuro_marker':
+    case 'neuro_marker': {
+      const position =
+        content.position === 'center' ? 'center' : content.position === 'right' ? 'right' : 'left';
+      const dotCount = Math.max(3, Math.min(Number(content.dotCount) || 5, 9));
+      const dots = Array.from({ length: dotCount });
+      const label = recursiveSafeText(content.label || '');
       return (
         <div
-          className={`block-neuro my-2 flex ${content.position === 'center' ? 'justify-center' : 'justify-start'}`}
+          className={`block-neuro my-2 flex flex-col gap-1 ${
+            position === 'center'
+              ? 'items-center'
+              : position === 'right'
+                ? 'items-end'
+                : 'items-start'
+          }`}
         >
           {content.neuroType === 'tracking' && (
             <div className="flex gap-1.5 items-center opacity-30">
-              {[1, 2, 3, 4, 5].map((i) => (
+              {dots.map((_dot, i) => (
                 <div key={i} className="neuro-dot w-2 h-2 rounded-full bg-zinc-900"></div>
               ))}
               <i className="fa-solid fa-eye text-[9px]"></i>
-              {[1, 2, 3, 4, 5].map((i) => (
+              {dots.map((_dot, i) => (
                 <div key={i} className="neuro-dot w-2 h-2 rounded-full bg-zinc-900"></div>
               ))}
             </div>
@@ -608,8 +723,14 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
               ))}
             </div>
           )}
+          {label && (
+            <p className="text-[8px] font-black uppercase tracking-[0.15em] text-zinc-400">
+              {label}
+            </p>
+          )}
         </div>
       );
+    }
 
     case 'image': {
       const source =

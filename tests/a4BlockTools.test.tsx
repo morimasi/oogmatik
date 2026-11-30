@@ -10,6 +10,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { WorksheetBlock } from '../src/types';
 import { BlockRenderer } from '../src/components/SheetRenderer/BlockRenderer';
+import { ContentPanel } from '../src/components/A4Editor/ContentPanel';
 import { useA4EditorStore } from '../src/store/useA4EditorStore';
 
 const render = (block: WorksheetBlock): string =>
@@ -111,6 +112,56 @@ describe('A4 Tasarımcısı — bileşen ayarlarının render karşılığı', (
     expect(html).toMatch(/#E11D48/i);
   });
 
+  it('iki kolon bloğu başlıkları, öğeleri ve harf numaralandırmayı basar', () => {
+    const html = render({
+      id: 'dc1',
+      type: 'dual_column',
+      content: {
+        left: { title: 'Toplama', items: ['3 + 5 = ?'] },
+        right: { title: 'Çıkarma', items: ['9 - 4 = ?'] },
+        numbering: 'letter',
+      },
+    });
+    expect(html).toContain('Toplama');
+    expect(html).toContain('3 + 5 = ?');
+    expect(html).toContain('Çıkarma');
+    expect(html).toContain('9 - 4 = ?');
+    expect(html).toContain('>A<');
+  });
+
+  it('iki kolon bloğunda ızgara modu sütun sayısı ve ayırıcıyı uygular', () => {
+    const html = render({
+      id: 'dc2',
+      type: 'dual_column',
+      content: {
+        left: { title: 'Örnek', grid: [['●', '○']] },
+        right: { title: 'Kopyala', grid: [['○', '○']] },
+        columns: 2,
+        divider: 'none',
+      },
+    });
+    expect(html).toContain('Örnek');
+    expect(html).toContain('repeat(2, minmax(0, 1fr))');
+    expect(html.match(/aspect-square/g)?.length).toBe(4);
+    expect(html).not.toContain('w-px shrink-0');
+  });
+
+  it('nöro işaret nokta sayısı, konumu ve etiketiyle basılır', () => {
+    const html = render({
+      id: 'n1',
+      type: 'neuro_marker',
+      content: {
+        neuroType: 'tracking',
+        dotCount: 3,
+        position: 'right',
+        label: 'Gözlerinle takip et',
+      },
+    });
+    expect(html.match(/neuro-dot/g)?.length).toBe(6);
+    expect(html).toContain('items-end');
+    expect(html).toContain('Gözlerinle takip et');
+  });
+
   it('grid hücre biçimi ve aralığı kutuya yansır', () => {
     const html = render({
       id: 'g1',
@@ -119,5 +170,33 @@ describe('A4 Tasarımcısı — bileşen ayarlarının render karşılığı', (
     });
     expect(html).toContain('border-radius:50%');
     expect(html).toContain('gap:10px');
+  });
+});
+
+describe('A4 Tasarımcısı — iki kolon ve nöro işaret editörleri', () => {
+  const editorMarkup = (block: WorksheetBlock) =>
+    renderToStaticMarkup(<ContentPanel selectedBlock={block} selectedCount={1} />);
+
+  it('iki kolon bileşeni için kolon bazlı derin editör sunar', () => {
+    const html = editorMarkup({
+      id: 'dc1',
+      type: 'dual_column',
+      content: { left: { title: 'A', items: ['1'] }, right: { title: 'B', items: ['2'] } },
+    });
+    expect(html).toContain('Sol Kolon');
+    expect(html).toContain('Sağ Kolon');
+    expect(html).toContain('Izgara Sütunu');
+    expect(html).toContain('Numaralandırma');
+  });
+
+  it('nöro işaret bileşeni için teknik, konum ve nokta araçları sunar', () => {
+    const html = editorMarkup({
+      id: 'n1',
+      type: 'neuro_marker',
+      content: { neuroType: 'tracking' },
+    });
+    expect(html).toContain('Nöro Teknik');
+    expect(html).toContain('Konum');
+    expect(html).toContain('Nokta Sayısı');
   });
 });

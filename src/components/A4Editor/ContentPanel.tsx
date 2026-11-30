@@ -778,6 +778,232 @@ export const ContentPanel = ({
         );
       }
 
+      case 'dual_column': {
+        const sideObject = (key: 'left' | 'right'): Record<string, unknown> => {
+          const raw = content[key];
+          return raw && typeof raw === 'object' && !Array.isArray(raw)
+            ? (raw as Record<string, unknown>)
+            : {};
+        };
+        const itemText = (item: unknown) =>
+          asText(item && typeof item === 'object' ? (item as Record<string, unknown>).text : item);
+        const itemsToLines = (value: unknown): string =>
+          (Array.isArray(value) ? value : []).map(itemText).join('\n');
+        const linesToItems = (value: string): string[] =>
+          value
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean);
+        const gridToLines = (value: unknown): string =>
+          (Array.isArray(value) ? value : [])
+            .map((row) =>
+              (Array.isArray(row) ? row : [row]).map((cell) => asText(cell)).join(', ')
+            )
+            .join('\n');
+        const linesToGrid = (value: string): string[][] =>
+          value
+            .split('\n')
+            .map((line) => line.split(',').map((cell) => cell.trim()))
+            .filter((row) => row.some(Boolean));
+
+        const renderSide = (key: 'left' | 'right', heading: string) => {
+          const side = sideObject(key);
+          const isGrid = Array.isArray(side.grid);
+          const write = (values: Record<string, unknown>) =>
+            patch({ [key]: { ...sideObject(key), ...values } });
+          return (
+            <div className="space-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-paper)] p-2">
+              <p className="text-[9px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                {heading}
+              </p>
+              <Field label="Başlık">
+                <TextField
+                  value={asText(side.title)}
+                  placeholder={heading}
+                  onChange={(title) => write({ title })}
+                />
+              </Field>
+              <Field label="İçerik Tipi" hint="tip değişince içerik dönüştürülür">
+                <Segmented<string>
+                  ariaLabel={`${heading} içerik tipi`}
+                  value={isGrid ? 'grid' : 'list'}
+                  options={[
+                    { value: 'list', label: 'Liste' },
+                    { value: 'grid', label: 'Izgara' },
+                  ]}
+                  onChange={(next) => {
+                    if (next === 'grid') {
+                      const items = Array.isArray(side.items) ? side.items : [];
+                      write({
+                        grid: (items.length > 0 ? items : ['', '', '', '']).map((item) => [itemText(item)]),
+                        items: undefined,
+                      });
+                      return;
+                    }
+                    const grid = Array.isArray(side.grid) ? side.grid : [];
+                    write({
+                      items: grid.map((row) =>
+                        (Array.isArray(row) ? row : [row]).map((cell) => asText(cell)).join(' / ')
+                      ),
+                      grid: undefined,
+                    });
+                  }}
+                />
+              </Field>
+              {isGrid ? (
+                <Field label="Izgara Satırları" hint="her satır bir satır • hücreler virgülle">
+                  <TextField
+                    multiline
+                    rows={6}
+                    mono
+                    value={gridToLines(side.grid)}
+                    onChange={(value) => write({ grid: linesToGrid(value) })}
+                  />
+                </Field>
+              ) : (
+                <Field label="Öğeler" hint="her satır bir öğe">
+                  <TextField
+                    multiline
+                    rows={6}
+                    value={itemsToLines(side.items)}
+                    onChange={(value) => write({ items: linesToItems(value) })}
+                  />
+                </Field>
+              )}
+            </div>
+          );
+        };
+
+        return (
+          <>
+            {renderSide('left', 'Sol Kolon')}
+            {renderSide('right', 'Sağ Kolon')}
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Izgara Sütunu" hint="1-10">
+                <NumberField
+                  value={Number(content.columns) > 0 ? Number(content.columns) : 4}
+                  min={1}
+                  max={10}
+                  onChange={(columns) => patch({ columns })}
+                />
+              </Field>
+              <Field label="Ara Boşluk" hint="px">
+                <NumberField
+                  value={Number(content.gap) >= 0 ? Number(content.gap) : 8}
+                  min={0}
+                  max={32}
+                  onChange={(gap) => patch({ gap })}
+                />
+              </Field>
+            </div>
+            <Field label="Numaralandırma">
+              <Segmented<string>
+                ariaLabel="Numaralandırma"
+                value={
+                  content.numbering === 'letter'
+                    ? 'letter'
+                    : content.numbering === 'none'
+                      ? 'none'
+                      : 'number'
+                }
+                options={[
+                  { value: 'number', label: '1 2 3' },
+                  { value: 'letter', label: 'A B C' },
+                  { value: 'none', label: 'Yok' },
+                ]}
+                onChange={(numbering) => patch({ numbering })}
+              />
+            </Field>
+            <Field label="Kolon Ayırıcı">
+              <Segmented<string>
+                ariaLabel="Kolon ayırıcı"
+                value={
+                  content.divider === 'none'
+                    ? 'none'
+                    : content.divider === 'solid'
+                      ? 'solid'
+                      : 'dashed'
+                }
+                options={[
+                  { value: 'dashed', label: 'Kesikli' },
+                  { value: 'solid', label: 'Düz' },
+                  { value: 'none', label: 'Yok' },
+                ]}
+                onChange={(divider) => patch({ divider })}
+              />
+            </Field>
+            <Field label="Hizalama">
+              <Segmented<string>
+                ariaLabel="Kolon hizalaması"
+                value={
+                  content.align === 'center' || content.align === 'right' ? content.align : 'left'
+                }
+                options={[
+                  { value: 'left', icon: 'fa-align-left', title: 'Sola' },
+                  { value: 'center', icon: 'fa-align-center', title: 'Ortaya' },
+                  { value: 'right', icon: 'fa-align-right', title: 'Sağa' },
+                ]}
+                onChange={(align) => patch({ align })}
+              />
+            </Field>
+          </>
+        );
+      }
+
+      case 'neuro_marker':
+        return (
+          <>
+            <Field label="Nöro Teknik" hint="göz hareketi egzersizi">
+              <Segmented<string>
+                ariaLabel="Nöro teknik"
+                value={
+                  content.neuroType === 'saccadic'
+                    ? 'saccadic'
+                    : content.neuroType === 'focus'
+                      ? 'focus'
+                      : 'tracking'
+                }
+                options={[
+                  { value: 'tracking', label: 'Takip' },
+                  { value: 'saccadic', label: 'Sıçrama' },
+                  { value: 'focus', label: 'Odak' },
+                ]}
+                onChange={(neuroType) => patch({ neuroType })}
+              />
+            </Field>
+            <Field label="Konum">
+              <Segmented<string>
+                ariaLabel="Nöro işaret konumu"
+                value={
+                  content.position === 'center' || content.position === 'right'
+                    ? content.position
+                    : 'left'
+                }
+                options={[
+                  { value: 'left', icon: 'fa-align-left', title: 'Sola' },
+                  { value: 'center', icon: 'fa-align-center', title: 'Ortaya' },
+                  { value: 'right', icon: 'fa-align-right', title: 'Sağa' },
+                ]}
+                onChange={(position) => patch({ position })}
+              />
+            </Field>
+            <RangeField
+              label="Nokta Sayısı"
+              value={Number(content.dotCount) > 0 ? Number(content.dotCount) : 5}
+              min={3}
+              max={9}
+              onChange={(dotCount) => patch({ dotCount })}
+            />
+            <Field label="Etiket" hint="öğrenciye kısa yönerge">
+              <TextField
+                value={asText(content.label)}
+                placeholder="Örn. Gözlerinle noktaları takip et"
+                onChange={(label) => patch({ label })}
+              />
+            </Field>
+          </>
+        );
+
       case 'image':
         return (
           <>
