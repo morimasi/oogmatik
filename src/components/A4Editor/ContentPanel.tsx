@@ -2,7 +2,34 @@ import React from 'react';
 import type { SingleWorksheetData, WorksheetBlock, WorksheetData } from '../../types';
 import { blockTypeIcon, blockTypeLabel, flattenBlocks } from '../../services/a4EditorService';
 import { useA4EditorStore } from '../../store/useA4EditorStore';
-import { Field, MiniButton, Section, TextField } from './controls';
+import {
+  ColorField,
+  Field,
+  MiniButton,
+  NumberField,
+  RangeField,
+  Section,
+  Segmented,
+  TextField,
+} from './controls';
+
+/** Hazır sembol şekilleri — SVG yolu yerine tek tıkla seçilir. */
+const SHAPE_PRESETS: Array<{ label: string; icon: string; paths: string[] }> = [
+  { label: 'Onay', icon: 'fa-check', paths: ['M18 55 L42 80 L84 24'] },
+  { label: 'Yıldız', icon: 'fa-star', paths: ['M50 8 L61 38 L93 38 L67 57 L77 88 L50 69 L23 88 L33 57 L7 38 L39 38 Z'] },
+  {
+    label: 'Kalp',
+    icon: 'fa-heart',
+    paths: ['M50 86 C8 56 8 24 30 19 C41 16 48 24 50 30 C52 24 59 16 70 19 C92 24 92 56 50 86 Z'],
+  },
+  { label: 'Ok', icon: 'fa-arrow-right', paths: ['M12 50 H80', 'M60 30 L82 50 L60 70'] },
+  { label: 'Daire', icon: 'fa-circle', paths: ['M50 10 A40 40 0 1 1 49.9 10'] },
+  { label: 'Üçgen', icon: 'fa-play', paths: ['M50 12 L90 86 H10 Z'] },
+  { label: 'Artı', icon: 'fa-plus', paths: ['M50 14 V86', 'M14 50 H86'] },
+];
+
+const CELL_INPUT_CLASS =
+  'w-full min-w-0 rounded-md border border-[var(--border-color)] bg-[var(--bg-secondary)] px-1.5 py-1 text-[10px] font-semibold text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)]';
 
 const asRecord = (content: unknown): Record<string, unknown> =>
   content && typeof content === 'object' && !Array.isArray(content)
@@ -154,9 +181,33 @@ export const ContentPanel = ({
     switch (selectedBlock.type) {
       case 'header':
         return (
-          <Field label="Başlık Metni">
-            <TextField value={asText(content.text)} onChange={(text) => patch({ text })} />
-          </Field>
+          <>
+            <Field label="Başlık Metni">
+              <TextField value={asText(content.text)} onChange={(text) => patch({ text })} />
+            </Field>
+            <Field label="Harf Biçimi">
+              <Segmented<string>
+                ariaLabel="Harf biçimi"
+                value={content.uppercase === false ? 'off' : 'on'}
+                options={[
+                  { value: 'on', label: 'BÜYÜK' },
+                  { value: 'off', label: 'Olduğu gibi' },
+                ]}
+                onChange={(value) => patch({ uppercase: value === 'on' })}
+              />
+            </Field>
+            <Field label="Alt Çizgi">
+              <Segmented<string>
+                ariaLabel="Alt çizgi"
+                value={content.underline === false ? 'off' : 'on'}
+                options={[
+                  { value: 'on', label: 'Var' },
+                  { value: 'off', label: 'Yok' },
+                ]}
+                onChange={(value) => patch({ underline: value === 'on' })}
+              />
+            </Field>
+          </>
         );
 
       case 'text':
@@ -195,14 +246,42 @@ export const ContentPanel = ({
                       }}
                       className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)]"
                     />
-                    <button
-                      type="button"
-                      title="Seçeneği sil"
-                      onClick={() => patch({ options: options.filter((_, i) => i !== index) })}
-                      className="h-6 w-6 rounded-md border border-[var(--border-color)] text-[9px] text-[var(--text-muted)] hover:text-red-500"
-                    >
-                      <i className="fa-solid fa-minus"></i>
-                    </button>
+                    <div className="flex shrink-0 gap-0.5">
+                      <button
+                        type="button"
+                        title="Seçeneği yukarı taşı"
+                        disabled={index === 0}
+                        onClick={() => {
+                          const next = [...options];
+                          [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                          patch({ options: next });
+                        }}
+                        className="h-6 w-5 rounded-md border border-[var(--border-color)] text-[8px] text-[var(--text-muted)] hover:text-[var(--accent-color)] disabled:opacity-30"
+                      >
+                        <i className="fa-solid fa-chevron-up"></i>
+                      </button>
+                      <button
+                        type="button"
+                        title="Seçeneği aşağı taşı"
+                        disabled={index === options.length - 1}
+                        onClick={() => {
+                          const next = [...options];
+                          [next[index + 1], next[index]] = [next[index], next[index + 1]];
+                          patch({ options: next });
+                        }}
+                        className="h-6 w-5 rounded-md border border-[var(--border-color)] text-[8px] text-[var(--text-muted)] hover:text-[var(--accent-color)] disabled:opacity-30"
+                      >
+                        <i className="fa-solid fa-chevron-down"></i>
+                      </button>
+                      <button
+                        type="button"
+                        title="Seçeneği sil"
+                        onClick={() => patch({ options: options.filter((_, i) => i !== index) })}
+                        className="h-6 w-5 rounded-md border border-[var(--border-color)] text-[9px] text-[var(--text-muted)] hover:text-red-500"
+                      >
+                        <i className="fa-solid fa-minus"></i>
+                      </button>
+                    </div>
                   </div>
                 ))}
                 <MiniButton
@@ -213,8 +292,42 @@ export const ContentPanel = ({
                 />
               </div>
             </Field>
-            <Field label="Doğru Cevap">
+            <Field label="Doğru Cevap" hint="harf veya metin">
               <TextField value={asText(content.answer)} onChange={(answer) => patch({ answer })} />
+            </Field>
+            <Field label="Cevabı İşaretle">
+              <div className="flex flex-wrap gap-1">
+                {options.map((_option, index) => {
+                  const letter = String.fromCharCode(65 + index);
+                  const active = asText(content.answer) === letter;
+                  return (
+                    <button
+                      key={letter}
+                      type="button"
+                      onClick={() => patch({ answer: letter })}
+                      aria-pressed={active}
+                      className={`h-6 w-6 rounded-md border text-[9px] font-black ${
+                        active
+                          ? 'border-[var(--accent-color)] bg-[var(--accent-muted)] text-[var(--accent-color)]'
+                          : 'border-[var(--border-color)] text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {letter}
+                    </button>
+                  );
+                })}
+              </div>
+            </Field>
+            <Field label="Seçenek Düzeni">
+              <Segmented<string>
+                ariaLabel="Seçenek düzeni"
+                value={Number(content.optionColumns) === 1 ? '1' : '2'}
+                options={[
+                  { value: '2', label: 'İki Sütun' },
+                  { value: '1', label: 'Tek Sütun' },
+                ]}
+                onChange={(value) => patch({ optionColumns: Number(value) })}
+              />
             </Field>
           </>
         );
@@ -226,37 +339,95 @@ export const ContentPanel = ({
           : asStringList(content.items).length
             ? asStringList(content.items)
             : asStringList(content.data);
+        const commitCells = (next: string[]) =>
+          patch({ cells: next, items: undefined, data: undefined });
         return (
           <>
             <Field label="Sütun Sayısı" hint="1-8">
-              <input
-                type="number"
+              <NumberField
+                value={Number(content.cols ?? content.columns ?? 4)}
                 min={1}
                 max={8}
-                value={Number(content.cols ?? content.columns ?? 4)}
-                onChange={(event) =>
-                  patch({ cols: Math.min(8, Math.max(1, Number(event.target.value) || 1)) })
-                }
-                className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)]"
+                onChange={(value) => patch({ cols: Math.min(8, Math.max(1, value ?? 4)) })}
               />
             </Field>
-            <Field label="Hücreler" hint="virgülle ayır">
-              <TextField
-                multiline
-                rows={4}
-                value={cells.join(', ')}
-                onChange={(value) =>
-                  patch({
-                    cells: value
-                      .split(',')
-                      .map((item) => item.trim())
-                      .filter((item) => item.length > 0),
-                    items: undefined,
-                    data: undefined,
-                  })
+            <Field label="Hücreler" hint={`${cells.length} hücre • tek tek düzenlenir`}>
+              <div className="space-y-1">
+                {cells.length === 0 && (
+                  <p className="rounded-lg border border-dashed border-[var(--border-color)] px-2 py-2 text-[9px] text-[var(--text-muted)]">
+                    Henüz hücre yok. Aşağıdaki düğmeyle ekleyin.
+                  </p>
+                )}
+                {cells.map((cell, index) => (
+                  <div key={index} className="flex items-center gap-1">
+                    <span className="w-5 shrink-0 text-center text-[9px] font-black text-[var(--text-muted)]">
+                      {index + 1}
+                    </span>
+                    <input
+                      type="text"
+                      value={cell}
+                      aria-label={`${index + 1}. hücre`}
+                      onChange={(event) => {
+                        const next = [...cells];
+                        next[index] = event.target.value;
+                        commitCells(next);
+                      }}
+                      className={CELL_INPUT_CLASS}
+                    />
+                    <button
+                      type="button"
+                      title="Hücreyi sil"
+                      onClick={() => commitCells(cells.filter((_, i) => i !== index))}
+                      className="h-6 w-6 shrink-0 rounded-md border border-[var(--border-color)] text-[9px] text-[var(--text-muted)] hover:text-red-500"
+                    >
+                      <i className="fa-solid fa-minus"></i>
+                    </button>
+                  </div>
+                ))}
+                <MiniButton
+                  icon="fa-plus"
+                  label="Hücre Ekle"
+                  title="Yeni hücre ekle"
+                  onClick={() => commitCells([...cells, `${cells.length + 1}`])}
+                />
+              </div>
+            </Field>
+            <Field label="Hücre Biçimi">
+              <Segmented<string>
+                ariaLabel="Hücre biçimi"
+                value={
+                  content.cellShape === 'circle'
+                    ? 'circle'
+                    : content.cellShape === 'soft'
+                      ? 'soft'
+                      : 'square'
                 }
+                options={[
+                  { value: 'square', label: 'Kare' },
+                  { value: 'soft', label: 'Yuvarlak' },
+                  { value: 'circle', label: 'Daire' },
+                ]}
+                onChange={(cellShape) => patch({ cellShape })}
               />
             </Field>
+            <RangeField
+              label="Hücre Aralığı"
+              value={Number(content.gap) > 0 ? Number(content.gap) : 6}
+              min={0}
+              max={24}
+              onChange={(gap) => patch({ gap })}
+            />
+            <ColorField
+              label="Hücre Arka Planı"
+              value={asText(content.cellBackground) || undefined}
+              fallback="#ffffff"
+              onChange={(cellBackground) => patch({ cellBackground })}
+            />
+            <ColorField
+              label="Çerçeve Rengi"
+              value={asText(content.borderColor) || undefined}
+              onChange={(borderColor) => patch({ borderColor })}
+            />
           </>
         );
       }
@@ -265,39 +436,204 @@ export const ContentPanel = ({
         const headers = asStringList(content.headers).length
           ? asStringList(content.headers)
           : asStringList(content.columns);
-        const rows = Array.isArray(content.rows) ? content.rows : [];
-        const rowsAsText = rows
-          .map((row) => (Array.isArray(row) ? row.map((cell) => asText(cell)).join(' | ') : asText(row)))
-          .join('\n');
+        const rawRows: unknown[] = Array.isArray(content.rows) ? content.rows : [];
+        const rows = rawRows.map((row) =>
+          Array.isArray(row) ? row.map((cell) => asText(cell)) : [asText(row)]
+        );
+        const colCount = Math.max(headers.length, ...rows.map((row) => row.length), 1);
+        const safeHeaders = Array.from(
+          { length: colCount },
+          (_, index) => headers[index] ?? `Sütun ${index + 1}`
+        );
+        const safeRows = rows.map((row) =>
+          Array.from({ length: colCount }, (_, index) => row[index] ?? '')
+        );
+        const commitTable = (nextHeaders: string[], nextRows: string[][]) =>
+          patch({
+            headers: nextHeaders,
+            rows: nextRows,
+            columns: undefined,
+            data: undefined,
+            items: undefined,
+          });
+        const columnTemplate = `repeat(${colCount}, minmax(0, 1fr))`;
         return (
           <>
-            <Field label="Başlıklar" hint="virgülle ayır">
-              <TextField
-                value={headers.join(', ')}
-                onChange={(value) =>
-                  patch({
-                    headers: value
-                      .split(',')
-                      .map((item) => item.trim())
-                      .filter(Boolean),
-                    columns: undefined,
-                  })
-                }
+            <Field label="Başlıklar" hint={`${colCount} sütun`}>
+              <div className="space-y-1">
+                <div className="grid gap-1" style={{ gridTemplateColumns: columnTemplate }}>
+                  {safeHeaders.map((header, index) => (
+                    <input
+                      key={index}
+                      type="text"
+                      value={header}
+                      aria-label={`${index + 1}. sütun başlığı`}
+                      onChange={(event) => {
+                        const next = [...safeHeaders];
+                        next[index] = event.target.value;
+                        commitTable(next, safeRows);
+                      }}
+                      className={CELL_INPUT_CLASS}
+                    />
+                  ))}
+                </div>
+                {colCount > 1 && (
+                  <div className="grid gap-1" style={{ gridTemplateColumns: columnTemplate }}>
+                    {safeHeaders.map((_header, index) => (
+                      <button
+                        key={index}
+                        type="button"
+                        title={`${index + 1}. sütunu sil`}
+                        onClick={() =>
+                          commitTable(
+                            safeHeaders.filter((__, i) => i !== index),
+                            safeRows.map((row) => row.filter((__, i) => i !== index))
+                          )
+                        }
+                        className="rounded-md border border-[var(--border-color)] py-0.5 text-[8px] text-[var(--text-muted)] hover:text-red-500"
+                      >
+                        <i className="fa-solid fa-delete-left"></i> sütun
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </Field>
+            <Field label="Hücreler" hint="her hücre tek tek düzenlenir">
+              <div className="space-y-1">
+                {safeRows.length === 0 && (
+                  <p className="rounded-lg border border-dashed border-[var(--border-color)] px-2 py-2 text-[9px] text-[var(--text-muted)]">
+                    Henüz veri satırı yok.
+                  </p>
+                )}
+                {safeRows.map((row, rowIndex) => (
+                  <div key={rowIndex} className="flex items-start gap-1">
+                    <div
+                      className="grid flex-1 gap-1"
+                      style={{ gridTemplateColumns: columnTemplate }}
+                    >
+                      {row.map((cell, cellIndex) => (
+                        <input
+                          key={cellIndex}
+                          type="text"
+                          value={cell}
+                          aria-label={`${rowIndex + 1}. satır ${cellIndex + 1}. hücre`}
+                          onChange={(event) => {
+                            const next = safeRows.map((item) => [...item]);
+                            next[rowIndex][cellIndex] = event.target.value;
+                            commitTable(safeHeaders, next);
+                          }}
+                          className={CELL_INPUT_CLASS}
+                        />
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      title="Satırı sil"
+                      onClick={() =>
+                        commitTable(
+                          safeHeaders,
+                          safeRows.filter((__, i) => i !== rowIndex)
+                        )
+                      }
+                      className="h-6 w-6 shrink-0 rounded-md border border-[var(--border-color)] text-[9px] text-[var(--text-muted)] hover:text-red-500"
+                    >
+                      <i className="fa-solid fa-minus"></i>
+                    </button>
+                  </div>
+                ))}
+                <div className="flex flex-wrap gap-1">
+                  <MiniButton
+                    icon="fa-plus"
+                    label="Satır"
+                    title="Yeni satır ekle"
+                    onClick={() =>
+                      commitTable(safeHeaders, [
+                        ...safeRows,
+                        Array.from({ length: colCount }, () => ''),
+                      ])
+                    }
+                  />
+                  <MiniButton
+                    icon="fa-table-columns"
+                    label="Sütun"
+                    title="Yeni sütun ekle"
+                    onClick={() =>
+                      commitTable(
+                        [...safeHeaders, `Sütun ${colCount + 1}`],
+                        safeRows.map((row) => [...row, ''])
+                      )
+                    }
+                  />
+                </div>
+              </div>
+            </Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Zebra">
+                <Segmented<string>
+                  ariaLabel="Zebra satırlar"
+                  value={content.zebra === true ? 'on' : 'off'}
+                  options={[
+                    { value: 'on', label: 'Var' },
+                    { value: 'off', label: 'Yok' },
+                  ]}
+                  onChange={(value) => patch({ zebra: value === 'on' })}
+                />
+              </Field>
+              <Field label="Başlık Dolgusu">
+                <Segmented<string>
+                  ariaLabel="Başlık dolgusu"
+                  value={content.headerFill === false ? 'off' : 'on'}
+                  options={[
+                    { value: 'on', label: 'Var' },
+                    { value: 'off', label: 'Yok' },
+                  ]}
+                  onChange={(value) => patch({ headerFill: value === 'on' })}
+                />
+              </Field>
+            </div>
+            <Field label="Hizalama">
+              <Segmented<string>
+                ariaLabel="Tablo hücre hizalaması"
+                value={content.align === 'left' || content.align === 'right' ? content.align : 'center'}
+                options={[
+                  { value: 'left', icon: 'fa-align-left', title: 'Sola' },
+                  { value: 'center', icon: 'fa-align-center', title: 'Ortaya' },
+                  { value: 'right', icon: 'fa-align-right', title: 'Sağa' },
+                ]}
+                onChange={(align) => patch({ align })}
               />
             </Field>
-            <Field label="Satırlar" hint="her satır bir satır, hücreler | ile">
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Hücre Puntosu" hint="px">
+                <NumberField
+                  value={Number(content.fontSize) > 0 ? Number(content.fontSize) : undefined}
+                  min={6}
+                  max={24}
+                  placeholder="devralınan"
+                  onChange={(fontSize) => patch({ fontSize })}
+                />
+              </Field>
+              <Field label="Kenarlık" hint="px">
+                <NumberField
+                  value={Number(content.borderWidth) >= 0 ? Number(content.borderWidth) : undefined}
+                  min={0}
+                  max={8}
+                  placeholder="2"
+                  onChange={(borderWidth) => patch({ borderWidth })}
+                />
+              </Field>
+            </div>
+            <ColorField
+              label="Kenarlık Rengi"
+              value={asText(content.borderColor) || undefined}
+              onChange={(borderColor) => patch({ borderColor })}
+            />
+            <Field label="Tablo Altı Notu">
               <TextField
-                multiline
-                rows={6}
-                value={rowsAsText}
-                onChange={(value) =>
-                  patch({
-                    rows: value
-                      .split('\n')
-                      .map((line) => line.split('|').map((cell) => cell.trim()))
-                      .filter((row) => row.some((cell) => cell.length > 0)),
-                  })
-                }
+                value={asText(content.caption)}
+                placeholder="Örn. Her satırı dikkatlice okuyunuz."
+                onChange={(caption) => patch({ caption })}
               />
             </Field>
           </>
@@ -444,29 +780,177 @@ export const ContentPanel = ({
 
       case 'image':
         return (
-          <Field label="Görsel İpucu Metni">
-            <TextField
-              multiline
-              rows={3}
-              value={asText(content.prompt)}
-              onChange={(prompt) => patch({ prompt })}
+          <>
+            <Field label="Görsel Kaynağı" hint="https adresi veya base64/SVG">
+              <TextField
+                value={asText(content.src) || asText(content.base64)}
+                placeholder="https://… veya data:image/…"
+                onChange={(value) => patch({ src: value, base64: undefined })}
+              />
+            </Field>
+            <Field label="Görsel İpucu Metni" hint="kaynak yoksa görsel üretilir">
+              <TextField
+                multiline
+                rows={3}
+                value={asText(content.prompt)}
+                onChange={(prompt) => patch({ prompt })}
+              />
+            </Field>
+            <Field label="Alternatif Metin" hint="erişilebilirlik / baskı">
+              <TextField
+                value={asText(content.alt)}
+                placeholder="Görseli betimleyen kısa cümle"
+                onChange={(alt) => patch({ alt })}
+              />
+            </Field>
+            <Field label="Alt Yazı">
+              <TextField
+                value={asText(content.caption)}
+                placeholder="Örn. Şekil 1: Hücre yapısı"
+                onChange={(caption) => patch({ caption })}
+              />
+            </Field>
+            <Field label="Sığdırma">
+              <Segmented<string>
+                ariaLabel="Görsel sığdırma"
+                value={content.fit === 'contain' ? 'contain' : 'cover'}
+                options={[
+                  { value: 'cover', label: 'Doldur' },
+                  { value: 'contain', label: 'Tamamını Göster' },
+                ]}
+                onChange={(fit) => patch({ fit })}
+              />
+            </Field>
+            <Field label="Hizalama">
+              <Segmented<string>
+                ariaLabel="Görsel hizalaması"
+                value={
+                  content.align === 'left' || content.align === 'right' ? content.align : 'center'
+                }
+                options={[
+                  { value: 'left', icon: 'fa-align-left', title: 'Sola' },
+                  { value: 'center', icon: 'fa-align-center', title: 'Ortaya' },
+                  { value: 'right', icon: 'fa-align-right', title: 'Sağa' },
+                ]}
+                onChange={(align) => patch({ align })}
+              />
+            </Field>
+            <RangeField
+              label="Yükseklik"
+              value={Number(content.height) > 0 ? Number(content.height) : 192}
+              min={80}
+              max={480}
+              step={8}
+              onChange={(height) => patch({ height })}
             />
-          </Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Köşe" hint="px">
+                <NumberField
+                  value={Number(content.radius) >= 0 ? Number(content.radius) : 32}
+                  min={0}
+                  max={64}
+                  onChange={(radius) => patch({ radius })}
+                />
+              </Field>
+              <Field label="Kenarlık" hint="px">
+                <NumberField
+                  value={Number(content.borderWidth) >= 0 ? Number(content.borderWidth) : 4}
+                  min={0}
+                  max={16}
+                  onChange={(borderWidth) => patch({ borderWidth })}
+                />
+              </Field>
+            </div>
+            <Field label="Genişlik">
+              <Segmented<string>
+                ariaLabel="Görsel genişliği"
+                value={content.wide === false ? 'narrow' : 'full'}
+                options={[
+                  { value: 'full', label: 'Tam Genişlik' },
+                  { value: 'narrow', label: 'Daralt' },
+                ]}
+                onChange={(value) => patch({ wide: value === 'full' })}
+              />
+            </Field>
+            <ColorField
+              label="Kenarlık Rengi"
+              value={asText(content.borderColor) || undefined}
+              fallback="#ffffff"
+              onChange={(borderColor) => patch({ borderColor })}
+            />
+          </>
         );
 
       case 'svg_shape':
         return (
-          <Field label="SVG Yolu (d)" hint="gelişmiş">
-            <TextField
-              multiline
-              rows={4}
-              mono
-              value={asStringList(content.paths).join('\n')}
-              onChange={(value) =>
-                patch({ paths: value.split('\n').map((line) => line.trim()).filter(Boolean) })
-              }
+          <>
+            <Field label="Hazır Şekiller" hint="tek tıkla uygula">
+              <div className="grid grid-cols-4 gap-1">
+                {SHAPE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    title={preset.label}
+                    onClick={() => patch({ paths: preset.paths })}
+                    className="flex flex-col items-center gap-0.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] px-1 py-1.5 text-[8px] font-black text-[var(--text-secondary)] hover:border-[var(--accent-color)] hover:text-[var(--accent-color)]"
+                  >
+                    <i className={`fa-solid ${preset.icon} text-[11px]`}></i>
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </Field>
+            <Field label="SVG Yolu (d)" hint="her satır bir yol">
+              <TextField
+                multiline
+                rows={4}
+                mono
+                value={asStringList(content.paths).join('\n')}
+                onChange={(value) =>
+                  patch({ paths: value.split('\n').map((line) => line.trim()).filter(Boolean) })
+                }
+              />
+            </Field>
+            <Field label="Dolgu">
+              <Segmented<string>
+                ariaLabel="Şekil dolgusu"
+                value={content.fill === true || content.fill === 'solid' ? 'solid' : 'outline'}
+                options={[
+                  { value: 'outline', label: 'Çizgi' },
+                  { value: 'solid', label: 'Dolu' },
+                ]}
+                onChange={(value) => patch({ fill: value === 'solid' })}
+              />
+            </Field>
+            <RangeField
+              label="Çizgi Kalınlığı"
+              value={Number(content.strokeWidth) > 0 ? Number(content.strokeWidth) : 3}
+              min={1}
+              max={14}
+              onChange={(strokeWidth) => patch({ strokeWidth })}
             />
-          </Field>
+            <RangeField
+              label="Boyut"
+              value={Number(content.size) > 0 ? Number(content.size) : 128}
+              min={48}
+              max={360}
+              step={8}
+              onChange={(size) => patch({ size })}
+            />
+            <ColorField
+              label="Şekil Rengi"
+              value={asText(content.color) || undefined}
+              fallback="#111827"
+              onChange={(color) => patch({ color })}
+            />
+            <Field label="Erişilebilir Ad">
+              <TextField
+                value={asText(content.alt)}
+                placeholder="Örn. Onay işareti"
+                onChange={(alt) => patch({ alt })}
+              />
+            </Field>
+          </>
         );
 
       default:

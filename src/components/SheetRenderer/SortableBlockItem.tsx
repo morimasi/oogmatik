@@ -20,12 +20,13 @@ export const SortableBlockItem: React.FC<{
   selectedBlockId: string | null;
   setSelectedBlockId: (id: string | null) => void;
   children?: React.ReactNode;
-}> = ({ block, idx, isEditorOpen, setSelectedBlockId, children }) => {
+}> = ({ block, idx, isEditorOpen, children }) => {
   const isSelected = useA4EditorStore(
     (state) =>
       !!block.id && (state.selectedBlockIds.includes(block.id) || state.selectedBlockId === block.id)
   );
   const toggleBlockSelection = useA4EditorStore((state) => state.toggleBlockSelection);
+  const openBlockInspector = useA4EditorStore((state) => state.openBlockInspector);
   const applyBlockAction = useA4EditorStore((state) => state.applyBlockAction);
   const isPrintPreview = useA4EditorStore((state) => state.isPrintPreview);
   const editingBlockId = useA4EditorStore((state) => state.editingBlockId);
@@ -94,20 +95,32 @@ export const SortableBlockItem: React.FC<{
       data-block-type={block.type}
       data-has-custom-color={style.color ? 'true' : undefined}
       onClick={(event) => {
-        if (!editorChrome || !block.id) return;
+        // Tasarımcı kapalı olsa bile sayfadaki bileşene tıklamak araçlarını açar.
+        if (isPrintPreview || !block.id) return;
         event.stopPropagation();
-        if (event.ctrlKey || event.metaKey || event.shiftKey) toggleBlockSelection(block.id);
-        else setSelectedBlockId(block.id);
+        if ((event.ctrlKey || event.metaKey || event.shiftKey) && isEditorOpen) {
+          toggleBlockSelection(block.id);
+          return;
+        }
+        openBlockInspector(block.id);
       }}
       onDoubleClick={(event) => {
-        if (!editorChrome || !block.id || locked || !textTarget) return;
+        if (isPrintPreview || !block.id) return;
         event.stopPropagation();
-        setSelectedBlockId(block.id);
+        openBlockInspector(block.id);
+        if (locked || !textTarget) return;
         setEditingBlockId(block.id);
       }}
+      title={
+        isPrintPreview
+          ? undefined
+          : `${blockTypeLabel(block.type)} — tıklayın: düzenleme araçları${textTarget ? ' • çift tıklayın: yerinde yaz' : ''}`
+      }
       className={`block-container group/block relative transition-shadow duration-150 ${
+        !isPrintPreview ? 'cursor-pointer' : ''
+      } ${
         editorChrome
-          ? `cursor-pointer outline outline-1 outline-offset-2 ${
+          ? `outline outline-1 outline-offset-2 ${
               isSelected
                 ? 'outline-2 outline-[var(--accent-color)] bg-[var(--accent-muted)]'
                 : 'outline-transparent hover:outline-[var(--accent-color)]'
@@ -127,6 +140,11 @@ export const SortableBlockItem: React.FC<{
           </span>
 
           <div className="no-print absolute -top-3 right-0 z-20 flex items-center gap-0.5 rounded-lg border border-zinc-200 bg-white/95 px-0.5 py-0.5 opacity-0 shadow-sm backdrop-blur transition-opacity group-hover/block:opacity-100 max-lg:opacity-100">
+            <ChromeButton
+              icon="fa-sliders"
+              title="Düzenleme araçları (İçerik sekmesi)"
+              onClick={() => block.id && openBlockInspector(block.id)}
+            />
             <button
               type="button"
               {...attributes}

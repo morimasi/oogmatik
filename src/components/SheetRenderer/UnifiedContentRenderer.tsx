@@ -405,6 +405,7 @@ export const UnifiedContentRenderer = ({
     printLayout,
     cutLines,
     setDiagnostics,
+    adoptBlockIds,
   } = useA4EditorStore();
 
   const rootRef = React.useRef<HTMLDivElement>(null);
@@ -459,6 +460,16 @@ export const UnifiedContentRenderer = ({
       ? (domainBlocksRaw as WorksheetBlock[])
       : [];
   const cols = (architecture?.cols && architecture.cols > 1) ? architecture.cols : (settings?.columns || 1);
+
+  /**
+   * Kimliksiz bloklar seçilemez/düzenlenemez. Kimlik ataması geçmişi kirletmez;
+   * render sırasında değil, veri değişiminde bir kez yapılır.
+   */
+  React.useEffect(() => {
+    if (!rawBlocks.length) return;
+    if (rawBlocks.every((block) => !!block.id)) return;
+    adoptBlockIds();
+  }, [adoptBlockIds, rawBlocks]);
 
   const snapModifier: Modifier = ({ transform }) => {
     if (!transform || !snapToGrid) return transform;
@@ -761,7 +772,8 @@ export const UnifiedContentRenderer = ({
       className={hideWrapper ? "w-full flex-1 flex flex-col" : "w-full flex flex-col items-center gap-10 no-scrollbar scroll-smooth"}
       id={hideWrapper ? undefined : "print-container"}
       onClick={() => {
-        if (editorChrome) setSelectedBlockId(null);
+        // Boş alana tıklamak yalnızca seçimi bırakır; tasarımcı açık kalır.
+        if (isEditorOpen) setSelectedBlockId(null);
       }}
     >
       {pages.length === 0 ? (

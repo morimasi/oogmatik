@@ -17,6 +17,8 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
     lineHeight: block.style?.lineHeight,
     letterSpacing:
       block.style?.letterSpacing !== undefined ? `${block.style.letterSpacing}px` : undefined,
+    textDecoration: block.style?.textDecoration,
+    textTransform: block.style?.textTransform,
   };
 
   const blockStyle = {
@@ -28,10 +30,16 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
   };
 
   switch (block.type) {
-    case 'header':
+    case 'header': {
+      const uppercase = content.uppercase !== false;
+      const underline = content.underline !== false;
       return (
         <h2
-          className="block-header font-black uppercase text-center mb-2 print:mb-1 border-b-2 border-[var(--worksheet-border-color,#000)] pb-1.5 print:pb-0.5 break-inside-avoid print:break-inside-avoid"
+          className={`block-header font-black ${uppercase ? 'uppercase' : ''} text-center mb-2 print:mb-1 ${
+            underline
+              ? 'border-b-2 border-[var(--worksheet-border-color,#000)] pb-1.5 print:pb-0.5'
+              : ''
+          } break-inside-avoid print:break-inside-avoid`}
           style={{
             ...blockStyle,
             fontSize: block.style?.fontSize
@@ -48,6 +56,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
           <EditableText value={recursiveSafeText(content.text || content)} tag="span" />
         </h2>
       );
+    }
 
     case 'text':
       return (
@@ -107,7 +116,11 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
             <EditableText value={recursiveSafeText(content.text || content.question || '')} tag="p" />
           </div>
           {options.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            <div
+              className={`grid gap-1.5 ${
+                Number(content.optionColumns) === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+              }`}
+            >
               {options.map((opt: unknown, oIdx: number) => (
                 <div
                   key={oIdx}
@@ -131,13 +144,19 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
       const cells = content.cells || content.items || content.data || [];
       const cols = Math.max(content.cols || content.columns || 4, 1);
       const colWidth = `calc(${100 / cols}% - ${(cols - 1) * 0.5 / cols}rem)`;
+      const cellShape = content.cellShape === 'circle' ? '50%' : content.cellShape === 'soft' ? '12px' : '6px';
+      const gridGap = Number(content.gap) > 0 ? `${Number(content.gap)}px` : undefined;
       return (
         <div
           className="block-svg-shape flex justify-center mb-2 print:mb-1 break-inside-avoid print:break-inside-avoid"
           style={blockStyle}
         >
           <div
-            className="block-grid-container flex flex-wrap gap-1.5 border-2 border-black p-2.5 print:p-1.5 bg-zinc-50 rounded-xl justify-center"
+            className="block-grid-container flex flex-wrap border-2 border-black p-2.5 print:p-1.5 bg-zinc-50 rounded-xl justify-center"
+            style={{
+              gap: gridGap,
+              borderColor: content.borderColor || undefined,
+            }}
           >
             {cells.map((cell: any, i: number) => (
               <div
@@ -148,6 +167,9 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
                   aspectRatio: '1 / 1',
                   maxWidth: '4.5rem',
                   minWidth: '2rem',
+                  borderRadius: cellShape,
+                  borderColor: content.borderColor || undefined,
+                  backgroundColor: content.cellBackground || undefined,
                   fontSize: block.style?.fontSize ? `${block.style.fontSize}px` : undefined,
                 }}
               >
@@ -162,41 +184,66 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
     case 'table': {
       const headers: string[] = content.headers || content.columns || [];
       const rows: any[][] = content.rows || content.data || content.items || [];
+      const zebra = content.zebra === true;
+      const alignClass =
+        content.align === 'left'
+          ? 'text-left'
+          : content.align === 'right'
+            ? 'text-right'
+            : 'text-center';
+      const headerFill = content.headerFill !== false;
+      const cellFontSize = Number(content.fontSize) > 0 ? `font-size:${Number(content.fontSize)}px` : undefined;
       return (
-        <div
-          className="block-table-container overflow-hidden border-2 border-black rounded-xl mb-2 print:mb-1 bg-white mx-auto max-w-full shadow-xs break-inside-avoid print:break-inside-avoid"
-          style={blockStyle}
-        >
-          <table className="w-full border-collapse">
-            {headers.length > 0 && (
-              <thead className="bg-zinc-100">
-                <tr>
-                  {headers.map((h: string, i: number) => (
-                    <th
-                      key={i}
-                      className="p-2 text-[9px] font-black uppercase border-r border-black last:border-0"
-                    >
-                      {recursiveSafeText(h)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-            )}
-            <tbody>
-              {rows.map((row: any[], i: number) => (
-                <tr key={i} className="border-t border-zinc-200">
-                  {(Array.isArray(row) ? row : Object.values(row)).map((cell, j) => (
-                    <td
-                      key={j}
-                      className="p-1.5 text-center font-bold text-xs border-r border-zinc-100 last:border-0"
-                    >
-                      <EditableText value={recursiveSafeText(cell)} tag="span" />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="block-table-wrapper mb-2 print:mb-1 break-inside-avoid print:break-inside-avoid">
+          <div
+            className="block-table-container overflow-hidden border-2 border-black rounded-xl bg-white mx-auto max-w-full shadow-xs"
+            style={{
+              ...blockStyle,
+              ...(Number(content.borderWidth) >= 0 && content.borderWidth !== undefined
+                ? { borderWidth: `${Number(content.borderWidth)}px` }
+                : {}),
+              ...(content.borderColor ? { borderColor: content.borderColor } : {}),
+            }}
+          >
+            <table className="w-full border-collapse" style={cellFontSize ? { fontSize: Number(content.fontSize) } : undefined}>
+              {headers.length > 0 && (
+                <thead className={headerFill ? 'bg-zinc-100' : ''}>
+                  <tr>
+                    {headers.map((h: string, i: number) => (
+                      <th
+                        key={i}
+                        className={`p-2 text-[9px] font-black uppercase border-r border-black last:border-0 ${alignClass}`}
+                      >
+                        {recursiveSafeText(h)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+              )}
+              <tbody>
+                {rows.map((row: any[], i: number) => (
+                  <tr
+                    key={i}
+                    className={`border-t border-zinc-200 ${zebra && i % 2 === 1 ? 'bg-zinc-50' : ''}`}
+                  >
+                    {(Array.isArray(row) ? row : Object.values(row)).map((cell, j) => (
+                      <td
+                        key={j}
+                        className={`p-1.5 font-bold text-xs border-r border-zinc-100 last:border-0 ${alignClass}`}
+                      >
+                        <EditableText value={recursiveSafeText(cell)} tag="span" />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {typeof content.caption === 'string' && content.caption.trim().length > 0 && (
+            <p className="mt-1 text-center text-[9px] font-bold italic text-zinc-500">
+              {content.caption}
+            </p>
+          )}
         </div>
       );
     }
@@ -280,25 +327,45 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
         </div>
       );
 
-    case 'svg_shape':
+    case 'svg_shape': {
+      const shapeSize = Number(content.size) > 0 ? `${Number(content.size)}px` : '8rem';
+      const strokeWidth = Number(content.strokeWidth) > 0 ? Number(content.strokeWidth) : 3;
+      const filled = content.fill === true || content.fill === 'solid';
       return (
         <div className="block-svg-shape flex justify-center mb-4 break-inside-avoid print:break-inside-avoid">
-          <div className="svg-container w-32 h-32 p-2 border-2 border-zinc-100 rounded-2xl bg-white shadow-sm">
-            <svg viewBox={content.viewBox || '0 0 100 100'} className="w-full h-full text-black">
+          <div
+            className="svg-container p-2 border-2 rounded-2xl bg-white shadow-sm"
+            style={{
+              width: shapeSize,
+              height: shapeSize,
+              borderColor: content.frameColor || '#f4f4f5',
+              backgroundColor: content.frameBackground || undefined,
+              borderRadius: Number(content.radius) >= 0 ? `${Number(content.radius)}px` : undefined,
+            }}
+          >
+            <svg
+              viewBox={content.viewBox || '0 0 100 100'}
+              className="w-full h-full"
+              style={{ color: content.color || '#111827' }}
+              role="img"
+              aria-label={content.alt || 'Şekil'}
+            >
               {(content.paths || []).map((p: string, i: number) => (
                 <path
                   key={i}
                   d={p}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
+                  fill={filled ? 'currentColor' : 'none'}
+                  stroke={filled ? 'none' : 'currentColor'}
+                  strokeWidth={strokeWidth}
                   strokeLinecap="round"
+                  strokeLinejoin="round"
                 />
               ))}
             </svg>
           </div>
         </div>
       );
+    }
 
     case 'cloze_test': {
       const rawText = recursiveSafeText(content.text || content);
@@ -544,15 +611,53 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
         </div>
       );
 
-    case 'image':
+    case 'image': {
+      const source =
+        typeof content.src === 'string' && content.src.trim()
+          ? content.src
+          : typeof content.base64 === 'string' && content.base64.trim()
+            ? content.base64
+            : undefined;
+      const height = Number(content.height) > 0 ? `${Number(content.height)}px` : '192px';
+      const fit = content.fit === 'contain' ? 'object-contain' : 'object-cover';
+      const radius = Number(content.radius) >= 0 ? `${Number(content.radius)}px` : '2rem';
+      const borderWidth = Number(content.borderWidth) >= 0 ? Number(content.borderWidth) : 4;
+      const align =
+        content.align === 'left' ? 'justify-start' : content.align === 'right' ? 'justify-end' : 'justify-center';
+      const width = content.wide === false ? 'min(420px, 100%)' : '100%';
       return (
-        <div className="block-svg-shape mb-4 flex justify-center break-inside-avoid print:break-inside-avoid">
-          <ImageDisplay
-            prompt={content.prompt}
-            className="w-full h-48 rounded-[2rem] shadow-md border-4 border-white"
-          />
-        </div>
+        <figure
+          className={`block-image mb-4 break-inside-avoid print:break-inside-avoid flex flex-col items-center`}
+          style={blockStyle}
+        >
+          <div className={`flex w-full ${align}`}>
+            <div
+              className="overflow-hidden bg-zinc-50 shadow-md"
+              style={{
+                width,
+                height,
+                borderRadius: radius,
+                borderWidth: `${borderWidth}px`,
+                borderStyle: 'solid',
+                borderColor: content.borderColor || '#ffffff',
+              }}
+            >
+              <ImageDisplay
+                prompt={content.prompt}
+                base64={source}
+                description={typeof content.alt === 'string' && content.alt ? content.alt : 'image'}
+                className={`w-full h-full ${fit}`}
+              />
+            </div>
+          </div>
+          {typeof content.caption === 'string' && content.caption.trim().length > 0 && (
+            <figcaption className="mt-1.5 text-center text-[9px] font-bold text-zinc-500">
+              {content.caption}
+            </figcaption>
+          )}
+        </figure>
       );
+    }
 
     default:
       return (

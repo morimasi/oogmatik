@@ -327,6 +327,10 @@ export interface WorksheetBlock {
     borderWidth?: number;
     borderColor?: string;
     opacity?: number;
+    /** Metin süslemesi (altı çizili / üstü çizili). */
+    textDecoration?: 'none' | 'underline' | 'line-through';
+    /** Harf dönüşümü (tümü büyük, küçük, başlık biçimi). */
+    textTransform?: 'none' | 'uppercase' | 'lowercase' | 'capitalize';
     /** CSS transform — sayfa sığdırma işlemleri için (baskıda silinir). */
     transform?: string;
     transformOrigin?: string;

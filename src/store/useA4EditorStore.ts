@@ -113,6 +113,11 @@ interface A4EditorState {
 
   editorTab: A4EditorTab;
   setEditorTab: (tab: A4EditorTab) => void;
+  /**
+   * Sayfadaki bir bileşene tıklandığında tasarımcıyı açar, bileşeni seçer ve
+   * o bileşenin düzenleme araçlarını (varsayılan: İçerik) öne getirir.
+   */
+  openBlockInspector: (id: string, tab?: A4EditorTab) => void;
 
   snapToGrid: boolean;
   setSnapToGrid: (snap: boolean) => void;
@@ -233,6 +238,15 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
 
   editorTab: 'library',
   setEditorTab: (tab: A4EditorTab) => set({ editorTab: tab }),
+  openBlockInspector: (id, tab = 'content') =>
+    set({
+      isEditorOpen: true,
+      isPrintPreview: false,
+      selectedBlockId: id,
+      selectedBlockIds: [id],
+      editorTab: tab,
+      editingBlockId: null,
+    }),
 
   snapToGrid: false,
   setSnapToGrid: (snap: boolean) => set({ snapToGrid: snap }),

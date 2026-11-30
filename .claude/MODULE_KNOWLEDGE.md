@@ -149,12 +149,13 @@
 
 **İşlevler**:
 1. **Blok Düzenleme**: Akış (flow) düzeninde blok ekleme, sıralama (dnd-kit, kalıcı), çoğaltma, silme
-2. **Bileşen Bazlı Stil**: Punto, ağırlık, italik, hizalama, satır/harf/paragraf aralığı, iç-dış boşluk, kenarlık, köşe, arka plan, yazı rengi, saydamlık
+2. **Bileşen Bazlı Stil**: Punto, ağırlık, italik, süsleme (altı/üstü çizili), harf biçimi (BÜYÜK/küçük/başlık), hizalama, satır/harf/paragraf aralığı, iç-dış boşluk, kenarlık, köşe, arka plan, yazı rengi, saydamlık
 3. **Katman Yönetimi**: Gizleme (baskıda da gizli), kilitleme, çoklu seçim (Ctrl/Shift), stil kopyala-yapıştır
 4. **Sayfa Ayarları**: A4 dikey/yatay, kenar boşluğu (mm), kolon sayısı, içerik ölçeği, Lexend punto ölçeği, kağıt dokusu, alt bilgi
 5. **Düzenleme Konforu**: Geri al/yinele (40 adım), otomatik taslak (localStorage), Ctrl+Z/S/D/A/Esc/Del, cetvel, ızgara, güvenli baskı alanı, baskı önizleme modu
 6. **Export**: PDF, PNG, panoya kopyalama, V2 yazdırma (mevcut printService), vektörel PDF (tarayıcı baskı motoru), Word (.doc), seçili blokları panoya kopyalama
-7. **Satır İçi Düzenleme**: Sayfadaki metne çift tıkla → yerinde textarea; Ctrl+Enter uygula, Esc vazgeç (store: `editingBlockId`)
+7. **Satır İçi Düzenleme**: Sayfadaki metne çift tıkla → yerinde textarea; Ctrl+Enter uygula, Esc vazgeç (store: `editingBlockId`). Metin taşımayan bileşenlerde çift tıklama denetçiyi açar.
+7.1. **Sayfadan Tıkla-Düzenle**: Tasarımcı kapalıyken bile sayfadaki herhangi bir bileşene tıklamak `openBlockInspector(id)` ile paneli açar, bileşeni seçer ve İçerik araçlarını öne getirir. Kimliksiz üretilmiş bloklara kimlik, veri değişiminde bir kez ve geçmişi kirletmeden (`adoptBlockIds`) verilir; böylece ilk tıklama da çalışır.
 8. **Üretim Denetimi**: Punto < 14, satır yüksekliği < 1.4, WCAG kontrast < 4.5, alt metinsiz görsel, uzun paragraf, eksik cevap; her bulgu tek tık düzeltme önerir (`auditWorksheet`)
 9. **Cevap Anahtarı**: `off | overlay | appendix`; overlay yalnız düzenlemede rozet, appendix öğretmen nüshasında ayrı A4 sayfası (öğrenci çıktısına girmez)
 10. **Taşma/Bölünme Tanısı**: Renderer `ResizeObserver`/`offsetHeight` ile gerçek yükseklik ölçer, `diagnostics` store'una yazar; bölünen bloklar tüm parçalarıyla vurgulanır
@@ -164,7 +165,8 @@
 14. **Performans Bütçesi**: Geçmiş 40 adımla sınırlı, ayrıca 4 MB bayt bütçesi aşılırsa en eski anlık görüntü düşer (`HISTORY_BYTE_BUDGET`)
 15. **Tablet/Dokunmatik**: `max-lg` alt sayfa (bottom sheet) paneli, 28 px dokunma hedefleri, araç çubuğu her zaman görünür
 16. **Evrensel Blok Dönüşümü**: Blok üretmeyen (legacy/domain) etkinliklerde `materializeWorksheetBlocks` sayfa başlığı, yönergesi ve içerik öğelerini (`items`, `questions`, `puzzles`, `rows`, `pairs`, `cells`...) düzenlenebilir bloklara çevirir. Ham alanlar korunur; böylece katman/stil/denetim/cevap anahtarı araçları **her etkinlikte** çalışır. Panelde Ekle/Katman/Stil/Sayfa/Denetim sekmelerinden ve komut paletinden tetiklenebilir.
-17. **Blok Katmanı Tek Doğruluk Kaynağı**: Üreticiler blokları `layoutArchitecture.blocks` altında tutar; `UnifiedContentRenderer` önce bu katmanı okur (kök `blocks` yalnızca eski şemalar için yedektir). Tasarımcı düzenlemeleri bu katmana yazıldığı için sayfaya anında yansır. Blok kimlikleri panel açılışında `adoptBlockIds()` ile verilir (geçmişi kirletmeden); tek sayfa **nesnesi** döndüren jeneratörler de tek sayfa olarak normalize edilir.
+17. **Bileşen Bazlı Derin Araçlar**: Tablo hücreleri tek tek düzenlenir (satır/sütun ekle-sil, başlık, zebra, başlık dolgusu, hücre hizalaması/puntosu, kenarlık rengi, tablo altı notu). Görselde kaynak (URL/base64/SVG), üretim ipucu, alternatif metin, alt yazı, sığdırma, hizalama, yükseklik, köşe, kenarlık ve genişlik ayarları vardır. Sembolde hazır şekil ön ayarları, SVG yolu, dolgu/çizgi, çizgi kalınlığı, boyut ve renk; gridde hücre hücre metin, hücre biçimi, aralık ve renkler düzenlenir. Tüm alanlar `BlockRenderer` tarafından baskıya ve ekrana aynı anda uygulanır.
+18. **Blok Katmanı Tek Doğruluk Kaynağı**: Üreticiler blokları `layoutArchitecture.blocks` altında tutar; `UnifiedContentRenderer` önce bu katmanı okur (kök `blocks` yalnızca eski şemalar için yedektir). Tasarımcı düzenlemeleri bu katmana yazıldığı için sayfaya anında yansır. Blok kimlikleri panel açılışında `adoptBlockIds()` ile verilir (geçmişi kirletmeden); tek sayfa **nesnesi** döndüren jeneratörler de tek sayfa olarak normalize edilir.
 
 **Use Cases**:
 - BEP hedeflerine özel çalışma kâğıdı tasarlama
@@ -982,7 +984,7 @@ bdmind v2 mimarisinde `App.tsx` içerisindeki (God Component) yoğun state yöne
 - `commandPaletteOpen`, `src` / `showGrid` / `showRulers` / `showSafeArea` / `isPrintPreview`
 - `copiedStyle`, `excalidrawElements`
 
-**Eylemler**: `applyMutation` (geçmiş + bayt bütçesi + zincirleme taban), `undo/redo`, `updateBlockStyle/Content/Flags/Meta`, `addBlock`, `applyBlockAction`, `applyLayout`, `adoptBlockIds` (yapısal kimlik atama), `materializeBlocks` (legacy → blok katmanı), `registerBridge`, `markSaved`, `setDiagnostics`
+**Eylemler**: `applyMutation` (geçmiş + bayt bütçesi + zincirleme taban), `undo/redo`, `updateBlockStyle/Content/Flags/Meta`, `addBlock`, `applyBlockAction`, `applyLayout`, `openBlockInspector` (sayfadan tıkla-düzenle: paneli aç + seç + İçerik), `adoptBlockIds` (yapısal kimlik atama), `materializeBlocks` (legacy → blok katmanı), `registerBridge`, `markSaved`, `setDiagnostics`
 
 #### 9.1.5 useCreativeStore
 **Dosya**: `store/useCreativeStore.ts`

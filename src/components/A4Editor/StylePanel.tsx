@@ -234,6 +234,41 @@ export const StylePanel = ({
               />
             </Field>
 
+            <Field label="Süsleme">
+              <Segmented<string>
+                ariaLabel="Metin süslemesi"
+                value={style.textDecoration === 'underline' ? 'underline' : style.textDecoration === 'line-through' ? 'line-through' : 'none'}
+                options={[
+                  { value: 'none', label: 'Yok' },
+                  { value: 'underline', label: 'Altı Çizili' },
+                  { value: 'line-through', label: 'Üstü Çizili' },
+                ]}
+                onChange={(value) =>
+                  patch({
+                    textDecoration: value === 'none' ? undefined : (value as Style['textDecoration']),
+                  })
+                }
+              />
+            </Field>
+
+            <Field label="Harf Biçimi">
+              <Segmented<string>
+                ariaLabel="Harf biçimi"
+                value={style.textTransform ?? 'none'}
+                options={[
+                  { value: 'none', label: 'Yok' },
+                  { value: 'uppercase', label: 'BÜYÜK' },
+                  { value: 'lowercase', label: 'küçük' },
+                  { value: 'capitalize', label: 'Başlık' },
+                ]}
+                onChange={(value) =>
+                  patch({
+                    textTransform: value === 'none' ? undefined : (value as Style['textTransform']),
+                  })
+                }
+              />
+            </Field>
+
             <Field label="Hizalama" hint={supportsAlign ? undefined : 'bu blokta sabittir'}>
               <Segmented<string>
                 ariaLabel="Metin hizalaması"
