@@ -361,10 +361,32 @@ export interface LegacyInspectorResult {
  * ayna katman yoksa oluşturur (şablon aynen korunur), tıklanan metni bir bileşene
  * eşler ve o bileşenin kimliğini döndürür. Veri değişmediyse **aynı referans** döner.
  */
+/**
+ * Tıklanan metni bileşene eşler. Metin eşleşmezse (yalnızca sayı/ikon içeren
+ * öğeler) tıklanan öğenin liste sırasına düşer; böylece her bileşen tıklanabilir kalır.
+ */
+const pickLegacyBlockId = (
+  blocks: WorksheetBlock[],
+  clickedText: string,
+  ordinal?: number
+): string | null => {
+  const matched = matchLegacyBlock(blocks, clickedText);
+  if (matched?.id) return matched.id;
+  if (typeof ordinal === 'number' && ordinal >= 0) {
+    const listed = blocks.filter(
+      (block) => block.legacySource && block.legacySource.index !== undefined
+    );
+    const candidate = listed[ordinal];
+    if (candidate?.id) return candidate.id;
+  }
+  return null;
+};
+
 export const prepareLegacyInspector = (
   data: WorksheetData,
   pageRef: SingleWorksheetData | null,
-  clickedText: string
+  clickedText: string,
+  ordinal?: number
 ): LegacyInspectorResult => {
   const pages = pagesOf(data);
   if (!pages.length) return { data, blockId: null, attached: false };
@@ -377,7 +399,11 @@ export const prepareLegacyInspector = (
     ? page.layoutArchitecture.blocks
     : [];
   if (existing.length) {
-    return { data, blockId: matchLegacyBlock(existing, clickedText)?.id ?? null, attached: false };
+    return {
+      data,
+      blockId: pickLegacyBlockId(existing, clickedText, ordinal),
+      attached: false,
+    };
   }
 
   const blocks = legacyMirrorBlocks(page, pageIndex);
@@ -399,9 +425,43 @@ export const prepareLegacyInspector = (
 
   return {
     data: restoreShape(data, nextPages),
-    blockId: matchLegacyBlock(blocks, clickedText)?.id ?? null,
+    blockId: pickLegacyBlockId(blocks, clickedText, ordinal),
     attached: true,
   };
+};
+
+/**
+ * Blok katmanı olmayan her sayfa için şablonu KORUYAN ayna katman kurar.
+ * Böylece katman/c içerik/stil araçları tüm etkinlik kategorilerinde, sayfanın
+ * kendi tasarımı bozulmadan çalışır. Değişiklik yoksa aynı referans döner.
+ */
+export const attachLegacyMirrorLayers = (data: WorksheetData): WorksheetData => {
+  const pages = pagesOf(data);
+  if (!pages.length) return data;
+
+  let changed = false;
+  const nextPages = pages.map((page, index) => {
+    if (Array.isArray(page.layoutArchitecture?.blocks) && page.layoutArchitecture.blocks.length) {
+      return page;
+    }
+    if (Array.isArray(page.blocks) && page.blocks.length) return page;
+
+    const blocks = legacyMirrorBlocks(page, index);
+    if (!blocks.length) return page;
+
+    changed = true;
+    return {
+      ...page,
+      layoutArchitecture: {
+        cols: page.layoutArchitecture?.cols ?? 1,
+        gap: page.layoutArchitecture?.gap ?? 16,
+        blocks,
+        legacyMirror: true,
+      },
+    } as unknown as SingleWorksheetData;
+  });
+
+  return changed ? restoreShape(data, nextPages) : data;
 };
 
 /* -------------------------------------------------------------------------- */

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { SingleWorksheetData, WorksheetData, WorksheetBlock } from '../types';
 import {
+  attachLegacyMirrorLayers,
   duplicateLegacyMirrorBlock,
   prepareLegacyInspector,
   syncLegacyMirror,
@@ -127,7 +128,7 @@ interface A4EditorState {
    * Özel şablonlu sayfada tıklanan öğeyi ilgili bileşene eşler, ayna katmanı
    * (şablonu bozmadan) kurar ve o bileşenin içerik araçlarını açar.
    */
-  openLegacyInspector: (page: SingleWorksheetData | null, text: string) => void;
+  openLegacyInspector: (page: SingleWorksheetData | null, text: string, ordinal?: number) => void;
 
   snapToGrid: boolean;
   setSnapToGrid: (snap: boolean) => void;
@@ -186,6 +187,11 @@ interface A4EditorState {
   adoptBlockIds: () => boolean;
   /** Bloksuz (legacy) sayfaları düzenlenebilir blok katmanına dönüştürür. */
   materializeBlocks: () => boolean;
+  /**
+   * Blok katmanı olmayan sayfalara şablonu KORUYAN ayna katmanı kurar. Her
+   * etkinlik kategorisinde bileşen listesi ve tıklama araçları bu sayede açılır.
+   */
+  attachLegacyLayers: () => boolean;
 
   applyMutation: (
     updater: (data: WorksheetData) => WorksheetData,
@@ -238,7 +244,11 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
       return {
         selectedBlockIds: ids,
         selectedBlockId: primary,
-        editorTab: state.editorTab === 'library' || state.editorTab === 'layers' ? 'content' : state.editorTab,
+        // Bileşene tıklamak HER ZAMAN düzenleme araçlarını öne getirir.
+        editorTab:
+          state.editorTab === 'content' || state.editorTab === 'styling'
+            ? state.editorTab
+            : 'content',
       };
     }),
   toggleBlockSelection: (id: string) => get().setSelectedBlockId(id, true),
@@ -258,11 +268,11 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
       editingBlockId: null,
     }),
 
-  openLegacyInspector: (page, text) => {
+  openLegacyInspector: (page, text, ordinal) => {
     const { applyMutation } = get();
     let targetId: string | null = null;
     applyMutation((current) => {
-      const result = prepareLegacyInspector(current, page, text);
+      const result = prepareLegacyInspector(current, page, text, ordinal);
       targetId = result.blockId;
       return result.data;
     }, 'legacy-inspector');
@@ -362,6 +372,18 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
       changed = next !== current;
       return next;
     }, 'materialize');
+    return changed;
+  },
+
+  attachLegacyLayers: () => {
+    const { bridge } = get();
+    if (!bridge) return false;
+    let changed = false;
+    get().applyMutation((current) => {
+      const next = attachLegacyMirrorLayers(current);
+      changed = next !== current;
+      return next;
+    }, 'attach-legacy-layers');
     return changed;
   },
 

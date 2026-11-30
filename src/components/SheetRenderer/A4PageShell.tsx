@@ -256,18 +256,23 @@ export const A4PageShell: React.FC<{
       data-show-clues={settings?.showClues !== false ? 'true' : 'false'}
       data-show-answers={settings?.showAnswers ? 'true' : 'false'}
       onClick={(event) => {
-        if (editorChrome) {
-          setSelectedBlockId(null);
-          return;
-        }
         if (isPrintPreview) return;
+
         const record = pageData as
           | (Record<string, unknown> & { layoutArchitecture?: { legacyMirror?: boolean } })
           | undefined;
         const hasMirrorLayer = record?.layoutArchitecture?.legacyMirror === true;
         // Ayna katmanlı sayfa hâlâ şablonla çizilir; tıklama bileşene eşlenmelidir.
-        const hasBlockLayer = !hasMirrorLayer && !!(record?.layoutArchitecture ?? record?.blocks);
-        if (hasBlockLayer) return;
+        const hasRenderedBlockLayer =
+          !hasMirrorLayer && !!(record?.layoutArchitecture ?? record?.blocks);
+
+        // Modern blok katmanlı sayfalarda bileşen tıklamasını SortableBlockItem yönetir;
+        // buraya yalnızca sayfa boşluğuna yapılan tıklama düşer.
+        if (hasRenderedBlockLayer) {
+          if (editorChrome) setSelectedBlockId(null);
+          return;
+        }
+
         const target = event.target as HTMLElement | null;
         if (target?.closest('button, a, input, textarea, select, label, [role="button"]')) return;
         // Tıklanan öğenin kendi metni; taşma varsa en yakın metin taşıyan üst öğe kullanılır.
@@ -277,10 +282,20 @@ export const A4PageShell: React.FC<{
         const fallback = target?.closest('p, li, td, th, h1, h2, h3, h4, figcaption') as
           | HTMLElement
           | null;
-        const clickedText = ownText && ownText.length <= 320 ? ownText : textOf(fallback);
-        // Özel şablonlu (legacy) sayfalarda tıklanan öğe ilgili bileşene eşlenir ve
-        // tasarımcı doğrudan onun içerik araçlarıyla açılır; şablon korunur.
-        openLegacyInspector(pageData ?? null, clickedText.slice(0, 320));
+        const clickedText = (ownText && ownText.length <= 320 ? ownText : textOf(fallback)).slice(
+          0,
+          320
+        );
+
+        // Liste öğesinin sırası: metni olmayan bileşenler (sayı/ikon kutuları) için yedek eşleme.
+        const orderNode = target?.closest('li, tr, p, h1, h2, h3, h4') as HTMLElement | null;
+        const ordinal = orderNode?.parentElement
+          ? Array.prototype.indexOf.call(orderNode.parentElement.children, orderNode)
+          : undefined;
+
+        // Tasarımcı kapalıyken de tek tıkla ilgili bileşenin araçları açılır.
+        if (!clickedText && !editorChrome) return;
+        openLegacyInspector(pageData ?? null, clickedText, ordinal);
       }}
       className={`worksheet-page ultra-print-page print-page group mb-8 shadow-2xl relative bg-white flex flex-col ${
         isLandscape ? 'landscape landscape-print' : ''

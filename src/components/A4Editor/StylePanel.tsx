@@ -123,6 +123,7 @@ export const StylePanel = ({
   const applyBlockAction = useA4EditorStore((state) => state.applyBlockAction);
   const copiedStyle = useA4EditorStore((state) => state.copiedStyle);
   const materializeBlocks = useA4EditorStore((state) => state.materializeBlocks);
+  const attachLegacyLayers = useA4EditorStore((state) => state.attachLegacyLayers);
   const dataSnapshot = worksheetData;
 
   if (!selectedBlock) {
@@ -130,14 +131,22 @@ export const StylePanel = ({
       <EmptyState
         icon="fa-palette"
         title="Bileşen Seçilmedi"
-        description="Stilini değiştirmek istediğiniz bileşene sayfadan veya Katmanlar sekmesinden tıklayın. Özel şablonlu etkinliklerde tüm stiller için önce blok katmanına dönüştürün."
+        description="Stilini değiştirmek istediğiniz bileşene sayfadan veya Katmanlar sekmesinden tıklayın. Bileşenler ayrıca sayfadan tek tıkla seçilebilir."
       >
-        <MiniButton
-          icon="fa-wand-magic-sparkles"
-          label="Blok Katmanına Dönüştür"
-          title="Sayfa içeriğini düzenlenebilir bloklara çevir"
-          onClick={() => materializeBlocks()}
-        />
+        <div className="flex flex-col gap-1.5">
+          <MiniButton
+            icon="fa-object-group"
+            label="Bileşenleri Katmanlara Ayır"
+            title="Sayfadaki öğeleri şablonu bozmadan düzenlenebilir katmanlara ayır"
+            onClick={() => attachLegacyLayers()}
+          />
+          <MiniButton
+            icon="fa-wand-magic-sparkles"
+            label="Blok Katmanına Dönüştür"
+            title="Sayfa içeriğini düzenlenebilir blok akışına çevir"
+            onClick={() => materializeBlocks()}
+          />
+        </div>
       </EmptyState>
     );
   }

@@ -66,6 +66,7 @@ export const PagePanel = ({
   const cutLines = useA4EditorStore((state) => state.cutLines);
   const setCutLines = useA4EditorStore((state) => state.setCutLines);
   const materializeBlocks = useA4EditorStore((state) => state.materializeBlocks);
+  const attachLegacyLayers = useA4EditorStore((state) => state.attachLegacyLayers);
 
   const pages: SingleWorksheetData[] = Array.isArray(worksheetData)
     ? worksheetData
@@ -140,16 +141,31 @@ export const PagePanel = ({
         icon="fa-wand-magic-sparkles"
         description={
           hasBlocks
-            ? 'Sayfa düzenlenebilir blok katmanı kullanıyor; kolon, tipografi ve stil ayarları tüm bileşenlere anında uygulanır.'
-            : 'Bu etkinlik özel şablonla çizilmiş. Bloğa dönüştürünce kolon, tipografi, stil ve cevap anahtarı araçları etkinleşir.'
+            ? 'Sayfa düzenlenebilir bileşen katmanı kullanıyor; kolon, tipografi ve stil ayarları tüm bileşenlere anında uygulanır.'
+            : 'Bu sayfada bileşen katmanı yok. Katmanlara ayırınca kolon, tipografi, stil ve cevap anahtarı araçları etkinleşir; şablon tasarımı korunur.'
         }
       >
-        <MiniButton
-          icon="fa-object-group"
-          label={hasBlocks ? 'Blokları Yeniden Üret' : 'Blok Katmanına Dönüştür'}
-          title="Sayfa başlığı, yönergesi ve içerik öğelerini düzenlenebilir bloklara çevir (ham veri korunur)"
-          onClick={() => materializeBlocks()}
-        />
+        {hasBlocks ? (
+          <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1.5 text-[9px] font-bold text-emerald-600 dark:text-emerald-400">
+            <i className="fa-solid fa-circle-check mr-1"></i>
+            Tüm tasarım araçları etkin.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <MiniButton
+              icon="fa-object-group"
+              label="Bileşenleri Katmanlara Ayır"
+              title="Sayfadaki öğeleri şablonu bozmadan düzenlenebilir katmanlara ayır"
+              onClick={() => attachLegacyLayers()}
+            />
+            <MiniButton
+              icon="fa-wand-magic-sparkles"
+              label="Blok Katmanına Dönüştür"
+              title="Sayfa içeriğini düzenlenebilir blok akışına çevir (ham veri korunur)"
+              onClick={() => materializeBlocks()}
+            />
+          </div>
+        )}
       </Section>
 
       <Section

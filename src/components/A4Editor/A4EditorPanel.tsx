@@ -69,6 +69,7 @@ export const A4EditorPanel = ({
   const applyMutation = useA4EditorStore((state) => state.applyMutation);
   const adoptBlockIds = useA4EditorStore((state) => state.adoptBlockIds);
   const materializeBlocks = useA4EditorStore((state) => state.materializeBlocks);
+  const attachLegacyLayers = useA4EditorStore((state) => state.attachLegacyLayers);
 
   // Sayfadan bir bileşene tıklandığında panel en üstten başlar; ilgili araçlar
   // (başlık, içerik formu) arama yapmadan hemen görünür olur.
@@ -84,6 +85,17 @@ export const A4EditorPanel = ({
     if (!isEditorOpen) return;
     adoptBlockIds();
   }, [adoptBlockIds, isEditorOpen, worksheetData]);
+
+  /**
+   * Her etkinlik kategorisinde katman araçları çalışsın: blok katmanı olmayan
+   * (özel şablonlu) sayfalara, şablonu bozmayan ayna katmanı bir kez kurulur.
+   * Böylece Katman/İçerik/Stil sekmeleri ilk açılışta dolu gelir.
+   */
+  React.useEffect(() => {
+    if (!isEditorOpen) return;
+    if (flattenBlocks(worksheetData).length > 0) return;
+    attachLegacyLayers();
+  }, [attachLegacyLayers, isEditorOpen, worksheetData]);
 
   const entries = React.useMemo(() => flattenBlocks(worksheetData), [worksheetData]);
   const pages = React.useMemo(

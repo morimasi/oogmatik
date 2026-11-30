@@ -28,12 +28,12 @@ export const HarfBaglamaSheet: React.FC<HarfBaglamaSheetProps> = ({ data }) => {
     <div
       className="w-full font-lexend text-[#1a1a2e] bg-white flex flex-col"
       style={{
-        width: '210mm',
-        minHeight: '297mm',
-        paddingTop: '15mm',
-        paddingBottom: '15mm',
-        paddingLeft: '12mm',
-        paddingRight: '12mm',
+        width: '100%',
+        minHeight: 'auto',
+        paddingTop: '4mm',
+        paddingBottom: '2mm',
+        paddingLeft: 0,
+        paddingRight: 0,
         fontSize: `${fontSize}pt`,
         lineHeight: 1.4
       }}

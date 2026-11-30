@@ -54,6 +54,7 @@ export const InsightsPanel = ({
   const updateBlockStyle = useA4EditorStore((state) => state.updateBlockStyle);
   const updateBlockMeta = useA4EditorStore((state) => state.updateBlockMeta);
   const materializeBlocks = useA4EditorStore((state) => state.materializeBlocks);
+  const attachLegacyLayers = useA4EditorStore((state) => state.attachLegacyLayers);
   const diagnostics = useA4EditorStore((state) => state.diagnostics);
   const answerKeyMode = useA4EditorStore((state) => state.answerKeyMode);
   const setAnswerKeyMode = useA4EditorStore((state) => state.setAnswerKeyMode);
@@ -313,13 +314,19 @@ export const InsightsPanel = ({
           <div className="space-y-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2 py-1.5">
             <p className="text-[9px] leading-relaxed text-[var(--text-muted)]">
               <i className="fa-solid fa-circle-info mr-1"></i>
-              Bu etkinlik özel şablonla çizilmiş; denetim, cevap anahtarı ve taşma ölçümü
-              blok katmanı gerektirir.
+              Denetim, cevap anahtarı ve taşma ölçümü bileşen katmanı gerektirir. Katmanlara
+              ayırınca tüm araçlar bu etkinlik için de çalışır.
             </p>
+            <MiniButton
+              icon="fa-object-group"
+              label="Bileşenleri Katmanlara Ayır"
+              title="Sayfadaki öğeleri şablonu bozmadan düzenlenebilir katmanlara ayır"
+              onClick={() => attachLegacyLayers()}
+            />
             <MiniButton
               icon="fa-wand-magic-sparkles"
               label="Blok Katmanına Dönüştür"
-              title="Sayfa içeriğini düzenlenebilir bloklara çevir"
+              title="Sayfa içeriğini düzenlenebilir blok akışına çevir"
               onClick={() => materializeBlocks()}
             />
           </div>

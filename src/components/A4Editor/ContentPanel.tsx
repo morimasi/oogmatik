@@ -73,6 +73,7 @@ export const ContentPanel = ({
   const updatePageHeader = useA4EditorStore((state) => state.updatePageHeader);
   const setSelectedBlockId = useA4EditorStore((state) => state.setSelectedBlockId);
   const materializeBlocks = useA4EditorStore((state) => state.materializeBlocks);
+  const attachLegacyLayers = useA4EditorStore((state) => state.attachLegacyLayers);
 
   const pages = React.useMemo<SingleWorksheetData[]>(() => {
     if (Array.isArray(worksheetData)) return worksheetData;
@@ -143,17 +144,23 @@ export const ContentPanel = ({
           <Section
             title="Düzenlenebilir Katman"
             icon="fa-wand-magic-sparkles"
-            description="Bu etkinlik özel şablonla çizilmiş. Bloğa dönüştürünce sayfadaki her bileşen tek tek düzenlenebilir olur; ham veri korunur."
+            description="Bu sayfada bileşen katmanı yok. Katmanlara ayırınca her öğe düzenlenebilir olur; özel şablon tasarımı korunur."
           >
             <MiniButton
               icon="fa-object-group"
-              label="Bileşenleri Düzenlenebilir Yap"
-              title="Sayfa içeriğini düzenlenebilir blok katmanına dönüştür"
+              label="Bileşenleri Katmanlara Ayır"
+              title="Sayfadaki öğeleri şablonu bozmadan düzenlenebilir katmanlara ayır"
+              onClick={() => attachLegacyLayers()}
+            />
+            <MiniButton
+              icon="fa-wand-magic-sparkles"
+              label="Blok Katmanına Dönüştür"
+              title="Sayfa içeriğini blok akışına çevir (şablon yerine blok düzeni kullanılır)"
               onClick={() => materializeBlocks()}
             />
             <p className="text-[9px] leading-relaxed text-[var(--text-muted)]">
-              Dönüşümden sonra sayfadaki bileşene tıklayarak içeriğini, stilini ve düzenini anında
-              değiştirebilirsiniz.
+              Katmanlara ayırdıktan sonra sayfadaki bileşene tıklayarak içeriğini, stilini ve
+              düzenini anında değiştirebilirsiniz.
             </p>
           </Section>
         )}

@@ -221,14 +221,21 @@ const ContentArea: React.FC<ContentAreaProps> = ({
 
     // Blok kimlikleri render sırasında DEĞİL, tasarımcı açıldığında
     // `useA4EditorStore.adoptBlockIds()` ile verilir; render saf kalır.
-    const isModernArchitecture = safeData.some(
-      (d) =>
-        d &&
-        typeof d === 'object' &&
-        ((d as Record<string, unknown>).layoutArchitecture ||
-          (Array.isArray((d as Record<string, unknown>).blocks) &&
-            ((d as Record<string, unknown>).blocks as unknown[]).some((b: unknown) => !!(b as Record<string, unknown>)?.type)))
-    );
+    const isModernArchitecture = safeData.some((d) => {
+      if (!d || typeof d !== 'object') return false;
+      const record = d as Record<string, unknown>;
+      const architecture = record.layoutArchitecture as
+        | { legacyMirror?: boolean; blocks?: unknown[] }
+        | undefined;
+      // Ayna katman (legacyMirror) yalnızca tasarımcı verisidir; sayfa hâlâ
+      // kendi şablonuyla çizilir ve normal sayfalamaya tabidir.
+      if (architecture && architecture.legacyMirror !== true) return true;
+      if (architecture?.legacyMirror === true) return false;
+      return (
+        Array.isArray(record.blocks) &&
+        (record.blocks as unknown[]).some((b: unknown) => !!(b as Record<string, unknown>)?.type)
+      );
+    });
 
     const isRichContent =
       activityType === ActivityType.AI_WORKSHEET_CONVERTER ||

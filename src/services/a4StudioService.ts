@@ -272,9 +272,26 @@ export const auditWorksheet = (
     const block = entry.block;
     const blockId = block.id;
     const content = contentOf(block);
+    // Özel şablonlu (ayna katman) bileşenlerin görünümünü etkinliğin kendi React
+    // şablonu çizer; burada punto/kontrast "düzeltmesi" önermek ölü araç olur.
+    const templateDrawn = !!block.legacySource;
     const isTextual = TEXTUAL_TYPES.includes(block.type);
     const fontSize = block.style?.fontSize ?? defaultFont;
     const lineHeight = block.style?.lineHeight ?? defaultLineHeight;
+
+    if (templateDrawn) {
+      if (block.type === 'question' && !blockAnswer(block)) {
+        issues.push({
+          id: `${blockId}-answer`,
+          severity: 'info',
+          title: 'Cevap anahtarında eksik',
+          detail: 'Bu soru için cevap tanımlanmamış; öğretmen nüshasında görünmez.',
+          blockId,
+          fix: 'open-content',
+        });
+      }
+      return;
+    }
 
     if (isTextual && fontSize < 14) {
       issues.push({

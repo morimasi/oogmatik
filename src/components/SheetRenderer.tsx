@@ -710,13 +710,14 @@ export const SheetRenderer = React.memo(
       );
     }
 
-    // --- Direct return legacy cases (bypass wrapper) ---
+    // --- Özel şablonlu sayfalar: A4 kabuğu içinde çizilir ---
+    // Kabuk, sayfa ayarlarını, tıklama→bileşen araçlarını ve baskı güvenliğini sağlar.
     if (activityType === ActivityType.LETTER_CONNECT) {
-      return <LetterConnectSheet data={activeData} />;
+      return withWrapper(<LetterConnectSheet data={activeData} />);
     }
 
     if (activityType === ActivityType.HARF_BAGLAMA) {
-      return <HarfBaglamaSheet data={activeData} />;
+      return withWrapper(<HarfBaglamaSheet data={activeData} />);
     }
 
     // --- Legacy switch via LegacyRenderer ---
