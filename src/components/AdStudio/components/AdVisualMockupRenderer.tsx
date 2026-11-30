@@ -8,45 +8,54 @@ interface AdVisualMockupRendererProps {
 
 type MockupType = 'instagram' | 'reels' | 'linkedin' | 'google' | 'brochure' | 'landing' | 'email';
 
-export const AdVisualMockupRenderer: React.FC<AdVisualMockupRendererProps> = ({ output, screenshot }) => {
-  const [activeMockup, setActiveMockup] = useState<MockupType>(() => {
-    if (output.format === 'email') return 'email';
-    if (output.format === 'brochure') return 'brochure';
-    if (output.format === 'web_copy') return 'landing';
-    if (output.format === 'google_ads') return 'google';
-    if (output.format === 'video_script') return 'reels';
-    return 'instagram';
-  });
+const MOCKUP_ICONS = {
+  instagram: 'fa-instagram',
+  reels: 'fa-tiktok',
+  linkedin: 'fa-linkedin',
+  google: 'fa-google',
+  brochure: 'fa-book-open',
+  landing: 'fa-globe',
+  email: 'fa-envelope',
+};
 
+const MOCKUP_LABELS = {
+  instagram: 'Instagram',
+  reels: 'Reels / TikTok',
+  linkedin: 'LinkedIn',
+  google: 'Google Arama',
+  brochure: 'Broşür A4',
+  landing: 'Web Hero',
+  email: 'E-posta',
+};
+
+const getInitialMockup = (format: string): MockupType => {
+  if (format === 'email') return 'email';
+  if (format === 'brochure') return 'brochure';
+  if (format === 'web_copy') return 'landing';
+  if (format === 'google_ads') return 'google';
+  if (format === 'video_script') return 'reels';
+  return 'instagram';
+};
+
+export const AdVisualMockupRenderer: React.FC<AdVisualMockupRendererProps> = ({ output, screenshot }) => {
+  const [activeMockup, setActiveMockup] = useState<MockupType>(() => getInitialMockup(output.format));
   const targetLabel = AD_TARGET_LABELS[output.target] || output.target;
   const firstSceneSvg = output.scenes[0]?.sceneVisual;
-
-  const mockups: { id: MockupType; label: string; icon: string }[] = [
-    { id: 'instagram', label: 'Instagram', icon: 'fa-instagram' },
-    { id: 'reels', label: 'Reels / TikTok', icon: 'fa-tiktok' },
-    { id: 'linkedin', label: 'LinkedIn', icon: 'fa-linkedin' },
-    { id: 'google', label: 'Google Arama', icon: 'fa-google' },
-    { id: 'brochure', label: 'Broşür A4', icon: 'fa-book-open' },
-    { id: 'landing', label: 'Web Hero', icon: 'fa-globe' },
-    { id: 'email', label: 'E-posta', icon: 'fa-envelope' },
-  ];
 
   return (
     <div className="space-y-4">
       {/* Mockup Selector Tabs */}
       <div className="flex gap-1 p-1 bg-black/40 rounded-xl border border-white/5 overflow-x-auto">
-        {mockups.map(m => (
+        {['instagram', 'reels', 'linkedin', 'google', 'brochure', 'landing', 'email'].map((type) => (
           <button
-            key={m.id}
-            onClick={() => setActiveMockup(m.id)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
-              activeMockup === m.id
-                ? 'bg-gradient-to-r from-indigo-500/30 to-purple-500/30 text-indigo-300 border border-indigo-500/40 shadow-sm'
-                : 'text-zinc-500 hover:text-zinc-300'
-            }`}
+            key={type}
+            onClick={() => setActiveMockup(type as MockupType)}
+            className={activeMockup === type
+              ? 'bg-gradient-to-r from-indigo-500/30 to-purple-500/30 text-indigo-300 border border-indigo-500/40 shadow-sm'
+              : 'text-zinc-500 hover:text-zinc-300'}
           >
-            <i className={`fa-brands ${m.icon} ${m.icon.startsWith('fa-') ? '' : 'fa-solid'}`} />
-            {m.label}
+            <i className={`fa-brands ${MOCKUP_ICONS[type as MockupType]}`} />
+            {MOCKUP_LABELS[type as MockupType]}
           </button>
         ))}
       </div>
@@ -54,13 +63,10 @@ export const AdVisualMockupRenderer: React.FC<AdVisualMockupRendererProps> = ({ 
       {/* 1. INSTAGRAM POST MOCKUP */}
       {activeMockup === 'instagram' && (
         <div className="mx-auto max-w-sm rounded-2xl bg-zinc-950 border border-zinc-800 shadow-2xl overflow-hidden font-sans">
-          {/* Header */}
           <div className="flex items-center justify-between p-3 border-b border-zinc-900 bg-zinc-950">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 via-pink-600 to-purple-600 p-[2px]">
-                <div className="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center font-bold text-[10px] text-white">
-                  O
-                </div>
+                <div className="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center font-bold text-[10px] text-white">O</div>
               </div>
               <div>
                 <div className="flex items-center gap-1">
@@ -73,7 +79,6 @@ export const AdVisualMockupRenderer: React.FC<AdVisualMockupRendererProps> = ({ 
             <i className="fa-solid fa-ellipsis text-zinc-400 text-xs" />
           </div>
 
-          {/* Visual Canvas Area */}
           <div className="relative aspect-square w-full bg-slate-900 overflow-hidden flex items-center justify-center">
             {screenshot ? (
               <img src={screenshot} alt="Reklam" className="w-full h-full object-cover" />
@@ -86,18 +91,14 @@ export const AdVisualMockupRenderer: React.FC<AdVisualMockupRendererProps> = ({ 
                 <p className="text-[10px] text-zinc-400 mt-1">{targetLabel}</p>
               </div>
             )}
-            <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-[8px] font-bold text-white">
-              1/5
-            </div>
+            <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-[8px] font-bold text-white">1/5</div>
           </div>
 
-          {/* CTA Bar */}
           <div className="flex items-center justify-between px-3.5 py-2.5 bg-indigo-950/80 border-y border-indigo-900/50">
             <span className="text-[10px] font-bold text-indigo-200">Hemen Bilgi Al ve Keşfet</span>
             <i className="fa-solid fa-chevron-right text-indigo-300 text-[9px]" />
           </div>
 
-          {/* Interaction Bar */}
           <div className="p-3 bg-zinc-950 space-y-2">
             <div className="flex items-center justify-between text-white text-base">
               <div className="flex items-center gap-3">
@@ -107,14 +108,11 @@ export const AdVisualMockupRenderer: React.FC<AdVisualMockupRendererProps> = ({ 
               </div>
               <i className="fa-regular fa-bookmark hover:text-indigo-400 cursor-pointer" />
             </div>
-
             <div className="text-[11px] font-bold text-white">1.482 beğenme</div>
-
             <div className="text-[11px] text-zinc-200 leading-snug line-clamp-3">
               <span className="font-bold text-white mr-1.5">bdmind_edtech</span>
               {output.socialCopy}
             </div>
-
             <div className="text-[9px] text-indigo-400">
               #bdmind #disleksi #özeleğitim #bep #lgsmatematik
             </div>
@@ -122,33 +120,39 @@ export const AdVisualMockupRenderer: React.FC<AdVisualMockupRendererProps> = ({ 
         </div>
       )}
 
-      {/* 2. REELS / TIKTOK 9:16 MOCKUP (PROFESSIONAL) */}
+      {/* 2. REELS / TIKTOK 9:16 MOCKUP */}
       {activeMockup === 'reels' && (
-        <div className="mx-auto max-w-[320px] aspect-[9/16] rounded-[2.5rem] bg-black border-4 border-indigo-600 shadow-2xl overflow-hidden relative flex flex-col justify-between p-5 font-lexend text-white shadow-inner" style={{ backgroundImage: 'radial-gradient(circle at 30% 20%, rgba(139, 92, 246, 0.15) 0%, transparent 50%)' }}>\n          {/* Top Indicators */}
+        <div className="mx-auto max-w-[320px] aspect-[9/16] rounded-[2.5rem] bg-black border-4 border-indigo-600 shadow-2xl overflow-hidden relative flex flex-col justify-between p-5 font-lexend text-white shadow-inner"
+          style={{ backgroundImage: 'radial-gradient(circle at 30% 20%, rgba(139, 92, 246, 0.15) 0%, transparent 50%)' }}>
+          {/* Top Indicators */}
           <div className="flex items-center justify-between text-[10px] z-10 pt-2">
             <span className="font-bold tracking-wider text-xs">Reels</span>
             <i className="fa-solid fa-camera text-sm" />
           </div>
 
           {/* Brand Top Bar */}
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-3 px-3 py-1 rounded-full bg-indigo-950/60 border border-indigo-500/30 text-[9px] font-bold uppercase tracking-wider text-indigo-300">\n            <span>
-              <i className="fa-solid fa-tiktok text-[1px] mr-1" />
-              bdmind EdTech
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-3 px-3 py-1 rounded-full bg-indigo-950/60 border border-indigo-500/30 text-[9px] font-bold uppercase tracking-wider text-indigo-300">
+            <span>
+              <i className="fa-solid fa-tiktok text-[1px] mr-1" /> bdmind EdTech
             </span>
             <span className="text-[7px] bg-indigo-500/20 rounded px-1.5">TRENDING</span>
           </div>
 
           {/* Background Visual with Gradient */}
-          <div className="absolute inset-0 z-0" style={{ background: 'linear-gradient(180deg, #0f0f23 0%, #1a1a3d 100%)' }}>\n            {screenshot ? (
+          <div className="absolute inset-0 z-0" style={{ background: 'linear-gradient(180deg, #0f0f23 0%, #1a1a3d 100%)' }}>
+            {screenshot ? (
               <img src={screenshot} alt="Reels" className="w-full h-full object-cover opacity-60" />
             ) : firstSceneSvg && firstSceneSvg.startsWith('<svg') ? (
               <div className="w-full h-full [&_svg]:w-full [&_svg]:h-full opacity-70" dangerouslySetInnerHTML={{ __html: firstSceneSvg }} />
             ) : (
               <div className="w-full h-full bg-gradient-to-b from-indigo-950 via-purple-950 to-black" />
-            )}\n            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />\n          </div>
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
+          </div>
 
           {/* Visual Glow Accent */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 rounded-full bg-indigo-500/20 blur-xl opacity-70" />\n
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 rounded-full bg-indigo-500/20 blur-xl opacity-70" />
+
           {/* Right Floating Actions */}
           <div className="absolute right-3 bottom-16 flex flex-col items-center gap-4 z-10 text-white">
             <div className="flex flex-col items-center">
@@ -193,16 +197,14 @@ export const AdVisualMockupRenderer: React.FC<AdVisualMockupRendererProps> = ({ 
         <div className="rounded-2xl bg-zinc-900 border border-zinc-800 shadow-xl p-4 font-sans space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-blue-700 flex items-center justify-center text-white font-black text-sm">
-                bd
-              </div>
+              <div className="w-10 h-10 rounded-lg bg-blue-700 flex items-center justify-center text-white font-black text-sm">bd</div>
               <div>
                 <div className="flex items-center gap-1">
                   <span className="text-xs font-bold text-white">bdmind EdTech Platformu</span>
                   <span className="text-[10px] text-zinc-400">· 1.</span>
                 </div>
                 <p className="text-[9px] text-zinc-400">14.280 takipçi · Özel Eğitimde AI & Nöro-Pedagoji</p>
-                <p className="text-[8px] text-zinc-500">1 gün önce · Düzenlendi · 🌐</p>
+                <p className="text-[8px] text-zinc-500">1 gün önce · Düzenledi · 🌐</p>
               </div>
             </div>
             <button className="flex items-center gap-1 px-3 py-1 rounded-full border border-blue-500/50 text-blue-400 text-[10px] font-bold hover:bg-blue-500/10">
@@ -385,4 +387,4 @@ export const AdVisualMockupRenderer: React.FC<AdVisualMockupRendererProps> = ({ 
       )}
     </div>
   );
-};
+}
