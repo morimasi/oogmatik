@@ -72,6 +72,7 @@ export const ContentPanel = ({
   const updateBlockMeta = useA4EditorStore((state) => state.updateBlockMeta);
   const updatePageHeader = useA4EditorStore((state) => state.updatePageHeader);
   const setSelectedBlockId = useA4EditorStore((state) => state.setSelectedBlockId);
+  const materializeBlocks = useA4EditorStore((state) => state.materializeBlocks);
 
   const pages = React.useMemo<SingleWorksheetData[]>(() => {
     if (Array.isArray(worksheetData)) return worksheetData;
@@ -137,6 +138,25 @@ export const ContentPanel = ({
             />
           </Field>
         </Section>
+
+        {allEntries.length === 0 && (
+          <Section
+            title="Düzenlenebilir Katman"
+            icon="fa-wand-magic-sparkles"
+            description="Bu etkinlik özel şablonla çizilmiş. Bloğa dönüştürünce sayfadaki her bileşen tek tek düzenlenebilir olur; ham veri korunur."
+          >
+            <MiniButton
+              icon="fa-object-group"
+              label="Bileşenleri Düzenlenebilir Yap"
+              title="Sayfa içeriğini düzenlenebilir blok katmanına dönüştür"
+              onClick={() => materializeBlocks()}
+            />
+            <p className="text-[9px] leading-relaxed text-[var(--text-muted)]">
+              Dönüşümden sonra sayfadaki bileşene tıklayarak içeriğini, stilini ve düzenini anında
+              değiştirebilirsiniz.
+            </p>
+          </Section>
+        )}
 
         {allEntries.length > 0 && (
           <Section
@@ -604,14 +624,23 @@ export const ContentPanel = ({
                 onChange={(align) => patch({ align })}
               />
             </Field>
-            <div className="grid grid-cols-2 gap-2">
-              <Field label="Hücre Puntosu" hint="px">
+            <div className="grid grid-cols-3 gap-2">
+              <Field label="Punto" hint="px">
                 <NumberField
                   value={Number(content.fontSize) > 0 ? Number(content.fontSize) : undefined}
                   min={6}
                   max={24}
                   placeholder="devralınan"
                   onChange={(fontSize) => patch({ fontSize })}
+                />
+              </Field>
+              <Field label="Dolgu" hint="px">
+                <NumberField
+                  value={Number(content.cellPadding) >= 0 ? Number(content.cellPadding) : undefined}
+                  min={0}
+                  max={24}
+                  placeholder="oto"
+                  onChange={(cellPadding) => patch({ cellPadding })}
                 />
               </Field>
               <Field label="Kenarlık" hint="px">
@@ -624,6 +653,18 @@ export const ContentPanel = ({
                 />
               </Field>
             </div>
+            <ColorField
+              label="Başlık Dolgusu"
+              value={asText(content.headerColor) || undefined}
+              fallback="#f4f4f5"
+              onChange={(headerColor) => patch({ headerColor })}
+            />
+            <ColorField
+              label="Zebra Rengi"
+              value={asText(content.zebraColor) || undefined}
+              fallback="#fafafa"
+              onChange={(zebraColor) => patch({ zebraColor })}
+            />
             <ColorField
               label="Kenarlık Rengi"
               value={asText(content.borderColor) || undefined}
@@ -700,13 +741,34 @@ export const ContentPanel = ({
       case 'footer_validation':
         return (
           <>
-            <Field label="Metin">
+            <Field label="Şerit Başlığı">
+              <TextField
+                value={asText(content.title)}
+                placeholder="KONTROL VE DOĞRULAMA"
+                onChange={(title) => patch({ title })}
+              />
+            </Field>
+            <Field label="Yönerge Metni">
               <TextField multiline rows={3} value={asText(content.text)} onChange={(text) => patch({ text })} />
             </Field>
             <Field label="Hedef Değer">
               <TextField
                 value={asText(content.targetValue)}
                 onChange={(targetValue) => patch({ targetValue })}
+              />
+            </Field>
+            <Field label="Onay Seçenekleri" hint="virgülle ayır">
+              <TextField
+                value={asStringList(content.options).join(', ')}
+                placeholder="Tamamlandı, Tekrar bakılacak"
+                onChange={(value) =>
+                  patch({
+                    options: value
+                      .split(',')
+                      .map((item) => item.trim())
+                      .filter(Boolean),
+                  })
+                }
               />
             </Field>
           </>
@@ -742,7 +804,18 @@ export const ContentPanel = ({
 
       case 'categorical_sorting': {
         const categories = asStringList(content.categories);
-        const items = Array.isArray(content.items) ? content.items : [];
+        const rawItems = Array.isArray(content.items) ? content.items : [];
+        // Öğenin ait olduğu kategori korunur; düzenleme cevap verisini silmez.
+        const items = rawItems.map((item) => {
+          const record =
+            item && typeof item === 'object' ? (item as Record<string, unknown>) : null;
+          return {
+            label: asText(record ? (record.label ?? record.text) : item),
+            category: asText(record ? record.category : ''),
+          };
+        });
+        const commitItems = (next: Array<{ label: string; category: string }>) =>
+          patch({ items: next.map((item) => ({ ...item })) });
         return (
           <>
             <Field label="Kategoriler" hint="virgülle ayır">
@@ -758,21 +831,62 @@ export const ContentPanel = ({
                 }
               />
             </Field>
-            <Field label="Öğeler" hint="virgülle ayır">
-              <TextField
-                multiline
-                rows={4}
-                value={items.map((item) => asText(item && typeof item === 'object' ? (item as Record<string, unknown>).label : item)).join(', ')}
-                onChange={(value) =>
-                  patch({
-                    items: value
-                      .split(',')
-                      .map((item) => item.trim())
-                      .filter(Boolean)
-                      .map((label) => ({ label })),
-                  })
-                }
-              />
+            <Field label="Öğeler" hint="her öğe kendi grubuna atanır">
+              <div className="space-y-1">
+                {items.length === 0 && (
+                  <p className="rounded-lg border border-dashed border-[var(--border-color)] px-2 py-2 text-[9px] text-[var(--text-muted)]">
+                    Henüz öğe yok. Aşağıdaki düğmeyle ekleyin.
+                  </p>
+                )}
+                {items.map((item, index) => (
+                  <div key={index} className="flex items-center gap-1">
+                    <input
+                      type="text"
+                      value={item.label}
+                      aria-label={`${index + 1}. öğe`}
+                      onChange={(event) => {
+                        const next = items.map((entry) => ({ ...entry }));
+                        next[index].label = event.target.value;
+                        commitItems(next);
+                      }}
+                      className={CELL_INPUT_CLASS}
+                    />
+                    <select
+                      value={item.category}
+                      aria-label={`${index + 1}. öğe kategorisi`}
+                      onChange={(event) => {
+                        const next = items.map((entry) => ({ ...entry }));
+                        next[index].category = event.target.value;
+                        commitItems(next);
+                      }}
+                      className="w-24 shrink-0 rounded-md border border-[var(--border-color)] bg-[var(--bg-secondary)] px-1 py-1 text-[9px] font-bold text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)]"
+                    >
+                      <option value="">Havuz</option>
+                      {categories.map((category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      title="Öğeyi sil"
+                      onClick={() => commitItems(items.filter((__, i) => i !== index))}
+                      className="h-6 w-6 shrink-0 rounded-md border border-[var(--border-color)] text-[9px] text-[var(--text-muted)] hover:text-red-500"
+                    >
+                      <i className="fa-solid fa-minus"></i>
+                    </button>
+                  </div>
+                ))}
+                <MiniButton
+                  icon="fa-plus"
+                  label="Öğe Ekle"
+                  title="Yeni öğe ekle"
+                  onClick={() =>
+                    commitItems([...items, { label: `Öğe ${items.length + 1}`, category: '' }])
+                  }
+                />
+              </div>
             </Field>
           </>
         );
@@ -1174,6 +1288,33 @@ export const ContentPanel = ({
                 value={asText(content.alt)}
                 placeholder="Örn. Onay işareti"
                 onChange={(alt) => patch({ alt })}
+              />
+            </Field>
+            <Field label="Çizim Alanı (viewBox)" hint="x y genişlik yükseklik">
+              <TextField
+                value={asText(content.viewBox)}
+                placeholder="0 0 100 100"
+                onChange={(viewBox) => patch({ viewBox })}
+              />
+            </Field>
+            <ColorField
+              label="Çerçeve Rengi"
+              value={asText(content.frameColor) || undefined}
+              fallback="#f4f4f5"
+              onChange={(frameColor) => patch({ frameColor })}
+            />
+            <ColorField
+              label="Çerçeve Arka Planı"
+              value={asText(content.frameBackground) || undefined}
+              fallback="#ffffff"
+              onChange={(frameBackground) => patch({ frameBackground })}
+            />
+            <Field label="Çerçeve Köşesi" hint="px">
+              <NumberField
+                value={Number(content.radius) >= 0 ? Number(content.radius) : 16}
+                min={0}
+                max={64}
+                onChange={(radius) => patch({ radius })}
               />
             </Field>
           </>

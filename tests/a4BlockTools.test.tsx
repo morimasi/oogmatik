@@ -11,6 +11,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { WorksheetBlock } from '../src/types';
 import { BlockRenderer } from '../src/components/SheetRenderer/BlockRenderer';
 import { ContentPanel } from '../src/components/A4Editor/ContentPanel';
+import {
+  COMPONENT_DEFINITIONS,
+  COMPONENT_GROUPS,
+} from '../src/components/A4Editor/ComponentLibrary';
 import { useA4EditorStore } from '../src/store/useA4EditorStore';
 
 const render = (block: WorksheetBlock): string =>
@@ -198,5 +202,105 @@ describe('A4 Tasarımcısı — iki kolon ve nöro işaret editörleri', () => {
     expect(html).toContain('Nöro Teknik');
     expect(html).toContain('Konum');
     expect(html).toContain('Nokta Sayısı');
+  });
+});
+
+describe('A4 Tasarımcısı — tablo araçlarının gerçek etkisi', () => {
+  it('hücre puntosu, dolgusu, başlık ve zebra renkleri render’a yansır', () => {
+    const html = render({
+      id: 't2',
+      type: 'table',
+      content: {
+        headers: ['Ad', 'Puan'],
+        rows: [
+          ['Ali', '5'],
+          ['Ayşe', '7'],
+        ],
+        fontSize: 13,
+        cellPadding: 6,
+        headerColor: '#eef2ff',
+        zebra: true,
+        zebraColor: '#f5f3ff',
+      },
+    });
+    expect(html).toContain('font-size:13px');
+    expect(html).toContain('padding:6px');
+    expect(html).toMatch(/background-color:#eef2ff/i);
+    expect(html).toMatch(/background-color:#f5f3ff/i);
+  });
+
+  it('blok stili punto ve ağırlığı hücrelere aktarılır', () => {
+    const html = render({
+      id: 't3',
+      type: 'table',
+      content: { headers: ['A'], rows: [['1']] },
+      style: { fontSize: 15, fontWeight: 'bold' },
+    });
+    expect(html).toContain('font-size:15px');
+    expect(html).toContain('font-weight:bold');
+  });
+});
+
+describe('A4 Tasarımcısı — içerik alanlarının render karşılığı', () => {
+  it('mantık kartı detay metnini basar', () => {
+    const html = render({
+      id: 'l1',
+      type: 'logic_card',
+      content: { text: 'ÖNEMLİ', detail: 'Adımları sırayla izle.' },
+    });
+    expect(html).toContain('Adımları sırayla izle.');
+  });
+
+  it('doğrulama şeridi özel başlık ve seçenekleri basar', () => {
+    const html = render({
+      id: 'f1',
+      type: 'footer_validation',
+      content: { title: 'KENDİNİ KONTROL ET', text: 'Doğrula', options: ['Tamam', 'Tekrar'] },
+    });
+    expect(html).toContain('KENDİNİ KONTROL ET');
+    expect(html).toContain('Tamam');
+    expect(html).toContain('Tekrar');
+  });
+
+  it('odak modunda nokta sayısı araca bağlıdır', () => {
+    const html = render({
+      id: 'n2',
+      type: 'neuro_marker',
+      content: { neuroType: 'focus', dotCount: 8 },
+    });
+    expect(html.match(/neuro-dot/g)?.length).toBe(8);
+  });
+});
+
+describe('A4 Tasarımcısı — bileşen kütüphanesi kapsamı', () => {
+  it('sayfadaki 15 bileşen türünün tamamı eklenebilir', () => {
+    const types = COMPONENT_DEFINITIONS.map((definition) => definition.type);
+    expect(new Set(types).size).toBe(15);
+    expect(types).toEqual(
+      expect.arrayContaining([
+        'header',
+        'text',
+        'table',
+        'grid',
+        'question',
+        'logic_card',
+        'cloze_test',
+        'visual_clue_card',
+        'svg_shape',
+        'image',
+        'match_columns',
+        'categorical_sorting',
+        'dual_column',
+        'footer_validation',
+        'neuro_marker',
+      ])
+    );
+  });
+
+  it('her tanım bir kütüphane grubuna bağlıdır', () => {
+    const groups = new Set<string>(COMPONENT_GROUPS);
+    COMPONENT_DEFINITIONS.forEach((definition) => {
+      expect(groups.has(definition.group)).toBe(true);
+    });
   });
 });

@@ -22,6 +22,8 @@ const TEXT_BLOCKS: Array<WorksheetBlock['type']> = [
   'logic_card',
   'footer_validation',
   'visual_clue_card',
+  'table',
+  'grid',
 ];
 const ALIGN_BLOCKS: Array<WorksheetBlock['type']> = [
   'header',

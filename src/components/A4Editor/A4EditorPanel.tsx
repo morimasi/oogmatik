@@ -70,6 +70,14 @@ export const A4EditorPanel = ({
   const adoptBlockIds = useA4EditorStore((state) => state.adoptBlockIds);
   const materializeBlocks = useA4EditorStore((state) => state.materializeBlocks);
 
+  // Sayfadan bir bileşene tıklandığında panel en üstten başlar; ilgili araçlar
+  // (başlık, içerik formu) arama yapmadan hemen görünür olur.
+  const bodyRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!selectedBlockId) return;
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [selectedBlockId]);
+
   // Tasarımcı seçim/sürükleme/stil işlemleri blok kimliğiyle çalışır.
   // Üretilen bloklarda kimlik yoksa panel açılışında bir kez atanır (geçmişi kirletmez).
   React.useEffect(() => {
@@ -412,7 +420,7 @@ export const A4EditorPanel = ({
       )}
 
       {/* İÇERİK */}
-      <div className="custom-scrollbar flex-1 overflow-y-auto bg-[var(--bg-primary)]/40">
+      <div ref={bodyRef} className="custom-scrollbar flex-1 overflow-y-auto bg-[var(--bg-primary)]/40">
         {editorTab === 'library' && (
           <ComponentLibrary
             canAddBlocks={pages.length > 0}

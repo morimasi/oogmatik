@@ -171,6 +171,9 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
                   borderColor: content.borderColor || undefined,
                   backgroundColor: content.cellBackground || undefined,
                   fontSize: block.style?.fontSize ? `${block.style.fontSize}px` : undefined,
+                  fontWeight: block.style?.fontWeight as React.CSSProperties['fontWeight'],
+                  fontStyle: block.style?.fontStyle,
+                  textDecoration: block.style?.textDecoration,
                 }}
               >
                 <EditableText value={recursiveSafeText(cell)} tag="span" />
@@ -192,7 +195,26 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
             ? 'text-right'
             : 'text-center';
       const headerFill = content.headerFill !== false;
-      const cellFontSize = Number(content.fontSize) > 0 ? `font-size:${Number(content.fontSize)}px` : undefined;
+      const cellFontSize =
+        Number(content.fontSize) > 0
+          ? Number(content.fontSize)
+          : block.style?.fontSize
+            ? Number(block.style.fontSize)
+            : undefined;
+      const cellPadding = Number(content.cellPadding) >= 0 ? Number(content.cellPadding) : undefined;
+      const headerColor =
+        typeof content.headerColor === 'string' && content.headerColor ? content.headerColor : undefined;
+      const zebraColor =
+        typeof content.zebraColor === 'string' && content.zebraColor ? content.zebraColor : undefined;
+      // Hücre sınıfları (text-xs, font-black) satır içi stili ezdiği için punto,
+      // ağırlık ve dolgu doğrudan hücrelere yazılır; araçlar gerçekten etki eder.
+      const cellTextStyle: React.CSSProperties = {
+        fontSize: cellFontSize ? `${cellFontSize}px` : undefined,
+        fontWeight: block.style?.fontWeight as React.CSSProperties['fontWeight'],
+        fontStyle: block.style?.fontStyle,
+        lineHeight: block.style?.lineHeight,
+        padding: cellPadding !== undefined ? `${cellPadding}px` : undefined,
+      };
       return (
         <div className="block-table-wrapper mb-2 print:mb-1 break-inside-avoid print:break-inside-avoid">
           <div
@@ -205,13 +227,17 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
               ...(content.borderColor ? { borderColor: content.borderColor } : {}),
             }}
           >
-            <table className="w-full border-collapse" style={cellFontSize ? { fontSize: Number(content.fontSize) } : undefined}>
+            <table className="w-full border-collapse">
               {headers.length > 0 && (
-                <thead className={headerFill ? 'bg-zinc-100' : ''}>
+                <thead
+                  className={headerFill ? 'bg-zinc-100' : ''}
+                  style={headerColor ? { backgroundColor: headerColor } : undefined}
+                >
                   <tr>
                     {headers.map((h: string, i: number) => (
                       <th
                         key={i}
+                        style={cellTextStyle}
                         className={`p-2 text-[9px] font-black uppercase border-r border-black last:border-0 ${alignClass}`}
                       >
                         {recursiveSafeText(h)}
@@ -225,10 +251,14 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
                   <tr
                     key={i}
                     className={`border-t border-zinc-200 ${zebra && i % 2 === 1 ? 'bg-zinc-50' : ''}`}
+                    style={
+                      zebra && zebraColor && i % 2 === 1 ? { backgroundColor: zebraColor } : undefined
+                    }
                   >
                     {(Array.isArray(row) ? row : Object.values(row)).map((cell, j) => (
                       <td
                         key={j}
+                        style={cellTextStyle}
                         className={`p-1.5 font-bold text-xs border-r border-zinc-100 last:border-0 ${alignClass}`}
                       >
                         <EditableText value={recursiveSafeText(cell)} tag="span" />
@@ -250,10 +280,32 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
 
     case 'logic_card':
       return (
-        <div className="block-logic-card p-5 print:p-2 border-[3px] border-zinc-900 rounded-[2.5rem] bg-white shadow-sm flex flex-col gap-3 print:gap-1 mb-3 print:mb-1 break-inside-avoid print:break-inside-avoid">
-          <div className="logic-text-box bg-zinc-900 text-white p-3 rounded-2xl text-center text-sm font-bold italic mb-1">
+        <div
+          className="block-logic-card p-5 print:p-2 border-[3px] border-zinc-900 rounded-[2.5rem] bg-white shadow-sm flex flex-col gap-3 print:gap-1 mb-3 print:mb-1 break-inside-avoid print:break-inside-avoid"
+          style={blockStyle}
+        >
+          <div
+            className="logic-text-box bg-zinc-900 text-white p-3 rounded-2xl text-center text-sm font-bold italic mb-1"
+            style={{
+              fontSize: block.style?.fontSize ? `${block.style.fontSize}px` : undefined,
+              fontWeight: (block.style?.fontWeight as React.CSSProperties['fontWeight']) ?? undefined,
+              fontStyle: block.style?.fontStyle ?? 'italic',
+              lineHeight: block.style?.lineHeight,
+            }}
+          >
             <EditableText value={recursiveSafeText(content.text)} tag="p" />
           </div>
+          {typeof content.detail === 'string' && content.detail.trim().length > 0 && (
+            <p
+              className="px-1 text-center text-[11px] font-semibold leading-snug text-zinc-600"
+              style={{
+                fontSize: block.style?.fontSize ? `${block.style.fontSize}px` : undefined,
+                lineHeight: block.style?.lineHeight,
+              }}
+            >
+              {content.detail}
+            </p>
+          )}
           {content.data && (
             <div className="flex justify-center gap-3">
               {content.data.map((box: string[], bIdx: number) => (
@@ -289,10 +341,24 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
       return (
         <div className="block-footer-val mt-2 print:mt-1 p-3.5 print:p-2 bg-zinc-900 text-white rounded-2xl border-2 border-zinc-700 shadow-sm flex flex-row items-center justify-between gap-3 break-inside-avoid print:break-inside-avoid">
           <div className="flex-1">
-            <h4 className="text-sm font-black tracking-tight uppercase">
-              KONTROL VE DOĞRULAMA
+            <h4
+              className="text-sm font-black tracking-tight uppercase"
+              style={{
+                fontSize: block.style?.fontSize ? `${block.style.fontSize}px` : undefined,
+                lineHeight: block.style?.lineHeight,
+              }}
+            >
+              {typeof content.title === 'string' && content.title.trim()
+                ? content.title
+                : 'KONTROL VE DOĞRULAMA'}
             </h4>
-            <p className="text-[10px] text-zinc-400 font-medium leading-tight italic">
+            <p
+              className="text-[10px] text-zinc-400 font-medium leading-tight italic"
+              style={{
+                fontSize: block.style?.fontSize ? `${block.style.fontSize}px` : undefined,
+                lineHeight: block.style?.lineHeight,
+              }}
+            >
               <EditableText value={recursiveSafeText(content.text || content.label || 'Çalışmanı tamamladıktan sonra doğrula.')} tag="span" />
             </p>
           </div>
@@ -662,6 +728,8 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
         content.position === 'center' ? 'center' : content.position === 'right' ? 'right' : 'left';
       const dotCount = Math.max(3, Math.min(Number(content.dotCount) || 5, 9));
       const dots = Array.from({ length: dotCount });
+      // Odak modunda da nokta sayısı araca bağlıdır (iki yana eşit dağılır).
+      const focusDots = Math.max(1, Math.min(4, Math.round(dotCount / 2)));
       const label = recursiveSafeText(content.label || '');
       return (
         <div
@@ -706,19 +774,19 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
           )}
           {content.neuroType === 'focus' && (
             <div className="flex gap-3 items-center">
-              {[1, 2, 3].map((i) => (
+              {Array.from({ length: focusDots }).map((_dot, i) => (
                 <div
-                  key={i}
+                  key={`focus-left-${i}`}
                   className="neuro-dot w-3 h-3 rounded-full border-2 border-zinc-900"
-                  style={{ opacity: 0.1 * (i * 3) }}
+                  style={{ opacity: 0.1 * ((i + 1) * 3) }}
                 ></div>
               ))}
               <div className="w-4 h-4 rounded-full bg-zinc-900 opacity-70"></div>
-              {[3, 2, 1].map((i) => (
+              {Array.from({ length: focusDots }).map((_dot, i) => (
                 <div
-                  key={i}
+                  key={`focus-right-${i}`}
                   className="neuro-dot w-3 h-3 rounded-full border-2 border-zinc-900"
-                  style={{ opacity: 0.1 * (i * 3) }}
+                  style={{ opacity: 0.1 * ((focusDots - i) * 3) }}
                 ></div>
               ))}
             </div>

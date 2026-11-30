@@ -217,6 +217,8 @@ export const A4PageShell: React.FC<{
     showRulers,
     showSafeArea,
     setSelectedBlockId,
+    setEditorOpen,
+    setEditorTab,
     printLayout,
     cutLines,
   } = useA4EditorStore();
@@ -254,8 +256,23 @@ export const A4PageShell: React.FC<{
       data-show-instruction={settings?.showInstruction !== false ? 'true' : 'false'}
       data-show-clues={settings?.showClues !== false ? 'true' : 'false'}
       data-show-answers={settings?.showAnswers ? 'true' : 'false'}
-      onClick={() => {
-        if (editorChrome) setSelectedBlockId(null);
+      onClick={(event) => {
+        if (editorChrome) {
+          setSelectedBlockId(null);
+          return;
+        }
+        if (isPrintPreview) return;
+        // Özel şablonlu (legacy) sayfalarda bileşene tıklamak tasarımcıyı
+        // doğrudan içerik araçlarıyla açar; kullanıcı paneli aramak zorunda kalmaz.
+        const hasBlockLayer = !!(
+          (pageData as Record<string, unknown> | undefined)?.layoutArchitecture ??
+          (pageData as Record<string, unknown> | undefined)?.blocks
+        );
+        if (hasBlockLayer) return;
+        const target = event.target as HTMLElement | null;
+        if (target?.closest('button, a, input, textarea, select, label, [role="button"]')) return;
+        setEditorOpen(true);
+        setEditorTab('content');
       }}
       className={`worksheet-page ultra-print-page print-page group mb-8 shadow-2xl relative bg-white flex flex-col ${
         isLandscape ? 'landscape landscape-print' : ''
