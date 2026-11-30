@@ -122,27 +122,33 @@ export const AdVisualMockupRenderer: React.FC<AdVisualMockupRendererProps> = ({ 
         </div>
       )}
 
-      {/* 2. REELS / TIKTOK 9:16 MOCKUP */}
+      {/* 2. REELS / TIKTOK 9:16 MOCKUP (PROFESSIONAL) */}
       {activeMockup === 'reels' && (
-        <div className="mx-auto max-w-[280px] aspect-[9/16] rounded-[2.5rem] bg-black border-4 border-zinc-800 shadow-2xl overflow-hidden relative flex flex-col justify-between p-4 font-sans text-white">
-          {/* Top Indicators */}
-          <div className="flex items-center justify-between text-[10px] z-10 pt-1">
+        <div className="mx-auto max-w-[320px] aspect-[9/16] rounded-[2.5rem] bg-black border-4 border-indigo-600 shadow-2xl overflow-hidden relative flex flex-col justify-between p-5 font-lexend text-white shadow-inner" style={{ backgroundImage: 'radial-gradient(circle at 30% 20%, rgba(139, 92, 246, 0.15) 0%, transparent 50%)' }}>\n          {/* Top Indicators */}
+          <div className="flex items-center justify-between text-[10px] z-10 pt-2">
             <span className="font-bold tracking-wider text-xs">Reels</span>
             <i className="fa-solid fa-camera text-sm" />
           </div>
 
-          {/* Background Visual */}
-          <div className="absolute inset-0 z-0">
-            {screenshot ? (
+          {/* Brand Top Bar */}
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-3 px-3 py-1 rounded-full bg-indigo-950/60 border border-indigo-500/30 text-[9px] font-bold uppercase tracking-wider text-indigo-300">\n            <span>
+              <i className="fa-solid fa-tiktok text-[1px] mr-1" />
+              bdmind EdTech
+            </span>
+            <span className="text-[7px] bg-indigo-500/20 rounded px-1.5">TRENDING</span>
+          </div>
+
+          {/* Background Visual with Gradient */}
+          <div className="absolute inset-0 z-0" style={{ background: 'linear-gradient(180deg, #0f0f23 0%, #1a1a3d 100%)' }}>\n            {screenshot ? (
               <img src={screenshot} alt="Reels" className="w-full h-full object-cover opacity-60" />
             ) : firstSceneSvg && firstSceneSvg.startsWith('<svg') ? (
               <div className="w-full h-full [&_svg]:w-full [&_svg]:h-full opacity-70" dangerouslySetInnerHTML={{ __html: firstSceneSvg }} />
             ) : (
               <div className="w-full h-full bg-gradient-to-b from-indigo-950 via-purple-950 to-black" />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
-          </div>
+            )}\n            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />\n          </div>
 
+          {/* Visual Glow Accent */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 rounded-full bg-indigo-500/20 blur-xl opacity-70" />\n
           {/* Right Floating Actions */}
           <div className="absolute right-3 bottom-16 flex flex-col items-center gap-4 z-10 text-white">
             <div className="flex flex-col items-center">
@@ -157,10 +163,15 @@ export const AdVisualMockupRenderer: React.FC<AdVisualMockupRendererProps> = ({ 
               <i className="fa-solid fa-share text-xl" />
               <span className="text-[9px] font-bold mt-0.5">Paylaş</span>
             </div>
+            <div className="flex flex-col items-center gap-2 mt-2">
+              <button className="px-2.5 py-1 rounded-full bg-white/20 text-white text-[8px] font-bold border border-white/10 hover:border-white/30 transition-all">
+                <i className="fa-solid fa-user text-[1px] mr-0.5" /> Takip Et
+              </button>
+            </div>
           </div>
 
-          {/* Bottom Info */}
-          <div className="z-10 space-y-2 pr-12 pb-2">
+          {/* Bottom Info with Engagement */}
+          <div className="z-10 space-y-3 pr-12 pb-3">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-full bg-indigo-500 flex items-center justify-center text-xs font-bold">O</div>
               <span className="text-xs font-bold">bdmind.edtech</span>
@@ -170,8 +181,8 @@ export const AdVisualMockupRenderer: React.FC<AdVisualMockupRendererProps> = ({ 
               {output.scenes[0]?.voiceover || output.socialCopy}
             </p>
             <div className="flex items-center gap-1.5 text-[9px] text-zinc-400">
-              <i className="fa-solid fa-music text-[8px]" />
-              <span className="truncate">Orijinal Ses - bdmind Özel Eğitim Koçu</span>
+              <i className="fa-solid fa-eye text-[1px] mr-1" /> {output.scenes.length > 1 ? output.scenes.length + ' sahne' : '1 sahne'}
+              <i className="fa-solid fa-loop text-[1px] mr-1" /> Döngülenebilir
             </div>
           </div>
         </div>
