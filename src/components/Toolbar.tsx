@@ -1,6 +1,7 @@
 import React from 'react';
 import { ActivityType, StyleSettings, WorksheetData } from '../types';
 import { ActionModule } from './Toolbar/ActionModule';
+import { ContextualBlockToolbar } from './Toolbar/ContextualBlockToolbar';
 import { HybridVectorToolbar } from './Toolbar/HybridVectorToolbar';
 
 interface ToolbarProps {
@@ -48,6 +49,7 @@ export const Toolbar = ({
           activityType={activityType}
         />
       </div>
+      <ContextualBlockToolbar worksheetData={worksheetData} />
       <HybridVectorToolbar />
     </div>
   );
