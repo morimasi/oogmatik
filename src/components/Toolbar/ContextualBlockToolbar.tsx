@@ -69,6 +69,8 @@ const ALIGN_TYPES = new Set<WorksheetBlock['type']>([
   'dual_column',
 ]);
 
+const LINE_HEIGHTS = [1.2, 1.4, 1.6, 1.8, 2.0];
+
 const QUICK_ADD_TYPES: Array<{ type: WorksheetBlock['type']; label: string; icon: string }> = [
   { type: 'text', label: 'Metin', icon: 'fa-align-left' },
   { type: 'question', label: 'Soru', icon: 'fa-circle-question' },
@@ -245,6 +247,36 @@ export const ContextualBlockToolbar: React.FC<{ worksheetData?: WorksheetData }>
           >
             <Underline size={12} />
           </button>
+          <button
+            type="button"
+            title="Büyük / Normal Harf"
+            aria-pressed={style.textTransform === 'uppercase'}
+            onClick={() =>
+              patchStyle({
+                textTransform: style.textTransform === 'uppercase' ? 'none' : 'uppercase',
+              })
+            }
+            className={`flex h-6 px-1 items-center justify-center rounded-md text-[9px] font-black ${
+              style.textTransform === 'uppercase'
+                ? 'bg-[var(--accent-color)] text-white'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)]'
+            }`}
+          >
+            TT
+          </button>
+          <select
+            aria-label="Satır aralığı"
+            title="Satır aralığı"
+            value={typeof style.lineHeight === 'number' ? style.lineHeight : 1.6}
+            onChange={(e) => patchStyle({ lineHeight: Number(e.target.value) })}
+            className="h-6 rounded-md border border-[var(--border-color)] bg-[var(--bg-secondary)] px-1 text-[9px] font-bold outline-none"
+          >
+            {LINE_HEIGHTS.map((lh) => (
+              <option key={lh} value={lh}>
+                {lh}x
+              </option>
+            ))}
+          </select>
         </div>
       )}
 
@@ -277,7 +309,7 @@ export const ContextualBlockToolbar: React.FC<{ worksheetData?: WorksheetData }>
         </div>
       )}
 
-      {/* Renkler (Yazı & Zemin) */}
+      {/* Renkler & Kutu (Yazı, Zemin, Kenarlık, İç Boşluk) */}
       {!isLegacyMirror && (
         <div className="flex items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--surface-glass)]/60 px-2 py-0.5">
           <label className="flex items-center gap-1 text-[9px] font-bold text-[var(--text-muted)]" title="Yazı rengi">
@@ -300,6 +332,35 @@ export const ContextualBlockToolbar: React.FC<{ worksheetData?: WorksheetData }>
               }
               onChange={(e) => patchStyle({ backgroundColor: e.target.value })}
               className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+            />
+          </label>
+          <label className="flex items-center gap-1 text-[9px] font-bold text-[var(--text-muted)]" title="Kenarlık rengi">
+            Çerçeve
+            <input
+              type="color"
+              value={
+                typeof style.borderColor === 'string' && style.borderColor.startsWith('#')
+                  ? style.borderColor
+                  : '#cbd5e1'
+              }
+              onChange={(e) =>
+                patchStyle({
+                  borderColor: e.target.value,
+                  borderWidth: typeof style.borderWidth === 'number' && style.borderWidth > 0 ? style.borderWidth : 2,
+                })
+              }
+              className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+            />
+          </label>
+          <label className="flex items-center gap-1 text-[9px] font-bold text-[var(--text-muted)]" title="İç boşluk (px)">
+            Pad
+            <input
+              type="number"
+              min={0}
+              max={32}
+              value={typeof style.padding === 'number' ? style.padding : 8}
+              onChange={(e) => patchStyle({ padding: Math.max(0, Math.min(32, Number(e.target.value) || 0)) })}
+              className="h-5 w-10 rounded bg-[var(--bg-secondary)] px-1 text-[9px] font-bold outline-none"
             />
           </label>
         </div>
@@ -346,6 +407,85 @@ export const ContextualBlockToolbar: React.FC<{ worksheetData?: WorksheetData }>
           >
             Zebra
           </button>
+        </div>
+      )}
+
+      {block.type === 'image' && (
+        <div className="flex items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--surface-glass)]/60 px-2 py-0.5">
+          <button
+            type="button"
+            onClick={() => patchContent({ fit: content.fit === 'cover' ? 'contain' : 'cover' })}
+            className="h-6 rounded-md px-1.5 text-[9px] font-bold text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)]"
+          >
+            {content.fit === 'cover' ? 'Doldur (Cover)' : 'Sığdır (Contain)'}
+          </button>
+          <label className="flex items-center gap-1 text-[9px] font-bold text-[var(--text-muted)]">
+            Yükseklik
+            <input
+              type="number"
+              min={60}
+              max={600}
+              step={10}
+              value={Number(content.height) || 180}
+              onChange={(e) => patchContent({ height: Math.max(60, Math.min(600, Number(e.target.value) || 180)) })}
+              className="h-5 w-12 rounded bg-[var(--bg-secondary)] px-1 text-[9px] font-bold outline-none"
+            />
+          </label>
+        </div>
+      )}
+
+      {block.type === 'svg_shape' && (
+        <div className="flex items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--surface-glass)]/60 px-2 py-0.5">
+          <label className="flex items-center gap-1 text-[9px] font-bold text-[var(--text-muted)]">
+            Dolgu
+            <input
+              type="color"
+              value={typeof content.fill === 'string' && content.fill.startsWith('#') ? content.fill : '#eef2ff'}
+              onChange={(e) => patchContent({ fill: e.target.value })}
+              className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+            />
+          </label>
+          <label className="flex items-center gap-1 text-[9px] font-bold text-[var(--text-muted)]">
+            Çizgi
+            <input
+              type="color"
+              value={typeof content.stroke === 'string' && content.stroke.startsWith('#') ? content.stroke : '#4f46e5'}
+              onChange={(e) => patchContent({ stroke: e.target.value })}
+              className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+            />
+          </label>
+          <label className="flex items-center gap-1 text-[9px] font-bold text-[var(--text-muted)]">
+            Boyut
+            <input
+              type="number"
+              min={24}
+              max={320}
+              step={8}
+              value={Number(content.size) || 80}
+              onChange={(e) => patchContent({ size: Math.max(24, Math.min(320, Number(e.target.value) || 80)) })}
+              className="h-5 w-11 rounded bg-[var(--bg-secondary)] px-1 text-[9px] font-bold outline-none"
+            />
+          </label>
+        </div>
+      )}
+
+      {(block.type === 'grid' || block.type === 'dual_column' || block.type === 'categorical_sorting') && (
+        <div className="flex items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--surface-glass)]/60 px-2 py-0.5">
+          <span className="text-[9px] font-bold text-[var(--text-muted)]">Sütun:</span>
+          {[1, 2, 3, 4].map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => patchContent({ columns: c, cols: c })}
+              className={`h-5 w-5 rounded text-[9px] font-black ${
+                (Number(content.columns ?? content.cols) || 2) === c
+                  ? 'bg-[var(--accent-color)] text-white'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)]'
+              }`}
+            >
+              {c}
+            </button>
+          ))}
         </div>
       )}
 
