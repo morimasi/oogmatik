@@ -318,6 +318,7 @@ export const paginationService = {
             | { legacyMirror?: boolean }
             | undefined;
         if (templateArchitecture?.legacyMirror) delete originalPageTemplate.layoutArchitecture;
+        if ('vectorOverlay' in originalPageTemplate) delete originalPageTemplate.vectorOverlay;
 
         const rawItems: unknown[] = [];
         data.forEach((page) => {
@@ -427,6 +428,13 @@ export const paginationService = {
                 _pageIndex: pageIndex,
             });
         }
+
+        // Her sayfanın kendi vektör katmanını yalnızca kendi indeksine geri bağla (taşma sayfalarına kopyalanmaz).
+        data.forEach((origPage, idx) => {
+            if (origPage.vectorOverlay && pages[idx]) {
+                pages[idx] = { ...pages[idx], vectorOverlay: origPage.vectorOverlay };
+            }
+        });
 
         const totalPages = pages.length;
         pages.forEach((page, i) => {

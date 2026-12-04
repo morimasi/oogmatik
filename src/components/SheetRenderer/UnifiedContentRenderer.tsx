@@ -20,6 +20,7 @@ import { recursiveSafeText } from '../../utils/textUtils';
 import { BlockRenderer } from './BlockRenderer';
 import { PedagogicalHeader } from '../sheets/common';
 import { useA4EditorStore } from '../../store/useA4EditorStore';
+import { WorksheetVectorOverlay } from './WorksheetVectorOverlay';
 import { getPageBlocks, reorderBlocks } from '../../services/a4EditorService';
 import { buildAnswerKeyPage } from '../../services/a4StudioService';
 import { SortableBlockItem } from './SortableBlockItem';
@@ -773,6 +774,12 @@ export const UnifiedContentRenderer = ({
             </div>
           )}
         </div>
+        {!hideWrapper && (
+          <WorksheetVectorOverlay
+            pageIndex={pageIdx}
+            snapshot={pageIdx === 0 ? data?.vectorOverlay : undefined}
+          />
+        )}
       </div>
     );
   };

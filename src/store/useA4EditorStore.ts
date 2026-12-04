@@ -26,6 +26,13 @@ import {
   type BlockStylePatch,
 } from '../services/a4EditorService';
 import { materializeWorksheetBlocks } from '../services/a4StudioService';
+import {
+  DEFAULT_VECTOR_STYLE,
+  type CanvasSnapshot,
+  type LayerInfo,
+  type VectorStyle,
+  type VectorTool,
+} from '../components/hybrid-editor/types/editor.types';
 
 export type A4EditorTab =
   | 'library'
@@ -33,6 +40,7 @@ export type A4EditorTab =
   | 'content'
   | 'styling'
   | 'page'
+  | 'vector'
   | 'insights';
 export type A4BlockAction =
   | 'duplicate'
@@ -143,6 +151,21 @@ interface A4EditorState {
   setShowSafeArea: (show: boolean) => void;
   isPrintPreview: boolean;
   setPrintPreview: (preview: boolean) => void;
+
+  /** Hibrit Vektör Katmanı durumu (global çalışma kâğıdı üzerinde) */
+  vectorEditing: boolean;
+  setVectorEditing: (editing: boolean) => void;
+  activeVectorTool: VectorTool;
+  setActiveVectorTool: (tool: VectorTool) => void;
+  vectorStyle: VectorStyle;
+  setVectorStyle: (patch: Partial<VectorStyle>) => void;
+  activePageIndex: number;
+  setActivePageIndex: (index: number) => void;
+  selectedVectorIds: string[];
+  setSelectedVectorIds: (ids: string[]) => void;
+  vectorLayers: LayerInfo[];
+  setVectorLayers: (layers: LayerInfo[]) => void;
+  updatePageVectorOverlay: (pageIndex: number, snapshot: CanvasSnapshot) => void;
 
   /** Sayfa üzerinde doğrudan düzenlenen bileşen (inline edit). */
   editingBlockId: string | null;
@@ -305,7 +328,32 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
       selectedBlockId: preview ? null : get().selectedBlockId,
       selectedBlockIds: preview ? [] : get().selectedBlockIds,
       editingBlockId: preview ? null : get().editingBlockId,
+      ...(preview ? { vectorEditing: false, activeVectorTool: 'select' as const } : {}),
     }),
+
+  vectorEditing: false,
+  setVectorEditing: (editing) =>
+    set((state) => ({
+      vectorEditing: editing,
+      activeVectorTool: editing ? state.activeVectorTool : 'select',
+      editorTab: editing ? 'vector' : state.editorTab === 'vector' ? 'content' : state.editorTab,
+    })),
+  activeVectorTool: 'select',
+  setActiveVectorTool: (tool) =>
+    set((state) => ({
+      activeVectorTool: tool,
+      vectorEditing: tool !== 'select' ? true : state.vectorEditing,
+      editorTab: tool !== 'select' ? 'vector' : state.editorTab,
+    })),
+  vectorStyle: { ...DEFAULT_VECTOR_STYLE },
+  setVectorStyle: (patch) =>
+    set((state) => ({ vectorStyle: { ...state.vectorStyle, ...patch } })),
+  activePageIndex: 0,
+  setActivePageIndex: (index) => set({ activePageIndex: Math.max(0, index) }),
+  selectedVectorIds: [],
+  setSelectedVectorIds: (ids) => set({ selectedVectorIds: ids }),
+  vectorLayers: [],
+  setVectorLayers: (layers) => set({ vectorLayers: layers }),
 
   editingBlockId: null,
   setEditingBlockId: (id) => set({ editingBlockId: id }),
@@ -497,6 +545,11 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
       diagnostics: EMPTY_DIAGNOSTICS,
       pendingBase: null,
       pendingData: null,
+      vectorEditing: false,
+      activeVectorTool: 'select',
+      activePageIndex: 0,
+      selectedVectorIds: [],
+      vectorLayers: [],
     }),
 
   updateBlockStyle: (ids, patch, mergeKey) =>
@@ -519,6 +572,12 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
   updatePageHeader: (patch, pageIndex) =>
     get().applyMutation((data) => updatePageHeaderInData(data, patch, pageIndex), 'page-header'),
   applyLayout: (patch) => get().applyMutation((data) => applyLayoutSettings(data, patch)),
+  updatePageVectorOverlay: (pageIndex, snapshot) =>
+    get().applyMutation((data) => {
+      if (!data || !data.length) return data;
+      const idx = Math.max(0, Math.min(data.length - 1, pageIndex));
+      return data.map((page, i) => (i === idx ? { ...page, vectorOverlay: snapshot } : page));
+    }, `vector:${pageIndex}`),
 
   applyBlockAction: (action, ids) => {
     if (!ids.length) return;

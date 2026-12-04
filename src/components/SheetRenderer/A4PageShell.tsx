@@ -11,6 +11,7 @@ import {
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { SingleWorksheetData, StudentProfile, StyleSettings, WorksheetBlock } from '../../types';
 import { useA4EditorStore } from '../../store/useA4EditorStore';
+import { WorksheetVectorOverlay } from './WorksheetVectorOverlay';
 import { reorderBlocks } from '../../services/a4EditorService';
 import { SortableBlockItem } from './SortableBlockItem';
 import { BlockRenderer } from './BlockRenderer';
@@ -255,6 +256,9 @@ export const A4PageShell: React.FC<{
       data-show-instruction={settings?.showInstruction !== false ? 'true' : 'false'}
       data-show-clues={settings?.showClues !== false ? 'true' : 'false'}
       data-show-answers={settings?.showAnswers ? 'true' : 'false'}
+      onMouseDown={() => {
+        useA4EditorStore.getState().setActivePageIndex(pageIdx);
+      }}
       onClick={(event) => {
         if (isPrintPreview) return;
 
@@ -367,6 +371,7 @@ export const A4PageShell: React.FC<{
           </div>
         )}
       </div>
+      <WorksheetVectorOverlay pageIndex={pageIdx} snapshot={pageData?.vectorOverlay} />
     </div>
   );
 };
