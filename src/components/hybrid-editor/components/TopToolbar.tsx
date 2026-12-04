@@ -43,6 +43,7 @@ import {
   RotateCcw,
   Rows3,
   Ruler,
+  Scan,
   Shapes,
   Sparkles,
   Square,
@@ -165,6 +166,7 @@ export interface TopToolbarProps {
   onAddPage: () => void;
   onDuplicatePage: () => void;
   onDeletePage: () => void;
+  onRenamePage?: (pageId: string, name: string) => void;
   margins: PageMargins;
   onMarginsChange: (margins: PageMargins) => void;
   background: BackgroundPattern;
@@ -180,7 +182,9 @@ export interface TopToolbarProps {
   onVectorStyleChange: (patch: Partial<VectorStyle>) => void;
   zoom: number;
   onZoomChange: (zoom: number) => void;
+  onFitZoom?: () => void;
   onResetViewport?: () => void;
+  vectorEditing?: boolean;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -224,6 +228,7 @@ export const TopToolbar = ({
   onAddPage,
   onDuplicatePage,
   onDeletePage,
+  onRenamePage,
   margins,
   onMarginsChange,
   background,
@@ -239,7 +244,9 @@ export const TopToolbar = ({
   onVectorStyleChange,
   zoom,
   onZoomChange,
+  onFitZoom,
   onResetViewport,
+  vectorEditing = false,
   canUndo,
   canRedo,
   onUndo,
@@ -276,6 +283,25 @@ export const TopToolbar = ({
   const svgInputRef = React.useRef<HTMLInputElement>(null);
   const pdfInputRef = React.useRef<HTMLInputElement>(null);
   const [showMargins, setShowMargins] = React.useState(false);
+  const [renamingPage, setRenamingPage] = React.useState(false);
+  const [pageDraftName, setPageDraftName] = React.useState('');
+
+  React.useEffect(() => {
+    setRenamingPage(false);
+  }, [activePageId]);
+
+  React.useEffect(() => {
+    if (!exportOpen && !templatesOpen && !stampsOpen) return undefined;
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setExportOpen(false);
+        setTemplatesOpen(false);
+        setStampsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [exportOpen, templatesOpen, stampsOpen]);
 
   React.useEffect(() => {
     if (!editor) return undefined;
@@ -288,7 +314,7 @@ export const TopToolbar = ({
     };
   }, [editor]);
 
-  const wordDisabled = !editor || mode !== 'document';
+  const wordDisabled = !editor || mode !== 'document' || vectorEditing;
 
   const headingValue = (() => {
     if (!editor) return 'p';
@@ -367,18 +393,56 @@ export const TopToolbar = ({
 
         {mode === 'document' && (
           <Group label="Sayfalar">
-            <select
-              value={activePageId}
-              onChange={(event) => onSelectPage(event.target.value)}
-              aria-label="Etkin sayfa"
-              className="h-8 max-w-[130px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2 text-[11px] font-bold text-[var(--text-primary)] outline-none"
-            >
-              {pages.map((page, index) => (
-                <option key={page.id} value={page.id}>
-                  {index + 1}. {page.name}
-                </option>
-              ))}
-            </select>
+            {renamingPage && onRenamePage ? (
+              <input
+                type="text"
+                autoFocus
+                value={pageDraftName}
+                onChange={(e) => setPageDraftName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    const trimmed = pageDraftName.trim();
+                    if (trimmed) onRenamePage(activePageId, trimmed);
+                    setRenamingPage(false);
+                  } else if (e.key === 'Escape') {
+                    setRenamingPage(false);
+                  }
+                }}
+                onBlur={() => {
+                  const trimmed = pageDraftName.trim();
+                  if (trimmed) onRenamePage(activePageId, trimmed);
+                  setRenamingPage(false);
+                }}
+                aria-label="Sayfa adı"
+                className="h-8 w-32 rounded-lg border border-[var(--accent-color)] bg-[var(--bg-secondary)] px-2 text-[11px] font-bold text-[var(--text-primary)] outline-none"
+              />
+            ) : (
+              <select
+                value={activePageId}
+                onChange={(event) => onSelectPage(event.target.value)}
+                aria-label="Etkin sayfa"
+                className="h-8 max-w-[130px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2 text-[11px] font-bold text-[var(--text-primary)] outline-none"
+              >
+                {pages.map((page, index) => (
+                  <option key={page.id} value={page.id}>
+                    {index + 1}. {page.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            {onRenamePage && (
+              <ToolButton
+                label="Sayfa adını değiştir"
+                active={renamingPage}
+                onClick={() => {
+                  const current = pages.find((p) => p.id === activePageId);
+                  setPageDraftName(current?.name ?? '');
+                  setRenamingPage((v) => !v);
+                }}
+              >
+                <Pencil size={12} />
+              </ToolButton>
+            )}
             <ToolButton label="Yeni sayfa ekle" onClick={onAddPage}>
               <Plus size={14} />
             </ToolButton>
@@ -443,6 +507,11 @@ export const TopToolbar = ({
           >
             <ZoomIn size={14} />
           </ToolButton>
+          {mode === 'document' && onFitZoom && (
+            <ToolButton label="Sayfayı ekrana sığdır" onClick={onFitZoom}>
+              <Scan size={13} />
+            </ToolButton>
+          )}
           {mode === 'whiteboard' && onResetViewport && (
             <ToolButton label="Tahta görünümünü sıfırla" onClick={onResetViewport}>
               <RotateCcw size={13} />

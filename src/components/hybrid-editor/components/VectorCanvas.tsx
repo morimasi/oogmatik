@@ -475,6 +475,9 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
             emit();
           } else {
             callbacksRef.current.onLayersChange(collectLayers(canvas));
+            callbacksRef.current.onSelectionChange(
+              canvas.getActiveObjects().map((object) => ensureId(object))
+            );
           }
         });
     }, [emit]);
@@ -510,7 +513,14 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
       canvas.on('object:added', handleAdded);
       canvas.on('object:modified', handleModified);
       canvas.on('object:removed', handleRemoved);
-      canvas.on('text:editing:exited', handleModified);
+      canvas.on('text:editing:exited', (event) => {
+        const grp = event.target?.group;
+        if (grp) {
+          grp.set({ dirty: true });
+          grp.setCoords();
+        }
+        emit();
+      });
       canvas.on('selection:created', handleSelection);
       canvas.on('selection:updated', handleSelection);
       canvas.on('selection:cleared', handleSelection);
@@ -668,7 +678,15 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
         return group;
       };
 
-      const handleDblClick = (info: { target?: FabricObject }) => {
+      const handleDblClick = (info: { target?: FabricObject; subTargets?: FabricObject[] }) => {
+        const subText = info.subTargets?.find((c) => c instanceof Textbox || c instanceof IText);
+        if (subText instanceof Textbox || subText instanceof IText) {
+          canvas.setActiveObject(subText);
+          subText.enterEditing();
+          subText.selectAll();
+          canvas.requestRenderAll();
+          return;
+        }
         const target = info.target;
         if (!target) return;
         if (target instanceof Group && (target as TaggedObject).hxKind === 'sticky') {
@@ -1384,7 +1402,9 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
                   if (typeof patch.stroke === 'string') child.set({ stroke: patch.stroke });
                   if (typeof patch.strokeWidth === 'number') child.set({ strokeWidth: patch.strokeWidth });
                 }
+                child.set({ dirty: true });
               });
+              object.set({ dirty: true });
             } else {
               if (typeof patch.fill === 'string') object.set({ fill: patch.fill });
               if (typeof patch.stroke === 'string') object.set({ stroke: patch.stroke });
@@ -1452,6 +1472,15 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
           if (!canvas) return null;
           const multiplier = options.multiplier ?? 2;
           const previousBackground = canvas.backgroundColor;
+          const previousVpt = [...(canvas.viewportTransform ?? [1, 0, 0, 1, 0, 0])] as [
+            number,
+            number,
+            number,
+            number,
+            number,
+            number,
+          ];
+          canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
           canvas.backgroundColor = options.transparent ? '' : '#ffffff';
 
           const active = canvas.getActiveObjects();
@@ -1459,6 +1488,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
             options.selectionOnly && active.length ? active : canvas.getObjects();
           if (!targets.length) {
             canvas.backgroundColor = previousBackground;
+            canvas.setViewportTransform(previousVpt);
             return null;
           }
 
@@ -1484,6 +1514,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
             height: Math.max(1, maxBottom - minTop + pad * 2),
           });
           canvas.backgroundColor = previousBackground;
+          canvas.setViewportTransform(previousVpt);
           canvas.requestRenderAll();
           return dataUrl;
         },

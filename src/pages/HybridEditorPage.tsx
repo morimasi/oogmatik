@@ -73,6 +73,13 @@ const HybridEditorPage = ({ onBack }: { onBack?: () => void }) => {
   const [roomNotice, setRoomNotice] = React.useState<string | null>(null);
   const [editorResetCount, setEditorResetCount] = React.useState(0);
   const [activeDoc, setActiveDoc] = React.useState<HybridDocumentSchema>(bootstrapped.doc);
+  const [confirmClear, setConfirmClear] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!confirmClear) return undefined;
+    const t = window.setTimeout(() => setConfirmClear(false), 4000);
+    return () => window.clearTimeout(t);
+  }, [confirmClear]);
 
   React.useEffect(() => {
     latestRef.current = bootstrapped.doc;
@@ -178,6 +185,7 @@ const HybridEditorPage = ({ onBack }: { onBack?: () => void }) => {
     setActiveDoc(fresh);
     setEditorResetCount((count) => count + 1);
     setSaveState({ kind: 'idle' });
+    setConfirmClear(false);
   };
 
   return (
@@ -288,14 +296,33 @@ const HybridEditorPage = ({ onBack }: { onBack?: () => void }) => {
             </p>
           )}
 
-          <button
-            type="button"
-            onClick={handleClearDraft}
-            title="Bu cihazdaki otomatik taslağı sil"
-            className="flex h-8 items-center gap-1 rounded-lg border border-[var(--border-color)] px-2 text-[9px] font-black uppercase tracking-wider text-[var(--text-muted)] transition-colors hover:border-rose-400 hover:text-rose-500"
-          >
-            <Trash2 size={12} /> Taslağı sil
-          </button>
+          {confirmClear ? (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleClearDraft}
+                className="flex h-8 items-center gap-1 rounded-lg border border-rose-500 bg-rose-500 px-2.5 text-[9px] font-black uppercase tracking-wider text-white transition-colors hover:bg-rose-600"
+              >
+                <Trash2 size={11} /> Onayla
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmClear(false)}
+                className="flex h-8 items-center rounded-lg border border-[var(--border-color)] px-2 text-[9px] font-black uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
+                Vazgeç
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmClear(true)}
+              title="Bu cihazdaki otomatik taslağı sil"
+              className="flex h-8 items-center gap-1 rounded-lg border border-[var(--border-color)] px-2 text-[9px] font-black uppercase tracking-wider text-[var(--text-muted)] transition-colors hover:border-rose-400 hover:text-rose-500"
+            >
+              <Trash2 size={12} /> Taslağı sil
+            </button>
+          )}
         </div>
       </header>
 

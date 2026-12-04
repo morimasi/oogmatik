@@ -399,6 +399,37 @@ export const HybridEditor = ({
     commitDoc((current) => ({ ...current, title: nextTitle }), 'doc-title');
   };
 
+  const renamePage = (pageId: string, name: string) => {
+    commitDoc(
+      (current) => ({
+        ...current,
+        pages: current.pages.map((page) => (page.id === pageId ? { ...page, name } : page)),
+      }),
+      `rename:${pageId}`
+    );
+  };
+
+  const fitDocumentZoom = () => {
+    const el = scrollStageRef.current;
+    if (!el) {
+      setZoom(1);
+      return;
+    }
+    const availW = Math.max(320, el.clientWidth - 64);
+    const availH = Math.max(320, el.clientHeight - 96);
+    const fit = Math.min(availW / A4_WIDTH, availH / A4_HEIGHT, 1.25);
+    setZoom(clamp(Math.round(fit * 100) / 100, MIN_ZOOM, MAX_ZOOM));
+  };
+
+  const handlePrint = () => {
+    if (isWhiteboard) {
+      setNotice({ kind: 'info', message: 'Tahta baskı için A4 yatay PDF olarak hazırlanıyor…' });
+      void handleExportPdf();
+      return;
+    }
+    window.print();
+  };
+
   const currentBackground: BackgroundPattern = isWhiteboard
     ? (doc.whiteboard.background ?? 'blank')
     : (activePage.background ?? 'blank');
@@ -742,6 +773,7 @@ export const HybridEditor = ({
         onAddPage={addPage}
         onDuplicatePage={duplicatePage}
         onDeletePage={deletePage}
+        onRenamePage={renamePage}
         margins={activePage.margins}
         onMarginsChange={(margins) =>
           updateActivePage((page) => ({ ...page, margins }), `margins:${activePage.id}`)
@@ -759,17 +791,34 @@ export const HybridEditor = ({
         }}
         onClearSelection={() => activeHandle()?.clearSelection()}
         vectorStyle={doc.vectorStyle}
-        onVectorStyleChange={(patch) =>
+        onVectorStyleChange={(patch) => {
           commitDoc(
             (current) => ({
               ...current,
               vectorStyle: { ...current.vectorStyle, ...patch },
             }),
             'vector-style'
-          )
-        }
+          );
+          const layerPatch: {
+            stroke?: string;
+            fill?: string;
+            strokeWidth?: number;
+            opacity?: number;
+            fontSize?: number;
+          } = {};
+          if (typeof patch.stroke === 'string') layerPatch.stroke = patch.stroke;
+          if (typeof patch.fill === 'string') layerPatch.fill = patch.fill;
+          if (typeof patch.strokeWidth === 'number') layerPatch.strokeWidth = patch.strokeWidth;
+          if (typeof patch.opacity === 'number') layerPatch.opacity = patch.opacity;
+          if (typeof patch.fontSize === 'number') layerPatch.fontSize = patch.fontSize;
+          if (Object.keys(layerPatch).length > 0) {
+            activeHandle()?.updateSelection(layerPatch);
+          }
+        }}
         zoom={zoom}
         onZoomChange={setZoom}
+        onFitZoom={fitDocumentZoom}
+        vectorEditing={vectorEditing}
         onResetViewport={() => activeHandle()?.resetViewport()}
         canUndo={history.canUndo}
         canRedo={history.canRedo}
@@ -795,7 +844,7 @@ export const HybridEditor = ({
         onOpenMathModal={() => setMathModalOpen(true)}
         onOpenAIVectorModal={() => setAiVectorModalOpen(true)}
         onOpenQRCodeModal={() => setQrModalOpen(true)}
-        onPrint={() => window.print()}
+        onPrint={handlePrint}
       />
 
       {collaborationEnabled && collaboration && (
@@ -824,6 +873,7 @@ export const HybridEditor = ({
                   setVectorEditing(false);
                   setTool('select');
                   activeHandle()?.clearSelection();
+                  window.requestAnimationFrame(() => editor?.commands.focus());
                 }}
                 aria-pressed={!vectorEditing}
                 className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[9px] font-black uppercase tracking-wider ${

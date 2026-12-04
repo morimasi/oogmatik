@@ -139,7 +139,7 @@ export const RichTextBlock = ({
         .hybrid-richtext .resize-cursor { cursor: col-resize; }
       `}</style>
       <EditorContent editor={editor} />
-      {editor?.isEmpty && editable && (
+      {editor?.isEmpty && editable && !editor.isFocused && (
         <p className="pointer-events-none absolute left-0 top-0 text-[15px] text-slate-400">
           Yazmaya başlayın…
         </p>

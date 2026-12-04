@@ -604,6 +604,8 @@ export const ChartDiagramModal: React.FC<ChartDiagramModalProps> = ({
   };
 
   const isFraction = draftGrafik.tip === 'kesir_modeli';
+  const isVenn = draftGrafik.tip === 'venn_diyagrami';
+  const isObjectGraph = draftGrafik.tip === 'nesne_grafigi';
   const hasCoords =
     draftGrafik.tip === 'koordinat_sistemi' ||
     draftGrafik.tip === 'koordinat_grafigi' ||
@@ -760,13 +762,41 @@ export const ChartDiagramModal: React.FC<ChartDiagramModalProps> = ({
                     key={idx}
                     className="flex items-center gap-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] p-1"
                   >
-                    <input
-                      type="text"
-                      value={row.etiket}
-                      onChange={(e) => updateRow(idx, { etiket: e.target.value })}
-                      aria-label={`Etiket ${idx + 1}`}
-                      className="min-w-0 flex-1 rounded bg-[var(--bg-secondary)] px-1.5 py-1 text-[10px] font-bold outline-none"
-                    />
+                    {isObjectGraph && (
+                      <input
+                        type="text"
+                        value={row.nesne ?? '⬛'}
+                        onChange={(e) => updateRow(idx, { nesne: e.target.value })}
+                        aria-label={`İkon ${idx + 1}`}
+                        maxLength={4}
+                        className="w-8 rounded bg-[var(--bg-secondary)] px-1 py-1 text-center text-[11px] outline-none"
+                      />
+                    )}
+                    {isVenn && (
+                      <select
+                        value={row.nesne ?? 'A'}
+                        onChange={(e) => updateRow(idx, { nesne: e.target.value })}
+                        aria-label={`Küme ${idx + 1}`}
+                        className="rounded bg-[var(--bg-secondary)] px-1 py-1 text-[10px] font-bold outline-none"
+                      >
+                        <option value="A">A</option>
+                        <option value="AB">A∩B</option>
+                        <option value="B">B</option>
+                      </select>
+                    )}
+                    {isFraction ? (
+                      <span className="min-w-0 flex-1 px-1.5 text-[10px] font-bold text-[var(--text-secondary)]">
+                        {idx === 0 ? 'Payda' : 'Pay'}
+                      </span>
+                    ) : (
+                      <input
+                        type="text"
+                        value={row.etiket}
+                        onChange={(e) => updateRow(idx, { etiket: e.target.value })}
+                        aria-label={`Etiket ${idx + 1}`}
+                        className="min-w-0 flex-1 rounded bg-[var(--bg-secondary)] px-1.5 py-1 text-[10px] font-bold outline-none"
+                      />
+                    )}
                     {hasCoords ? (
                       <>
                         <input
