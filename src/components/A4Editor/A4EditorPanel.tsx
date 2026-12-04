@@ -2,8 +2,6 @@ import React from 'react';
 import type { StyleSettings, WorksheetBlock, WorksheetData } from '../../types';
 import { blockTypeLabel, flattenBlocks } from '../../services/a4EditorService';
 import { useA4EditorStore, type A4EditorTab } from '../../store/useA4EditorStore';
-import { LayersAndPropertiesPanel } from '../hybrid-editor/components/LayersAndPropertiesPanel';
-import { getWorksheetVectorHandle } from '../SheetRenderer/WorksheetVectorOverlay';
 import { ComponentLibrary } from './ComponentLibrary';
 import { ContentPanel } from './ContentPanel';
 import { LayersPanel } from './LayersPanel';
@@ -27,7 +25,6 @@ const TABS: Array<{ id: A4EditorTab; label: string; icon: string; hint: string }
   { id: 'content', label: 'İçerik', icon: 'fa-pen-to-square', hint: 'Seçili bileşenin içeriği' },
   { id: 'styling', label: 'Stil', icon: 'fa-palette', hint: 'Tipografi, renk ve kutu' },
   { id: 'page', label: 'Sayfa', icon: 'fa-file-lines', hint: 'A4 sayfa geneli ayarlar' },
-  { id: 'vector', label: 'Vektör', icon: 'fa-object-group', hint: 'Sayfa üstü vektör katmanı' },
   { id: 'insights', label: 'Denetim', icon: 'fa-shield-heart', hint: 'Kalite, taşma, sürüm, çıktı' },
 ];
 
@@ -49,10 +46,6 @@ export const A4EditorPanel = ({
     setEditorOpen,
     editorTab,
     setEditorTab,
-    vectorLayers,
-    selectedVectorIds,
-    activePageIndex,
-    setSelectedVectorIds,
     selectedBlockId,
     selectedBlockIds,
     clearSelection,
@@ -473,34 +466,6 @@ export const A4EditorPanel = ({
               ({ orientation: 'portrait', margin: 5, columns: 1 } as unknown as StyleSettings)
             }
             onStyleChange={onStyleChange}
-          />
-        )}
-        {editorTab === 'vector' && (
-          <LayersAndPropertiesPanel
-            layers={vectorLayers}
-            selectedIds={selectedVectorIds}
-            mode="document"
-            onSelect={(id, additive) => {
-              const next = additive
-                ? selectedVectorIds.includes(id)
-                  ? selectedVectorIds.filter((item) => item !== id)
-                  : [...selectedVectorIds, id]
-                : [id];
-              setSelectedVectorIds(next);
-              getWorksheetVectorHandle(activePageIndex)?.selectByIds(next);
-            }}
-            onReorder={(action) => getWorksheetVectorHandle(activePageIndex)?.reorder(action)}
-            onToggleLock={(id) => getWorksheetVectorHandle(activePageIndex)?.toggleLock(id)}
-            onToggleVisible={(id) => getWorksheetVectorHandle(activePageIndex)?.toggleVisible(id)}
-            onGroup={() => getWorksheetVectorHandle(activePageIndex)?.groupSelection()}
-            onUngroup={() => getWorksheetVectorHandle(activePageIndex)?.ungroupSelection()}
-            onDuplicate={() => getWorksheetVectorHandle(activePageIndex)?.duplicateSelection()}
-            onDelete={() => getWorksheetVectorHandle(activePageIndex)?.deleteSelection()}
-            onChange={(patch) => getWorksheetVectorHandle(activePageIndex)?.updateSelection(patch)}
-            onApplyImageFilter={(type, opt) =>
-              getWorksheetVectorHandle(activePageIndex)?.applyImageFilter(type, opt)
-            }
-            onClose={() => setEditorOpen(false)}
           />
         )}
         {editorTab === 'insights' && (

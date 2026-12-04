@@ -8,7 +8,6 @@ import { ExportProgressModal } from '../ExportProgressModal';
 import { useToastStore } from '../../store/useToastStore';
 import { useFascicleStore } from '../../store/useFascicleStore';
 import { useA4EditorStore } from '../../store/useA4EditorStore';
-import { discardAllWorksheetVectorSelections } from '../SheetRenderer/WorksheetVectorOverlay';
 import { logError } from '../../utils/logger.js';
 import { snapshotService } from '../../utils/snapshotService';
 import {
@@ -179,7 +178,6 @@ export const ActionModule: React.FC<ActionModuleProps> = ({
   const paperSize = paperSizeStore.paperSize;
 
   const isEditorOpen = useA4EditorStore((state) => state.isEditorOpen);
-  const vectorEditing = useA4EditorStore((state) => state.vectorEditing);
   const isPrintPreview = useA4EditorStore((state) => state.isPrintPreview);
   const answerKeyMode = useA4EditorStore((state) => state.answerKeyMode);
   const printLayout = useA4EditorStore((state) => state.printLayout);
@@ -229,7 +227,6 @@ export const ActionModule: React.FC<ActionModuleProps> = ({
   };
 
   const handleUnifiedPrint = async (method: 'pdf' | 'print' | 'v2') => {
-    discardAllWorksheetVectorSelections();
     try {
       setExportProgress({ open: true, percent: 0, message: 'Sayfa hazırlanıyor...' });
 
@@ -348,20 +345,6 @@ export const ActionModule: React.FC<ActionModuleProps> = ({
           active={isPrintPreview}
           className="!w-8 !h-8"
         />
-        <button
-          type="button"
-          title={vectorEditing ? 'İçerik / Metin düzenleme moduna geç' : 'Hibrit Vektör / Çizim modunu aç'}
-          aria-pressed={vectorEditing}
-          onClick={() => useA4EditorStore.getState().setVectorEditing(!vectorEditing)}
-          className={`flex items-center gap-1.5 px-2.5 h-8 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
-            vectorEditing
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          <i className={`fa-solid ${vectorEditing ? 'fa-pen-nib' : 'fa-object-group'} text-[11px]`}></i>
-          <span className="hidden md:inline">{vectorEditing ? 'Vektör Açık' : 'Vektör'}</span>
-        </button>
       </div>
 
       <ZoomGroup />

@@ -4,7 +4,6 @@ declare global {
   }
 }
 
-import type { BackgroundPattern, CanvasSnapshot } from '../components/hybrid-editor/types/editor.types';
 import {
   Activity,
   ActivityCategory,
@@ -62,10 +61,6 @@ export interface SingleWorksheetData extends BaseActivityData {
   targetSkills?: string[];
   difficultyLevel?: string;
   ageGroup?: string;
-  /** Sayfa üzerine bindirilen serbest vektör/çizim/formül/grafik katmanı (Fabric.js). */
-  vectorOverlay?: CanvasSnapshot;
-  /** Sayfa arka plan deseni (düz, çizgili, kareli, noktalı). */
-  backgroundPattern?: BackgroundPattern;
   [key: string]: unknown;
 }
 export type WorksheetData = SingleWorksheetData[] | null;
@@ -315,10 +310,6 @@ export interface GeneratorOptions {
   _difficulty?: string;
   params?: Record<string, unknown>;
   theme?: string;
-  /** Sayfa üzerine bindirilen serbest vektör/çizim/formül/grafik katmanı (Fabric.js). */
-  vectorOverlay?: CanvasSnapshot;
-  /** Sayfa arka plan deseni (düz, çizgili, kareli, noktalı). */
-  backgroundPattern?: BackgroundPattern;
   [key: string]: unknown;
 }
 
