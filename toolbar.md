@@ -71,7 +71,7 @@ Neden `SheetRenderer`'ı silip yerine sıfırdan Tiptap+Fabric koymak **yanlış
 ### Faz 2: Sayfa İçi Şeffaf Vektör Katmanı Entegrasyonu
 - **Dosyalar**: `src/components/SheetRenderer/A4PageShell.tsx`, `src/components/SheetRenderer/UnifiedContentRenderer.tsx`, `src/components/hybrid-editor/components/VectorCanvas.tsx`
 - **İşler**:
-  1. `VectorCanvas` örneğini `.worksheet-page` boyutlarına (`usePaperSizeStore` + `styleSettings.orientation` üzerinden dinamik `width × height` — A4, Letter, Legal, B5, dikey/yatay uyumlu) sabitleyip `A4PageShell` ve `UnifiedContentRenderer` sayfa kabuklarına `z-20` şeffaf katman olarak yerleştir.
+  1. `VectorCanvas` örneğini `.worksheet-page` DOM düğümüne bağlanan bir `ResizeObserver` ile gerçek render boyutlarına (`usePaperSizeStore` `Extreme_Dikey` vb. + `styleSettings.orientation` dikey/yatay) dinamik olarak eşitleyip `A4PageShell` ve `UnifiedContentRenderer` sayfa kabuklarına `z-20` şeffaf katman olarak yerleştir.
   2. `vectorHandlesRef` haritası (`pageIndex → VectorCanvasHandle`) oluştur; herhangi bir `.worksheet-page` tıklandığında `activePageIndex` güncellensin ve `activePageIndex` değiştiğinde `layers` listesi `handle.getLayers()` ile anında senkronlansın.
   3. `vectorEditing` kapalıyken `pointerEvents: 'none'`, açıkken yalnızca aktif sayfada (`pageIndex === activePageIndex`) `pointerEvents: 'auto'` yap.
   4. Baskı/PDF/Snapshot öncesinde `discardActiveObject()` tetikleyerek seçim tutamaçlarının çıktıya girmesini önle.
