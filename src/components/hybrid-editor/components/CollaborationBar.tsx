@@ -45,7 +45,7 @@ export const CollaborationBar = ({
         : 'border-[var(--border-color)] bg-[var(--bg-secondary)] text-[var(--text-muted)]';
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border-color)] bg-[var(--bg-paper)]/80 px-3 py-1.5">
+    <div className="no-print flex flex-wrap items-center gap-2 border-b border-[var(--border-color)] bg-[var(--bg-paper)]/80 px-3 py-1.5">
       <span
         className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[9px] font-black uppercase tracking-wider ${tone}`}
         role="status"

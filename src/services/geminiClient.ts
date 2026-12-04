@@ -475,10 +475,14 @@ export const generateSvgCode = async (prompt: string): Promise<string> => {
       }),
     });
 
-    let svgCode = typeof data === 'string' ? data : ((data.svg || data.code || '') as string);
+    let svgCode = typeof data === 'string' ? data : ((data.svg || data.code || data.text || '') as string);
 
-    // Clean up
-    svgCode = svgCode.replace(/\`\`\`svg/g, '').replace(/\`\`\`/g, '').trim();
+    // Clean up markdown fences and extract <svg>...</svg> block
+    svgCode = svgCode.replace(/```svg/gi, '').replace(/```/g, '').trim();
+    const svgMatch = /<svg[\s\S]*?<\/svg>/i.exec(svgCode);
+    if (svgMatch) {
+      svgCode = svgMatch[0];
+    }
 
     if (!svgCode.includes('<svg')) {
       throw new Error('Geçerli bir SVG üretilemedi');

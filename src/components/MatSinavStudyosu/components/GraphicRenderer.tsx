@@ -1634,6 +1634,55 @@ export const GraphicRenderer: React.FC<GraphicRendererProps> = ({
             );
         }
 
+        /* ── KONİ ───────────────────────────────────────────── */
+        if (tip === 'koni') {
+            const ox = 120;
+            const apexY = 35;
+            const baseY = 165;
+            const rx = 55;
+            const ry = 18;
+            const geo = parseGeometryVeri(veri);
+            const r = ozellikler?.yaricap ?? geo.radius;
+            const h = ozellikler?.kenarlar?.[0] ?? geo.edgeLengths[0];
+
+            return (
+                <svg viewBox="0 0 240 215" className="w-full max-w-xs mx-auto mt-2" style={{ fontFamily: FONT, filter: 'drop-shadow(0 4px 10px #0002)' }}>
+                    <SvgDefs id={uid} color={anaRenk} />
+                    <path d={`M ${ox - rx} ${baseY} A ${rx} ${ry} 0 0 1 ${ox + rx} ${baseY}`} fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4 4" />
+                    <path d={`M ${ox} ${apexY} L ${ox - rx} ${baseY} A ${rx} ${ry} 0 0 0 ${ox + rx} ${baseY} Z`} fill={`url(#shapeFill-${uid})`} stroke={anaRenk} strokeWidth="2.5" strokeLinejoin="round" />
+                    <line x1={ox} y1={apexY} x2={ox} y2={baseY} stroke="#64748b" strokeWidth="1.5" strokeDasharray="4 3" />
+                    <line x1={ox} y1={baseY} x2={ox + rx} y2={baseY} stroke="#1e293b" strokeWidth="1.5" strokeDasharray="2 2" />
+                    <circle cx={ox} cy={baseY} r="3" fill="#1e293b" />
+                    {r && <text x={ox + rx / 2} y={baseY + 24} fontSize="11" fill="#1e293b" fontWeight="bold" textAnchor="middle">r = {r}</text>}
+                    {h && <text x={ox + 10} y={(apexY + baseY) / 2 + 4} fontSize="11" fill="#475569" fontWeight="bold">h = {h}</text>}
+                </svg>
+            );
+        }
+
+        /* ── PİRAMİT (Kare Tabanlı) ──────────────────────────── */
+        if (tip === 'piramit') {
+            const apex = { x: 120, y: 32 };
+            const p1 = { x: 55, y: 168 };
+            const p2 = { x: 155, y: 168 };
+            const p3 = { x: 192, y: 136 };
+            const p4 = { x: 92, y: 136 };
+            const geo = parseGeometryVeri(veri);
+            const kenarlar = ozellikler?.kenarlar || geo.edgeLengths;
+
+            return (
+                <svg viewBox="0 0 240 210" className="w-full max-w-xs mx-auto mt-2" style={{ fontFamily: FONT, filter: 'drop-shadow(0 4px 10px #0002)' }}>
+                    <SvgDefs id={uid} color={anaRenk} />
+                    <line x1={p1.x} y1={p1.y} x2={p4.x} y2={p4.y} stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4 4" />
+                    <line x1={p4.x} y1={p4.y} x2={p3.x} y2={p3.y} stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4 4" />
+                    <line x1={apex.x} y1={apex.y} x2={p4.x} y2={p4.y} stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4 4" />
+                    <polygon points={`${apex.x},${apex.y} ${p1.x},${p1.y} ${p2.x},${p2.y}`} fill={`url(#shapeFill-${uid})`} stroke={anaRenk} strokeWidth="2.5" strokeLinejoin="round" />
+                    <polygon points={`${apex.x},${apex.y} ${p2.x},${p2.y} ${p3.x},${p3.y}`} fill={`${anaRenk}22`} stroke={anaRenk} strokeWidth="2.5" strokeLinejoin="round" />
+                    {kenarlar[0] && <text x={(p1.x + p2.x) / 2} y={p1.y + 18} fontSize="11" fill="#1e293b" fontWeight="bold" textAnchor="middle">{kenarlar[0]}</text>}
+                    {kenarlar[1] && <text x={apex.x - 24} y={108} fontSize="11" fill="#475569" fontWeight="bold">h = {kenarlar[1]}</text>}
+                </svg>
+            );
+        }
+
         /* ── NESNE GRAFİĞİ (Emoji/İkon Tabanlı) ────────────────────────── */
         if (tip === 'nesne_grafigi') {
             const maxVal = veri.reduce((max, v) => Math.max(max, toNum(v.deger)), 1);

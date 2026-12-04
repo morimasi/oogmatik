@@ -24,25 +24,26 @@ export const renderLatexToHtml = (latex: string, displayMode = true): FormulaRen
   try {
     const html = katex.renderToString(latex, {
       displayMode,
-      throwOnError: false,
-      output: 'html',
+      throwOnError: true,
+      strict: 'ignore',
+      output: 'htmlAndMathml',
     });
     return { ok: true, html };
   } catch (error) {
     return {
       ok: false,
-      error: error instanceof Error ? error.message : 'Formül dönüştürülemedi.',
+      error: error instanceof Error ? error.message : 'Geçersiz LaTeX sözdizimi.',
     };
   }
 };
 
 /**
- * LaTeX dizesini doğrudan Fabric / tuvale eklenebilecek SVG formatına sarar.
- * KaTeX HTML çıktısını foreignObject ile sararak standart vektör SVG elde eder.
+ * LaTeX dizesini SVG kapsayıcısına sarar (başlıca fallback / test kullanımı).
+ * Tarayıcıda tuvale net yerleştirme için KaTeX DOM düğümünden `toPng` yakalama tercih edilir.
  */
 export const renderLatexToSvg = (
   latex: string,
-  options: { fontSize?: number; color?: string } = {}
+  options: { fontSize?: number; color?: string; width?: number; height?: number } = {}
 ): FormulaRenderResult => {
   if (!latex.trim()) {
     return { ok: false, error: 'Formül boş olamaz.' };
@@ -52,12 +53,13 @@ export const renderLatexToSvg = (
     const color = options.color ?? '#0f172a';
     const html = katex.renderToString(latex, {
       displayMode: true,
-      throwOnError: false,
+      throwOnError: true,
+      strict: 'ignore',
+      output: 'html',
     });
 
-    // Tahmini genişlik/yükseklik
-    const estimatedWidth = Math.max(160, Math.min(800, latex.length * 20 + 60));
-    const estimatedHeight = Math.max(70, Math.min(300, fontSize * 3.5));
+    const estimatedWidth = options.width ?? Math.max(160, Math.min(800, latex.length * (fontSize * 0.72) + 48));
+    const estimatedHeight = options.height ?? Math.max(70, Math.min(360, fontSize * 3.5));
 
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${estimatedWidth} ${estimatedHeight}" width="${estimatedWidth}" height="${estimatedHeight}">
   <style>

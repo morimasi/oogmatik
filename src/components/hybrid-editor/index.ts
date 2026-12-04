@@ -24,7 +24,7 @@ export * from './utils/documentTemplates';
 export * from './utils/mathRenderer';
 export * from './utils/qrCodeGenerator';
 export { A4Ruler } from './components/A4Ruler';
-export { WhiteboardMinimap } from './components/WhiteboardMinimap';
+export { WhiteboardMinimap, type MinimapViewport } from './components/WhiteboardMinimap';
 export { MathFormulaModal } from './components/modals/MathFormulaModal';
 export { AIVectorModal } from './components/modals/AIVectorModal';
 export { QRCodeModal } from './components/modals/QRCodeModal';

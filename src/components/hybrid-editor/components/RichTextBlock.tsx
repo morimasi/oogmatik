@@ -81,15 +81,35 @@ export const RichTextBlock = ({
     return () => onReady?.(null);
   }, [editor, onReady]);
 
+  const latestContentRef = React.useRef<JSONContent | null>(content);
+  latestContentRef.current = content;
+
+  const syncIfNeeded = React.useCallback(
+    (incomingContent: JSONContent | null) => {
+      if (!editor || editor.isFocused) return;
+      const current = JSON.stringify(editor.getJSON());
+      const incoming = JSON.stringify(incomingContent ?? EMPTY_DOC);
+      if (current !== incoming) {
+        editor.commands.setContent(incomingContent ?? EMPTY_DOC, { emitUpdate: false });
+      }
+    },
+    [editor]
+  );
+
   React.useEffect(() => {
-    if (!editor) return;
-    if (editor.isFocused) return;
-    const current = JSON.stringify(editor.getJSON());
-    const incoming = JSON.stringify(content ?? EMPTY_DOC);
-    if (current !== incoming) {
-      editor.commands.setContent(content ?? EMPTY_DOC, { emitUpdate: false });
-    }
-  }, [content, editor]);
+    syncIfNeeded(content);
+  }, [content, syncIfNeeded]);
+
+  React.useEffect(() => {
+    if (!editor) return undefined;
+    const handleBlur = () => {
+      syncIfNeeded(latestContentRef.current);
+    };
+    editor.on('blur', handleBlur);
+    return () => {
+      editor.off('blur', handleBlur);
+    };
+  }, [editor, syncIfNeeded]);
 
   React.useEffect(() => {
     editor?.setEditable(editable);

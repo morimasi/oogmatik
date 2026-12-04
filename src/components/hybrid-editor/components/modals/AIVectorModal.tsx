@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { X, Sparkles, Loader2, Check, Wand2 } from 'lucide-react';
 import DOMPurify from 'isomorphic-dompurify';
-import { generateSvgCode } from '../../../../services/geminiClient';
+import { safeFetch, getAuthHeaders } from '../../../../utils/apiClient';
+import { useAuthStore } from '../../../../store/useAuthStore';
+import { MODEL_AGENTIC_FLASH } from '../../../../services/geminiClient';
 
 interface AIVectorModalProps {
   isOpen: boolean;
@@ -18,11 +20,19 @@ const EXAMPLE_PROMPTS = [
   'Su döngüsü basit infografik çizimi',
 ];
 
+const SVG_SYSTEM_INSTRUCTION = `Sen Ordinaryüs Baş Grafiker Prof. Dr. Görkem Çetin'sin.
+Kullanıcının istediği konuya uygun, yüksek kontrastlı, disleksi dostu, sıfır bilişsel yüklü saf bir SVG vektör çizimi üret.
+KURALLAR:
+- Yanıtı JSON olarak döndür: { "svg": "<svg viewBox=\\"0 0 240 240\\" xmlns=\\"http://www.w3.org/2000/svg\\">...</svg>" }
+- WCAG AA/AAA onaylı renk paleti kullan: #4F46E5, #0D9488, #E11D48, #F59E0B, #1E293B, #EEF2FF.
+- Sadece temiz geometrik öğeler (<path>, <rect>, <circle>, <ellipse>, <polygon>, <line>, <text>) kullan; karmaşık filtreler veya <foreignObject> kullanma.`;
+
 export const AIVectorModal: React.FC<AIVectorModalProps> = ({
   isOpen,
   onClose,
   onInsert,
 }) => {
+  const { user } = useAuthStore();
   const [prompt, setPrompt] = useState('');
   const [loading, setLoading] = useState(false);
   const [generatedSvg, setGeneratedSvg] = useState<string | null>(null);
@@ -30,25 +40,56 @@ export const AIVectorModal: React.FC<AIVectorModalProps> = ({
 
   if (!isOpen) return null;
 
+  const extractAndNormalizeSvg = (raw: string): string | null => {
+    const cleaned = raw.replace(/```svg/gi, '').replace(/```/g, '').trim();
+    const match = /<svg[\s\S]*?<\/svg>/i.exec(cleaned);
+    if (!match) return null;
+    const sanitized = DOMPurify.sanitize(match[0], {
+      USE_PROFILES: { svg: true, svgFilters: true },
+    });
+    if (!sanitized || !sanitized.includes('<svg')) return null;
+    return sanitized;
+  };
+
   const handleGenerate = async () => {
     if (!prompt.trim()) return;
     setLoading(true);
     setError(null);
     try {
-      const fullPrompt = `${prompt.trim()}. Disleksi ve özel eğitim dostu, sıfır bilişsel yüklü, yüksek kontrastlı, pastel tonlu (#4F46E5, #0D9488, #F59E0B) temiz saf SVG vektör çizimi. Sadece <svg> kodu üret.`;
-      const svg = await generateSvgCode(fullPrompt);
-      if (svg && svg.includes('<svg')) {
-        const sanitized = DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true } });
-        if (sanitized && sanitized.includes('<svg')) {
-          setGeneratedSvg(sanitized);
-        } else {
-          setError('Üretilen SVG güvenlik filtresinden geçemedi.');
-        }
+      const fullPrompt = `${prompt.trim()}. Disleksi ve özel eğitim dostu, sıfır bilişsel yüklü, yüksek kontrastlı temiz saf SVG vektör çizimi üret.`;
+      const data = await safeFetch<Record<string, unknown>>('/api/generate', {
+        method: 'POST',
+        headers: getAuthHeaders(user?.id ?? 'anonymous', user?.role ?? 'teacher'),
+        body: JSON.stringify({
+          prompt: fullPrompt,
+          systemInstruction: SVG_SYSTEM_INSTRUCTION,
+          model: MODEL_AGENTIC_FLASH,
+          userId: user?.id ?? 'anonymous',
+          schema: {
+            type: 'object',
+            properties: {
+              svg: { type: 'string' },
+            },
+            required: ['svg'],
+          },
+        }),
+      });
+
+      const rawSvg =
+        typeof data === 'string'
+          ? data
+          : String(data.svg || data.code || data.text || '');
+
+      const sanitized = extractAndNormalizeSvg(rawSvg);
+      if (sanitized) {
+        setGeneratedSvg(sanitized);
       } else {
-        setError('Geçerli bir SVG çizimi üretilemedi, lütfen farklı bir prompt deneyin.');
+        setGeneratedSvg(null);
+        setError('AI yanıtında geçerli bir SVG çizimi bulunamadı. Lütfen daha net bir açıklama ile tekrar deneyin.');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'AI üretimi sırasında hata oluştu.');
+      setGeneratedSvg(null);
+      setError(err instanceof Error ? err.message : 'AI vektör servisine ulaşılamadı.');
     } finally {
       setLoading(false);
     }
@@ -56,9 +97,11 @@ export const AIVectorModal: React.FC<AIVectorModalProps> = ({
 
   const handleInsert = () => {
     if (generatedSvg) {
-      const sanitized = DOMPurify.sanitize(generatedSvg, { USE_PROFILES: { svg: true, svgFilters: true } });
-      onInsert(sanitized, prompt.slice(0, 20) || 'ai-vektor');
-      onClose();
+      const sanitized = extractAndNormalizeSvg(generatedSvg);
+      if (sanitized) {
+        onInsert(sanitized, prompt.slice(0, 20) || 'ai-vektor');
+        onClose();
+      }
     }
   };
 
@@ -80,6 +123,7 @@ export const AIVectorModal: React.FC<AIVectorModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Kapat"
             className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]"
           >
             <X size={16} />
@@ -87,12 +131,11 @@ export const AIVectorModal: React.FC<AIVectorModalProps> = ({
         </header>
 
         <div className="p-4 space-y-4 overflow-y-auto">
-          {/* Örnek Promptlar */}
           <div>
             <span className="mb-1.5 block text-[9px] font-black uppercase tracking-wider text-[var(--text-muted)]">
               Örnek İstekler
             </span>
-            <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-[var(--bg-secondary)]/50 border border-[var(--border-color)]">
+            <div className="flex flex-wrap gap-1.5 p-1.5 rounded-xl bg-[var(--bg-secondary)]/50 border border-[var(--border-color)]">
               {EXAMPLE_PROMPTS.map((item) => (
                 <button
                   key={item}
@@ -106,7 +149,6 @@ export const AIVectorModal: React.FC<AIVectorModalProps> = ({
             </div>
           </div>
 
-          {/* Prompt Alanı */}
           <div>
             <label className="mb-1 block text-[9px] font-black uppercase tracking-wider text-[var(--text-muted)]">
               Nasıl bir vektör çizim istiyorsunuz?
@@ -116,13 +158,13 @@ export const AIVectorModal: React.FC<AIVectorModalProps> = ({
                 type="text"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleGenerate()}
+                onKeyDown={(e) => e.key === 'Enter' && void handleGenerate()}
                 placeholder="Örn: 5 parçalı yapboz şeması, koordinat sistemi..."
                 className="flex-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-bold outline-none focus:border-purple-500"
               />
               <button
                 type="button"
-                onClick={handleGenerate}
+                onClick={() => void handleGenerate()}
                 disabled={loading || !prompt.trim()}
                 className="flex items-center gap-1 rounded-xl bg-purple-600 px-3 py-2 text-xs font-bold text-white shadow-md hover:bg-purple-700 disabled:opacity-50"
               >
@@ -138,7 +180,6 @@ export const AIVectorModal: React.FC<AIVectorModalProps> = ({
             </div>
           )}
 
-          {/* Önizleme */}
           {generatedSvg && (
             <div>
               <span className="mb-1.5 block text-[9px] font-black uppercase tracking-wider text-[var(--text-muted)]">

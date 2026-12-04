@@ -75,6 +75,24 @@ const HybridEditorPage = ({ onBack }: { onBack?: () => void }) => {
   const [activeDoc, setActiveDoc] = React.useState<HybridDocumentSchema>(bootstrapped.doc);
 
   React.useEffect(() => {
+    latestRef.current = bootstrapped.doc;
+    setActiveDoc(bootstrapped.doc);
+    setEditorResetCount((count) => count + 1);
+    setSaveState(
+      bootstrapped.restoredAt
+        ? {
+            kind: 'saved',
+            meta: {
+              savedAt: bootstrapped.restoredAt,
+              title: bootstrapped.doc.title,
+              bytes: 0,
+            },
+          }
+        : { kind: 'idle' }
+    );
+  }, [bootstrapped]);
+
+  React.useEffect(() => {
     if (!roomNotice) return undefined;
     const timer = window.setTimeout(() => setRoomNotice(null), ROOM_NOTICE_TIMEOUT);
     return () => window.clearTimeout(timer);
@@ -164,7 +182,7 @@ const HybridEditorPage = ({ onBack }: { onBack?: () => void }) => {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-[var(--bg-primary)]">
-      <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[var(--border-color)] bg-[var(--bg-paper)]/80 px-4 py-2.5 backdrop-blur">
+      <header className="no-print flex shrink-0 flex-wrap items-center gap-3 border-b border-[var(--border-color)] bg-[var(--bg-paper)]/80 px-4 py-2.5 backdrop-blur">
         <button
           type="button"
           onClick={onBack}
@@ -281,9 +299,9 @@ const HybridEditorPage = ({ onBack }: { onBack?: () => void }) => {
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 p-3">
+      <div className="min-h-0 flex-1 p-3 print:p-0">
         <HybridEditor
-          key={editorResetCount}
+          key={`${ownerKey ?? 'anon'}-${editorResetCount}`}
           initialDocument={activeDoc}
           onDocumentChange={handleDocumentChange}
           title={activeDoc.title}

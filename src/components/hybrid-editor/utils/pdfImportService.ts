@@ -10,7 +10,7 @@ import {
  *
  * Çok sayfalı veya tek sayfalı PDF belgelerini (çalışma kağıtları, MEB kitapları,
  * test fasikülleri) doğrudan Hibrit Belge sayfalarına dönüştürür.
- * Her sayfa yüksek çözünürlüklü A4 tuval arka planına yerleştirilir; böylece
+ * Her sayfa oranını koruyarak A4 tuval arka planına yerleştirilir; böylece
  * öğretmenler ve öğrenciler PDF üzerinde serbestçe çizim yapabilir, fosforlu kalemle
  * vurgulayabilir veya soru ekleyebilir.
  */
@@ -49,8 +49,9 @@ export const importPdfToHybridPages = async (
         import.meta.url
       ).toString();
     } catch {
+      const ver = pdfjsLib.version || '5.7.284';
       pdfjsLib.GlobalWorkerOptions.workerSrc =
-        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+        `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${ver}/pdf.worker.min.mjs`;
     }
 
     const arrayBuffer = await file.arrayBuffer();
@@ -71,7 +72,7 @@ export const importPdfToHybridPages = async (
       const page = await pdfDoc.getPage(pageNum);
       const originalViewport = page.getViewport({ scale: 1 });
 
-      // A4 oranında (794 x 1123 px) yüksek netlik için 2x çarpan
+      // A4 oranını koruyarak yüksek netlik için 2x çarpan
       const scale = Math.min(
         (A4_WIDTH * 2) / originalViewport.width,
         (A4_HEIGHT * 2) / originalViewport.height
@@ -79,37 +80,49 @@ export const importPdfToHybridPages = async (
       const viewport = page.getViewport({ scale });
 
       const canvas = document.createElement('canvas');
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
       const ctx = canvas.getContext('2d');
 
       if (!ctx) {
         continue;
       }
 
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
       await page.render({
         canvasContext: ctx as unknown as Parameters<typeof page.render>[0]['canvasContext'],
         viewport,
       } as Parameters<typeof page.render>[0]).promise;
 
-      const pageDataUrl = canvas.toDataURL('image/png', 0.95);
+      // JPEG 0.86 ile yüksek netlik + kompakt taslak/ortak çalışma boyutu
+      const pageDataUrl = canvas.toDataURL('image/jpeg', 0.86);
 
-      // Fabric nesnesi olarak sayfanın arka planına tam oturtulmuş görsel
       const pageIndex = startIndex + pageNum - 1;
       const hybridPage = createEmptyPage(pageIndex);
       hybridPage.name = `PDF Sayfa ${pageNum}`;
 
+      const fitScale = Math.min(A4_WIDTH / canvas.width, A4_HEIGHT / canvas.height);
+      const renderedW = canvas.width * fitScale;
+      const renderedH = canvas.height * fitScale;
+      const left = Math.round((A4_WIDTH - renderedW) / 2);
+      const top = Math.round((A4_HEIGHT - renderedH) / 2);
+
+      // Fabric v6 classRegistry adı 'Image'dır ('FabricImage' değil)
       const backgroundObject = {
-        type: 'FabricImage',
+        type: 'Image',
         version: '6.0.0',
+        hxId: `pdf_bg_${Date.now()}_${pageNum}`,
+        hxKind: 'pdf-bg',
         originX: 'left',
         originY: 'top',
-        left: 0,
-        top: 0,
-        width: viewport.width,
-        height: viewport.height,
-        scaleX: A4_WIDTH / viewport.width,
-        scaleY: A4_HEIGHT / viewport.height,
+        left,
+        top,
+        width: canvas.width,
+        height: canvas.height,
+        scaleX: fitScale,
+        scaleY: fitScale,
         src: pageDataUrl,
         selectable: false,
         evented: false,
@@ -121,7 +134,6 @@ export const importPdfToHybridPages = async (
         json: JSON.stringify({
           version: '6.0.0',
           objects: [backgroundObject],
-          background: '#ffffff',
         }),
         width: A4_WIDTH,
         height: A4_HEIGHT,
@@ -129,6 +141,10 @@ export const importPdfToHybridPages = async (
       };
 
       hybridPages.push(hybridPage);
+    }
+
+    if (hybridPages.length === 0) {
+      return { ok: false, error: 'PDF sayfaları tuvale dönüştürülemedi.' };
     }
 
     return { ok: true, pages: hybridPages };

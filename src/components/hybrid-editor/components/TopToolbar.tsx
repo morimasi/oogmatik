@@ -12,6 +12,7 @@ import {
   Circle,
   Columns3,
   Copy,
+  Cylinder,
   Download,
   Eraser,
   FileCode2,
@@ -94,7 +95,9 @@ const DRAW_TOOLS: Array<{ id: VectorTool; label: string; icon: React.ReactNode }
   { id: 'ellipse', label: 'Daire / Elips (O)', icon: <Circle size={14} /> },
   { id: 'triangle', label: 'Üçgen (T)', icon: <Triangle size={14} /> },
   { id: 'diamond', label: 'Eşkenar dörtgen / Karar', icon: <Square size={14} className="rotate-45" /> },
+  { id: 'parallelogram', label: 'Paralelkenar', icon: <Square size={14} className="-skew-x-12" /> },
   { id: 'hexagon', label: 'Altıgen', icon: <HexagonIcon size={14} /> },
+  { id: 'cylinder', label: 'Silindir', icon: <Cylinder size={14} /> },
   { id: 'cloud', label: 'Bulut / Düşünce', icon: <CloudIcon size={14} /> },
   { id: 'star', label: 'Yıldız (Y)', icon: <Star size={14} /> },
   { id: 'line', label: 'Düz çizgi (L)', icon: <Minus size={14} /> },
@@ -172,6 +175,7 @@ export interface TopToolbarProps {
   onToggleRulers?: () => void;
   tool: VectorTool;
   onToolChange: (tool: VectorTool) => void;
+  onClearSelection?: () => void;
   vectorStyle: VectorStyle;
   onVectorStyleChange: (patch: Partial<VectorStyle>) => void;
   zoom: number;
@@ -230,6 +234,7 @@ export const TopToolbar = ({
   onToggleRulers,
   tool,
   onToolChange,
+  onClearSelection,
   vectorStyle,
   onVectorStyleChange,
   zoom,
@@ -323,7 +328,7 @@ export const TopToolbar = ({
   const tableActive = !!editor?.isActive('table');
 
   return (
-    <div className="relative z-30 border-b border-[var(--border-color)] bg-[var(--bg-paper)]/95 backdrop-blur-md">
+    <div className="no-print relative z-30 border-b border-[var(--border-color)] bg-[var(--bg-paper)]/95 backdrop-blur-md">
       <div className="flex flex-wrap items-center gap-1.5 px-2 py-2">
         <Group label="Çalışma modu">
           {MODES.map((entry) => (
@@ -833,7 +838,7 @@ export const TopToolbar = ({
                 type="color"
                 disabled={wordDisabled}
                 aria-label="Vurgu rengi"
-                defaultValue="#fde68a"
+                value={(editor?.getAttributes('textStyle').backgroundColor as string | undefined) ?? '#fde68a'}
                 onChange={(event) =>
                   editor?.chain().focus().setBackgroundColor(event.target.value).run()
                 }
@@ -973,6 +978,7 @@ export const TopToolbar = ({
           <ToolButton
             label="Seçimi temizle"
             onClick={() => {
+              onClearSelection?.();
               onToolChange('select');
             }}
           >

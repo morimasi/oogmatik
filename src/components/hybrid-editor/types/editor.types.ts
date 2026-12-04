@@ -132,8 +132,9 @@ export interface VectorCanvasHandle {
   addShape: (tool: VectorTool) => void;
   addText: () => void;
   addSticky: () => void;
-  addImage: (dataUrl: string) => void;
+  addImage: (dataUrl: string, label?: string) => void;
   addSvg: (svgString: string, label?: string) => void;
+  getLayers: () => LayerInfo[];
   resetViewport: () => void;
   nudgeSelection: (dx: number, dy: number) => void;
   clearSelection: () => void;
@@ -142,8 +143,8 @@ export interface VectorCanvasHandle {
   groupSelection: () => void;
   ungroupSelection: () => void;
   reorder: (action: LayerOrderAction) => void;
-  toggleLock: () => void;
-  toggleVisible: () => void;
+  toggleLock: (id?: string) => void;
+  toggleVisible: (id?: string) => void;
   selectByIds: (ids: string[]) => void;
   updateSelection: (patch: LayerPatch) => void;
   applyStyle: (style: VectorStyle) => void;
@@ -183,7 +184,7 @@ const newId = (prefix: string): string => {
 };
 
 export const emptySnapshot = (width: number, height: number): CanvasSnapshot => ({
-  json: JSON.stringify({ version: '6.0.0', objects: [], background: '#ffffff' }),
+  json: JSON.stringify({ version: '6.0.0', objects: [] }),
   width,
   height,
   zoom: 1,

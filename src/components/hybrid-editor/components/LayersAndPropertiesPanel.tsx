@@ -24,13 +24,26 @@ const ICONS: Record<string, string> = {
   ellipse: '◯',
   circle: '◯',
   triangle: '△',
-  polygon: '★',
+  diamond: '◇',
+  parallelogram: '▱',
+  hexagon: '⬡',
+  cylinder: '⌭',
+  cloud: '☁',
+  star: '★',
+  polygon: '⬡',
   line: '／',
   path: '✎',
+  drawing: '✎',
+  highlighter: '🖍',
   group: '▣',
   sticky: '▤',
   arrow: '→',
+  'arrow-double': '↔',
   image: '🖼',
+  formula: '∑',
+  'qr-kod': '⊞',
+  'pdf-bg': '📄',
+  svg: '✦',
 };
 
 const TYPE_LABELS: Record<string, string> = {
@@ -41,13 +54,26 @@ const TYPE_LABELS: Record<string, string> = {
   ellipse: 'Elips',
   circle: 'Daire',
   triangle: 'Üçgen',
-  polygon: 'Yıldız',
+  diamond: 'Eşkenar dörtgen',
+  parallelogram: 'Paralelkenar',
+  hexagon: 'Altıgen',
+  cylinder: 'Silindir',
+  cloud: 'Bulut',
+  star: 'Yıldız',
+  polygon: 'Çokgen',
   line: 'Çizgi',
   path: 'Serbest çizim',
+  drawing: 'Serbest çizim',
+  highlighter: 'Fosforlu vurgu',
   group: 'Grup',
   sticky: 'Yapışkan not',
   arrow: 'Ok',
+  'arrow-double': 'Çift ok',
   image: 'Görsel',
+  formula: 'Formül',
+  'qr-kod': 'QR Kod',
+  'pdf-bg': 'PDF Sayfa',
+  svg: 'Vektör SVG',
 };
 
 const NumericField = ({
@@ -108,6 +134,9 @@ const ActionButton = ({
   </button>
 );
 
+const isImageLayer = (type: string): boolean =>
+  type === 'image' || type === 'formula' || type === 'pdf-bg';
+
 /**
  * Sağ panel — katman ağacı ve seçili nesnenin özellikleri.
  * Sıralama, kilit, gizleme, gruplama, koordinat/boyut/döndürme ve stil denetimi.
@@ -132,8 +161,8 @@ export const LayersAndPropertiesPanel = ({
   selectedIds: string[];
   onSelect: (id: string, additive?: boolean) => void;
   onReorder: (action: LayerOrderAction) => void;
-  onToggleLock: () => void;
-  onToggleVisible: () => void;
+  onToggleLock: (id?: string) => void;
+  onToggleVisible: (id?: string) => void;
   onGroup: () => void;
   onUngroup: () => void;
   onDuplicate: () => void;
@@ -146,13 +175,14 @@ export const LayersAndPropertiesPanel = ({
   onClose: () => void;
   mode: 'document' | 'whiteboard';
 }) => {
+  const [contrastBoost, setContrastBoost] = React.useState(0);
   const primary = layers.find((layer) => layer.id === selectedIds[0]);
   const hasSelection = selectedIds.length > 0;
   const canUngroup = !!primary?.isGroup || selectedIds.length > 1;
 
   return (
     <aside
-      className="flex w-[280px] shrink-0 flex-col border-l border-[var(--border-color)] bg-[var(--bg-paper)] text-[var(--text-primary)] max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-40 max-lg:w-[300px] max-lg:shadow-2xl"
+      className="no-print flex w-[280px] shrink-0 flex-col border-l border-[var(--border-color)] bg-[var(--bg-paper)] text-[var(--text-primary)] max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-40 max-lg:w-[300px] max-lg:shadow-2xl"
       aria-label="Katmanlar ve özellikler"
     >
       <header className="flex items-center justify-between gap-2 border-b border-[var(--border-color)] px-3 py-2">
@@ -222,8 +252,7 @@ export const LayersAndPropertiesPanel = ({
                       aria-label={layer.locked ? 'Kilidi aç' : 'Kilitle'}
                       onClick={(event) => {
                         event.stopPropagation();
-                        onSelect(layer.id);
-                        onToggleLock();
+                        onToggleLock(layer.id);
                       }}
                       className="flex h-5 w-5 items-center justify-center rounded text-[9px] text-[var(--text-muted)] hover:text-[var(--accent-color)]"
                     >
@@ -235,8 +264,7 @@ export const LayersAndPropertiesPanel = ({
                       aria-label={layer.visible ? 'Gizle' : 'Göster'}
                       onClick={(event) => {
                         event.stopPropagation();
-                        onSelect(layer.id);
-                        onToggleVisible();
+                        onToggleVisible(layer.id);
                       }}
                       className="flex h-5 w-5 items-center justify-center rounded text-[9px] text-[var(--text-muted)] hover:text-[var(--accent-color)]"
                     >
@@ -308,7 +336,7 @@ export const LayersAndPropertiesPanel = ({
                 />
               )}
 
-              {primary.type === 'image' && onApplyImageFilter && (
+              {isImageLayer(primary.type) && onApplyImageFilter && (
                 <div className="space-y-1.5 rounded-xl border border-indigo-500/20 bg-indigo-500/5 p-2">
                   <span className="block text-[8px] font-black uppercase tracking-wider text-indigo-600">
                     Görsel Baskı &amp; Filtreleri
@@ -316,33 +344,55 @@ export const LayersAndPropertiesPanel = ({
                   <div className="grid grid-cols-2 gap-1">
                     <button
                       type="button"
-                      onClick={() => onApplyImageFilter('grayscale')}
+                      onClick={() => onApplyImageFilter('grayscale', { contrast: contrastBoost })}
                       className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] px-1.5 py-1 text-[9px] font-bold hover:border-indigo-500"
                     >
-                      🖨️ Siyah-Beyaz
+                      Siyah-Beyaz
                     </button>
                     <button
                       type="button"
-                      onClick={() => onApplyImageFilter('none')}
+                      onClick={() => {
+                        setContrastBoost(0);
+                        onApplyImageFilter('none');
+                      }}
                       className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] px-1.5 py-1 text-[9px] font-bold hover:border-indigo-500"
                     >
-                      📷 Orijinal
+                      Orijinal
                     </button>
                     <button
                       type="button"
-                      onClick={() => onApplyImageFilter('sepia')}
+                      onClick={() => onApplyImageFilter('sepia', { contrast: contrastBoost })}
                       className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] px-1.5 py-1 text-[9px] font-bold hover:border-indigo-500"
                     >
-                      🎞️ Sepia
+                      Sepia
                     </button>
                     <button
                       type="button"
-                      onClick={() => onApplyImageFilter('invert')}
+                      onClick={() => onApplyImageFilter('invert', { contrast: contrastBoost })}
                       className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] px-1.5 py-1 text-[9px] font-bold hover:border-indigo-500"
                     >
-                      🔄 Negatif
+                      Negatif
                     </button>
                   </div>
+                  <label className="block pt-1">
+                    <span className="flex justify-between text-[8px] font-bold text-[var(--text-muted)]">
+                      <span>Kontrast (Mürekkep Netliği)</span>
+                      <span>{Math.round(contrastBoost * 100)}%</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={-0.5}
+                      max={0.8}
+                      step={0.05}
+                      value={contrastBoost}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setContrastBoost(val);
+                        onApplyImageFilter('none', { contrast: val });
+                      }}
+                      className="h-1 w-full accent-indigo-600"
+                    />
+                  </label>
                 </div>
               )}
 

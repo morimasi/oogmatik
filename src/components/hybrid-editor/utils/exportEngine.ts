@@ -93,6 +93,7 @@ export const exportElementsToPdf = async (
         style: {
           transform: 'scale(1)',
           transformOrigin: 'top left',
+          boxShadow: 'none',
         },
       });
 
@@ -127,6 +128,7 @@ export const exportElementToPng = async (
       style: {
         transform: 'scale(1)',
         transformOrigin: 'top left',
+        boxShadow: 'none',
       },
     });
     saveAs(dataUrl, `${safeName(fileName, 'hibrit-gorsel')}.png`);
@@ -155,21 +157,44 @@ export const captureElementToPng = async (
     style: {
       transform: 'scale(1)',
       transformOrigin: 'top left',
+      boxShadow: 'none',
     },
   });
 };
 
-/** Hazır bir görseli tek sayfalık A4 PDF olarak indirir. */
-export const exportDataUrlToPdf = (
+/** Hazır bir görseli tek sayfalık A4 PDF olarak en-boy oranını koruyarak indirir. */
+export const exportDataUrlToPdf = async (
   dataUrl: string,
   fileName: string,
   orientation: 'portrait' | 'landscape' = 'portrait'
-): ExportResult => {
+): Promise<ExportResult> => {
   try {
     const pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4', compress: true });
     const pageWidth = orientation === 'portrait' ? 210 : 297;
     const pageHeight = orientation === 'portrait' ? 297 : 210;
-    pdf.addImage(dataUrl, 'PNG', 0, 0, pageWidth, pageHeight, undefined, 'FAST');
+    const margin = orientation === 'landscape' ? 8 : 0;
+    const maxW = pageWidth - margin * 2;
+    const maxH = pageHeight - margin * 2;
+
+    let drawW = maxW;
+    let drawH = maxH;
+    if (typeof Image !== 'undefined') {
+      const dims = await new Promise<{ w: number; h: number } | null>((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+        img.onerror = () => resolve(null);
+        img.src = dataUrl;
+      });
+      if (dims && dims.w > 0 && dims.h > 0) {
+        const ratio = Math.min(maxW / dims.w, maxH / dims.h);
+        drawW = dims.w * ratio;
+        drawH = dims.h * ratio;
+      }
+    }
+
+    const x = (pageWidth - drawW) / 2;
+    const y = (pageHeight - drawH) / 2;
+    pdf.addImage(dataUrl, 'PNG', x, y, drawW, drawH, undefined, 'FAST');
     pdf.save(`${safeName(fileName, 'hibrit-gorsel')}.pdf`);
     return { ok: true, message: 'PDF indirildi.' };
   } catch (error) {
@@ -254,6 +279,9 @@ const readTextStyle = (node: JSONContent): TextStyleState => {
       case 'textStyle': {
         const attrs = isRecord(mark.attrs) ? mark.attrs : {};
         if (typeof attrs.color === 'string') state.color = attrs.color.replace('#', '');
+        if (typeof attrs.backgroundColor === 'string') {
+          state.highlight = attrs.backgroundColor.replace('#', '');
+        }
         if (typeof attrs.fontFamily === 'string') state.font = attrs.fontFamily;
         if (typeof attrs.fontSize === 'string') {
           const parsed = Number.parseFloat(attrs.fontSize);
@@ -363,18 +391,38 @@ interface DocxBlock {
   table?: Table;
 }
 
+const mapDocxAlignment = (
+  value: unknown
+): (typeof AlignmentType)[keyof typeof AlignmentType] | undefined => {
+  switch (value) {
+    case 'center':
+      return AlignmentType.CENTER;
+    case 'right':
+      return AlignmentType.RIGHT;
+    case 'justify':
+      return AlignmentType.BOTH;
+    case 'left':
+      return AlignmentType.LEFT;
+    default:
+      return undefined;
+  }
+};
+
 /** Tiptap JSON → docx blokları (başlık, paragraf, liste, tablo, görsel). */
 const docxBlocksFromContent = (content: JSONContent | null): DocxBlock[] => {
   const blocks: DocxBlock[] = [];
   if (!content || !Array.isArray(content.content)) return blocks;
 
   content.content.forEach((node) => {
+    const attrs = isRecord(node.attrs) ? node.attrs : {};
+    const alignment = mapDocxAlignment(attrs.textAlign);
     switch (node.type) {
       case 'heading':
         blocks.push({
           paragraph: new Paragraph({
             children: inlineRuns(node.content),
-            heading: headingLevel(isRecord(node.attrs) ? Number(node.attrs.level) : 1),
+            heading: headingLevel(Number(attrs.level)),
+            alignment,
             spacing: { before: 240, after: 120 },
           }),
         });
@@ -383,6 +431,7 @@ const docxBlocksFromContent = (content: JSONContent | null): DocxBlock[] => {
         blocks.push({
           paragraph: new Paragraph({
             children: inlineRuns(node.content),
+            alignment,
             spacing: { after: 120, line: 320 },
           }),
         });
@@ -660,6 +709,9 @@ export const parseHybridDocumentJson = (raw: string): ParseDocumentResult => {
         activePageId,
         pages,
         whiteboard: {
+          background: normalizeBackground(
+            isRecord(parsed.whiteboard) ? parsed.whiteboard.background : undefined
+          ),
           canvas: normalizeSnapshot(
             isRecord(parsed.whiteboard) ? parsed.whiteboard.canvas : undefined,
             WHITEBOARD_WIDTH,

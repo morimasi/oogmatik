@@ -32,7 +32,7 @@ import {
   renderLatexToSvg,
   QUICK_FORMULAS,
 } from '../src/components/hybrid-editor/utils/mathRenderer';
-import { generateQrSvg } from '../src/components/hybrid-editor/utils/qrCodeGenerator';
+import { buildQrMatrix, generateQrSvg } from '../src/components/hybrid-editor/utils/qrCodeGenerator';
 
 const memoryStorage = (): StorageLike & { data: Map<string, string> } => {
   const data = new Map<string, string>();
@@ -73,12 +73,14 @@ describe('Hibrit editör — belge fabrikaları', () => {
     expect(JSON.parse(first.canvas.json)).toMatchObject({ objects: [] });
   });
 
-  it('boş anlık görüntü geçerli Fabric JSON içerir', () => {
+  it('boş anlık görüntü geçerli ve şeffaf Fabric JSON içerir', () => {
     const snapshot = emptySnapshot(100, 200);
     expect(snapshot.width).toBe(100);
     expect(snapshot.height).toBe(200);
     expect(snapshot.zoom).toBe(1);
-    expect(JSON.parse(snapshot.json).objects).toEqual([]);
+    const parsed = JSON.parse(snapshot.json);
+    expect(parsed.objects).toEqual([]);
+    expect(parsed.background).toBeUndefined();
   });
 });
 
@@ -201,12 +203,51 @@ describe('Hibrit editör — KaTeX matematik & QR kod vektör motoru', () => {
     });
   });
 
-  it('URL ve metin için geçerli SVG QR kod üretir', () => {
-    const qrSvg = generateQrSvg('https://bdmind.org/test', { size: 180, color: '#1e293b' });
+  it('URL ve metin için gerçek ISO/IEC 18004 QR matrisi ve SVG üretir', () => {
+    const shortRes = buildQrMatrix('https://bdmind.org/test');
+    const size = shortRes.matrix.length;
+    expect(size).toBe(shortRes.version * 4 + 17);
+    // Sol-üst bulucu deseni (7x7 çerçeve + 3x3 merkez)
+    expect(shortRes.matrix[0][0]).toBe(true);
+    expect(shortRes.matrix[1][1]).toBe(false);
+    expect(shortRes.matrix[3][3]).toBe(true);
+    // Zamanlama çizgisi (satır 6)
+    expect(shortRes.matrix[6][8]).toBe(true);
+    expect(shortRes.matrix[6][9]).toBe(false);
+    // Zorunlu karanlık modül (4*V + 9, 8)
+    expect(shortRes.matrix[4 * shortRes.version + 9][8]).toBe(true);
+
+    // Uzun UTF-8 Türkçe içerik otomatik olarak daha yüksek QR sürümüne geçer
+    const longRes = buildQrMatrix('https://bdmind.org/etkinlik?konu=Disleksi-Okuma-Çalışması-2026-Özel-Eğitim-Materyali');
+    expect(longRes.version).toBeGreaterThan(shortRes.version);
+
+    const qrSvg = generateQrSvg('https://bdmind.org/test?a=1&b=2', { size: 180, color: '#1e293b' });
     expect(qrSvg).toContain('<svg');
     expect(qrSvg).toContain('viewBox="0 0 180 180"');
     expect(qrSvg).toContain('<rect');
     expect(qrSvg).toContain('#1e293b');
+    expect(qrSvg).toContain('&amp;');
+  });
+
+  it('geçersiz LaTeX formülünde ok: false döner', () => {
+    const res = renderLatexToHtml('\\frac{a');
+    expect(res.ok).toBe(false);
+    expect(res.error).toBeDefined();
+  });
+
+  it('JSON parse ederken whiteboard.background desenini korur', () => {
+    const wbTemplate = HYBRID_TEMPLATES.find((t) => t.mode === 'whiteboard');
+    expect(wbTemplate).toBeDefined();
+    const doc = wbTemplate!.build();
+    expect(doc.whiteboard.background).toBe('dots');
+    const wbCanvas = JSON.parse(doc.whiteboard.canvas.json);
+    expect(wbCanvas.objects.length).toBeGreaterThanOrEqual(8);
+    expect(wbCanvas.objects.every((o: Record<string, unknown>) => typeof o.hxId === 'string')).toBe(true);
+    const parsed = parseHybridDocumentJson(JSON.stringify(doc));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.doc.whiteboard.background).toBe('dots');
+    }
   });
 
   it('PDF import servisi Node ortamında veya dosya yokluğunda güvenli hata döner', async () => {

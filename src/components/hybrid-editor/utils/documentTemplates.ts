@@ -183,7 +183,33 @@ export const HYBRID_TEMPLATES: HybridTemplate[] = [
       const page = createEmptyPage(0);
       const objects = [
         {
+          type: 'Line',
+          hxId: 'tpl_line_1',
+          hxKind: 'line',
+          x1: 1200,
+          y1: 790,
+          x2: 1350,
+          y2: 940,
+          stroke: '#6366F1',
+          strokeWidth: 3,
+          strokeLineCap: 'round',
+        },
+        {
+          type: 'Line',
+          hxId: 'tpl_line_2',
+          hxKind: 'line',
+          x1: 1780,
+          y1: 790,
+          x2: 1630,
+          y2: 940,
+          stroke: '#0D9488',
+          strokeWidth: 3,
+          strokeLineCap: 'round',
+        },
+        {
           type: 'Rect',
+          hxId: 'tpl_rect_main',
+          hxKind: 'rect',
           left: 1350,
           top: 900,
           width: 280,
@@ -196,6 +222,8 @@ export const HYBRID_TEMPLATES: HybridTemplate[] = [
         },
         {
           type: 'IText',
+          hxId: 'tpl_text_main',
+          hxKind: 'text',
           left: 1410,
           top: 940,
           text: 'Ana Kavram',
@@ -205,6 +233,8 @@ export const HYBRID_TEMPLATES: HybridTemplate[] = [
         },
         {
           type: 'Rect',
+          hxId: 'tpl_rect_sub1',
+          hxKind: 'rect',
           left: 980,
           top: 720,
           width: 220,
@@ -217,6 +247,8 @@ export const HYBRID_TEMPLATES: HybridTemplate[] = [
         },
         {
           type: 'IText',
+          hxId: 'tpl_text_sub1',
+          hxKind: 'text',
           left: 1015,
           top: 775,
           text: 'Alt Fikir 1',
@@ -226,6 +258,8 @@ export const HYBRID_TEMPLATES: HybridTemplate[] = [
         },
         {
           type: 'Rect',
+          hxId: 'tpl_rect_sub2',
+          hxKind: 'rect',
           left: 1780,
           top: 720,
           width: 220,
@@ -238,6 +272,8 @@ export const HYBRID_TEMPLATES: HybridTemplate[] = [
         },
         {
           type: 'IText',
+          hxId: 'tpl_text_sub2',
+          hxKind: 'text',
           left: 1815,
           top: 775,
           text: 'Alt Fikir 2',
@@ -257,7 +293,7 @@ export const HYBRID_TEMPLATES: HybridTemplate[] = [
         whiteboard: {
           background: 'dots',
           canvas: {
-            json: JSON.stringify({ version: '6.0.0', objects, background: '#ffffff' }),
+            json: JSON.stringify({ version: '6.0.0', objects }),
             width: WHITEBOARD_WIDTH,
             height: WHITEBOARD_HEIGHT,
             zoom: 1,

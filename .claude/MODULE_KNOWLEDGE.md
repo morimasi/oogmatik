@@ -194,8 +194,10 @@
 - `HybridEditor.tsx` — Kapsayıcı: mod geçişi, sayfa yönetimi, taslak/otomatik kayıt köprüsü, PDF/PNG/DOCX/JSON çıktıları, klavye kısayolları, `HybridEditorExample`
 - `components/TopToolbar.tsx` — Mod, sayfa, zoom, Word biçimlendirme, tablo işlemleri, vektör araçları, görsel ekleme, dışa aktarma menüsü
 - `components/RichTextBlock.tsx` — Tiptap akış metni (başlık, tablo, görsel, hizalama, renk, listeler)
-- `components/VectorCanvas.tsx` — Fabric v6 tuvali: kalem, şekiller, oklar, metin kutuları, yapışkan notlar, görsel, akıllı hizalama, pan/zoom, imperatif katman API'si
-- `components/LayersAndPropertiesPanel.tsx` — Katman ağacı + X/Y/W/H/açı/opaklık/dolgu/çizgi/punto denetimi
+- `components/VectorCanvas.tsx` — Fabric v6 tuvali: kalem (opaklık destekli), fosforlu vurgu, lazer işaretçi, tüm geometrik/akış şekilleri (dikdörtgen, elips, üçgen, eşkenar dörtgen, paralelkenar, altıgen, silindir, bulut, yıldız, çizgi, tek/çift ok), çift tıklanabilir yapışkan not, metin kutuları, görsel/SVG, akıllı hizalama, pan/zoom, `hxId`/`hxKind` kalıcı serileştirme, imperatif katman API'si
+- `components/LayersAndPropertiesPanel.tsx` — Katman ağacı (kilit/görünürlük satır bazlı ID kontrollü) + X/Y/W/H/açı/opaklık/dolgu/çizgi/punto/görsel kontrast & baskı filtresi denetimi
+- `components/WhiteboardMinimap.tsx` — Sınırsız tahta canlı mini haritası (görünüm çerçevesi + tıklama/sürükleme ile konuma atlama)
+- `components/modals/` — `MathFormulaModal` (KaTeX + `katex.min.css` + 3× PNG/SVG ekleme), `ChartDiagramModal` (33 tip HD matematik/veri grafiği + canlı veri düzenleyici), `AIVectorModal` (Gemini SVG + `data.text` ayrıştırma), `QRCodeModal` (ISO/IEC 18004 Reed-Solomon taranabilir saf SVG QR)
 - `hooks/useEditorHistory.ts` — 50 adımlık birleşik undo/redo ve kısayol kancaları
 - `hooks/useHybridCollaboration.ts` — gerçek zamanlı oda kancası: 450 ms belge debounce, 120 ms imleç bütçesi, uzak değişikliği erteleme/uygulama kararı
 - `collaboration/collabModel.ts` — oda kodu, katılımcı/imleç ayrıştırma, ortak belge birleştirme (`mergeRemoteDocument`) ve `shouldApplyRemote` kararı (saf, test edilebilir)

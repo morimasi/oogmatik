@@ -336,6 +336,40 @@
   .column-break-before {
     break-before: column !important;
   }
+
+  /* === Hibrit Belge & Vektör Stüdyosu Baskı Düzeni === */
+  .hybrid-editor {
+    height: auto !important;
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: white !important;
+  }
+
+  .hybrid-scroll-stage {
+    overflow: visible !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+
+  .hybrid-page-frame {
+    width: 210mm !important;
+    height: 297mm !important;
+    margin: 0 auto !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  .hybrid-page-frame:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .hybrid-page {
+    transform: none !important;
+    box-shadow: none !important;
+    ring: none !important;
+  }
 }
 
 /* === PDF Export Mode (Preserve Theme) === */

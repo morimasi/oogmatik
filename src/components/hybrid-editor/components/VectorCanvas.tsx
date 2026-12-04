@@ -8,17 +8,17 @@ import {
   Group,
   IText,
   Line,
+  Path,
   PencilBrush,
   Point,
   Polygon,
   Rect,
   Textbox,
   Triangle,
+  filters,
   loadSVGFromString,
   util,
   type TPointerEvent,
-  Path,
-  filters,
 } from 'fabric';
 import {
   MAX_ZOOM,
@@ -58,6 +58,8 @@ interface VectorCanvasProps {
   onPointerActivity?: (point: { x: number; y: number } | null) => void;
 }
 
+const CUSTOM_SERIALIZE_PROPS = ['hxId', 'hxKind'];
+
 const SHAPE_TOOLS: VectorTool[] = [
   'rect',
   'ellipse',
@@ -72,6 +74,53 @@ const SHAPE_TOOLS: VectorTool[] = [
   'arrow',
   'arrow-double',
 ];
+
+const KIND_LABELS: Record<string, string> = {
+  path: 'Serbest çizim',
+  drawing: 'Serbest çizim',
+  highlighter: 'Fosforlu vurgu',
+  group: 'Grup',
+  rect: 'Dikdörtgen',
+  ellipse: 'Elips',
+  circle: 'Daire',
+  triangle: 'Üçgen',
+  diamond: 'Eşkenar dörtgen',
+  parallelogram: 'Paralelkenar',
+  hexagon: 'Altıgen',
+  cylinder: 'Silindir',
+  cloud: 'Bulut',
+  star: 'Yıldız',
+  polygon: 'Çokgen',
+  line: 'Çizgi',
+  arrow: 'Ok',
+  'arrow-double': 'Çift ok',
+  'i-text': 'Metin kutusu',
+  textbox: 'Metin kutusu',
+  text: 'Metin kutusu',
+  sticky: 'Yapışkan not',
+  image: 'Görsel',
+  formula: 'Formül',
+  'qr-kod': 'QR Kod',
+  'pdf-bg': 'PDF Sayfa',
+  svg: 'Vektör SVG',
+};
+
+const hexToRgba = (color: string, alpha: number): string => {
+  const clean = color.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(clean)) {
+    const r = Number.parseInt(clean.slice(1, 3), 16);
+    const g = Number.parseInt(clean.slice(3, 5), 16);
+    const b = Number.parseInt(clean.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${clamp(alpha, 0.05, 1)})`;
+  }
+  if (/^#[0-9a-fA-F]{3}$/.test(clean)) {
+    const r = Number.parseInt(clean[1] + clean[1], 16);
+    const g = Number.parseInt(clean[2] + clean[2], 16);
+    const b = Number.parseInt(clean[3] + clean[3], 16);
+    return `rgba(${r}, ${g}, ${b}, ${clamp(alpha, 0.05, 1)})`;
+  }
+  return clean;
+};
 
 const newObjectId = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -109,29 +158,29 @@ const toLayer = (object: FabricObject): LayerInfo => {
   const kind = tagged.hxKind ?? object.type;
   const label = text
     ? `${kind === 'sticky' ? 'Not' : 'Metin'}: ${text.slice(0, 28)}`
-    : kind === 'path'
-      ? 'Serbest çizim'
-      : kind === 'group'
-        ? 'Grup'
-        : kind === 'rect'
-          ? 'Dikdörtgen'
-          : kind === 'ellipse' || kind === 'circle'
-            ? 'Elips'
-            : kind === 'triangle'
-              ? 'Üçgen'
-              : kind === 'polygon'
-                ? 'Yıldız'
-                : kind === 'line'
-                  ? 'Çizgi'
-                  : kind === 'i-text' || kind === 'textbox'
-                    ? 'Metin kutusu'
-                    : 'Nesne';
+    : KIND_LABELS[kind] ?? 'Nesne';
 
-  const fill = typeof object.fill === 'string' ? object.fill : '';
-  const stroke = typeof object.stroke === 'string' ? object.stroke : '';
-  const strokeWidth = typeof object.strokeWidth === 'number' ? object.strokeWidth : 0;
-  const fontSize =
+  let fill = typeof object.fill === 'string' ? object.fill : '';
+  let stroke = typeof object.stroke === 'string' ? object.stroke : '';
+  let strokeWidth = typeof object.strokeWidth === 'number' ? object.strokeWidth : 0;
+  let fontSize =
     object instanceof IText || object instanceof Textbox ? (object.fontSize ?? 16) : 0;
+
+  if (object instanceof Group) {
+    const children = object.getObjects();
+    const firstShape = children.find((c) => !(c instanceof IText || c instanceof Textbox));
+    const firstText = children.find(
+      (c): c is IText | Textbox => c instanceof Textbox || c instanceof IText
+    );
+    if (!fill && firstShape && typeof firstShape.fill === 'string') fill = firstShape.fill;
+    if (!stroke && firstShape && typeof firstShape.stroke === 'string') stroke = firstShape.stroke;
+    if (!strokeWidth && firstShape && typeof firstShape.strokeWidth === 'number') {
+      strokeWidth = firstShape.strokeWidth;
+    }
+    if (!fontSize && firstText) {
+      fontSize = firstText.fontSize ?? 16;
+    }
+  }
 
   return {
     id,
@@ -161,7 +210,11 @@ const collectLayers = (canvas: FabricCanvas): LayerInfo[] =>
     .reverse()
     .map((object) => toLayer(object));
 
-const starPoints = (outerRadius: number, innerRadius: number, points = 5): Array<{ x: number; y: number }> => {
+const starPoints = (
+  outerRadius: number,
+  innerRadius: number,
+  points = 5
+): Array<{ x: number; y: number }> => {
   const result: Array<{ x: number; y: number }> = [];
   for (let index = 0; index < points * 2; index += 1) {
     const radius = index % 2 === 0 ? outerRadius : innerRadius;
@@ -171,11 +224,140 @@ const starPoints = (outerRadius: number, innerRadius: number, points = 5): Array
   return result;
 };
 
+const buildBoxShape = (
+  shapeTool: VectorTool,
+  left: number,
+  top: number,
+  w: number,
+  h: number,
+  currentStyle: VectorStyle
+): FabricObject | null => {
+  const common = {
+    fill: currentStyle.fill,
+    stroke: currentStyle.stroke,
+    strokeWidth: currentStyle.strokeWidth,
+    opacity: currentStyle.opacity,
+  };
+
+  switch (shapeTool) {
+    case 'rect':
+      return new Rect({ left, top, width: w, height: h, rx: 6, ry: 6, ...common });
+    case 'ellipse':
+      return new Ellipse({ left, top, rx: w / 2, ry: h / 2, ...common });
+    case 'triangle':
+      return new Triangle({ left, top, width: w, height: h, ...common });
+    case 'diamond':
+      return new Polygon(
+        [
+          { x: w / 2, y: 0 },
+          { x: w, y: h / 2 },
+          { x: w / 2, y: h },
+          { x: 0, y: h / 2 },
+        ],
+        { left, top, ...common }
+      );
+    case 'parallelogram': {
+      const skew = Math.min(w * 0.28, 44);
+      return new Polygon(
+        [
+          { x: skew, y: 0 },
+          { x: w, y: 0 },
+          { x: w - skew, y: h },
+          { x: 0, y: h },
+        ],
+        { left, top, ...common }
+      );
+    }
+    case 'hexagon': {
+      const inset = w * 0.25;
+      return new Polygon(
+        [
+          { x: inset, y: 0 },
+          { x: w - inset, y: 0 },
+          { x: w, y: h / 2 },
+          { x: w - inset, y: h },
+          { x: inset, y: h },
+          { x: 0, y: h / 2 },
+        ],
+        { left, top, ...common }
+      );
+    }
+    case 'cylinder': {
+      const rx = w / 2;
+      const ry = Math.max(10, Math.min(28, h * 0.16));
+      const bodyH = Math.max(20, h - ry * 2);
+      const bottomEl = new Ellipse({
+        left: 0,
+        top: bodyH,
+        rx,
+        ry,
+        fill: currentStyle.fill,
+        stroke: currentStyle.stroke,
+        strokeWidth: currentStyle.strokeWidth,
+      });
+      const body = new Rect({
+        left: 0,
+        top: ry,
+        width: w,
+        height: bodyH,
+        fill: currentStyle.fill,
+        stroke: currentStyle.stroke,
+        strokeWidth: currentStyle.strokeWidth,
+      });
+      const topEl = new Ellipse({
+        left: 0,
+        top: 0,
+        rx,
+        ry,
+        fill: currentStyle.fill,
+        stroke: currentStyle.stroke,
+        strokeWidth: currentStyle.strokeWidth,
+      });
+      return new Group([bottomEl, body, topEl], { left, top, opacity: currentStyle.opacity });
+    }
+    case 'cloud': {
+      const cloudSvg =
+        'M25 45 a20 20 0 0 1 35 -12 a25 25 0 0 1 45 5 a20 20 0 0 1 35 15 a15 15 0 0 1 -10 22 h-95 a15 15 0 0 1 -10 -30 z';
+      const path = new Path(cloudSvg, {
+        left,
+        top,
+        objectCaching: false,
+        ...common,
+      });
+      const baseW = path.width || 140;
+      const baseH = path.height || 75;
+      path.set({
+        scaleX: Math.max(0.15, w / baseW),
+        scaleY: Math.max(0.15, h / baseH),
+      });
+      return path;
+    }
+    case 'star': {
+      const star = new Polygon(starPoints(50, 22, 5), {
+        left,
+        top,
+        objectCaching: false,
+        ...common,
+      });
+      star.set({
+        scaleX: Math.max(0.1, w / 100),
+        scaleY: Math.max(0.1, h / 100),
+      });
+      return star;
+    }
+    default:
+      return null;
+  }
+};
+
+const serializeCanvas = (canvas: FabricCanvas): string =>
+  JSON.stringify(canvas.toObject(CUSTOM_SERIALIZE_PROPS));
+
 /**
  * Fabric.js v6 tabanlı vektör katmanı.
  *
- * - Serbest kalem (renk/kalınlık/opaklık), şekiller, oklar, metin ve yapışkan not
- * - Akıllı hizalama kılavuzları (merkez + diğer nesne kenarları)
+ * - Serbest kalem (renk/kalınlık/opaklık), fosforlu vurgu, lazer işaretçi, tüm şekiller, oklar, metin ve düzenlenebilir yapışkan not
+ * - Akıllı hizalama kılavuzları (merkez + diğer nesne kenarları) + opsiyonel ızgaraya yapışma
  * - Sınırsız tahtada Space+sürükle pan, Ctrl+tekerlek zoom
  * - Katman/özellik paneli için seçim, sıralama, kilit, gizleme, gruplama API'si
  */
@@ -217,6 +399,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
     snapToGridRef.current = snapToGrid;
     const lastEmittedRef = React.useRef<string>('');
     const isLoadingRef = React.useRef(false);
+    const loadSeqRef = React.useRef(0);
     const isSpaceDownRef = React.useRef(false);
     const isPanningRef = React.useRef(false);
     const panOriginRef = React.useRef<{ x: number; y: number; vpt: number[] } | null>(null);
@@ -247,7 +430,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
     const emit = React.useCallback(() => {
       const canvas = canvasRef.current;
       if (!canvas || isLoadingRef.current) return;
-      const json = JSON.stringify(canvas.toJSON());
+      const json = serializeCanvas(canvas);
       lastEmittedRef.current = json;
       callbacksRef.current.onSnapshotChange({
         json,
@@ -271,6 +454,31 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
       );
     }, []);
 
+    const loadJsonSafe = React.useCallback((canvas: FabricCanvas, json: string, notifyAfter = false) => {
+      if (!json) return;
+      const seq = ++loadSeqRef.current;
+      lastEmittedRef.current = json;
+      isLoadingRef.current = true;
+      void canvas
+        .loadFromJSON(json)
+        .then(() => {
+          if (seq !== loadSeqRef.current) return;
+          // Şeffaf arka plan sayesinde kağıt desenleri (çizgili, kareli, noktalı) görünür kalır.
+          canvas.backgroundColor = '';
+          canvas.getObjects().forEach((object) => ensureId(object));
+          canvas.requestRenderAll();
+        })
+        .finally(() => {
+          if (seq !== loadSeqRef.current) return;
+          isLoadingRef.current = false;
+          if (notifyAfter) {
+            emit();
+          } else {
+            callbacksRef.current.onLayersChange(collectLayers(canvas));
+          }
+        });
+    }, [emit]);
+
     /* ------------------------------ Kurulum ------------------------------ */
     React.useEffect(() => {
       const element = canvasElRef.current;
@@ -279,7 +487,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
       const canvas = new FabricCanvas(element, {
         width,
         height,
-        backgroundColor: '#ffffff',
+        backgroundColor: '',
         preserveObjectStacking: true,
         selection: true,
         fireRightClick: false,
@@ -288,23 +496,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
       });
       canvasRef.current = canvas;
 
-      const applySnapshot = (json: string) => {
-        if (!json) return;
-        lastEmittedRef.current = json;
-        isLoadingRef.current = true;
-        void canvas
-          .loadFromJSON(json)
-          .then(() => {
-            canvas.getObjects().forEach((object) => ensureId(object));
-            canvas.requestRenderAll();
-          })
-          .finally(() => {
-            isLoadingRef.current = false;
-            callbacksRef.current.onLayersChange(collectLayers(canvas));
-          });
-      };
-
-      applySnapshot(snapshot.json);
+      loadJsonSafe(canvas, snapshot.json, false);
       callbacksRef.current.onLayersChange(collectLayers(canvas));
 
       const handleAdded = (event: { target?: FabricObject }) => {
@@ -318,11 +510,18 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
       canvas.on('object:added', handleAdded);
       canvas.on('object:modified', handleModified);
       canvas.on('object:removed', handleRemoved);
+      canvas.on('text:editing:exited', handleModified);
       canvas.on('selection:created', handleSelection);
       canvas.on('selection:updated', handleSelection);
       canvas.on('selection:cleared', handleSelection);
       canvas.on('path:created', (event) => {
-        if (event.path) ensureId(event.path, 'drawing');
+        if (event.path) {
+          const isHighlighter = toolRef.current === 'highlighter';
+          ensureId(event.path, isHighlighter ? 'highlighter' : 'drawing');
+          if (!isHighlighter && styleRef.current.opacity < 1) {
+            event.path.set({ opacity: styleRef.current.opacity });
+          }
+        }
         emit();
       });
 
@@ -408,7 +607,6 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
         const line = new Line([start.x, start.y, end.x, end.y], {
           stroke: currentStyle.stroke,
           strokeWidth: currentStyle.strokeWidth,
-          opacity: currentStyle.opacity,
           strokeLineCap: 'round',
         });
         const angle = (Math.atan2(end.y - start.y, end.x - start.x) * 180) / Math.PI;
@@ -460,10 +658,30 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
           fill: '#78350F',
           lineHeight: 1.35,
         });
-        const group = new Group([note, label], { left: point.x, top: point.y });
-        (group as TaggedObject).hxKind = 'sticky';
+        const group = new Group([note, label], {
+          left: point.x,
+          top: point.y,
+          subTargetCheck: true,
+          interactive: true,
+        });
+        ensureId(group, 'sticky');
         return group;
       };
+
+      const handleDblClick = (info: { target?: FabricObject }) => {
+        const target = info.target;
+        if (!target) return;
+        if (target instanceof Group && (target as TaggedObject).hxKind === 'sticky') {
+          const textChild = target.getObjects().find((c) => c instanceof Textbox || c instanceof IText);
+          if (textChild instanceof Textbox || textChild instanceof IText) {
+            canvas.setActiveObject(textChild);
+            textChild.enterEditing();
+            textChild.selectAll();
+            canvas.requestRenderAll();
+          }
+        }
+      };
+      canvas.on('mouse:dblclick', handleDblClick);
 
       const handleMouseDown = (info: PointerEventInfo) => {
         const pointer = info.e as MouseEvent;
@@ -528,8 +746,8 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
               stroke: currentStyle.stroke,
               strokeWidth: currentStyle.strokeWidth,
               opacity: currentStyle.opacity,
-              rx: 4,
-              ry: 4,
+              rx: 6,
+              ry: 6,
             });
           } else if (activeTool === 'ellipse') {
             temp = new Ellipse({
@@ -560,12 +778,28 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
               opacity: currentStyle.opacity,
               strokeLineCap: 'round',
             });
+          } else {
+            // diamond, parallelogram, hexagon, cylinder, cloud, star — canlı sürükleme kılavuz çerçevesi
+            temp = new Rect({
+              left: point.x,
+              top: point.y,
+              width: 1,
+              height: 1,
+              fill: currentStyle.fill,
+              stroke: currentStyle.stroke,
+              strokeWidth: Math.max(1, currentStyle.strokeWidth),
+              strokeDashArray: [5, 4],
+              opacity: Math.max(0.35, currentStyle.opacity * 0.7),
+              rx: 4,
+              ry: 4,
+            });
           }
 
           if (temp) {
             ensureId(temp, activeTool);
+            isLoadingRef.current = true;
             canvas.add(temp);
-            canvas.setActiveObject(temp);
+            isLoadingRef.current = false;
             dragRef.current = { start: point, temp };
           }
           return;
@@ -631,15 +865,19 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
         const dragWidth = Math.abs(point.x - drag.start.x);
         const dragHeight = Math.abs(point.y - drag.start.y);
         const temp = drag.temp;
+        const minX = Math.min(drag.start.x, point.x);
+        const minY = Math.min(drag.start.y, point.y);
 
         if (temp instanceof Line && (activeTool === 'arrow' || activeTool === 'arrow-double')) {
+          isLoadingRef.current = true;
           canvas.remove(temp);
+          isLoadingRef.current = false;
           const end =
             dragWidth < 4 && dragHeight < 4
               ? new Point(drag.start.x + 160, drag.start.y + 40)
               : point;
           const arrow = createArrow(drag.start, end, currentStyle, activeTool === 'arrow-double');
-          ensureId(arrow, 'arrow');
+          ensureId(arrow, activeTool);
           canvas.add(arrow);
           canvas.setActiveObject(arrow);
           canvas.requestRenderAll();
@@ -647,27 +885,31 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
           return;
         }
 
-        if (activeTool === 'star') {
-          const starWidth = dragWidth < 4 ? 140 : dragWidth;
-          const starHeight = dragHeight < 4 ? 140 : dragHeight;
-          const star = new Polygon(starPoints(50, 22, 5), {
-            left: dragWidth < 4 ? drag.start.x : Math.min(drag.start.x, point.x),
-            top: dragHeight < 4 ? drag.start.y : Math.min(drag.start.y, point.y),
-            fill: currentStyle.fill,
-            stroke: currentStyle.stroke,
-            strokeWidth: currentStyle.strokeWidth,
-            opacity: currentStyle.opacity,
-            objectCaching: false,
-          });
-          star.set({
-            scaleX: Math.max(0.1, starWidth / 100),
-            scaleY: Math.max(0.1, starHeight / 100),
-          });
-          ensureId(star, 'star');
-          canvas.add(star);
-          canvas.setActiveObject(star);
-          canvas.requestRenderAll();
-          callbacksRef.current.onToolConsumed?.('select');
+        if (
+          activeTool === 'diamond' ||
+          activeTool === 'parallelogram' ||
+          activeTool === 'hexagon' ||
+          activeTool === 'cylinder' ||
+          activeTool === 'cloud' ||
+          activeTool === 'star'
+        ) {
+          if (temp) {
+            isLoadingRef.current = true;
+            canvas.remove(temp);
+            isLoadingRef.current = false;
+          }
+          const finalW = dragWidth < 8 ? 140 : dragWidth;
+          const finalH = dragHeight < 8 ? (activeTool === 'star' ? 140 : 100) : dragHeight;
+          const left = dragWidth < 8 ? drag.start.x : minX;
+          const top = dragHeight < 8 ? drag.start.y : minY;
+          const shape = buildBoxShape(activeTool, left, top, finalW, finalH, currentStyle);
+          if (shape) {
+            ensureId(shape, activeTool);
+            canvas.add(shape);
+            canvas.setActiveObject(shape);
+            canvas.requestRenderAll();
+            callbacksRef.current.onToolConsumed?.('select');
+          }
           return;
         }
 
@@ -684,6 +926,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
           }
           canvas.setActiveObject(temp);
           canvas.requestRenderAll();
+          emit();
           callbacksRef.current.onToolConsumed?.('select');
         }
       };
@@ -703,10 +946,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
           setLaserPoint(null);
         }
 
-        const callback = callbacksRef.current.onPointerActivity;
-        if (callback) {
-          callback(point);
-        }
+        callbacksRef.current.onPointerActivity?.(point);
       };
       const handlePointerLeave = () => {
         setLaserPoint(null);
@@ -719,14 +959,24 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
       const handleWheel = (event: WheelEvent) => {
         if (!event.ctrlKey && !event.metaKey) return;
         event.preventDefault();
-        const rect = element.getBoundingClientRect();
-        const nextZoom = clamp(
-          canvas.getZoom() * (event.deltaY < 0 ? 1.08 : 0.92),
-          MIN_ZOOM,
-          MAX_ZOOM
-        );
-        canvas.zoomToPoint(new Point(event.clientX - rect.left, event.clientY - rect.top), nextZoom);
-        callbacksRef.current.onZoomChange(nextZoom);
+        event.stopPropagation();
+        if (modeRef.current === 'whiteboard') {
+          const rect = element.getBoundingClientRect();
+          const nextZoom = clamp(
+            canvas.getZoom() * (event.deltaY < 0 ? 1.08 : 0.92),
+            MIN_ZOOM,
+            MAX_ZOOM
+          );
+          canvas.zoomToPoint(new Point(event.clientX - rect.left, event.clientY - rect.top), nextZoom);
+          callbacksRef.current.onZoomChange(nextZoom);
+        } else {
+          const nextZoom = clamp(
+            Math.round(zoomRef.current * (event.deltaY < 0 ? 1.08 : 0.92) * 100) / 100,
+            MIN_ZOOM,
+            MAX_ZOOM
+          );
+          callbacksRef.current.onZoomChange(nextZoom);
+        }
       };
       containerRef.current?.addEventListener('wheel', handleWheel, { passive: false });
 
@@ -761,26 +1011,15 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
         canvas.dispose();
         canvasRef.current = null;
       };
-    }, []);
+    }, [emit, loadJsonSafe]);
 
     /* ------------------------- Prop senkronizasyonu ------------------------- */
     React.useEffect(() => {
       const canvas = canvasRef.current;
       if (!canvas) return;
       if (!snapshot.json || snapshot.json === lastEmittedRef.current) return;
-      lastEmittedRef.current = snapshot.json;
-      isLoadingRef.current = true;
-      void canvas
-        .loadFromJSON(snapshot.json)
-        .then(() => {
-          canvas.getObjects().forEach((object) => ensureId(object));
-          canvas.requestRenderAll();
-        })
-        .finally(() => {
-          isLoadingRef.current = false;
-          callbacksRef.current.onLayersChange(collectLayers(canvas));
-        });
-    }, [snapshot.json]);
+      loadJsonSafe(canvas, snapshot.json, false);
+    }, [snapshot.json, loadJsonSafe]);
 
     React.useEffect(() => {
       const canvas = canvasRef.current;
@@ -793,11 +1032,11 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
 
     React.useEffect(() => {
       const canvas = canvasRef.current;
-      if (!canvas) return;
+      if (!canvas || mode !== 'whiteboard') return;
       if (Math.abs(canvas.getZoom() - zoom) < 0.001) return;
       canvas.setZoom(zoom);
       canvas.requestRenderAll();
-    }, [zoom]);
+    }, [zoom, mode]);
 
     React.useEffect(() => {
       const canvas = canvasRef.current;
@@ -811,18 +1050,21 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
       canvas.skipTargetFind = pencil || highlighter || laser;
 
       if (highlighter) {
-        const brush = new PencilBrush(canvas) as PencilBrush & { opacity?: number };
-        brush.color = 'rgba(250, 204, 21, 0.45)';
-        brush.width = 28;
+        const brush = new PencilBrush(canvas);
+        const isDefaultDark = style.stroke.toLowerCase() === '#1e293b' || style.stroke.toLowerCase() === '#0f172a';
+        brush.color = isDefaultDark ? 'rgba(250, 204, 21, 0.42)' : hexToRgba(style.stroke, 0.36);
+        brush.width = Math.max(18, style.strokeWidth * 6);
         brush.decimate = 3;
         canvas.freeDrawingBrush = brush;
       } else {
-        const brush = new PencilBrush(canvas) as PencilBrush & { opacity?: number };
+        const brush = new PencilBrush(canvas);
         brush.color = style.stroke;
         brush.width = Math.max(1, style.strokeWidth * 2);
         brush.decimate = 3;
         canvas.freeDrawingBrush = brush;
       }
+
+      if (!laser) setLaserPoint(null);
 
       canvas.defaultCursor =
         mode === 'whiteboard' && isSpaceDownRef.current
@@ -836,104 +1078,79 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
     }, [mode, style.stroke, style.strokeWidth, tool]);
 
     /* ------------------------------ İmperatif API ------------------------------ */
-    const addShapeAtCenter = React.useCallback((shapeTool: VectorTool) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const currentStyle = styleRef.current;
-      const centerX = canvas.getWidth() / 2;
-      const centerY = canvas.getHeight() / 2;
-      const common = {
-        fill: currentStyle.fill,
-        stroke: currentStyle.stroke,
-        strokeWidth: currentStyle.strokeWidth,
-        opacity: currentStyle.opacity,
-      };
-      let object: FabricObject | null = null;
+    const addShapeAtCenter = React.useCallback(
+      (shapeTool: VectorTool) => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const currentStyle = styleRef.current;
+        const centerX = canvas.getWidth() / 2;
+        const centerY = canvas.getHeight() / 2;
 
-      switch (shapeTool) {
-        case 'rect':
-          object = new Rect({ left: centerX - 90, top: centerY - 60, width: 180, height: 120, rx: 6, ry: 6, ...common });
-          break;
-        case 'ellipse':
-          object = new Ellipse({ left: centerX - 80, top: centerY - 60, rx: 80, ry: 60, ...common });
-          break;
-        case 'triangle':
-          object = new Triangle({ left: centerX - 80, top: centerY - 70, width: 160, height: 140, ...common });
-          break;
-        case 'diamond':
-          object = new Polygon(
-            [
-              { x: 80, y: 0 },
-              { x: 160, y: 70 },
-              { x: 80, y: 140 },
-              { x: 0, y: 70 },
-            ],
-            { left: centerX - 80, top: centerY - 70, ...common }
-          );
-          break;
-        case 'parallelogram':
-          object = new Polygon(
-            [
-              { x: 40, y: 0 },
-              { x: 180, y: 0 },
-              { x: 140, y: 110 },
-              { x: 0, y: 110 },
-            ],
-            { left: centerX - 90, top: centerY - 55, ...common }
-          );
-          break;
-        case 'hexagon':
-          object = new Polygon(
-            [
-              { x: 40, y: 0 },
-              { x: 120, y: 0 },
-              { x: 160, y: 70 },
-              { x: 120, y: 140 },
-              { x: 40, y: 140 },
-              { x: 0, y: 70 },
-            ],
-            { left: centerX - 80, top: centerY - 70, ...common }
-          );
-          break;
-        case 'cylinder': {
-          const topEl = new Ellipse({ rx: 60, ry: 20, fill: currentStyle.fill, stroke: currentStyle.stroke, strokeWidth: currentStyle.strokeWidth });
-          const bottomEl = new Ellipse({ rx: 60, ry: 20, top: 90, fill: currentStyle.fill, stroke: currentStyle.stroke, strokeWidth: currentStyle.strokeWidth });
-          const body = new Rect({ left: -60, top: 20, width: 120, height: 90, fill: currentStyle.fill, stroke: currentStyle.stroke, strokeWidth: currentStyle.strokeWidth });
-          object = new Group([bottomEl, body, topEl], { left: centerX - 60, top: centerY - 65, opacity: currentStyle.opacity });
-          break;
-        }
-        case 'cloud': {
-          const cloudSvg = 'M25 45 a20 20 0 0 1 35 -12 a25 25 0 0 1 45 5 a20 20 0 0 1 35 15 a15 15 0 0 1 -10 22 h-95 a15 15 0 0 1 -10 -30 z';
-          object = new Path(cloudSvg, {
-            left: centerX - 80,
-            top: centerY - 50,
-            scaleX: 1.2,
-            scaleY: 1.2,
-            ...common,
+        if (shapeTool === 'text') {
+          const text = new IText('Metin yazın', {
+            left: centerX - 90,
+            top: centerY - 20,
+            fontFamily: currentStyle.fontFamily,
+            fontSize: currentStyle.fontSize,
+            fill: currentStyle.textColor,
           });
-          break;
+          ensureId(text, 'text');
+          canvas.add(text);
+          canvas.setActiveObject(text);
+          text.enterEditing();
+          canvas.requestRenderAll();
+          emit();
+          return;
         }
-        case 'star': {
-          const star = new Polygon(starPoints(60, 26, 5), {
-            originX: 'center',
-            originY: 'center',
-            left: centerX,
-            top: centerY,
-            ...common,
+
+        if (shapeTool === 'sticky') {
+          const note = new Rect({
+            width: 220,
+            height: 160,
+            fill: '#FEF3C7',
+            stroke: '#F59E0B',
+            strokeWidth: 2,
+            rx: 12,
+            ry: 12,
           });
-          object = star;
-          break;
+          const label = new Textbox('Yapışkan not…', {
+            width: 196,
+            left: 12,
+            top: 12,
+            fontFamily: currentStyle.fontFamily,
+            fontSize: 16,
+            fill: '#78350F',
+          });
+          const group = new Group([note, label], {
+            left: centerX - 110,
+            top: centerY - 80,
+            subTargetCheck: true,
+            interactive: true,
+          });
+          ensureId(group, 'sticky');
+          canvas.add(group);
+          canvas.setActiveObject(group);
+          canvas.requestRenderAll();
+          emit();
+          return;
         }
-        case 'line':
-          object = new Line([centerX - 100, centerY, centerX + 100, centerY], {
+
+        if (shapeTool === 'line') {
+          const line = new Line([centerX - 100, centerY, centerX + 100, centerY], {
             stroke: currentStyle.stroke,
             strokeWidth: currentStyle.strokeWidth,
             opacity: currentStyle.opacity,
             strokeLineCap: 'round',
           });
-          break;
-        case 'arrow':
-        case 'arrow-double': {
+          ensureId(line, 'line');
+          canvas.add(line);
+          canvas.setActiveObject(line);
+          canvas.requestRenderAll();
+          emit();
+          return;
+        }
+
+        if (shapeTool === 'arrow' || shapeTool === 'arrow-double') {
           const start = new Point(centerX - 100, centerY);
           const end = new Point(centerX + 100, centerY);
           const head = new Triangle({
@@ -968,56 +1185,26 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
               })
             );
           }
-          object = new Group(parts, { opacity: currentStyle.opacity });
-          break;
-        }
-        case 'text': {
-          const text = new IText('Metin yazın', {
-            left: centerX - 90,
-            top: centerY - 20,
-            fontFamily: currentStyle.fontFamily,
-            fontSize: currentStyle.fontSize,
-            fill: currentStyle.textColor,
-          });
-          ensureId(text, 'text');
-          canvas.add(text);
-          canvas.setActiveObject(text);
-          text.enterEditing();
-          canvas.requestRenderAll();
-          emit();
-          return;
-        }
-        case 'sticky': {
-          const note = new Rect({ width: 220, height: 160, fill: '#FEF3C7', stroke: '#F59E0B', strokeWidth: 2, rx: 12, ry: 12 });
-          const label = new Textbox('Yapışkan not…', {
-            width: 196,
-            left: 12,
-            top: 12,
-            fontFamily: currentStyle.fontFamily,
-            fontSize: 16,
-            fill: '#78350F',
-          });
-          const group = new Group([note, label], { left: centerX - 110, top: centerY - 80 });
-          (group as TaggedObject).hxKind = 'sticky';
-          ensureId(group, 'sticky');
+          const group = new Group(parts, { opacity: currentStyle.opacity });
+          ensureId(group, shapeTool);
           canvas.add(group);
           canvas.setActiveObject(group);
           canvas.requestRenderAll();
           emit();
           return;
         }
-        default:
-          return;
-      }
 
-      if (object) {
-        ensureId(object, shapeTool);
-        canvas.add(object);
-        canvas.setActiveObject(object);
-        canvas.requestRenderAll();
-        emit();
-      }
-    }, [emit]);
+        const object = buildBoxShape(shapeTool, centerX - 80, centerY - 60, 160, 120, currentStyle);
+        if (object) {
+          ensureId(object, shapeTool);
+          canvas.add(object);
+          canvas.setActiveObject(object);
+          canvas.requestRenderAll();
+          emit();
+        }
+      },
+      [emit]
+    );
 
     React.useImperativeHandle(
       ref,
@@ -1025,6 +1212,10 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
         addShape: (shapeTool) => addShapeAtCenter(shapeTool),
         addText: () => addShapeAtCenter('text'),
         addSticky: () => addShapeAtCenter('sticky'),
+        getLayers: () => {
+          const canvas = canvasRef.current;
+          return canvas ? collectLayers(canvas) : [];
+        },
         deleteSelection: () => {
           const canvas = canvasRef.current;
           if (!canvas) return;
@@ -1059,7 +1250,6 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
           canvas.discardActiveObject();
           targets.forEach((object) => canvas.remove(object));
           const group = new Group(targets, {});
-          (group as TaggedObject).hxKind = 'group';
           ensureId(group, 'group');
           canvas.add(group);
           canvas.setActiveObject(group);
@@ -1106,10 +1296,11 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
           canvas.requestRenderAll();
           emit();
         },
-        toggleLock: () => {
+        toggleLock: (id) => {
           const canvas = canvasRef.current;
           if (!canvas) return;
-          const targets = canvas.getActiveObjects();
+          const direct = id ? findById(canvas, id) : undefined;
+          const targets = direct ? [direct] : canvas.getActiveObjects();
           if (!targets.length) return;
           const shouldLock = !targets.every((object) => object.lockMovementX);
           targets.forEach((object) => {
@@ -1123,17 +1314,19 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
               hoverCursor: shouldLock ? 'not-allowed' : 'move',
             });
           });
+          if (shouldLock && !direct) canvas.discardActiveObject();
           canvas.requestRenderAll();
           emit();
         },
-        toggleVisible: () => {
+        toggleVisible: (id) => {
           const canvas = canvasRef.current;
           if (!canvas) return;
-          const targets = canvas.getActiveObjects();
+          const direct = id ? findById(canvas, id) : undefined;
+          const targets = direct ? [direct] : canvas.getActiveObjects();
           if (!targets.length) return;
           const shouldHide = targets.some((object) => object.visible !== false);
           targets.forEach((object) => object.set({ visible: !shouldHide }));
-          canvas.discardActiveObject();
+          if (shouldHide) canvas.discardActiveObject();
           canvas.requestRenderAll();
           emit();
         },
@@ -1151,7 +1344,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
             canvas.setActiveObject(new ActiveSelection(objects, { canvas }));
           }
           canvas.requestRenderAll();
-          emit();
+          emitSelection();
         },
         updateSelection: (patch: LayerPatch) => {
           const canvas = canvasRef.current;
@@ -1162,18 +1355,43 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
             if (typeof patch.x === 'number') object.set({ left: patch.x });
             if (typeof patch.y === 'number') object.set({ top: patch.y });
             if (typeof patch.width === 'number' && (object.width ?? 0) > 0) {
-              object.set({ scaleX: patch.width / (object.width as number) });
+              object.set({ scaleX: Math.max(0.05, patch.width / (object.width as number)) });
             }
             if (typeof patch.height === 'number' && (object.height ?? 0) > 0) {
-              object.set({ scaleY: patch.height / (object.height as number) });
+              object.set({ scaleY: Math.max(0.05, patch.height / (object.height as number)) });
             }
             if (typeof patch.angle === 'number') object.set({ angle: patch.angle });
             if (typeof patch.opacity === 'number') object.set({ opacity: clamp(patch.opacity, 0, 1) });
-            if (typeof patch.fill === 'string') object.set({ fill: patch.fill });
-            if (typeof patch.stroke === 'string') object.set({ stroke: patch.stroke });
-            if (typeof patch.strokeWidth === 'number') object.set({ strokeWidth: patch.strokeWidth });
-            if (typeof patch.fontSize === 'number' && (object instanceof IText || object instanceof Textbox)) {
-              object.set({ fontSize: patch.fontSize });
+
+            if (object instanceof Group) {
+              const kind = (object as TaggedObject).hxKind;
+              object.getObjects().forEach((child) => {
+                if (child instanceof IText || child instanceof Textbox) {
+                  if (typeof patch.fontSize === 'number') child.set({ fontSize: patch.fontSize });
+                  if (typeof patch.fill === 'string' && kind !== 'sticky') {
+                    child.set({ fill: patch.fill });
+                  }
+                } else if (kind === 'arrow' || kind === 'arrow-double') {
+                  if (typeof patch.stroke === 'string') {
+                    if (child instanceof Line) child.set({ stroke: patch.stroke });
+                    else child.set({ fill: patch.stroke });
+                  }
+                  if (typeof patch.strokeWidth === 'number' && child instanceof Line) {
+                    child.set({ strokeWidth: patch.strokeWidth });
+                  }
+                } else {
+                  if (typeof patch.fill === 'string') child.set({ fill: patch.fill });
+                  if (typeof patch.stroke === 'string') child.set({ stroke: patch.stroke });
+                  if (typeof patch.strokeWidth === 'number') child.set({ strokeWidth: patch.strokeWidth });
+                }
+              });
+            } else {
+              if (typeof patch.fill === 'string') object.set({ fill: patch.fill });
+              if (typeof patch.stroke === 'string') object.set({ stroke: patch.stroke });
+              if (typeof patch.strokeWidth === 'number') object.set({ strokeWidth: patch.strokeWidth });
+              if (typeof patch.fontSize === 'number' && (object instanceof IText || object instanceof Textbox)) {
+                object.set({ fontSize: patch.fontSize });
+              }
             }
             object.setCoords();
           });
@@ -1218,7 +1436,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
             return { json: snapshot.json, width, height, zoom };
           }
           return {
-            json: JSON.stringify(canvas.toJSON()),
+            json: serializeCanvas(canvas),
             width: canvas.getWidth(),
             height: canvas.getHeight(),
             zoom: canvas.getZoom(),
@@ -1227,25 +1445,14 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
         loadSnapshot: (nextSnapshot) => {
           const canvas = canvasRef.current;
           if (!canvas) return;
-          lastEmittedRef.current = nextSnapshot.json;
-          isLoadingRef.current = true;
-          void canvas
-            .loadFromJSON(nextSnapshot.json)
-            .then(() => {
-              canvas.getObjects().forEach((object) => ensureId(object));
-              canvas.requestRenderAll();
-            })
-            .finally(() => {
-              isLoadingRef.current = false;
-              emit();
-            });
+          loadJsonSafe(canvas, nextSnapshot.json, true);
         },
         exportPng: (options = {}) => {
           const canvas = canvasRef.current;
           if (!canvas) return null;
           const multiplier = options.multiplier ?? 2;
           const previousBackground = canvas.backgroundColor;
-          if (options.transparent) canvas.backgroundColor = '';
+          canvas.backgroundColor = options.transparent ? '' : '#ffffff';
 
           const active = canvas.getActiveObjects();
           const targets =
@@ -1302,10 +1509,10 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
                 activeFilters.push(new filters.Invert());
               }
 
-              if (typeof options?.brightness === 'number') {
+              if (typeof options?.brightness === 'number' && options.brightness !== 0) {
                 activeFilters.push(new filters.Brightness({ brightness: options.brightness }));
               }
-              if (typeof options?.contrast === 'number') {
+              if (typeof options?.contrast === 'number' && options.contrast !== 0) {
                 activeFilters.push(new filters.Contrast({ contrast: options.contrast }));
               }
 
@@ -1320,28 +1527,39 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
         addSvg: (svgString, label) => {
           const canvas = canvasRef.current;
           if (!canvas || !svgString.trim()) return;
+          const placeOnCanvas = (object: FabricObject, w: number, h: number) => {
+            const maxWidth = Math.min(360, canvas.getWidth() * 0.6);
+            const maxHeight = Math.min(360, canvas.getHeight() * 0.6);
+            const scale = Math.min(1, maxWidth / Math.max(1, w), maxHeight / Math.max(1, h));
+            object.set({
+              left: canvas.getWidth() / 2 - (w * scale) / 2,
+              top: canvas.getHeight() / 2 - (h * scale) / 2,
+              scaleX: scale,
+              scaleY: scale,
+              opacity: styleRef.current.opacity,
+            });
+            ensureId(object, label ?? 'svg');
+            canvas.add(object);
+            canvas.setActiveObject(object);
+            canvas.requestRenderAll();
+            emit();
+          };
+
           void loadSVGFromString(svgString)
             .then(({ objects, options }) => {
               const valid = objects.filter((item): item is FabricObject => item !== null);
-              if (!valid.length) return;
-              const group = util.groupSVGElements(valid, options);
-              const boundsWidth = group.width ?? 120;
-              const boundsHeight = group.height ?? 120;
-              const maxWidth = Math.min(360, canvas.getWidth() * 0.6);
-              const maxHeight = Math.min(360, canvas.getHeight() * 0.6);
-              const scale = Math.min(1, maxWidth / Math.max(1, boundsWidth), maxHeight / Math.max(1, boundsHeight));
-              group.set({
-                left: canvas.getWidth() / 2 - (boundsWidth * scale) / 2,
-                top: canvas.getHeight() / 2 - (boundsHeight * scale) / 2,
-                scaleX: scale,
-                scaleY: scale,
-                opacity: styleRef.current.opacity,
+              if (valid.length > 0) {
+                const group = util.groupSVGElements(valid, options);
+                placeOnCanvas(group, group.width ?? 120, group.height ?? 120);
+                return;
+              }
+              // <foreignObject> gibi yalnızca tarayıcıda rasterleşen SVG'ler için güvenli fallback
+              const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgString)}`;
+              void FabricImage.fromURL(svgUrl).then((img) => {
+                if ((img.width ?? 0) > 0 && (img.height ?? 0) > 0) {
+                  placeOnCanvas(img, img.width ?? 160, img.height ?? 80);
+                }
               });
-              ensureId(group, label ?? 'svg');
-              canvas.add(group);
-              canvas.setActiveObject(group);
-              canvas.requestRenderAll();
-              emit();
             })
             .catch(() => undefined);
         },
@@ -1352,7 +1570,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
           canvas.requestRenderAll();
           callbacksRef.current.onZoomChange(1);
         },
-        addImage: (dataUrl) => {
+        addImage: (dataUrl, label) => {
           const canvas = canvasRef.current;
           if (!canvas || !dataUrl) return;
           void FabricImage.fromURL(dataUrl)
@@ -1370,7 +1588,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
                 scaleY: scale,
                 opacity: styleRef.current.opacity,
               });
-              ensureId(image, 'image');
+              ensureId(image, label ?? 'image');
               canvas.add(image);
               canvas.setActiveObject(image);
               canvas.requestRenderAll();
@@ -1401,12 +1619,12 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
           const canvas = canvasRef.current;
           if (!canvas) return;
           canvas.clear();
-          canvas.backgroundColor = '#ffffff';
+          canvas.backgroundColor = '';
           canvas.requestRenderAll();
           emit();
         },
       }),
-      [addShapeAtCenter, emit, height, snapshot.json, width, zoom]
+      [addShapeAtCenter, emit, emitSelection, height, loadJsonSafe, snapshot.json, width, zoom]
     );
 
     return (

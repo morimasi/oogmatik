@@ -13,12 +13,13 @@ import { MathFormulaModal } from './components/modals/MathFormulaModal';
 import { AIVectorModal } from './components/modals/AIVectorModal';
 import { QRCodeModal } from './components/modals/QRCodeModal';
 import { ChartDiagramModal } from './components/modals/ChartDiagramModal';
-import { WhiteboardMinimap } from './components/WhiteboardMinimap';
+import { WhiteboardMinimap, type MinimapViewport } from './components/WhiteboardMinimap';
 import { importPdfToHybridPages } from './utils/pdfImportService';
 import { useEditorHistory, useEditorShortcuts } from './hooks/useEditorHistory';
 import { useHybridCollaboration } from './hooks/useHybridCollaboration';
 import {
   captureElementToPng,
+  downloadPngDataUrl,
   exportDataUrlToPdf,
   exportDocumentToDocx,
   exportElementToPng,
@@ -36,8 +37,11 @@ import type { VectorStamp } from './utils/vectorStamps';
 import {
   A4_HEIGHT,
   A4_WIDTH,
+  MAX_ZOOM,
+  MIN_ZOOM,
   WHITEBOARD_HEIGHT,
   WHITEBOARD_WIDTH,
+  clamp,
   createEmptyDocument,
   createEmptyPage,
   type BackgroundPattern,
@@ -74,6 +78,7 @@ type Notice = { kind: 'success' | 'error' | 'info'; message: string } | null;
 const TOOL_KEYS: Record<string, VectorTool> = {
   v: 'select',
   p: 'pencil',
+  h: 'highlighter',
   r: 'rect',
   o: 'ellipse',
   t: 'triangle',
@@ -137,7 +142,9 @@ export const HybridEditor = ({
   const [qrModalOpen, setQrModalOpen] = React.useState(false);
   const [chartModalOpen, setChartModalOpen] = React.useState(false);
   const [showMinimap, setShowMinimap] = React.useState(true);
+  const [minimapViewport, setMinimapViewport] = React.useState<MinimapViewport | null>(null);
 
+  const scrollStageRef = React.useRef<HTMLDivElement>(null);
   const pageHandles = React.useRef(new Map<string, VectorCanvasHandle | null>());
   const whiteboardHandle = React.useRef<VectorCanvasHandle | null>(null);
   const pageElements = React.useRef(new Map<string, HTMLDivElement>());
@@ -225,6 +232,61 @@ export const HybridEditor = ({
     return pageHandles.current.get(activeId) ?? null;
   }, []);
 
+  React.useEffect(() => {
+    const handle = activeHandle();
+    if (handle) {
+      setLayers(handle.getLayers());
+    }
+  }, [doc.activePageId, doc.mode, activeHandle]);
+
+  const updateMinimapViewport = React.useCallback(() => {
+    const el = scrollStageRef.current;
+    if (!el || docRef.current.mode !== 'whiteboard') {
+      setMinimapViewport(null);
+      return;
+    }
+    const safeZoom = Math.max(MIN_ZOOM, zoom);
+    setMinimapViewport({
+      left: el.scrollLeft / safeZoom,
+      top: el.scrollTop / safeZoom,
+      width: el.clientWidth / safeZoom,
+      height: el.clientHeight / safeZoom,
+    });
+  }, [zoom]);
+
+  const centerWhiteboardScroll = React.useCallback(() => {
+    if (typeof window === 'undefined') return;
+    window.requestAnimationFrame(() => {
+      const el = scrollStageRef.current;
+      if (!el) return;
+      el.scrollLeft = Math.max(0, Math.round((WHITEBOARD_WIDTH - el.clientWidth) / 2));
+      el.scrollTop = Math.max(0, Math.round((WHITEBOARD_HEIGHT - el.clientHeight) / 2));
+      updateMinimapViewport();
+    });
+  }, [updateMinimapViewport]);
+
+  React.useEffect(() => {
+    if (isWhiteboard) {
+      updateMinimapViewport();
+    } else {
+      setMinimapViewport(null);
+    }
+  }, [isWhiteboard, zoom, layersOpen, updateMinimapViewport]);
+
+  React.useEffect(() => {
+    const el = scrollStageRef.current;
+    if (!el || doc.mode !== 'document') return undefined;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      setZoom((prev) =>
+        clamp(Math.round(prev * (event.deltaY < 0 ? 1.08 : 0.92) * 100) / 100, MIN_ZOOM, MAX_ZOOM)
+      );
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [doc.mode]);
+
   const handleUndo = React.useCallback(() => history.undo(), [history]);
   const handleRedo = React.useCallback(() => history.redo(), [history]);
 
@@ -260,7 +322,10 @@ export const HybridEditor = ({
         }
         return;
       }
-      const nextTool = TOOL_KEYS[event.key.toLowerCase()];
+      const nextTool =
+        event.shiftKey && event.key.toLowerCase() === 'a'
+          ? 'arrow-double'
+          : TOOL_KEYS[event.key.toLowerCase()];
       if (!nextTool) return;
       event.preventDefault();
       setTool(nextTool);
@@ -386,7 +451,7 @@ export const HybridEditor = ({
   const handleWhiteboardSnapshot = React.useCallback(
     (snapshot: CanvasSnapshot) => {
       commitDoc(
-        (current) => ({ ...current, whiteboard: { canvas: snapshot } }),
+        (current) => ({ ...current, whiteboard: { ...current.whiteboard, canvas: snapshot } }),
         'canvas:whiteboard'
       );
     },
@@ -420,7 +485,7 @@ export const HybridEditor = ({
           setNotice({ kind: 'error', message: 'Tahtada dışa aktarılacak nesne yok.' });
           return;
         }
-        notify(exportDataUrlToPdf(dataUrl, docRef.current.title, 'landscape'));
+        notify(await exportDataUrlToPdf(dataUrl, docRef.current.title, 'landscape'));
         return;
       }
       const elements = docRef.current.pages
@@ -445,12 +510,7 @@ export const HybridEditor = ({
           setNotice({ kind: 'error', message: 'Tahtada dışa aktarılacak nesne yok.' });
           return;
         }
-        const link = document.createElement('a');
-        link.href = dataUrl;
-        link.download = `${docRef.current.title || 'hibrit-tahta'}.png`;
-        link.rel = 'noopener';
-        link.click();
-        setNotice({ kind: 'success', message: 'PNG indirildi.' });
+        notify(downloadPngDataUrl(dataUrl, docRef.current.title || 'hibrit-tahta'));
         return;
       }
       const element = pageElements.current.get(activePage.id);
@@ -564,6 +624,9 @@ export const HybridEditor = ({
     setZoom(1);
     setTool('select');
     setVectorEditing(template.mode === 'whiteboard');
+    if (template.mode === 'whiteboard') {
+      centerWhiteboardScroll();
+    }
     setNotice({ kind: 'success', message: `"${template.title}" şablonu uygulandı.` });
   };
 
@@ -654,6 +717,9 @@ export const HybridEditor = ({
     setZoom(1);
     setTool('select');
     setVectorEditing(false);
+    if (mode === 'whiteboard') {
+      centerWhiteboardScroll();
+    }
   };
 
   const pageScale = zoom;
@@ -691,6 +757,7 @@ export const HybridEditor = ({
           setTool(nextTool);
           if (nextTool !== 'select') setVectorEditing(true);
         }}
+        onClearSelection={() => activeHandle()?.clearSelection()}
         vectorStyle={doc.vectorStyle}
         onVectorStyleChange={(patch) =>
           commitDoc(
@@ -744,14 +811,19 @@ export const HybridEditor = ({
       )}
 
       <div className="relative flex min-h-0 flex-1">
-        <div className="custom-scrollbar relative flex-1 overflow-auto bg-[var(--bg-secondary)] p-6">
-          <div className="pointer-events-none sticky top-0 z-30 mb-3 flex justify-center">
+        <div
+          ref={scrollStageRef}
+          onScroll={isWhiteboard ? updateMinimapViewport : undefined}
+          className="hybrid-scroll-stage custom-scrollbar relative flex-1 overflow-auto bg-[var(--bg-secondary)] p-6"
+        >
+          <div className="no-print pointer-events-none sticky top-0 z-30 mb-3 flex justify-center">
             <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-paper)]/95 p-1 shadow-lg backdrop-blur">
               <button
                 type="button"
                 onClick={() => {
                   setVectorEditing(false);
                   setTool('select');
+                  activeHandle()?.clearSelection();
                 }}
                 aria-pressed={!vectorEditing}
                 className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[9px] font-black uppercase tracking-wider ${
@@ -833,21 +905,19 @@ export const HybridEditor = ({
                   layers={layers}
                   showSelection={false}
                 />
-                {showMinimap && (
-                  <div className="absolute bottom-3 right-3 z-30">
-                    <WhiteboardMinimap layers={layers} zoom={pageScale} />
-                  </div>
-                )}
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-8">
+            <div className="flex flex-col items-center gap-8 print:gap-0">
               {doc.pages.map((page, index) => {
                 const isActive = page.id === activePage.id;
                 return (
                   <div
                     key={page.id}
-                    className="relative shrink-0"
+                    onMouseDown={() => {
+                      if (!isActive) selectPage(page.id);
+                    }}
+                    className="hybrid-page-frame relative shrink-0"
                     style={{
                       width: A4_WIDTH * pageScale,
                       height: A4_HEIGHT * pageScale,
@@ -856,12 +926,12 @@ export const HybridEditor = ({
                     }}
                   >
                     {showRulers && (
-                      <div className="absolute -top-5 left-0 z-20">
+                      <div className="no-print absolute -top-5 left-0 z-20">
                         <A4Ruler orientation="horizontal" scale={pageScale} />
                       </div>
                     )}
                     {showRulers && (
-                      <div className="absolute top-0 -left-5 z-20">
+                      <div className="no-print absolute top-0 -left-5 z-20">
                         <A4Ruler orientation="vertical" scale={pageScale} />
                       </div>
                     )}
@@ -904,7 +974,7 @@ export const HybridEditor = ({
                           onSnapshotChange={(snapshot) => handleCanvasSnapshot(page.id, snapshot)}
                           onLayersChange={(nextLayers) => handleLayersChange(page.id, nextLayers)}
                           onSelectionChange={(ids) => handleSelectionChange(page.id, ids)}
-                          onZoomChange={() => undefined}
+                          onZoomChange={(nextZoom) => setZoom(nextZoom)}
                           onToolConsumed={() => setTool('select')}
                           onPointerActivity={(point) => publishCursor(point, page.id)}
                         />
@@ -936,7 +1006,7 @@ export const HybridEditor = ({
                         showSelection={isActive}
                       />
 
-                      <span className="pointer-events-none absolute bottom-2 right-3 z-20 text-[10px] font-black uppercase tracking-[0.3em] text-slate-300">
+                      <span className="no-print pointer-events-none absolute bottom-2 right-3 z-20 text-[10px] font-black uppercase tracking-[0.3em] text-slate-300">
                         {index + 1} / {doc.pages.length}
                       </span>
                     </div>
@@ -947,6 +1017,27 @@ export const HybridEditor = ({
           )}
         </div>
 
+        {isWhiteboard && showMinimap && (
+          <div
+            className={`no-print pointer-events-none absolute bottom-4 z-30 transition-all ${
+              layersOpen ? 'right-[296px]' : 'right-4'
+            }`}
+          >
+            <WhiteboardMinimap
+              layers={layers}
+              zoom={pageScale}
+              viewport={minimapViewport}
+              onNavigate={(boardX, boardY) => {
+                const el = scrollStageRef.current;
+                if (!el) return;
+                el.scrollLeft = Math.max(0, boardX * pageScale - el.clientWidth / 2);
+                el.scrollTop = Math.max(0, boardY * pageScale - el.clientHeight / 2);
+                updateMinimapViewport();
+              }}
+            />
+          </div>
+        )}
+
         {layersOpen && (
           <LayersAndPropertiesPanel
             layers={layers}
@@ -954,8 +1045,8 @@ export const HybridEditor = ({
             mode={doc.mode}
             onSelect={selectLayer}
             onReorder={(action) => activeHandle()?.reorder(action)}
-            onToggleLock={() => activeHandle()?.toggleLock()}
-            onToggleVisible={() => activeHandle()?.toggleVisible()}
+            onToggleLock={(id) => activeHandle()?.toggleLock(id)}
+            onToggleVisible={(id) => activeHandle()?.toggleVisible(id)}
             onGroup={() => activeHandle()?.groupSelection()}
             onUngroup={() => activeHandle()?.ungroupSelection()}
             onDuplicate={() => activeHandle()?.duplicateSelection()}
@@ -967,7 +1058,7 @@ export const HybridEditor = ({
         )}
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)] bg-[var(--bg-paper)] px-3 py-1.5 text-[8px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+      <footer className="no-print flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)] bg-[var(--bg-paper)] px-3 py-1.5 text-[8px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
         <span>
           {isWhiteboard
             ? `Sınırsız tahta • ${layers.length} katman`
@@ -984,7 +1075,7 @@ export const HybridEditor = ({
         <div
           role="status"
           aria-live="polite"
-          className={`absolute bottom-12 left-1/2 z-50 -translate-x-1/2 rounded-xl border px-3 py-2 text-[10px] font-bold shadow-2xl ${
+          className={`no-print absolute bottom-12 left-1/2 z-50 -translate-x-1/2 rounded-xl border px-3 py-2 text-[10px] font-bold shadow-2xl ${
             notice.kind === 'error'
               ? 'border-rose-400/40 bg-rose-500/10 text-rose-500'
               : notice.kind === 'success'
@@ -1001,6 +1092,10 @@ export const HybridEditor = ({
         onClose={() => setMathModalOpen(false)}
         onInsert={(svg) => {
           activeHandle()?.addSvg(svg, 'formula');
+          setVectorEditing(true);
+        }}
+        onInsertImage={(dataUrl, label) => {
+          activeHandle()?.addImage(dataUrl, label ?? 'formula');
           setVectorEditing(true);
         }}
       />
@@ -1025,6 +1120,10 @@ export const HybridEditor = ({
         onClose={() => setChartModalOpen(false)}
         onInsert={(svg, label) => {
           activeHandle()?.addSvg(svg, label);
+          setVectorEditing(true);
+        }}
+        onInsertImage={(dataUrl, label) => {
+          activeHandle()?.addImage(dataUrl, label ?? 'grafik');
           setVectorEditing(true);
         }}
       />
