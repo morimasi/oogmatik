@@ -67,6 +67,11 @@ export interface HybridEditorProps {
   title?: string;
   className?: string;
   height?: number | string;
+  /**
+   * Gömülü mod: çalışma kâğıdı görünümünün içinde açılır. Kompakt başlar
+   * (katman paneli ve mini harita kapalı), tam ekran davranışı değişmez.
+   */
+  embedded?: boolean;
   /** Verilirse editör gerçek zamanlı odaya bağlanır (canlı imleç + belge senkronu). */
   collaboration?: HybridCollaborationOptions;
   onCollaborationLeave?: () => void;
@@ -112,7 +117,8 @@ export const HybridEditor = ({
   onSave,
   title,
   className = '',
-  height = 760,
+  embedded = false,
+  height = embedded ? '100%' : 760,
   collaboration,
   onCollaborationLeave,
   onCopyRoomLink,
@@ -131,7 +137,7 @@ export const HybridEditor = ({
   const [zoom, setZoom] = React.useState(1);
   const [layers, setLayers] = React.useState<LayerInfo[]>([]);
   const [selectedLayerIds, setSelectedLayerIds] = React.useState<string[]>([]);
-  const [layersOpen, setLayersOpen] = React.useState(true);
+  const [layersOpen, setLayersOpen] = React.useState(!embedded);
   const [vectorEditing, setVectorEditing] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [notice, setNotice] = React.useState<Notice>(null);
@@ -141,7 +147,7 @@ export const HybridEditor = ({
   const [aiVectorModalOpen, setAiVectorModalOpen] = React.useState(false);
   const [qrModalOpen, setQrModalOpen] = React.useState(false);
   const [chartModalOpen, setChartModalOpen] = React.useState(false);
-  const [showMinimap, setShowMinimap] = React.useState(true);
+  const [showMinimap, setShowMinimap] = React.useState(!embedded);
   const [minimapViewport, setMinimapViewport] = React.useState<MinimapViewport | null>(null);
 
   const scrollStageRef = React.useRef<HTMLDivElement>(null);

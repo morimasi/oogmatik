@@ -32,8 +32,14 @@ export interface StorageLike {
 export const DRAFT_MAX_BYTES = 4_000_000;
 export const DRAFT_KEY_PREFIX = 'bdmind.hybrid.editor.draft.v1';
 
-export const hybridDraftKey = (ownerKey?: string | null): string =>
-  ownerKey ? `${DRAFT_KEY_PREFIX}:${ownerKey}` : DRAFT_KEY_PREFIX;
+export const hybridDraftKey = (
+  ownerKey?: string | null,
+  scopeKey?: string | null
+): string => {
+  const base = ownerKey ? `${DRAFT_KEY_PREFIX}:${ownerKey}` : DRAFT_KEY_PREFIX;
+  // Etkinlik bağlantılı taslak: her etkinlik kendi hibrit belgesini saklar.
+  return scopeKey ? `${base}:${scopeKey}` : base;
+};
 
 const resolveStorage = (override?: StorageLike | null): StorageLike | null => {
   if (override) return override;
@@ -83,7 +89,8 @@ export const writeHybridDraft = (
   json: string,
   meta: { title?: string } = {},
   storage?: StorageLike | null,
-  ownerKey?: string | null
+  ownerKey?: string | null,
+  scopeKey?: string | null
 ): DraftWriteResult => {
   if (typeof json !== 'string') {
     return { ok: false, reason: 'serialize', message: 'Belge serileştirilemedi.' };
@@ -109,7 +116,7 @@ export const writeHybridDraft = (
   };
 
   try {
-    target.setItem(hybridDraftKey(ownerKey), JSON.stringify(result));
+    target.setItem(hybridDraftKey(ownerKey, scopeKey), JSON.stringify(result));
     return {
       ok: true,
       meta: { savedAt: result.savedAt, title: result.title, bytes: result.bytes },
@@ -125,20 +132,22 @@ export const writeHybridDraft = (
 
 export const readHybridDraft = (
   storage?: StorageLike | null,
-  ownerKey?: string | null
+  ownerKey?: string | null,
+  scopeKey?: string | null
 ): StoredHybridDraft | null => {
   const target = resolveStorage(storage);
-  return readStored(target, hybridDraftKey(ownerKey));
+  return readStored(target, hybridDraftKey(ownerKey, scopeKey));
 };
 
 export const clearHybridDraft = (
   storage?: StorageLike | null,
-  ownerKey?: string | null
+  ownerKey?: string | null,
+  scopeKey?: string | null
 ): boolean => {
   const target = resolveStorage(storage);
   if (!target) return false;
   try {
-    target.removeItem(hybridDraftKey(ownerKey));
+    target.removeItem(hybridDraftKey(ownerKey, scopeKey));
     return true;
   } catch {
     return false;

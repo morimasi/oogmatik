@@ -229,6 +229,38 @@ Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) mode
 
 ---
 
+### 1.4.2 Gömülü Hibrit Düzenleme Modu — Global Etkinlik ↔ Stüdyo Köprüsü
+
+**Dosya Konumu**: `services/hybridStudio/` · **Bileşen**: `components/hybrid-editor/HybridStudioEmbed.tsx` · **Store**: `store/useHybridStudioStore.ts`
+
+**Amaç**: AI/offline jeneratörle üretilen her çalışma kâğıdını, statik çıktı yerine Hibrit Belge & Vektör Stüdyosu içinde **canlı düzenlenebilir** hale getirmek. Sol taraftaki etkinlik ayarları paneli (`GeneratorView`) açık kalır; ayar/veri değiştiğinde yalnız jeneratör katmanı tazelenir.
+
+**Alt Modüller**:
+- `layout.ts` — A4 (794×1123, marj 64/56) akış motoru `PageFlow`: otomatik sayfa bölme, metin sarma, `createTextSpec/RectSpec/LineSpec/CircleSpec/ImageSpec`, disleksi paleti
+- `normalizeWorksheet.ts` — 61+ etkinlik şekli + 15 modern blok tipi → ortak `NormalizedSheet` (başlık, yönerge, paragraf, madde, ızgara, tablo, grafik, SVG/görsel, pedagogicalNote). `answer/correctAnswer/solution` **okunmaz**
+- `strategyRegistry.ts` — veri odaklı strateji seçimi: `svg` → `grid` → `cards` → `text` → `cards` (asla boş sayfa)
+- `hybridImportService.ts` — `WorksheetData` → `HybridDocumentSchema` (schemaVersion 2), `toPageList`, `attachBackgroundSpecs`
+- `hybridSyncService.ts` — `mergeGeneratorLayer` (z sırası: arka plan → jeneratör → kullanıcı), `clampUserObjects`, `shouldRefreshGenerator`, `countObjectsByOrigin`
+- `settingsSignature.ts` — `stableStringify` + FNV-1a `buildWorksheetSignature`
+- `strategies/buildFabricGrid.ts` — hücre hücre `Rect` + `Textbox` ızgara, `buildTableSpecs` (hücre hücre düzenlenir)
+- `strategies/buildHybridCards.ts` — numaralı kart, şıklar, cevap satırları; cevap basılmaz
+- `strategies/buildSvgLayer.ts` — SVG → taşınabilir görsel katman; `grafik` verisinden saf Fabric sütun/çizgi/pasta grafik
+- `strategies/buildRasterPage.ts` — `html2canvas` 2.4× yakalama → `hxOrigin: 'generator-bg'` arka plan (legacy şablon sadakati)
+
+**Kaynak etiketleri** (`types/editor.types.ts`): `hxOrigin: 'generator' | 'user' | 'generator-bg'`, `hxGenerator { activityType, signature, strategy, itemIndex, blockType, sourceField }`, belge düzeyi `generatorSource`. Serileştirme: `CUSTOM_SERIALIZE_PROPS` (`hxId, hxKind, hxOrigin, hxGenerator, hxLayer`). Etiketsiz nesne **kullanıcı** sayılır (v1 belgeler güvenle açılır).
+
+**Imperatif API** (`VectorCanvasHandle`): `addObjectsFromJson`, `replaceLayerByOrigin`, `removeByOrigin`, `getObjectsByOrigin`, `selectByOrigin`, `groupByOrigin`, `getGeneratorSignature`, `getSnapshotObjects`.
+
+**Kabuk Entegrasyonu**: `ContentArea` üst çubuğundaki "Hibrit Düzenleme Modu" düğmesi stüdyoyu önizlemenin üzerine `absolute inset-0 z-40` açar. Tek panel kuralı: A4 tasarımcısı açılınca hibrit stüdyo kapanır ve tersi. `HybridEditor` `embedded` prop'u kompakt başlangıç sağlar (katman paneli + mini harita kapalı, yükseklik %100).
+
+**Kalıcılık**: `hybridEditorDraftService` `scopeKey` ile etkinlik başına ayrı taslak yuvası (`…:activity:<ActivityType>`).
+
+**Test**: `tests/hybridImport.test.ts`, `tests/hybridGridBuilder.test.ts`, `tests/hybridOriginSync.test.ts`, `tests/hybridStrategyCoverage.test.ts` + mevcut `hybridEditor`/`hybridCollaboration`/`hybridStudioWiring` regresyonu.
+
+**Yazılım Mühendisi Notu**: Dönüştürücüler canvas'a dokunmaz; saf `HybridObjectSpec[]` üretir (jsdom'da test edilebilir). Yeniden üretimde belge yeniden mount edilir (undo yığını sıfırlanır, içerik korunur). Raster arka plan metni düzenlenemez; varsayılan değildir. Ayrıntılı sözleşme: kök dizindeki `donusum.md`.
+
+---
+
 ### 1.5 UniversalStudio — Evrensel Çalışma Kâğıdı Adaptörü
 
 **Dosya Konumu**: `components/UniversalStudio/`

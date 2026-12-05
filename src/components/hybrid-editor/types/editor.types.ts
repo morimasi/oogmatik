@@ -83,8 +83,49 @@ export interface VectorStyle {
   textColor: string;
 }
 
+/** Jeneratör katmanı üretim stratejisi. */
+export type HybridGeneratorStrategy = 'grid' | 'cards' | 'text' | 'svg' | 'raster';
+
+/** Katman kaynağı: jeneratör, kullanıcı veya raster arka plan. */
+export type HybridOrigin = 'generator' | 'user' | 'generator-bg';
+
+/** Baskı katmanı: içerik veya yalnız öğretmen için ek açıklama. */
+export type HybridLayer = 'content' | 'annotation';
+
+/** Otomatik üretilen nesnelerin kimlik kartı (yeniden üretimde tazelenir). */
+export interface HybridGeneratorMeta {
+  activityType: string;
+  signature: string;
+  strategy?: HybridGeneratorStrategy;
+  itemIndex?: number;
+  blockType?: string;
+  sourceField?: string;
+}
+
+/** Belge düzeyinde üretim kaynağı — imza değişince yalnız jeneratör katmanı tazelenir. */
+export interface HybridGeneratorSource {
+  activityType: string;
+  signature: string;
+  strategy: HybridGeneratorStrategy;
+  updatedAt: string;
+}
+
+/**
+ * Fabric uyumlu nesne tanımı. `hxOrigin` etiketi taşımayan nesneler kullanıcı
+ * katmanı sayılır; böylece hiçbir kullanıcı eklemesi yeniden üretimde silinmez.
+ */
+export interface HybridObjectSpec {
+  type: string;
+  hxId: string;
+  hxKind: string;
+  hxOrigin: HybridOrigin;
+  hxLayer?: HybridLayer;
+  hxGenerator?: HybridGeneratorMeta;
+  [key: string]: unknown;
+}
+
 export interface HybridDocumentSchema {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   id: string;
   title: string;
   mode: EditorMode;
@@ -93,6 +134,11 @@ export interface HybridDocumentSchema {
   whiteboard: WhiteboardState;
   vectorStyle: VectorStyle;
   updatedAt: string;
+  /**
+   * Dolu ise belge bir etkinlik üretiminden türedi: yeniden üretimde yalnız
+   * `hxOrigin: 'generator'` katmanı tazelenir, kullanıcı eklemeleri korunur.
+   */
+  generatorSource?: HybridGeneratorSource;
 }
 
 export interface LayerInfo {
@@ -156,6 +202,30 @@ export interface VectorCanvasHandle {
     filterType: 'grayscale' | 'sepia' | 'invert' | 'none',
     options?: { brightness?: number; contrast?: number }
   ) => void;
+  /** Jeneratör katmanı: nesneleri JSON olarak ekler (tek geçmiş adımı). */
+  addObjectsFromJson: (
+    objects: HybridObjectSpec[],
+    origin?: HybridOrigin,
+    meta?: HybridGeneratorMeta
+  ) => void;
+  /** Yalnız belirli bir kaynağın katmanını yeni nesnelerle değiştirir. */
+  replaceLayerByOrigin: (
+    origin: HybridOrigin,
+    objects: HybridObjectSpec[],
+    meta?: HybridGeneratorMeta
+  ) => void;
+  /** Belirli kaynaktaki nesneleri siler; silinen nesne sayısını döndürür. */
+  removeByOrigin: (origin: HybridOrigin) => number;
+  /** Belirli kaynaktaki nesnelerin JSON tanımlarını döndürür. */
+  getObjectsByOrigin: (origin: HybridOrigin) => HybridObjectSpec[];
+  /** Belirli kaynaktaki nesneleri seçer; seçilen sayısını döndürür. */
+  selectByOrigin: (origin: HybridOrigin) => number;
+  /** Belirli kaynaktaki nesneleri tek grupta toplar; gruplanan sayısını döndürür. */
+  groupByOrigin: (origin: HybridOrigin, label?: string) => number;
+  /** Tuvaldeki jeneratör imzası (yoksa boş metin). */
+  getGeneratorSignature: () => string;
+  /** Tuvaldeki tüm nesnelerin JSON tanımları (etiketleriyle). */
+  getSnapshotObjects: () => HybridObjectSpec[];
   clear: () => void;
 }
 
@@ -218,3 +288,46 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 export const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
+
+/** Bilinmeyen bir değerin Fabric nesne tanımı olup olmadığını daraltır. */
+export const isHybridObjectSpec = (value: unknown): value is HybridObjectSpec => {
+  if (!isRecord(value)) return false;
+  return typeof value.type === 'string' && typeof value.hxId === 'string';
+};
+
+/**
+ * Anlık görüntü JSON'undan nesne listesini okur. Etiketsiz nesneler kullanıcı
+ * katmanına yazılır: eski belgeler (schemaVersion 1) açıldığında kullanıcı
+ * içeriği yanlışlıkla "jeneratör" sayılıp silinmez.
+ */
+export const readSnapshotObjects = (json: string | undefined | null): HybridObjectSpec[] => {
+  if (!json) return [];
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (!isRecord(parsed) || !Array.isArray(parsed.objects)) return [];
+    return parsed.objects.filter(isHybridObjectSpec).map((object) => ({
+      ...object,
+      hxOrigin: object.hxOrigin ?? 'user',
+      hxKind: object.hxKind ?? object.type,
+    }));
+  } catch {
+    return [];
+  }
+};
+
+/** Nesne listesini Fabric uyumlu anlık görüntü JSON'una çevirir. */
+export const writeSnapshotObjects = (objects: HybridObjectSpec[]): string =>
+  JSON.stringify({ version: '6.0.0', objects });
+
+/** Bir nesneye kaynak etiketi ekler (mevcut etiket korunur). */
+export const tagObjectSpec = (
+  object: HybridObjectSpec,
+  origin: HybridOrigin,
+  meta?: HybridGeneratorMeta
+): HybridObjectSpec => ({
+  ...object,
+  hxId: object.hxId,
+  hxKind: object.hxKind ?? object.type,
+  hxOrigin: origin,
+  ...(meta ? { hxGenerator: object.hxGenerator ?? meta } : {}),
+});

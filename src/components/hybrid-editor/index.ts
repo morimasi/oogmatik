@@ -4,6 +4,7 @@ export {
   type HybridEditorProps,
   type HybridCollaborationOptions,
 } from './HybridEditor';
+export { HybridStudioEmbed, type HybridStudioEmbedProps } from './HybridStudioEmbed';
 export { TopToolbar, type TopToolbarProps } from './components/TopToolbar';
 export { RichTextBlock } from './components/RichTextBlock';
 export { VectorCanvas } from './components/VectorCanvas';

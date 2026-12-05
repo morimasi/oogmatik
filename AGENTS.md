@@ -279,3 +279,18 @@ Find and fix all activities across 4 categories (Görsel & Mekansal, Okuduğunu 
 ### Build
 - `npm run build` passes (no TS regressions beyond pre-existing errors in FascicleActivityPicker, FascicleSidebar, FascicleTemplatesModal, ScreeningAssessment)
 
+
+---
+
+## 🖇️ Hibrit Stüdyo ↔ Global Etkinlik Köprüsü (Gömülü Mod)
+
+Global etkinlikler artık Hibrit Belge & Vektör Stüdyosu içinde **canlı** düzenlenir.
+Ayrıntılı sözleşme: `donusum.md` · Modül bilgisi: `.claude/MODULE_KNOWLEDGE.md` §1.4.2
+
+- **Akış**: `ActivityService.generate()` → `worksheetData` → `services/hybridStudio/hybridImportService.buildHybridDocument()` → `HybridObjectSpec[]` (Fabric JSON) → `HybridStudioEmbed` → `HybridEditor embedded`.
+- **Kaynak etiketleri**: `hxOrigin: 'generator' | 'user' | 'generator-bg'`; `hxGenerator.signature` ve belge düzeyi `generatorSource`. Etiketsiz nesne **kullanıcı** sayılır.
+- **Senkron**: `mergeGeneratorLayer()` yalnız `generator` katmanını tazeler; z sırası arka plan → jeneratör → kullanıcı. `clampUserObjects()` A4 dışına taşan kullanıcı nesnelerini içeri çeker.
+- **Stratejiler**: `svg` → `grid` → `cards` → `text` → `cards`. Hiçbir etkinlik boş sayfa üretmez (Kural #0).
+- **Kurallar**: `answer/correctAnswer/solution` normalize edilmez; `pedagogicalNote` tuvale yazılmaz (no-print panelde gösterilir); Lexend ve WCAG AA korunur; `any` yasak.
+- **Tek panel kuralı**: A4 tasarımcısı ile hibrit stüdyo aynı anda açık kalmaz.
+- **Test kapıları**: `tests/hybrid{Import,GridBuilder,OriginSync,StrategyCoverage}.test.ts`, `npx tsc --noEmit`, `npm run build`.

@@ -26,6 +26,9 @@ import {
   clamp,
   type CanvasSnapshot,
   type EditorMode,
+  type HybridGeneratorMeta,
+  type HybridObjectSpec,
+  type HybridOrigin,
   type LayerInfo,
   type LayerPatch,
   type VectorCanvasHandle,
@@ -33,7 +36,13 @@ import {
   type VectorTool,
 } from '../types/editor.types';
 
-type TaggedObject = FabricObject & { hxId?: string; hxKind?: string };
+type TaggedObject = FabricObject & {
+  hxId?: string;
+  hxKind?: string;
+  hxOrigin?: HybridOrigin;
+  hxGenerator?: HybridGeneratorMeta;
+  hxLayer?: string;
+};
 
 interface PointerEventInfo {
   e: TPointerEvent;
@@ -58,7 +67,7 @@ interface VectorCanvasProps {
   onPointerActivity?: (point: { x: number; y: number } | null) => void;
 }
 
-const CUSTOM_SERIALIZE_PROPS = ['hxId', 'hxKind'];
+const CUSTOM_SERIALIZE_PROPS = ['hxId', 'hxKind', 'hxOrigin', 'hxGenerator', 'hxLayer'];
 
 const SHAPE_TOOLS: VectorTool[] = [
   'rect',
@@ -133,8 +142,43 @@ const ensureId = (object: FabricObject, kind?: string): string => {
   const tagged = object as TaggedObject;
   if (!tagged.hxId) tagged.hxId = newObjectId();
   if (kind && !tagged.hxKind) tagged.hxKind = kind;
+  // Etiketsiz nesne kullanıcı katmanıdır: eski belgeler açıldığında ve elle
+  // eklenen her nesnede güvenli taraf korunur (yeniden üretimde silinmez).
+  if (!tagged.hxOrigin) tagged.hxOrigin = 'user';
   return tagged.hxId;
 };
+
+const isSpecLike = (value: unknown): value is HybridObjectSpec => {
+  if (!value || typeof value !== 'object') return false;
+  const record = value as Record<string, unknown>;
+  return typeof record.type === 'string' && typeof record.hxId === 'string';
+};
+
+/** Tuvaldeki tüm nesneleri (etiketleriyle) JSON tanımı olarak okur. */
+const readCanvasObjects = (canvas: FabricCanvas): HybridObjectSpec[] => {
+  const root = canvas.toObject(CUSTOM_SERIALIZE_PROPS) as unknown;
+  if (!root || typeof root !== 'object') return [];
+  const objects = (root as { objects?: unknown }).objects;
+  if (!Array.isArray(objects)) return [];
+  return objects.filter(isSpecLike);
+};
+
+const originOf = (object: HybridObjectSpec): HybridOrigin => object.hxOrigin ?? 'user';
+
+const tagSpec = (
+  object: HybridObjectSpec,
+  origin: HybridOrigin,
+  meta?: HybridGeneratorMeta
+): HybridObjectSpec => ({
+  ...object,
+  hxId: object.hxId,
+  hxKind: object.hxKind ?? object.type,
+  hxOrigin: origin,
+  ...(meta ? { hxGenerator: object.hxGenerator ?? meta } : {}),
+});
+
+const objectsJson = (objects: HybridObjectSpec[]): string =>
+  JSON.stringify({ version: '6.0.0', objects });
 
 const findById = (canvas: FabricCanvas, id: string): FabricObject | undefined =>
   canvas.getObjects().find((object) => (object as TaggedObject).hxId === id);
@@ -1645,6 +1689,89 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
           canvas.discardActiveObject();
           canvas.requestRenderAll();
           emitSelection();
+        },
+        addObjectsFromJson: (objects, origin = 'generator', meta) => {
+          const canvas = canvasRef.current;
+          if (!canvas || !objects.length) return;
+          const tagged = objects.map((object) => tagSpec(object, origin, meta));
+          const current = readCanvasObjects(canvas);
+          // Arka plan her zaman en altta kalır; içerik ve kullanıcı katmanı üstte.
+          const merged = origin === 'generator-bg' ? [...tagged, ...current] : [...current, ...tagged];
+          loadJsonSafe(canvas, objectsJson(merged), true);
+        },
+        replaceLayerByOrigin: (origin, objects, meta) => {
+          const canvas = canvasRef.current;
+          if (!canvas) return;
+          const kept = readCanvasObjects(canvas).filter((object) => originOf(object) !== origin);
+          const tagged = objects.map((object) => tagSpec(object, origin, meta));
+          const merged = origin === 'generator-bg' ? [...tagged, ...kept] : [...kept, ...tagged];
+          loadJsonSafe(canvas, objectsJson(merged), true);
+        },
+        removeByOrigin: (origin) => {
+          const canvas = canvasRef.current;
+          if (!canvas) return 0;
+          const current = readCanvasObjects(canvas);
+          const kept = current.filter((object) => originOf(object) !== origin);
+          const removed = current.length - kept.length;
+          if (!removed) return 0;
+          loadJsonSafe(canvas, objectsJson(kept), true);
+          return removed;
+        },
+        getObjectsByOrigin: (origin) => {
+          const canvas = canvasRef.current;
+          if (!canvas) return [];
+          return readCanvasObjects(canvas).filter((object) => originOf(object) === origin);
+        },
+        getSnapshotObjects: () => {
+          const canvas = canvasRef.current;
+          return canvas ? readCanvasObjects(canvas) : [];
+        },
+        getGeneratorSignature: () => {
+          const canvas = canvasRef.current;
+          if (!canvas) return '';
+          const match = readCanvasObjects(canvas).find((object) => object.hxGenerator?.signature);
+          return match?.hxGenerator?.signature ?? '';
+        },
+        selectByOrigin: (origin) => {
+          const canvas = canvasRef.current;
+          if (!canvas) return 0;
+          const targets = canvas
+            .getObjects()
+            .filter(
+              (object) =>
+                ((object as TaggedObject).hxOrigin ?? 'user') === origin && object.visible !== false
+            );
+          if (!targets.length) {
+            canvas.discardActiveObject();
+            canvas.requestRenderAll();
+            emitSelection();
+            return 0;
+          }
+          if (targets.length === 1) canvas.setActiveObject(targets[0]);
+          else canvas.setActiveObject(new ActiveSelection(targets, { canvas }));
+          canvas.requestRenderAll();
+          emitSelection();
+          return targets.length;
+        },
+        groupByOrigin: (origin, label) => {
+          const canvas = canvasRef.current;
+          if (!canvas) return 0;
+          const targets = canvas
+            .getObjects()
+            .filter((object) => ((object as TaggedObject).hxOrigin ?? 'user') === origin);
+          if (targets.length < 2) return 0;
+          canvas.discardActiveObject();
+          targets.forEach((object) => canvas.remove(object));
+          const group = new Group(targets, {});
+          ensureId(group, label ?? 'group');
+          const taggedGroup = group as TaggedObject;
+          taggedGroup.hxOrigin = origin;
+          taggedGroup.hxKind = 'group';
+          canvas.add(group);
+          canvas.setActiveObject(group);
+          canvas.requestRenderAll();
+          emit();
+          return targets.length;
         },
         clear: () => {
           const canvas = canvasRef.current;

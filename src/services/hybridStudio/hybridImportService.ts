@@ -1,0 +1,331 @@
+import type {
+  HybridDocumentSchema,
+  HybridGeneratorMeta,
+  HybridGeneratorStrategy,
+  HybridObjectSpec,
+  HybridPage,
+} from '../../components/hybrid-editor/types/editor.types';
+import {
+  DEFAULT_MARGINS,
+  DEFAULT_VECTOR_STYLE,
+  WHITEBOARD_HEIGHT,
+  WHITEBOARD_WIDTH,
+} from '../../components/hybrid-editor/types/editor.types';
+import {
+  A4_HEIGHT,
+  A4_WIDTH,
+  CONTENT_WIDTH,
+  PALETTE,
+  PAGE_MARGIN,
+  PageFlow,
+  createImageSpec,
+  snapshotFromObjects,
+} from './layout';
+import { buildGridSpecs, buildTableSpecs } from './strategies/buildFabricGrid';
+import { buildCardSpecs } from './strategies/buildHybridCards';
+import { buildChartSpecs, buildSvgSpecs } from './strategies/buildSvgLayer';
+import { buildWorksheetSignature } from './settingsSignature';
+import { describeStrategy, resolveStrategy } from './strategyRegistry';
+
+/**
+ * Global etkinlik → Hibrit Belge & Vektör Stüdyosu dönüştürücüsü.
+ *
+ * `ActivityService.generate()` çıktısını (AI veya offline, tek sayfa veya çok
+ * sayfa) A4 hibrit belgeye çevirir. Sayfadaki her öğe ayrı Fabric nesnesi olur:
+ * öğretmen hücreyi, kartı, metni tek tek düzenleyebilir; üzerine fosforlu
+ * vurgu, el çizimi, yapışkan not, KaTeX, QR kod ve çerçeve ekleyebilir.
+ *
+ * Kural #0: hiçbir etkinlik boş sayfa üretmez. İçerik çıkarılamazsa açıklayıcı
+ * bir yönlendirme bloğu basılır.
+ */
+
+export interface HybridImportInput {
+  activityType: string;
+  data: unknown;
+  title?: string;
+  signature?: string;
+  settings?: { compact?: boolean } | null;
+}
+
+export interface HybridImportResult {
+  doc: HybridDocumentSchema;
+  strategy: HybridGeneratorStrategy;
+  strategies: HybridGeneratorStrategy[];
+  pages: number;
+  objects: number;
+  sheets: number;
+  signature: string;
+  notes: string[];
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+/** Etkinlik verisini sayfa listesine açar (SheetRenderer ile aynı sarmal çözümü). */
+export const toPageList = (data: unknown): unknown[] => {
+  if (data === null || data === undefined) return [{}];
+  if (Array.isArray(data)) {
+    const pages = data.filter((entry) => entry !== null && entry !== undefined);
+    return pages.length ? pages : [{}];
+  }
+  if (isRecord(data)) {
+    if (Array.isArray(data.data) && data.data.length) return data.data;
+    if (isRecord(data.data)) return [data.data];
+  }
+  return [data];
+};
+
+const shuffledByHash = (values: string[]): string[] =>
+  [...values].sort((a, b) => {
+    const left = buildWorksheetSignature({ activityType: a, title: a });
+    const right = buildWorksheetSignature({ activityType: b, title: b });
+    return left.localeCompare(right);
+  });
+
+const EMPTY_PAGE_NOTICE =
+  'Bu etkinlik için düzenlenebilir içerik bulunamadı. Aşağıya kendi yönergenizi yazabilir, ' +
+  'şekil ve not ekleyebilirsiniz. Soldaki ayarlardan "Yeniden Üret" ile yeni içerik isteyebilirsiniz.';
+
+export const buildHybridDocument = (input: HybridImportInput): HybridImportResult => {
+  const signature =
+    input.signature ??
+    buildWorksheetSignature({
+      activityType: input.activityType,
+      data: input.data,
+      title: input.title,
+      settings: input.settings ?? null,
+    });
+
+  const pagesInput = toPageList(input.data);
+  const strategies: HybridGeneratorStrategy[] = [];
+  const notes: string[] = [];
+  const flow = new PageFlow(
+    { activityType: input.activityType, signature },
+    input.settings?.compact === true
+  );
+
+  pagesInput.forEach((pageInput, index) => {
+    if (index > 0) flow.newPage();
+    const { strategy, sheet } = resolveStrategy(input.activityType, pageInput);
+    strategies.push(strategy);
+
+    const title = sheet.title || input.title || 'Hibrit Çalışma';
+    flow.heading(title, index > 0 ? { badge: `Sayfa ${index + 1}` } : {});
+    flow.text(describeStrategy(strategy), {
+      fontSize: 8.5,
+      fill: PALETTE.accent,
+      bold: true,
+      gapAfter: 8,
+      kind: 'strategy-badge',
+    });
+
+    if (sheet.instruction) {
+      flow.text(sheet.instruction, {
+        fontSize: 11.5,
+        fill: PALETTE.muted,
+        lineHeight: 1.5,
+        gapAfter: 10,
+        kind: 'instruction',
+      });
+    }
+
+    sheet.paragraphs.forEach((paragraph) => {
+      flow.text(paragraph, {
+        fontSize: 13,
+        fill: PALETTE.body,
+        lineHeight: 1.62,
+        gapAfter: 10,
+        kind: 'paragraph',
+      });
+    });
+
+    sheet.charts.forEach((chart) => buildChartSpecs(flow, chart));
+
+    sheet.svgs.forEach((svg) => buildSvgSpecs(flow, svg));
+
+    sheet.images.forEach((image) => {
+      const width = Math.round(CONTENT_WIDTH * 0.62);
+      const height = 240;
+      flow.ensure(height + 24);
+      flow.addObjects(
+        [
+          createImageSpec(flow.nextId('image'), {
+            src: image.src,
+            left: PAGE_MARGIN.left + Math.round((CONTENT_WIDTH - width) / 2),
+            top: flow.y,
+            width,
+            height,
+            meta: { ...flow.generatorMeta, sourceField: 'image' },
+            kind: 'image',
+          }),
+        ],
+        height
+      );
+      flow.spacer(12);
+      if (image.caption) {
+        flow.text(image.caption, { fontSize: 9.5, align: 'center', fill: PALETTE.muted, gapAfter: 8 });
+      }
+    });
+
+    if (sheet.tables.length) {
+      sheet.tables.forEach((table) => buildTableSpecs(flow, table));
+    }
+
+    if (sheet.grids.length) {
+      sheet.grids.forEach((grid) =>
+        buildGridSpecs(flow, {
+          rows: grid.rows,
+          cols: grid.cols,
+          cells: grid.cells,
+          caption: grid.caption,
+        })
+      );
+    }
+
+    if (sheet.items.length) {
+      const pairHints = sheet.items
+        .map((item) => item.hint)
+        .filter((hint): hint is string => typeof hint === 'string' && hint.trim().length > 0);
+
+      buildCardSpecs(
+        flow,
+        sheet.items.map((item) => ({
+          prompt: item.text,
+          options: item.options,
+          lines: item.options?.length || item.hint ? 0 : 1,
+          label: item.label,
+        }))
+      );
+
+      if (pairHints.length > 1) {
+        flow.text('Seçenek Havuzu (eşleştir)', {
+          fontSize: 10,
+          bold: true,
+          fill: PALETTE.muted,
+          gapAfter: 4,
+          kind: 'pool-heading',
+        });
+        flow.text(shuffledByHash(pairHints).join('   •   '), {
+          fontSize: 11.5,
+          fill: PALETTE.body,
+          gapAfter: 10,
+          kind: 'pool',
+        });
+      }
+      notes.push(`${sheet.items.length} madde karta dönüştürüldü.`);
+    }
+
+    if (sheet.pedagogicalNote) {
+      /*
+       * Öğretmen notu tuvale YAZILMAZ: öğrenci nüshasına ve PDF çıktısına
+       * cevap/pedagojik gerekçe sızmasın. Stüdyo başlığında "Öğretmen notu"
+       * panelinde gösterilir (ekran only, no-print).
+       */
+      notes.push(`Öğretmen notu: ${sheet.pedagogicalNote}`);
+    }
+  });
+
+  if (flow.isEmpty) {
+    flow.heading(input.title ?? 'Hibrit Çalışma');
+    flow.text(EMPTY_PAGE_NOTICE, { fontSize: 12, lineHeight: 1.6, gapAfter: 8 });
+  }
+
+  const pages: HybridPage[] = flow.pages
+    .filter((objects, index) => objects.length > 0 || index === 0)
+    .map((objects, index) => ({
+      id: `page_${signature}_${index + 1}`,
+      name: `Sayfa ${index + 1}`,
+      margins: { ...DEFAULT_MARGINS },
+      doc: null,
+      canvas: snapshotFromObjects(objects),
+    }));
+
+  const safePages: HybridPage[] = pages.length
+    ? pages
+    : [
+        {
+          id: `page_${signature}_1`,
+          name: 'Sayfa 1',
+          margins: { ...DEFAULT_MARGINS },
+          doc: null,
+          canvas: snapshotFromObjects([]),
+        },
+      ];
+
+  const strategy: HybridGeneratorStrategy = strategies[0] ?? 'cards';
+  const doc: HybridDocumentSchema = {
+    schemaVersion: 2,
+    id: `doc_${signature}`,
+    title: input.title ?? 'Hibrit Çalışma',
+    mode: 'document',
+    activePageId: safePages[0].id,
+    pages: safePages,
+    whiteboard: {
+      canvas: {
+        json: JSON.stringify({ version: '6.0.0', objects: [] }),
+        width: WHITEBOARD_WIDTH,
+        height: WHITEBOARD_HEIGHT,
+        zoom: 1,
+      },
+      background: 'dots',
+    },
+    vectorStyle: { ...DEFAULT_VECTOR_STYLE },
+    updatedAt: new Date().toISOString(),
+    generatorSource: {
+      activityType: input.activityType,
+      signature,
+      strategy,
+      updatedAt: new Date().toISOString(),
+    },
+  };
+
+  return {
+    doc,
+    strategy,
+    strategies,
+    pages: safePages.length,
+    objects: flow.objectCount,
+    sheets: pagesInput.length,
+    signature,
+    notes,
+  };
+};
+
+/**
+ * Raster arka plan nesnelerini belgeye en alt katman olarak yerleştirir.
+ * Legacy şablon sadakati isteyen kullanıcı için "Raster arka plan" düğmesi
+ * bu yolu kullanır; vektör katmanı üstte kalır.
+ */
+export const attachBackgroundSpecs = (
+  doc: HybridDocumentSchema,
+  specs: HybridObjectSpec[]
+): HybridDocumentSchema => {
+  if (!specs.length) return doc;
+  const pages = doc.pages.map((page, index) => {
+    const background = specs[index] ?? (index === 0 ? specs[0] : undefined);
+    if (!background) return page;
+    const parsed = JSON.parse(page.canvas.json) as { objects?: unknown[] };
+    const objects = Array.isArray(parsed.objects) ? parsed.objects : [];
+    const withoutBackground = objects.filter((object) => {
+      const record = object as { hxOrigin?: string } | null;
+      return record?.hxOrigin !== 'generator-bg';
+    });
+    return {
+      ...page,
+      canvas: {
+        ...page.canvas,
+        json: JSON.stringify({ version: '6.0.0', objects: [background, ...withoutBackground] }),
+      },
+    };
+  });
+  return { ...doc, pages, updatedAt: new Date().toISOString() };
+};
+
+/** Jeneratör meta yardımcısı (dışa aktarım ve testler için). */
+export const generatorMetaOf = (
+  activityType: string,
+  signature: string,
+  extra: Partial<HybridGeneratorMeta> = {}
+): HybridGeneratorMeta => ({ activityType, signature, ...extra });
+
+export const A4_PAGE = { width: A4_WIDTH, height: A4_HEIGHT } as const;

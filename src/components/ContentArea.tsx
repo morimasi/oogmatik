@@ -30,6 +30,8 @@ import { UniversalWorksheetWrapper } from './UniversalStudio/UniversalWorksheetW
 import { A4EditorPanel } from './A4Editor/A4EditorPanel';
 import { useA4EditorStore } from '../store/useA4EditorStore';
 import { UniversalPreviewFrame } from './shared/UniversalPreviewFrame';
+import { HybridStudioEmbed } from './hybrid-editor/HybridStudioEmbed';
+import { useHybridStudioStore } from '../store/useHybridStudioStore';
 
 import { logError } from '../utils/logger.js';
 interface ContentAreaProps {
@@ -206,6 +208,19 @@ const ContentArea: React.FC<ContentAreaProps> = ({
   };
   const { zoomScale, setZoomScale } = useAppStore();
 
+  // Gömülü Hibrit Düzenleme Modu — sol ayarlar paneli açık kalır.
+  const hybridStudioOpen = useHybridStudioStore((state) => state.isOpen);
+  const openHybridStudio = useHybridStudioStore((state) => state.open);
+  const closeHybridStudio = useHybridStudioStore((state) => state.close);
+  const a4EditorOpen = useA4EditorStore((state) => state.isEditorOpen);
+
+  useEffect(() => {
+    // Tek panel kuralı: A4 tasarımcısı açıldığında hibrit stüdyo kapanır.
+    if (a4EditorOpen && useHybridStudioStore.getState().isOpen) {
+      useHybridStudioStore.getState().close();
+    }
+  }, [a4EditorOpen]);
+
 
   // Scroller container ref
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -259,6 +274,11 @@ const ContentArea: React.FC<ContentAreaProps> = ({
     styleSettings.compact,
     styleSettings.contentScale,
   ]);
+
+  // Hibrit stüdyo yeniden üretim sırasında boş veriyle beslenmemeli: son geçerli
+  // veri korunur, aksi halde jeneratör katmanı geçici olarak boşalırdı.
+  const hybridDataRef = useRef<unknown>(processedData);
+  if (processedData.length > 0) hybridDataRef.current = processedData;
 
   // Native Wheel Listener to prevent default scroll and strictly zoom
   useEffect(() => {
@@ -329,8 +349,36 @@ const ContentArea: React.FC<ContentAreaProps> = ({
       <div
         className="shrink-0 bg-[var(--bg-paper)] border-b border-[var(--border-color)] p-4 z-40 shadow-sm relative transition-all duration-300"
       >
-        <div className="flex justify-between items-center">
-          {/* Breadcrumb kaldırıldı */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {currentView === 'generator' && activityType && processedData.length > 0 && !isLoading ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  // A4 tasarımcısı ile aynı anda açık kalmasın (tek panel kuralı).
+                  useA4EditorStore.setState({ isEditorOpen: false });
+                  if (hybridStudioOpen) closeHybridStudio();
+                  else openHybridStudio(activityType);
+                }}
+                title="Bu etkinliği Hibrit Belge & Vektör Stüdyosu'nda canlı düzenle"
+                className={`flex h-8 items-center gap-1.5 rounded-xl border px-3 text-[9px] font-black uppercase tracking-wider transition-colors ${
+                  hybridStudioOpen
+                    ? 'border-[var(--accent-color)] bg-[var(--accent-muted)] text-[var(--accent-color)]'
+                    : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--accent-color)] hover:text-[var(--accent-color)]'
+                }`}
+              >
+                <i className="fa-solid fa-object-group" />
+                {hybridStudioOpen ? 'Hibrit Stüdyoyu Kapat' : 'Hibrit Düzenleme Modu'}
+              </button>
+              {hybridStudioOpen && (
+                <span className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                  Yalnız jeneratör katmanı tazelenir • kendi eklemelerin korunur
+                </span>
+              )}
+            </div>
+          ) : (
+            <span />
+          )}
         </div>
 
         {currentView === 'generator' && activityType && (processedData.length > 0 || isLoading) && (
@@ -394,7 +442,7 @@ const ContentArea: React.FC<ContentAreaProps> = ({
 
                 {/* FIXED TOP CENTERING SCALING */}
                 {processedData.length > 0 && !isLoading && (
-                  <div className="w-full h-full flex-1 min-h-0 bg-transparent overflow-hidden">
+                  <div className="relative w-full h-full flex-1 min-h-0 bg-transparent overflow-hidden">
                     <UniversalPreviewFrame
                       mode="html"
                       title={
@@ -414,6 +462,26 @@ const ContentArea: React.FC<ContentAreaProps> = ({
                         styleSettings={styleSettings}
                       />
                     </UniversalPreviewFrame>
+                  </div>
+                )}
+
+                {/* Gömülü hibrit stüdyo: yükleme sırasında da açık kalır,
+                    böylece yeniden üretim kullanıcı katmanını sıfırlamaz. */}
+                {hybridStudioOpen && activityType && (
+                  <div className="no-print absolute inset-0 z-40 bg-[var(--bg-primary)] p-2">
+                    <HybridStudioEmbed
+                      activityType={activityType}
+                      worksheetData={
+                        processedData.length > 0 ? processedData : hybridDataRef.current
+                      }
+                      title={
+                        activeWorksheetTitle ||
+                        ACTIVITIES.find((a) => a.id === activityType)?.title ||
+                        'Hibrit Çalışma'
+                      }
+                      settings={{ compact: styleSettings.compact === true }}
+                      onClose={closeHybridStudio}
+                    />
                   </div>
                 )}
               </>

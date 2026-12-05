@@ -681,14 +681,42 @@ export type ParseDocumentResult =
   | { ok: true; doc: HybridDocumentSchema }
   | { ok: false; error: string };
 
+const GENERATOR_STRATEGIES = ['grid', 'cards', 'text', 'svg', 'raster'] as const;
+type GeneratorStrategy = (typeof GENERATOR_STRATEGIES)[number];
+
+/** v2 belgelerdeki üretim kaynağını doğrular; geçersizse alan düşer. */
+const normalizeGeneratorSource = (
+  value: unknown
+):
+  | { activityType: string; signature: string; strategy: GeneratorStrategy; updatedAt: string }
+  | undefined => {
+  if (!isRecord(value)) return undefined;
+  if (typeof value.activityType !== 'string' || typeof value.signature !== 'string') return undefined;
+  const strategy: GeneratorStrategy =
+    typeof value.strategy === 'string' &&
+    (GENERATOR_STRATEGIES as readonly string[]).includes(value.strategy)
+      ? (value.strategy as GeneratorStrategy)
+      : 'cards';
+  return {
+    activityType: value.activityType,
+    signature: value.signature,
+    strategy,
+    updatedAt: typeof value.updatedAt === 'string' ? value.updatedAt : new Date().toISOString(),
+  };
+};
+
 /** Dışa aktarılmış JSON'u doğrular ve güvenli bir belge döndürür. */
 export const parseHybridDocumentJson = (raw: string): ParseDocumentResult => {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) return { ok: false, error: 'Kök nesne bekleniyordu.' };
-    if (parsed.schemaVersion !== 1) {
-      return { ok: false, error: 'Desteklenmeyen şema sürümü (schemaVersion: 1 bekleniyor).' };
+    if (parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2) {
+      return {
+        ok: false,
+        error: 'Desteklenmeyen şema sürümü (schemaVersion: 1 veya 2 bekleniyor).',
+      };
     }
+    const generatorSource = normalizeGeneratorSource(parsed.generatorSource);
     if (!Array.isArray(parsed.pages) || parsed.pages.length === 0) {
       return { ok: false, error: 'Belgede en az bir sayfa olmalı.' };
     }
@@ -702,7 +730,7 @@ export const parseHybridDocumentJson = (raw: string): ParseDocumentResult => {
     return {
       ok: true,
       doc: {
-        schemaVersion: 1,
+        schemaVersion: parsed.schemaVersion === 2 ? 2 : 1,
         id: typeof parsed.id === 'string' ? parsed.id : `doc_${Date.now()}`,
         title: typeof parsed.title === 'string' ? parsed.title : 'İçe Aktarılan Belge',
         mode: parsed.mode === 'whiteboard' ? 'whiteboard' : 'document',
@@ -729,6 +757,7 @@ export const parseHybridDocumentJson = (raw: string): ParseDocumentResult => {
           ...(isRecord(parsed.vectorStyle) ? parsed.vectorStyle : {}),
         },
         updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
+        ...(generatorSource ? { generatorSource } : {}),
       },
     };
   } catch (error) {
