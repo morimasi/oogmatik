@@ -195,7 +195,7 @@ export const HybridEditor = ({
   const { publishCursor, publishSelection } = collab;
 
   React.useEffect(() => {
-    onDocumentChange?.(doc);
+    if (onDocumentChange) onDocumentChange(doc);
   }, [doc, onDocumentChange]);
 
   /* Yüzey değişince imleç sıfırlanır; eski sayfada asılı kalmaz. */
@@ -257,6 +257,7 @@ export const HybridEditor = ({
     if (handle) {
       setLayers(handle.getLayers());
     }
+    return () => {};
   }, [doc.activePageId, doc.mode, activeHandle]);
 
   const updateMinimapViewport = React.useCallback(() => {

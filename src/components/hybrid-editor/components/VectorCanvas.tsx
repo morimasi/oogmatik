@@ -1764,12 +1764,6 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
         clear: () => {
           const canvas = canvasRef.current;
           if (!canvas || !canvas.upperCanvasEl) return;
-          if (canvas && canvas.upperCanvasEl && canvas.upperCanvasEl.getContext) {
-            const ctx = canvas.upperCanvasEl.getContext('2d');
-            if (ctx) {
-              ctx.clearRect(0, 0, canvas.upperCanvasEl.width, canvas.upperCanvasEl.height);
-            }
-          }
           canvas.clear();
           canvas.backgroundColor = '';
           canvas.requestRenderAll();

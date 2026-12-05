@@ -138,7 +138,7 @@ export const DrawLayer: React.FC<DrawLayerProps> = ({ isActive, zoom }) => {
     }, [startDrawing, draw, stopDrawing]);
 
     const clearCanvas = () => {
-        if (context && canvasRef.current) {
+        if (context && canvasRef.current && canvasRef.current.width && canvasRef.current.height) {
             context.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
         }
     };
