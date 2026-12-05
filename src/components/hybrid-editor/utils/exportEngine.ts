@@ -36,6 +36,14 @@ import {
  * Hiçbir fonksiyon sessizce başarısız olmaz; sonuç `ExportResult` ile bildirilir.
  */
 
+export {
+  decidePageExportMode,
+  exportVectorPdf,
+  sanitizePdfMetadata,
+  type VectorPdfPage,
+  type VectorPdfResult,
+} from '../../../services/hybridStudio/vectorPdfExport';
+
 const PRINT_DPI = 300;
 const CSS_DPI = 96;
 

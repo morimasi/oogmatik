@@ -1,4 +1,7 @@
 import type { HybridObjectSpec } from '../../../components/hybrid-editor/types/editor.types';
+import { createAvatar } from '@dicebear/core';
+import { botttsNeutral, initials, shapes } from '@dicebear/collection';
+import { getPhosphorIconSvg } from '../vectorAssetRegistry';
 import {
   CONTENT_WIDTH,
   PAGE_MARGIN,
@@ -360,4 +363,202 @@ export const buildChartSpecs = (flow: PageFlow, chart: ChartInput): number => {
   flow.addObjects(specs, totalHeight);
   flow.spacer(16);
   return totalHeight + 16;
+};
+
+/* --------------------------- DiceBear / Phosphor ---------------------------- */
+
+export type AvatarStyle = 'initials' | 'shapes' | 'bottts';
+
+/**
+ * DiceBear avatarı — `@dicebear/core` + `@dicebear/collection`.
+ *
+ * Üretilen SVG veri adresi olarak yerleştirilir; deterministik `seed` sayesinde
+ * aynı etkinlik her açılışta aynı avatarı üretir (öğrenci kâğıtlarında tutarlılık).
+ */
+export const createAvatarSvg = (
+  seed: string,
+  style: AvatarStyle = 'shapes',
+  size = 128
+): string | null => {
+  try {
+    const collection = style === 'initials' ? initials : style === 'bottts' ? botttsNeutral : shapes;
+    const avatar = createAvatar(collection, { seed: seed || 'hibrit', size });
+    const svg = avatar.toString().trim();
+    return svg.startsWith('<svg') ? svg : null;
+  } catch {
+    return null;
+  }
+};
+
+export const buildAvatarSpecs = (
+  flow: PageFlow,
+  options: { seed: string; style?: AvatarStyle; label?: string; size?: number }
+): number => {
+  const size = Math.max(48, Math.min(options.size ?? 76, 160));
+  const svg = createAvatarSvg(options.seed, options.style ?? 'shapes', 128);
+  if (!svg) return 0;
+  flow.ensure(size + (options.label ? 26 : 12));
+  const left = PAGE_MARGIN.left;
+  const top = flow.y;
+  const specs: HybridObjectSpec[] = [
+    createImageSpec(flow.nextId('avatar'), {
+      src: svgToDataUrl(svg),
+      left,
+      top,
+      width: size,
+      height: size,
+      meta: { ...flow.generatorMeta, sourceField: 'dicebear' },
+      kind: 'avatar',
+    }),
+  ];
+  if (options.label) {
+    specs.push(
+      createTextSpec(flow.nextId('avatar-label'), {
+        text: options.label,
+        left,
+        top: top + size + 2,
+        width: size,
+        fontSize: 9.5,
+        align: 'center',
+        fill: PALETTE.muted,
+        meta: flow.generatorMeta,
+        kind: 'avatar-label',
+      })
+    );
+  }
+  flow.addObjects(specs, size + (options.label ? 22 : 6));
+  flow.spacer(10);
+  return size + 16;
+};
+
+/**
+ * Phosphor ikonu — `@phosphor-icons/core` regular setinden derleme zamanında
+ * gömülen SVG. İkon bulunamazsa metin rozet fallback'i basılır (boş kutu yok).
+ */
+export const buildIconSpecs = (
+  flow: PageFlow,
+  options: { name: string; label?: string; size?: number; color?: string }
+): number => {
+  const size = Math.max(28, Math.min(options.size ?? 56, 120));
+  const svg = getPhosphorIconSvg(options.name);
+  flow.ensure(size + 26);
+  const left = PAGE_MARGIN.left;
+  const top = flow.y;
+  const specs: HybridObjectSpec[] = [];
+
+  if (svg) {
+    const tinted = options.color
+      ? svg.replace(/currentColor/g, options.color)
+      : svg;
+    specs.push(
+      createImageSpec(flow.nextId('icon'), {
+        src: svgToDataUrl(tinted),
+        left,
+        top,
+        width: size,
+        height: size,
+        meta: { ...flow.generatorMeta, sourceField: 'phosphor' },
+        kind: 'vector-icon',
+      })
+    );
+  } else {
+    specs.push(
+      createTextSpec(flow.nextId('icon-fallback'), {
+        text: options.label ?? options.name,
+        left,
+        top,
+        width: size,
+        fontSize: 10,
+        bold: true,
+        align: 'center',
+        fill: PALETTE.accent,
+        meta: flow.generatorMeta,
+        kind: 'vector-icon-fallback',
+      })
+    );
+  }
+
+  if (options.label) {
+    specs.push(
+      createTextSpec(flow.nextId('icon-label'), {
+        text: options.label,
+        left: left + size + 10,
+        top: top + size / 2 - 9,
+        width: Math.max(60, CONTENT_WIDTH - size - 10),
+        fontSize: 11,
+        fill: PALETTE.body,
+        meta: flow.generatorMeta,
+        kind: 'vector-icon-label',
+      })
+    );
+  }
+
+  flow.addObjects(specs, size + 8);
+  flow.spacer(10);
+  return size + 18;
+};
+
+/**
+ * Çok parçalı inline SVG'yi **ayrı ayrı seçilebilir** nesnelere böler.
+ *
+ * Her `<path>` kendi SVG belgesine sarılır; tüm parçalar aynı `viewBox` ve aynı
+ * kutu ölçüsüyle yerleştirildiği için üst üste tam oturur. Öğretmen tek bir dalı
+ * veya oku taşıyabilir. Tek parçalı SVG'de normal `buildSvgSpecs` kullanılır.
+ */
+export const buildInlineSvgSplitSpecs = (
+  flow: PageFlow,
+  options: { svg: string; caption?: string; maxWidth?: number }
+): number => {
+  const svg = options.svg?.trim();
+  if (!svg) return 0;
+  const pathMatches = svg.match(/<path\b[^>]*?\/?>/gi) ?? [];
+  if (pathMatches.length < 2) return buildSvgSpecs(flow, options);
+
+  const intrinsic = parseSvgIntrinsicSize(svg);
+  const maxWidth = Math.min(options.maxWidth ?? CONTENT_WIDTH, CONTENT_WIDTH);
+  const scale = Math.min(1, maxWidth / intrinsic.width, MAX_SVG_HEIGHT / intrinsic.height);
+  const width = Math.max(40, intrinsic.width * scale);
+  const height = Math.max(40, intrinsic.height * scale);
+  const viewBoxMatch = /viewBox\s*=\s*["']([^"']+)["']/i.exec(svg);
+  const viewBox = viewBoxMatch ? viewBoxMatch[1] : `0 0 ${intrinsic.width} ${intrinsic.height}`;
+  const left = PAGE_MARGIN.left + Math.max(0, Math.round((CONTENT_WIDTH - width) / 2));
+  const captionHeight = options.caption ? 22 : 0;
+  flow.ensure(captionHeight + height + 16);
+  const top = flow.y + captionHeight;
+  const specs: HybridObjectSpec[] = [];
+
+  if (options.caption) {
+    specs.push(
+      createTextSpec(flow.nextId('svg-caption'), {
+        text: options.caption,
+        left: PAGE_MARGIN.left,
+        top: flow.y,
+        width: CONTENT_WIDTH,
+        fontSize: 11,
+        bold: true,
+        fill: PALETTE.muted,
+        align: 'center',
+        meta: flow.generatorMeta,
+      })
+    );
+  }
+
+  pathMatches.forEach((pathMarkup) => {
+    const part = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${intrinsic.width}" height="${intrinsic.height}">${pathMarkup}</svg>`;
+    specs.push(
+      createImageSpec(flow.nextId('svg-part'), {
+        src: svgToDataUrl(part),
+        left,
+        top,
+        width,
+        height,
+        meta: { ...flow.generatorMeta, sourceField: 'svg-part' },
+        kind: 'svg-part',
+      })
+    );
+  });
+
+  flow.addObjects(specs, captionHeight + height);
+  flow.spacer(16);
+  return captionHeight + height + 16;
 };

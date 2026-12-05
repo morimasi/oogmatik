@@ -4,14 +4,19 @@ import { normalizeSheet, type NormalizedSheet } from './normalizeWorksheet';
 /**
  * Strateji kayıt defteri — etkinlik türünü dönüştürme yoluna eşler.
  *
- * Öncelik sırası veriye dayanır (tür adına değil), çünkü AI/offline jeneratörler
- * aynı tür için farklı şekiller üretebiliyor:
- *   1. Grafik/SVG varsa → `svg` (vektör katmanı)
- *   2. Izgara varsa     → `grid` (hücre hücre düzenlenebilir)
- *   3. Madde/soru varsa → `cards`
- *   4. Paragraf varsa   → `text`
- *   5. Hiçbiri yoksa    → `cards` (açıklayıcı yer tutucu; asla boş sayfa yok)
+ * Öncelik sırası **veriye** dayanır (tür adına değil), çünkü AI/offline
+ * jeneratörler aynı tür için farklı şekiller üretebiliyor:
+ *   1. Noktalı yazı verisi  → `tracing` (opentype glif yolu + kılavuz)
+ *   2. Matematik görseli    → `math-visual` (d3-shape/visx şekilleri)
+ *   3. Grafik/SVG varsa     → `svg` (vektör katmanı)
+ *   4. Izgara varsa         → `grid` (hücre hücre düzenlenebilir)
+ *   5. Madde/soru varsa     → `cards`
+ *   6. Paragraf varsa       → `text`
+ *   7. Hiçbiri yoksa        → `cards` (açıklayıcı yer tutucu; asla boş sayfa yok)
  */
+
+/** Jeneratörün üretim yolu — `HybridGeneratorStrategy` ile aynı küme. */
+export type ExtendedHybridKind = HybridGeneratorStrategy;
 
 /** Adından ızgara olduğu kesin türler (veri boş gelse bile grid denemesi yapılır). */
 const GRID_TYPE_HINTS = new Set([
@@ -47,11 +52,37 @@ const VECTOR_TYPE_HINTS = new Set([
   'MAP_READING',
 ]);
 
+/** Adından noktalı yazı olduğu kesin türler. */
+const TRACING_TYPE_HINTS = new Set([
+  'HANDWRITING_PRACTICE',
+  'LETTER_CONNECT',
+  'HARF_BAGLAMA',
+  'DYSLEXIA_WORD_RECOGNITION',
+  'SPELLING_PRACTICE',
+  'WORD_TRACING',
+  'CURSIVE_WRITING',
+  'YAZI_CALISMASI',
+]);
+
+/** Adından matematik görseli olduğu kesin türler. */
+const MATH_VISUAL_TYPE_HINTS = new Set([
+  'FRACTION_VISUAL',
+  'KESIR_GORSEL',
+  'SYMMETRY_DRAWING',
+  'PATTERN_COMPLETION',
+  'ORUNTU_TAMAMLAMA',
+  'ANGLE_MEASUREMENT',
+  'BAR_MODEL',
+  'MODEL_MATEMATIK',
+]);
+
 export const resolveStrategy = (
   activityType: string,
   page: unknown
 ): { strategy: HybridGeneratorStrategy; sheet: NormalizedSheet } => {
   const sheet = normalizeSheet(page);
+  if (sheet.tracingItems.length > 0) return { strategy: 'tracing', sheet };
+  if (sheet.mathVisuals.length > 0) return { strategy: 'math-visual', sheet };
   if (sheet.svgs.length > 0 || sheet.images.length > 0 || sheet.charts.length > 0) {
     return { strategy: 'svg', sheet };
   }
@@ -63,6 +94,8 @@ export const resolveStrategy = (
   if (sheet.title || sheet.instruction) return { strategy: 'text', sheet };
 
   const upper = activityType.toUpperCase();
+  if (TRACING_TYPE_HINTS.has(upper)) return { strategy: 'tracing', sheet };
+  if (MATH_VISUAL_TYPE_HINTS.has(upper)) return { strategy: 'math-visual', sheet };
   if (VECTOR_TYPE_HINTS.has(upper) || upper.startsWith('INFOGRAPHIC_')) {
     return { strategy: 'svg', sheet };
   }
@@ -83,6 +116,10 @@ export const describeStrategy = (strategy: HybridGeneratorStrategy): string => {
       return 'Vektör / grafik — taşınabilir görsel katman';
     case 'raster':
       return 'Raster arka plan — birebir görünüm, vektör üstü düzenlenebilir';
+    case 'tracing':
+      return 'Noktalı yazı — gerçek glif yolu ve 4 çizgili kılavuz';
+    case 'math-visual':
+      return 'Matematik görseli — kesir, simetri, örüntü ve açı';
     default:
       return 'Karma katman';
   }

@@ -24,6 +24,7 @@ import {
   exportDocumentToDocx,
   exportElementToPng,
   exportElementsToPdf,
+  exportVectorPdf,
   exportHybridJson,
   exportSvgFile,
   parseHybridDocumentJson,
@@ -47,10 +48,12 @@ import {
   type BackgroundPattern,
   type CanvasSnapshot,
   type HybridDocumentSchema,
+  type HybridObjectSpec,
   type HybridPage,
   type LayerInfo,
   type VectorCanvasHandle,
   type VectorTool,
+  readSnapshotObjects,
 } from './types/editor.types';
 
 export interface HybridCollaborationOptions {
@@ -76,6 +79,12 @@ export interface HybridEditorProps {
   collaboration?: HybridCollaborationOptions;
   onCollaborationLeave?: () => void;
   onCopyRoomLink?: (roomId: string) => void;
+  /**
+   * Jeneratör katmanı artımlı senkronu. İmza değişince yalnız `generator`
+   * katmanı tazelenir; tuval yeniden mount edilmediği için kullanıcı
+   * eklemeleri ve geri alma yığını korunur (tek Ctrl+Z geri alır).
+   */
+  generatorSync?: { signature: string; pages: HybridObjectSpec[][] };
 }
 
 type Notice = { kind: 'success' | 'error' | 'info'; message: string } | null;
@@ -122,6 +131,7 @@ export const HybridEditor = ({
   collaboration,
   onCollaborationLeave,
   onCopyRoomLink,
+  generatorSync,
 }: HybridEditorProps) => {
   const [initial] = React.useState<HybridDocumentSchema>(
     () => initialDocument ?? createEmptyDocument(title ?? 'Yeni Hibrit Belge')
@@ -154,6 +164,8 @@ export const HybridEditor = ({
   const pageHandles = React.useRef(new Map<string, VectorCanvasHandle | null>());
   const whiteboardHandle = React.useRef<VectorCanvasHandle | null>(null);
   const pageElements = React.useRef(new Map<string, HTMLDivElement>());
+  const generatorSyncingRef = React.useRef(false);
+  const lastGeneratorSyncRef = React.useRef(initial.generatorSource?.signature ?? '');
 
   const activePage: HybridPage =
     doc.pages.find((page) => page.id === doc.activePageId) ?? doc.pages[0];
@@ -479,11 +491,37 @@ export const HybridEditor = ({
             page.id === pageId ? { ...page, canvas: snapshot } : page
           ),
         }),
-        `canvas:${pageId}`
+        generatorSyncingRef.current ? 'generator-sync' : `canvas:${pageId}`
       );
     },
     [commitDoc]
   );
+
+  /*
+   * Artımlı jeneratör senkronu: sayfa sayısı korunuyorsa tuval yeniden mount
+   * edilmez. Her sayfada yalnız `generator` katmanı tazelenir; anlık görüntü
+   * commit'leri `generator-sync` anahtarıyla birleştiği için tek Ctrl+Z
+   * üretim öncesi duruma döner.
+   */
+  React.useEffect(() => {
+    if (!generatorSync) return undefined;
+    if (generatorSync.signature === lastGeneratorSyncRef.current) return undefined;
+    lastGeneratorSyncRef.current = generatorSync.signature;
+    const current = docRef.current;
+    if (current.mode !== 'document') return undefined;
+    if (generatorSync.pages.length !== current.pages.length) return undefined;
+
+    generatorSyncingRef.current = true;
+    current.pages.forEach((page, index) => {
+      const handle = pageHandles.current.get(page.id);
+      if (!handle) return;
+      handle.replaceLayerByOrigin('generator', generatorSync.pages[index] ?? []);
+    });
+    const timer = window.setTimeout(() => {
+      generatorSyncingRef.current = false;
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [generatorSync]);
 
   const handleWhiteboardSnapshot = React.useCallback(
     (snapshot: CanvasSnapshot) => {
@@ -525,14 +563,24 @@ export const HybridEditor = ({
         notify(await exportDataUrlToPdf(dataUrl, docRef.current.title, 'landscape'));
         return;
       }
-      const elements = docRef.current.pages
-        .map((page) => pageElements.current.get(page.id))
-        .filter((element): element is HTMLDivElement => !!element);
-      if (!elements.length) {
+      const pages = docRef.current.pages.map((page) => ({
+        svg: pageHandles.current.get(page.id)?.exportSvg() ?? null,
+        objects: readSnapshotObjects(page.canvas.json),
+        captureRaster: async (): Promise<string | null> => {
+          const element = pageElements.current.get(page.id);
+          if (!element) return null;
+          try {
+            return await captureElementToPng(element);
+          } catch {
+            return null;
+          }
+        },
+      }));
+      if (!pages.length) {
         setNotice({ kind: 'error', message: 'PDF için sayfa bulunamadı.' });
         return;
       }
-      notify(await exportElementsToPdf(elements, docRef.current.title));
+      notify(await exportVectorPdf(pages, docRef.current.title));
     } finally {
       setBusy(false);
     }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Layers, RefreshCw, ScanLine, ShieldCheck, X } from 'lucide-react';
+import { Layers, PenTool, RefreshCw, ScanLine, ShieldCheck, X } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useHybridStudioStore } from '../../store/useHybridStudioStore';
 import { readHybridDraft, writeHybridDraft } from '../../services/hybridEditorDraftService';
@@ -14,7 +14,8 @@ import {
 import { capturePagesToBackgroundSpecs } from '../../services/hybridStudio/strategies/buildRasterPage';
 import { HybridEditor } from './HybridEditor';
 import { parseHybridDocumentJson } from './utils/exportEngine';
-import type { HybridDocumentSchema } from './types/editor.types';
+import { readSnapshotObjects, type HybridDocumentSchema } from './types/editor.types';
+import { preloadVectorAssets } from '../../services/hybridStudio/vectorAssetRegistry';
 
 /**
  * Hibrit Düzenleme Modu — çalışma kâğıdının **içinde** açılan gömülü stüdyo.
@@ -48,6 +49,8 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
 }) => {
   const ownerKey = useAuthStore((state) => state.user?.id ?? null);
   const reportSync = useHybridStudioStore((state) => state.reportSync);
+  const sketchStyle = useHybridStudioStore((state) => state.sketchStyle);
+  const setSketchStyle = useHybridStudioStore((state) => state.setSketchStyle);
 
   const built = React.useMemo(
     () =>
@@ -55,9 +58,9 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
         activityType,
         data: worksheetData,
         title,
-        settings: settings ?? null,
+        settings: { ...(settings ?? {}), sketch: sketchStyle },
       }),
-    [activityType, worksheetData, title, settings]
+    [activityType, worksheetData, title, settings, sketchStyle]
   );
 
   const [doc, setDoc] = React.useState<HybridDocumentSchema>(() => {
@@ -83,6 +86,20 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
 
   const counts = React.useMemo(() => countObjectsByOrigin(doc), [doc]);
 
+  /* Artımlı senkron: tuval yeniden mount edilmeden yalnız jeneratör katmanı tazelenir. */
+  const generatorSync = React.useMemo(
+    () => ({
+      signature: built.signature,
+      pages: built.doc.pages.map((page) => readSnapshotObjects(page.canvas.json)),
+    }),
+    [built]
+  );
+
+  // Lexend TTF, noktalı yazı ve vektörel PDF için arka planda önbelleğe alınır.
+  React.useEffect(() => {
+    void preloadVectorAssets();
+  }, []);
+
   const flushDraft = React.useCallback(
     (next: HybridDocumentSchema) => {
       const result = writeHybridDraft(
@@ -103,7 +120,11 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
     signatureRef.current = built.signature;
     const result = mergeGeneratorLayer(docRef.current, built.doc);
     setDoc(result.doc);
-    setRevision((value) => value + 1);
+    // Sayfa sayısı korunuyorsa tuval yeniden mount edilmez; artımlı senkron
+    // tek geri alma adımı bırakır ve kullanıcı eklemeleri yerinde kalır.
+    if (result.doc.pages.length !== docRef.current.pages.length) {
+      setRevision((value) => value + 1);
+    }
     reportSync(result.stats);
     setMessage(
       `Yeni üretim uygulandı: ${result.stats.replacedGenerator} jeneratör nesnesi tazelendi, ` +
@@ -145,7 +166,9 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
   const refreshGeneratorLayer = React.useCallback(() => {
     const result = mergeGeneratorLayer(docRef.current, built.doc);
     setDoc(result.doc);
-    setRevision((value) => value + 1);
+    if (result.doc.pages.length !== docRef.current.pages.length) {
+      setRevision((value) => value + 1);
+    }
     reportSync(result.stats);
     setMessage(
       `Jeneratör katmanı yenilendi: ${result.stats.replacedGenerator} nesne değişti, ` +
@@ -217,6 +240,19 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
 
           <button
             type="button"
+            onClick={() => setSketchStyle(!sketchStyle)}
+            aria-pressed={sketchStyle}
+            title="Bölüm ayırıcılarını el çizimi (roughjs) olarak üret"
+            className={`flex h-7 items-center gap-1 rounded-lg border px-2 text-[8px] font-black uppercase tracking-wider transition-colors ${
+              sketchStyle
+                ? 'border-amber-400 bg-amber-500/15 text-amber-700'
+                : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--accent-color)] hover:text-[var(--accent-color)]'
+            }`}
+          >
+            <PenTool size={10} /> El çizimi
+          </button>
+          <button
+            type="button"
             onClick={refreshGeneratorLayer}
             title="Yalnız jeneratör katmanını yenile; kendi eklemelerin korunur"
             className="flex h-7 items-center gap-1 rounded-lg border border-[var(--border-color)] px-2 text-[8px] font-black uppercase tracking-wider text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-color)] hover:text-[var(--accent-color)]"
@@ -277,6 +313,7 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
           height="100%"
           className="h-full"
           onDocumentChange={handleDocumentChange}
+          generatorSync={generatorSync}
         />
       </div>
     </div>

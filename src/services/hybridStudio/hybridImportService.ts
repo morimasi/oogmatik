@@ -24,6 +24,12 @@ import {
 import { buildGridSpecs, buildTableSpecs } from './strategies/buildFabricGrid';
 import { buildCardSpecs } from './strategies/buildHybridCards';
 import { buildChartSpecs, buildSvgSpecs } from './strategies/buildSvgLayer';
+import { buildMathVisualSpecs } from './strategies/buildMathVisuals';
+import {
+  createSketchDividerSpecs,
+  seedFromSignature,
+} from './strategies/buildSketchPrimitives';
+import { renderTracingRows } from './strategies/buildTracingLayer';
 import { buildWorksheetSignature } from './settingsSignature';
 import { describeStrategy, resolveStrategy } from './strategyRegistry';
 
@@ -44,7 +50,7 @@ export interface HybridImportInput {
   data: unknown;
   title?: string;
   signature?: string;
-  settings?: { compact?: boolean } | null;
+  settings?: { compact?: boolean; sketch?: boolean } | null;
 }
 
 export interface HybridImportResult {
@@ -129,6 +135,36 @@ export const buildHybridDocument = (input: HybridImportInput): HybridImportResul
       });
     }
 
+    if (input.settings?.sketch === true) {
+      const dividerTop = flow.y + 4;
+      flow.addObjects(
+        createSketchDividerSpecs({
+          id: flow.nextId('sketch-divider'),
+          left: PAGE_MARGIN.left,
+          top: dividerTop,
+          width: CONTENT_WIDTH,
+          seed: seedFromSignature(signature, flow.page + 1),
+          meta: flow.generatorMeta,
+        }),
+        12
+      );
+      flow.spacer(4);
+    }
+
+    if (sheet.tracingItems.length > 0) {
+      renderTracingRows(flow, sheet.tracingItems, {
+        caption: 'Noktalı Yazı — Harf ve Kelime İzleme',
+      });
+      notes.push(
+        `${sheet.tracingItems.length} izleme satırı gerçek glif yolu ve 4 çizgili kılavuzla üretildi.`
+      );
+    }
+
+    sheet.mathVisuals.forEach((visual) => buildMathVisualSpecs(flow, visual));
+    if (sheet.mathVisuals.length > 0) {
+      notes.push(`${sheet.mathVisuals.length} matematik görseli vektör şekillerle üretildi.`);
+    }
+
     sheet.paragraphs.forEach((paragraph) => {
       flow.text(paragraph, {
         fontSize: 13,
@@ -182,7 +218,7 @@ export const buildHybridDocument = (input: HybridImportInput): HybridImportResul
       );
     }
 
-    if (sheet.items.length) {
+    if (sheet.items.length && sheet.tracingItems.length === 0) {
       const pairHints = sheet.items
         .map((item) => item.hint)
         .filter((hint): hint is string => typeof hint === 'string' && hint.trim().length > 0);

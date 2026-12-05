@@ -39,6 +39,26 @@ export interface NormalizedChart {
   caption?: string;
 }
 
+/** Noktalı yazı (tracing) satırı — `opentype.js` glif üretimi için. */
+export interface NormalizedTracingItem {
+  text: string;
+  fontSize?: number;
+  repetitions?: number;
+  showFourLineGuide?: boolean;
+}
+
+/** Matematik görseli — kesir, simetri, örüntü, açı, çubuk model. */
+export interface NormalizedMathVisual {
+  kind: 'fraction' | 'symmetry' | 'pattern' | 'angle' | 'bar-model';
+  numerator?: number;
+  denominator?: number;
+  axes?: 1 | 2 | 4;
+  stages?: string[];
+  degrees?: number;
+  values?: number[];
+  label?: string;
+}
+
 export interface NormalizedSheet {
   title: string;
   instruction: string;
@@ -47,6 +67,8 @@ export interface NormalizedSheet {
   grids: NormalizedGrid[];
   tables: NormalizedTable[];
   charts: NormalizedChart[];
+  tracingItems: NormalizedTracingItem[];
+  mathVisuals: NormalizedMathVisual[];
   svgs: Array<{ svg: string; caption?: string }>;
   images: Array<{ src: string; caption?: string }>;
   pedagogicalNote: string;
@@ -231,6 +253,112 @@ const chartFromPayload = (value: unknown): NormalizedChart | null => {
 
 const SVG_PATTERN = /<svg[\s>]/i;
 
+const numberOrUndefined = (value: unknown): number | undefined => {
+  const numeric = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(numeric) ? numeric : undefined;
+};
+
+const TRACING_ARRAY_KEYS = [
+  'tracingItems',
+  'tracing',
+  'handwriting',
+  'letterTracing',
+  'yazmaCalismasi',
+  'harfCalismasi',
+];
+
+const MATH_VISUAL_ARRAY_KEYS = [
+  'mathVisuals',
+  'mathVisual',
+  'matematikGorselleri',
+  'gorselMatematik',
+];
+
+const tracingFrom = (value: unknown): NormalizedTracingItem[] => {
+  if (!Array.isArray(value)) return [];
+  const items: NormalizedTracingItem[] = [];
+  value.forEach((entry) => {
+    if (typeof entry === 'string' || typeof entry === 'number') {
+      const text = asText(entry);
+      if (text) items.push({ text });
+      return;
+    }
+    if (!isRecord(entry)) return;
+    const text = firstText(entry, ['text', 'word', 'letter', 'kelime', 'harf', 'sentence', 'title']);
+    if (!text) return;
+    const item: NormalizedTracingItem = { text };
+    const fontSize = numberOrUndefined(entry.fontSize ?? entry.size);
+    if (fontSize && fontSize > 0) item.fontSize = fontSize;
+    const repetitions = numberOrUndefined(entry.repetitions ?? entry.repeat ?? entry.count);
+    if (repetitions && repetitions > 0) item.repetitions = repetitions;
+    if (entry.fourLineGuide === false || entry.guide === false) item.showFourLineGuide = false;
+    items.push(item);
+  });
+  return items.slice(0, 24);
+};
+
+const mathVisualFromRecord = (record: Record<string, unknown>): NormalizedMathVisual | null => {
+  const kindText = firstText(record, ['kind', 'type', 'tip', 'model']).toLocaleLowerCase('tr-TR');
+  const label = firstText(record, ['label', 'caption', 'baslik', 'title']) || undefined;
+  const base = label ? { label } : {};
+  const pick = (...keys: string[]): number | undefined => {
+    for (const key of keys) {
+      const value = numberOrUndefined(record[key]);
+      if (value !== undefined) return value;
+    }
+    return undefined;
+  };
+
+  if (kindText.includes('kesir') || kindText.includes('fraction') || record.denominator !== undefined) {
+    const numerator = pick('numerator', 'pay', 'ust', 'part');
+    const denominator = pick('denominator', 'payda', 'alt', 'total');
+    return {
+      kind: 'fraction',
+      ...(numerator !== undefined ? { numerator } : {}),
+      ...(denominator !== undefined ? { denominator } : {}),
+      ...base,
+    };
+  }
+  if (kindText.includes('simetri') || kindText.includes('symmetry')) {
+    const axes = pick('axes', 'eksen', 'axis');
+    return {
+      kind: 'symmetry',
+      axes: axes === 4 ? 4 : axes === 2 ? 2 : 1,
+      ...base,
+    };
+  }
+  if (kindText.includes('örüntü') || kindText.includes('oruntu') || kindText.includes('pattern')) {
+    const stages = Array.isArray(record.stages)
+      ? record.stages.map((stage) => asText(stage)).filter(Boolean)
+      : Array.isArray(record.items)
+        ? record.items.map((stage) => asText(stage)).filter(Boolean)
+        : [];
+    return { kind: 'pattern', ...(stages.length ? { stages } : {}), ...base };
+  }
+  if (kindText.includes('açı') || kindText.includes('aci') || kindText.includes('angle')) {
+    const degrees = pick('degrees', 'derece', 'angle', 'aci');
+    return { kind: 'angle', ...(degrees !== undefined ? { degrees } : {}), ...base };
+  }
+  if (kindText.includes('çubuk') || kindText.includes('cubuk') || kindText.includes('bar')) {
+    const values = Array.isArray(record.values)
+      ? record.values.map((value) => numberOrUndefined(value) ?? 0)
+      : [];
+    return { kind: 'bar-model', ...(values.length ? { values } : {}), ...base };
+  }
+  return null;
+};
+
+const mathVisualsFrom = (value: unknown): NormalizedMathVisual[] => {
+  if (!Array.isArray(value)) return [];
+  const visuals: NormalizedMathVisual[] = [];
+  value.forEach((entry) => {
+    if (!isRecord(entry)) return;
+    const visual = mathVisualFromRecord(entry);
+    if (visual) visuals.push(visual);
+  });
+  return visuals.slice(0, 8);
+};
+
 const findSvg = (record: Record<string, unknown>, caption?: string): NormalizedSheet['svgs'][number] | null => {
   for (const key of ['svg', 'svgCode', 'svgString', 'svgMarkup', 'vector']) {
     const value = record[key];
@@ -398,6 +526,8 @@ export const normalizeSheet = (page: unknown): NormalizedSheet => {
     grids: [],
     tables: [],
     charts: [],
+    tracingItems: [],
+    mathVisuals: [],
     svgs: [],
     images: [],
     pedagogicalNote: '',
@@ -494,6 +624,36 @@ export const normalizeSheet = (page: unknown): NormalizedSheet => {
       }
     }
 
+    // Noktalı yazı ve matematik görselleri
+    if (sheet.tracingItems.length === 0) {
+      for (const key of TRACING_ARRAY_KEYS) {
+        const items = tracingFrom(root[key]);
+        if (items.length) {
+          sheet.tracingItems.push(...items);
+          break;
+        }
+      }
+    }
+    if (sheet.mathVisuals.length === 0) {
+      for (const key of MATH_VISUAL_ARRAY_KEYS) {
+        const visuals = mathVisualsFrom(root[key]);
+        if (visuals.length) {
+          sheet.mathVisuals.push(...visuals);
+          break;
+        }
+      }
+      const fraction = root.fraction ?? root.kesir;
+      if (!sheet.mathVisuals.length && isRecord(fraction)) {
+        const visual = mathVisualFromRecord({ kind: 'fraction', ...fraction });
+        if (visual) sheet.mathVisuals.push(visual);
+      }
+      const symmetry = root.symmetry ?? root.simetri;
+      if (!sheet.mathVisuals.length && isRecord(symmetry)) {
+        const visual = mathVisualFromRecord({ kind: 'symmetry', ...symmetry });
+        if (visual) sheet.mathVisuals.push(visual);
+      }
+    }
+
     // SVG / görsel
     if (sheet.svgs.length === 0 && sheet.images.length === 0) {
       const svg = findSvg(root);
@@ -528,5 +688,7 @@ export const isEmptySheet = (sheet: NormalizedSheet): boolean =>
   sheet.grids.length === 0 &&
   sheet.tables.length === 0 &&
   sheet.charts.length === 0 &&
+  sheet.tracingItems.length === 0 &&
+  sheet.mathVisuals.length === 0 &&
   sheet.svgs.length === 0 &&
   sheet.images.length === 0;

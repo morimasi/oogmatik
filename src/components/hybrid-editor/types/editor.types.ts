@@ -84,7 +84,14 @@ export interface VectorStyle {
 }
 
 /** Jeneratör katmanı üretim stratejisi. */
-export type HybridGeneratorStrategy = 'grid' | 'cards' | 'text' | 'svg' | 'raster';
+export type HybridGeneratorStrategy =
+  | 'grid'
+  | 'cards'
+  | 'text'
+  | 'svg'
+  | 'raster'
+  | 'tracing'
+  | 'math-visual';
 
 /** Katman kaynağı: jeneratör, kullanıcı veya raster arka plan. */
 export type HybridOrigin = 'generator' | 'user' | 'generator-bg';
