@@ -164,7 +164,7 @@ export const generateBasicOperationsFromAI = async (options: GeneratorOptions): 
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
     if (!Array.isArray(result)) result = [result];
 
     return result.filter(p => p && typeof p === 'object').map((p: any) => ({
@@ -189,7 +189,7 @@ export const generateMathWordProblemsFromAI = async (options: GeneratorOptions):
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
     if (!Array.isArray(result)) result = [result];
 
     return result.filter(p => p && typeof p === 'object').map((p: any) => ({
@@ -214,7 +214,7 @@ export const generateClockReadingFromAI = async (options: GeneratorOptions): Pro
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
     if (!Array.isArray(result)) result = [result];
 
     return result.filter(p => p && typeof p === 'object').map((p: any) => ({
@@ -239,7 +239,7 @@ export const generateMoneyCountingFromAI = async (options: GeneratorOptions): Pr
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
     if (!Array.isArray(result)) result = [result];
 
     return result.filter(p => p && typeof p === 'object').map((p: any) => ({
@@ -264,7 +264,7 @@ export const generateNumberPathLogicFromAI = async (options: GeneratorOptions): 
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
     if (!Array.isArray(result)) result = [result];
 
     return result.filter(p => p && typeof p === 'object').map((p: any) => ({
@@ -290,7 +290,7 @@ export const generateVisualArithmeticFromAI = async (options: GeneratorOptions):
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
     if (!Array.isArray(result)) result = [result];
 
     return result.filter(p => p && typeof p === 'object').map((p: any) => ({
@@ -316,7 +316,7 @@ export const generateNumberSenseFromAI = async (options: GeneratorOptions): Prom
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
     if (!Array.isArray(result)) result = [result];
 
     return result.filter(p => p && typeof p === 'object').map((p: any) => ({
@@ -341,7 +341,7 @@ export const generateRealLifeMathProblemsFromAI = async (options: GeneratorOptio
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
     if (!Array.isArray(result)) result = [result];
 
     return result.filter(p => p && typeof p === 'object').map((p: any) => ({
@@ -367,7 +367,7 @@ export const generateEstimationFromAI = async (options: GeneratorOptions): Promi
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
     if (!Array.isArray(result)) result = [result];
 
     return result.filter(p => p && typeof p === 'object').map((p: any) => ({
@@ -392,7 +392,7 @@ export const generateSpatialGridFromAI = async (options: GeneratorOptions): Prom
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
     if (!Array.isArray(result)) result = [result];
 
     return result.filter(p => p && typeof p === 'object').map((p: any) => ({
@@ -421,7 +421,7 @@ export const generateShapeSudokuFromAI = async (options: GeneratorOptions): Prom
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
     if (!Array.isArray(result)) result = [result];
 
     return result.filter(p => p && typeof p === 'object').map((p: any) => ({

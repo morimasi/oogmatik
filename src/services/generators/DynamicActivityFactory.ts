@@ -54,7 +54,7 @@ export class DynamicActivityFactory {
 
         return lazy(async () => {
             const Fallback = await import('../../components/SheetRenderer') as any;
-            return { default: Fallback.default || Fallback.SheetRenderer || Fallback };
+            return { default: (Fallback.default || Fallback.SheetRenderer || Fallback) as any };
         });
     }
 }

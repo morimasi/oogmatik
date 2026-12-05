@@ -24,7 +24,7 @@ export const generateMathMemoryCardsFromAI = async (options: GeneratorOptions): 
     3. 'visual' kartlarda 'visualType' mutlaka '${visualStyle}' olsun.
     4. Rakamlar Türk müfredatına ve çocuk seviyesine uygun, tam sayı olsun.
 
-    MOD: ${(options as any).fastMode ? 'Hızlı Mod — Çok basit sayılar (1-10 arası), tek işlem, kolay eşleştirme, hızlı kavranabilir kartlar.' : 'Normal mod — Çeşitli zorlukta sayılar ve işlemler, daha zengin içerik.'}
+    MOD: ${options.fastMode ? 'Hızlı Mod — Çok basit sayılar (1-10 arası), tek işlem, kolay eşleştirme, hızlı kavranabilir kartlar.' : 'Normal mod — Çeşitli zorlukta sayılar ve işlemler, daha zengin içerik.'}
     `;
 
     const prompt = getMathPrompt("Hafıza Atölyesi: Matematik Kartları", difficulty, rule, studentContext);
@@ -61,12 +61,12 @@ export const generateMathMemoryCardsFromAI = async (options: GeneratorOptions): 
     const rawResult = await generateWithSchema(prompt, schema);
     
     // Güvenli dizi dönüşümü (Gemini bazen array yerine object dönebilir)
-    let result: any[] = [];
+    let result: Record<string, unknown>[] = [];
     if (Array.isArray(rawResult)) {
         result = rawResult;
     } else if (rawResult && typeof rawResult === 'object') {
         // Eğer Gemini objeyi 'items' veya 'cards' içine sarmaladıysa oradan al
-        const wrapped = (rawResult as any).items || (rawResult as any).puzzles || (rawResult as any).data;
+        const wrapped = (rawResult as Record<string, unknown>).items || (rawResult as Record<string, unknown>).puzzles || (rawResult as Record<string, unknown>).data;
         if (Array.isArray(wrapped)) {
             result = wrapped;
         } else {
@@ -75,7 +75,7 @@ export const generateMathMemoryCardsFromAI = async (options: GeneratorOptions): 
         }
     }
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return result.filter(p => p && typeof p === 'object').map((p: Record<string, unknown>) => ({
         title: (p.title as string) ?? 'Matematik Hafıza Kartları',
         instruction: (p.instruction as string) ?? 'Kartları dikkatlice incele ve eşlerini bul.',
         cards: Array.isArray(p.cards) ? p.cards : [],
@@ -85,7 +85,7 @@ export const generateMathMemoryCardsFromAI = async (options: GeneratorOptions): 
             difficulty: difficulty ?? 'Orta', 
             variant: variant ?? 'op-res', 
             showNumbers: showNumbers ?? true,
-            fastMode: (options as any).fastMode ?? false
+            fastMode: options.fastMode !== undefined ? Boolean(options.fastMode) : false
         }
     }));
 };

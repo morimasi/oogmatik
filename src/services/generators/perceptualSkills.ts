@@ -9,15 +9,13 @@ import { PEDAGOGICAL_BASE, CLINICAL_DIAGNOSTIC_GUIDE } from './prompts.js';
 export const generateVisualOddOneOutFromAI = async (
   options: GeneratorOptions
 ): Promise<VisualOddOneOutData[]> => {
-  const {
-    difficulty,
-    visualType,
-    distractionLevel,
-    studentContext,
-    aestheticMode,
-  } = options as Record<string, unknown>;
+  const difficulty = options.difficulty;
+  const visualType = options.visualType;
+  const distractionLevel = options.distractionLevel;
+  const studentContext = options.studentContext;
+  const aestheticMode = options.aestheticMode;
 
-  const rowCount = (options as any).rowCount || 14;
+  const rowCount = options.rowCount || 14;
   const itemCount = options.itemCount || 6;
   const includeClinicalNotes = options.includeClinicalNotes !== false;
 
@@ -44,7 +42,7 @@ export const generateVisualOddOneOutFromAI = async (
     - Estetik Stil: ${aestheticMode || 'standard'}.
     - Satır Başı Öğe Sayısı: ${itemCount}.
     - Üretilecek Satır Sayısı: ${rowCount} (Dopdolu bir sayfa için KESİNLİKLE bu sayıda satır üret).
-    - Öğrenci Profili: ${(studentContext as any)?.diagnosis?.join(', ') || 'Genel Gelişim'}.
+    - Öğrenci Profili: ${studentContext?.diagnosis?.join(', ') || 'Genel Gelişim'}.
     
     🎯 HÜCRE VE GRID KURALLARI:
     1. Üretilecek toplam satır sayısı KESİNLİKLE tam olarak ${rowCount} olmalıdır.
@@ -153,7 +151,7 @@ export const generateFindTheDifferenceFromAI = async (
     - Zorluk: ${difficulty}.
     - Görev Sayısı (puzzleCount): ${puzzleCount} (Tam olarak ${puzzleCount} adet bağımsız bulmaca üret).
     - Hedef Fark Sayısı (bulmaca başına): ${diffCount} fark.
-    - Öğrenci Profili: ${(studentContext as any)?.diagnosis?.join(', ') || 'Genel Gelişim'}.
+    - Öğrenci Profili: ${studentContext?.diagnosis?.join(', ') || 'Genel Gelişim'}.
     
     STRATEJİLER VE KURALLAR:
     1. puzzles dizisinde tam olarak ${puzzleCount} adet bağımsız görev üret.
