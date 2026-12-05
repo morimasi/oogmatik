@@ -240,13 +240,10 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
     [flushDraft]
   );
 
-  const [canvasRenderKey, setCanvasRenderKey] = React.useState(0);
-
   const handleDocumentChange = React.useCallback(
     (next: HybridDocumentSchema) => {
       docRef.current = next;
       setDoc(next);
-      setCanvasRenderKey((prev) => prev + 1);
       if (persistTimerRef.current !== null) window.clearTimeout(persistTimerRef.current);
       persistTimerRef.current = window.setTimeout(() => {
         persistTimerRef.current = null;
@@ -437,7 +434,7 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
 
       <div className="min-h-0 flex-1">
         <HybridEditor
-          key={`${activityType}-${revision}-${canvasRenderKey}`}
+          key={`${activityType}-${revision}`}
           embedded
           initialDocument={doc}
           title={doc.title}
