@@ -87,12 +87,17 @@ export const captureElementToBackgroundSpec = async (
     if (!dataUrl || dataUrl.length < 128) {
       return { ok: false, reason: 'failed', message: 'Sayfa görüntüsü boş döndü.' };
     }
+    // Fabric'te görselin `width/height` değeri kaynak kırpma penceresidir;
+    // hedef boyut `scaleX/scaleY` ile verilir. Doğal piksel boyutu (ör. 2.4×
+    // yakalamada 1906×2695) yazılmazsa tuval yalnız sol üst dilimi basar.
     const spec = createImageSpec(`bg_${options.meta.signature.slice(0, 8)}_${options.pageIndex ?? 1}`, {
       src: dataUrl,
       left: 0,
       top: 0,
-      width: A4_WIDTH,
-      height: A4_HEIGHT,
+      width: canvas.width,
+      height: canvas.height,
+      scaleX: A4_WIDTH / canvas.width,
+      scaleY: A4_HEIGHT / canvas.height,
       meta: { ...options.meta, blockType: 'raster-bg', sourceField: options.label ?? 'page' },
       kind: 'pdf-bg',
       origin: 'generator-bg',

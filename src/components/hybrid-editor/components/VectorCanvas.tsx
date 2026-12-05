@@ -21,6 +21,7 @@ import {
   type TPointerEvent,
 } from 'fabric';
 import { attachAligningGuidelines } from '../utils/aligningGuidelines';
+import { resolveImageGeometry } from '../utils/imageGeometry';
 import {
   MAX_ZOOM,
   MIN_ZOOM,
@@ -183,6 +184,35 @@ const objectsJson = (objects: HybridObjectSpec[]): string =>
 
 const findById = (canvas: FabricCanvas, id: string): FabricObject | undefined =>
   canvas.getObjects().find((object) => (object as TaggedObject).hxId === id);
+
+/**
+ * Yüklenen görsellerin hedef boyutunu doğal boyut + ölçek olarak düzeltir.
+ *
+ * Fabric'te görselin `width/height` değeri hedef boyut değil kaynak kırpma
+ * penceresidir. Yüksek çözünürlüklü raster arka planlar (birebir modda 2.4×
+ * yakalanan A4 sayfaları) bu yüzden yalnız sol üst dilimiyle ve büyük
+ * görünüyordu. Burada eski taslaklar dahil her görsel tek biçime çekilir.
+ */
+const normalizeLoadedImages = (canvas: FabricCanvas): void => {
+  canvas.getObjects().forEach((object) => {
+    if (!(object instanceof FabricImage)) return;
+    const element = object.getElement() as unknown as {
+      naturalWidth?: number;
+      naturalHeight?: number;
+    } | null;
+    const geometry = resolveImageGeometry({
+      naturalWidth: element?.naturalWidth ?? 0,
+      naturalHeight: element?.naturalHeight ?? 0,
+      width: object.width,
+      height: object.height,
+      scaleX: object.scaleX,
+      scaleY: object.scaleY,
+    });
+    if (!geometry) return;
+    object.set(geometry);
+    object.setCoords();
+  });
+};
 
 const textContentOf = (object: FabricObject): string => {
   if (object instanceof IText || object instanceof Textbox) return object.text ?? '';
@@ -507,6 +537,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
           // Şeffaf arka plan sayesinde kağıt desenleri (çizgili, kareli, noktalı) görünür kalır.
           canvas.backgroundColor = '';
           canvas.getObjects().forEach((object) => ensureId(object));
+          normalizeLoadedImages(canvas);
           canvas.requestRenderAll();
         })
         .finally(() => {
