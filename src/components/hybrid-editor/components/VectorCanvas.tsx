@@ -543,6 +543,28 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
       });
       canvasRef.current = canvas;
 
+      /*
+       * CSS ölçek düzeltmesi.
+       *
+       * Sayfa `transform: scale(pageScale)` ile küçültüldüğünde tarayıcı
+       * işaretçiyi görsel pikselde verir; Fabric ise tuval pikseli bekler. Bu
+       * yüzden nesneler yanlış yerde seçiliyor/taşınıyordu. Upper-canvas'ın
+       * gerçek/genişlik oranı kadar bölerek koordinatlar tuval uzayına çekilir.
+       */
+      const originalGetPointer = canvas.getPointer.bind(canvas);
+      canvas.getPointer = (event: TPointerEvent, ignoreVpt = false): Point => {
+        const point = originalGetPointer(event, ignoreVpt);
+        const upper = canvas.upperCanvasEl;
+        if (!upper) return point;
+        const rect = upper.getBoundingClientRect();
+        const canvasWidth = canvas.getWidth() || 1;
+        const canvasHeight = canvas.getHeight() || 1;
+        const scaleX = rect.width > 0 ? rect.width / canvasWidth : 1;
+        const scaleY = rect.height > 0 ? rect.height / canvasHeight : 1;
+        if (Math.abs(scaleX - 1) < 0.01 && Math.abs(scaleY - 1) < 0.01) return point;
+        return new Point(point.x / scaleX, point.y / scaleY);
+      };
+
       loadJsonSafe(canvas, snapshot.json, false);
       callbacksRef.current.onLayersChange(collectLayers(canvas));
 

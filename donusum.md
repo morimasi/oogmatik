@@ -175,8 +175,15 @@ sızdırmaz, deterministik kimlikler (`g_<imza>_p<sayfa>_<sıra>_<tür>`), `any`
   dolayısıyla **sol ayarlar paneli canlı kalır**.
 - **Tek panel kuralı:** A4 tasarımcısı açılınca hibrit stüdyo kapanır; hibrit stüdyo açılırken
   A4 paneli kapatılır (`useHybridStudioStore` + `useA4EditorStore` koordinasyonu).
-- Durum: `src/store/useHybridStudioStore.ts` (`isOpen`, `activityType`, `rasterBackground`,
-  `lastReport`).
+- Durum: `src/store/useHybridStudioStore.ts` (`isOpen`, `activityType`, `renderMode`,
+  `rasterBackground`, `sketchStyle`, `lastReport`).
+- **Varsayılan görünüm: `fidelity` (birebir).** Etkinliğin kendi React bileşenleriyle çizilmiş
+  sayfaları `generator-bg` raster katmanı olarak basılır; saat, harita, grafik gibi alan adına özgü
+  bileşenler eksik görünmez. Üstteki vektör katmanı (vurgu, not, şekil) düzenlenebilir kalır.
+  `vector` moduna geçildiğinde arka plan kaldırılır ve jeneratör katmanı yeniden üretilir.
+- Gömülü modda A4 sayfa, panel boyutuna **otomatik sığdırılır** (`fitDocumentZoom` + `ResizeObserver`).
+  Sayfa `transform: scale()` ile küçültüldüğü için Fabric işaretçi koordinatları upper-canvas
+  gerçek/genişlik oranına bölünür; aksi halde nesneler yanlış yerde seçiliyordu.
 
 ---
 
@@ -356,7 +363,9 @@ güvenli yol olarak belge yeniden mount edilir.
 
 ### Doğrulanan / doğrulanmayan
 
-- ✅ `npx tsc --noEmit` temiz, `npm run test:run` 126 dosya / 1451 test, `npm run build` başarılı.
+- ✅ `npx tsc --noEmit` temiz, `npm run test:run` tüm testler, `npm run build` başarılı.
+- ✅ Birebir mod: jeneratörsüz boş A4 sayfaları, arka planın en alt katmana eklenmesi,
+  mod geçişinde katman temizliği ve Lexend glif ölçümü test edildi (`tests/hybridFidelityMode.test.ts`).
 - ✅ Türkçe glif yolu (`çğıöşü`) gerçek TTF'ten üretildi (test).
 - ⚠️ Tarayıcıda görsel doğrulama (roughjs çizimi, PDF çıktısı, undo davranışı) bu ortamda
   yapılmadı; Fabric tuvali jsdom'da kurulamıyor. Kabul öncesi tarayıcıda tek tur önerilir.

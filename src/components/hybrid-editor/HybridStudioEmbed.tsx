@@ -1,11 +1,13 @@
 import React from 'react';
-import { Layers, PenTool, RefreshCw, ScanLine, ShieldCheck, X } from 'lucide-react';
+import { Eye, Layers, PenTool, RefreshCw, ScanLine, ShieldCheck, X } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useHybridStudioStore } from '../../store/useHybridStudioStore';
 import { readHybridDraft, writeHybridDraft } from '../../services/hybridEditorDraftService';
 import {
   attachBackgroundSpecs,
   buildHybridDocument,
+  detachBackgroundSpecs,
+  stripGeneratorObjects,
 } from '../../services/hybridStudio/hybridImportService';
 import {
   countObjectsByOrigin,
@@ -40,6 +42,26 @@ const AUTOSAVE_DELAY = 900;
 
 const scopeOf = (activityType: string): string => `${DRAFT_SCOPE_PREFIX}:${activityType}`;
 
+/** Önizleme sayfaları boyanana kadar bekler (birebir yakalama için). */
+const waitForWorksheetPages = async (
+  maxPages: number,
+  timeoutMs = 2500
+): Promise<HTMLElement[]> => {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    const scoped = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-worksheet-content='true'] .worksheet-page")
+    );
+    const pool = scoped.length
+      ? scoped
+      : Array.from(document.querySelectorAll<HTMLElement>('.worksheet-page'));
+    const elements = pool.slice(0, Math.max(1, maxPages));
+    if (elements.length) return elements;
+    await new Promise((resolve) => window.setTimeout(resolve, 120));
+  }
+  return [];
+};
+
 export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
   activityType,
   worksheetData,
@@ -51,6 +73,8 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
   const reportSync = useHybridStudioStore((state) => state.reportSync);
   const sketchStyle = useHybridStudioStore((state) => state.sketchStyle);
   const setSketchStyle = useHybridStudioStore((state) => state.setSketchStyle);
+  const renderMode = useHybridStudioStore((state) => state.renderMode);
+  const setRenderMode = useHybridStudioStore((state) => state.setRenderMode);
 
   const built = React.useMemo(
     () =>
@@ -58,9 +82,15 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
         activityType,
         data: worksheetData,
         title,
-        settings: { ...(settings ?? {}), sketch: sketchStyle },
+        settings: {
+          ...(settings ?? {}),
+          sketch: sketchStyle,
+          // Birebir modda jeneratör içeriği üretilmez: gerçek sayfalar raster
+          // arka plan olarak basılır, böylece hiçbir bileşen eksik görünmez.
+          vectorLayer: renderMode === 'vector',
+        },
       }),
-    [activityType, worksheetData, title, settings, sketchStyle]
+    [activityType, worksheetData, title, settings, sketchStyle, renderMode]
   );
 
   const [doc, setDoc] = React.useState<HybridDocumentSchema>(() => {
@@ -69,12 +99,17 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
     if (draft) {
       const parsed = parseHybridDocumentJson(draft.json);
       if (parsed.ok && parsed.doc.generatorSource?.activityType === activityType) {
-        return parsed.doc;
+        // Mod uyuşmazlığı: birebir modda eski vektör katmanı rasterın üstüne
+        // binmesin; vektör modunda da raster arka plan çift görüntü yapmasın.
+        return renderMode === 'fidelity'
+          ? stripGeneratorObjects(parsed.doc)
+          : detachBackgroundSpecs(parsed.doc);
       }
     }
     return built.doc;
   });
   const [revision, setRevision] = React.useState(0);
+  const [captureNonce, setCaptureNonce] = React.useState(0);
   const [message, setMessage] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
 
@@ -82,6 +117,8 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
   docRef.current = doc;
   // Geri yüklenen taslak eski bir imza taşıyorsa açılışta jeneratör katmanı tazelenir.
   const signatureRef = React.useRef(doc.generatorSource?.signature ?? '');
+  const modeRef = React.useRef(renderMode);
+  const captureRef = React.useRef(false);
   const persistTimerRef = React.useRef<number | null>(null);
 
   const counts = React.useMemo(() => countObjectsByOrigin(doc), [doc]);
@@ -114,24 +151,77 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
     [activityType, ownerKey]
   );
 
-  /* Yeni üretim → yalnız jeneratör katmanını tazele. */
+  /* Yeni üretim veya mod değişimi → katmanları normalize et. */
   React.useEffect(() => {
-    if (built.signature === signatureRef.current) return;
+    const modeChanged = modeRef.current !== renderMode;
+    if (built.signature === signatureRef.current && !modeChanged) return;
+    modeRef.current = renderMode;
     signatureRef.current = built.signature;
     const result = mergeGeneratorLayer(docRef.current, built.doc);
-    setDoc(result.doc);
-    // Sayfa sayısı korunuyorsa tuval yeniden mount edilmez; artımlı senkron
-    // tek geri alma adımı bırakır ve kullanıcı eklemeleri yerinde kalır.
-    if (result.doc.pages.length !== docRef.current.pages.length) {
+    const normalized =
+      renderMode === 'vector'
+        ? detachBackgroundSpecs(result.doc)
+        : stripGeneratorObjects(result.doc);
+    setDoc(normalized);
+    // Mod değişiminde ve sayfa sayısı farkında tuval yeniden mount edilir;
+    // aynı sayıda sayfada artımlı senkron tek geri alma adımı bırakır.
+    if (modeChanged || normalized.pages.length !== docRef.current.pages.length) {
       setRevision((value) => value + 1);
     }
     reportSync(result.stats);
     setMessage(
-      `Yeni üretim uygulandı: ${result.stats.replacedGenerator} jeneratör nesnesi tazelendi, ` +
-        `${result.stats.keptUser} kullanıcı eklemesi korundu.`
+      modeChanged
+        ? renderMode === 'fidelity'
+          ? 'Birebir görünüm: gerçek sayfalar arka plana yerleştiriliyor…'
+          : 'Vektör modu: her öğe ayrı düzenlenebilir hale getiriliyor…'
+        : `Yeni üretim uygulandı: ${result.stats.replacedGenerator} jeneratör nesnesi tazelendi, ` +
+            `${result.stats.keptUser} kullanıcı eklemesi korundu.`
     );
-    flushDraft(result.doc);
-  }, [built, flushDraft, reportSync]);
+    flushDraft(normalized);
+  }, [built, flushDraft, reportSync, renderMode]);
+
+  /* Birebir mod: gerçek çalışma kâğıdı sayfalarını arka plana yerleştir. */
+  React.useEffect(() => {
+    if (renderMode !== 'fidelity' || captureRef.current) return;
+    const hasBackground = docRef.current.pages.some((page) =>
+      readSnapshotObjects(page.canvas.json).some((object) => object.hxOrigin === 'generator-bg')
+    );
+    if (hasBackground) return;
+    captureRef.current = true;
+    void (async () => {
+      try {
+        const elements = await waitForWorksheetPages(docRef.current.pages.length);
+        if (!elements.length) {
+          setMessage(
+            'Birebir görünüm için çalışma kâğıdı sayfası bulunamadı. "Vektör" moduna geçerek düzenlemeye devam edebilirsiniz.'
+          );
+          return;
+        }
+        const { specs, failed } = await capturePagesToBackgroundSpecs(elements, {
+          activityType,
+          signature: built.signature,
+          strategy: 'raster',
+        });
+        if (!specs.length) {
+          setMessage('Birebir görünüm yakalanamadı; "Vektör" modunu kullanabilirsiniz.');
+          return;
+        }
+        const next = attachBackgroundSpecs(docRef.current, specs);
+        setDoc(next);
+        // Arka plan ancak yeniden mount ile tuvale düşer; yakalama açılışta,
+        // kullanıcı düzenleme yapmadan önce tamamlanır.
+        setRevision((value) => value + 1);
+        flushDraft(next);
+        setMessage(
+          failed
+            ? `${specs.length} sayfa birebir yerleştirildi, ${failed} sayfa yakalanamadı.`
+            : `${specs.length} sayfa birebir görünümle yerleştirildi — üzerine vurgu, not ve şekil ekleyebilirsiniz.`
+        );
+      } finally {
+        captureRef.current = false;
+      }
+    })();
+  }, [renderMode, built.signature, activityType, flushDraft, captureNonce]);
 
   React.useEffect(() => {
     if (!message) return undefined;
@@ -164,9 +254,19 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
   );
 
   const refreshGeneratorLayer = React.useCallback(() => {
+    if (renderMode === 'fidelity') {
+      // Birebir modda "yenile" = gerçek sayfaları yeniden yakala.
+      const detached = detachBackgroundSpecs(docRef.current);
+      setDoc(detached);
+      flushDraft(detached);
+      setCaptureNonce((value) => value + 1);
+      setMessage('Birebir görünüm yeniden yakalanıyor…');
+      return;
+    }
     const result = mergeGeneratorLayer(docRef.current, built.doc);
-    setDoc(result.doc);
-    if (result.doc.pages.length !== docRef.current.pages.length) {
+    const normalized = detachBackgroundSpecs(result.doc);
+    setDoc(normalized);
+    if (normalized.pages.length !== docRef.current.pages.length) {
       setRevision((value) => value + 1);
     }
     reportSync(result.stats);
@@ -174,8 +274,8 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
       `Jeneratör katmanı yenilendi: ${result.stats.replacedGenerator} nesne değişti, ` +
         `${result.stats.keptUser} kullanıcı eklemesi korundu.`
     );
-    flushDraft(result.doc);
-  }, [built, flushDraft, reportSync]);
+    flushDraft(normalized);
+  }, [built, flushDraft, renderMode, reportSync]);
 
   const addRasterBackground = React.useCallback(async () => {
     setBusy(true);
@@ -238,6 +338,34 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
             </span>
           )}
 
+          <div className="flex items-center overflow-hidden rounded-lg border border-[var(--border-color)]">
+            <button
+              type="button"
+              onClick={() => setRenderMode('fidelity')}
+              aria-pressed={renderMode === 'fidelity'}
+              title="Gerçek çalışma kâğıdı sayfaları birebir arka planda; üzerine vurgu ve not ekleyin"
+              className={`flex h-7 items-center gap-1 px-2 text-[8px] font-black uppercase tracking-wider transition-colors ${
+                renderMode === 'fidelity'
+                  ? 'bg-emerald-500/15 text-emerald-700'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+              }`}
+            >
+              <Eye size={10} /> Birebir
+            </button>
+            <button
+              type="button"
+              onClick={() => setRenderMode('vector')}
+              aria-pressed={renderMode === 'vector'}
+              title="Her öğeyi vektör olarak yeniden üret; metin ve bileşenler tek tek düzenlenebilir"
+              className={`flex h-7 items-center gap-1 px-2 text-[8px] font-black uppercase tracking-wider transition-colors ${
+                renderMode === 'vector'
+                  ? 'bg-indigo-500/15 text-indigo-600'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+              }`}
+            >
+              <PenTool size={10} /> Vektör
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => setSketchStyle(!sketchStyle)}

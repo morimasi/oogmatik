@@ -10,6 +10,8 @@ import {
   DEFAULT_VECTOR_STYLE,
   WHITEBOARD_HEIGHT,
   WHITEBOARD_WIDTH,
+  readSnapshotObjects,
+  writeSnapshotObjects,
 } from '../../components/hybrid-editor/types/editor.types';
 import {
   A4_HEIGHT,
@@ -50,7 +52,7 @@ export interface HybridImportInput {
   data: unknown;
   title?: string;
   signature?: string;
-  settings?: { compact?: boolean; sketch?: boolean } | null;
+  settings?: { compact?: boolean; sketch?: boolean; vectorLayer?: boolean } | null;
 }
 
 export interface HybridImportResult {
@@ -111,6 +113,12 @@ export const buildHybridDocument = (input: HybridImportInput): HybridImportResul
   );
 
   pagesInput.forEach((pageInput, index) => {
+    // Birebir görünüm: sayfa yapısı korunur, jeneratör içeriği üretilmez
+    // (gerçek sayfalar `generator-bg` raster katmanı olarak eklenir).
+    if (input.settings?.vectorLayer === false) {
+      flow.newPage();
+      return;
+    }
     if (index > 0) flow.newPage();
     const { strategy, sheet } = resolveStrategy(input.activityType, pageInput);
     strategies.push(strategy);
@@ -261,7 +269,8 @@ export const buildHybridDocument = (input: HybridImportInput): HybridImportResul
     }
   });
 
-  if (flow.isEmpty) {
+  // Birebir modda sayfalar raster arka planla doldurulur; açıklayıcı blok basılmaz.
+  if (flow.isEmpty && input.settings?.vectorLayer !== false) {
     flow.heading(input.title ?? 'Hibrit Çalışma');
     flow.text(EMPTY_PAGE_NOTICE, { fontSize: 12, lineHeight: 1.6, gapAfter: 8 });
   }
@@ -288,7 +297,20 @@ export const buildHybridDocument = (input: HybridImportInput): HybridImportResul
         },
       ];
 
-  const strategy: HybridGeneratorStrategy = strategies[0] ?? 'cards';
+  // Birebir modda her girdi sayfası için boş bir A4 sayfası gerekir.
+  if (input.settings?.vectorLayer === false) {
+    const emptyPages: HybridPage[] = pagesInput.map((_, index) => ({
+      id: `page_${signature}_${index + 1}`,
+      name: `Sayfa ${index + 1}`,
+      margins: { ...DEFAULT_MARGINS },
+      doc: null,
+      canvas: snapshotFromObjects([]),
+    }));
+    safePages.splice(0, safePages.length, ...emptyPages);
+  }
+
+  const strategy: HybridGeneratorStrategy =
+    input.settings?.vectorLayer === false ? 'raster' : (strategies[0] ?? 'cards');
   const doc: HybridDocumentSchema = {
     schemaVersion: 2,
     id: `doc_${signature}`,
@@ -320,7 +342,7 @@ export const buildHybridDocument = (input: HybridImportInput): HybridImportResul
     strategy,
     strategies,
     pages: safePages.length,
-    objects: flow.objectCount,
+    objects: input.settings?.vectorLayer === false ? 0 : flow.objectCount,
     sheets: pagesInput.length,
     signature,
     notes,
@@ -350,12 +372,50 @@ export const attachBackgroundSpecs = (
       ...page,
       canvas: {
         ...page.canvas,
-        json: JSON.stringify({ version: '6.0.0', objects: [background, ...withoutBackground] }),
+        json: JSON.stringify({
+          version: '6.0.0',
+          objects: [
+            // Arka plan her zaman seçilemez olmalı; tıklama vektör katmanına geçsin.
+            { ...background, selectable: false, evented: false },
+            ...withoutBackground,
+          ],
+        }),
       },
     };
   });
   return { ...doc, pages, updatedAt: new Date().toISOString() };
 };
+
+/** Raster arka planları belgeden çıkarır (vektör moduna geçişte). */
+export const detachBackgroundSpecs = (
+  doc: HybridDocumentSchema
+): HybridDocumentSchema => ({
+  ...doc,
+  pages: doc.pages.map((page) => {
+    const objects = readSnapshotObjects(page.canvas.json).filter(
+      (object) => object.hxOrigin !== 'generator-bg'
+    );
+    return { ...page, canvas: { ...page.canvas, json: writeSnapshotObjects(objects) } };
+  }),
+  updatedAt: new Date().toISOString(),
+});
+
+/**
+ * Jeneratör katmanını belgeden temizler (birebir moda geçişte).
+ * Kullanıcı ve raster arka plan katmanları korunur.
+ */
+export const stripGeneratorObjects = (
+  doc: HybridDocumentSchema
+): HybridDocumentSchema => ({
+  ...doc,
+  pages: doc.pages.map((page) => {
+    const objects = readSnapshotObjects(page.canvas.json).filter(
+      (object) => object.hxOrigin !== 'generator'
+    );
+    return { ...page, canvas: { ...page.canvas, json: writeSnapshotObjects(objects) } };
+  }),
+  updatedAt: new Date().toISOString(),
+});
 
 /** Jeneratör meta yardımcısı (dışa aktarım ve testler için). */
 export const generatorMetaOf = (

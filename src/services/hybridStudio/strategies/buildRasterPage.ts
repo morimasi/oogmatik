@@ -28,6 +28,31 @@ export type RasterCaptureResult =
 
 const RENDER_SCALE = 2.4;
 
+/**
+ * Önizleme ölçeklemesini yakalama sırasında geçici olarak sıfırlar.
+ *
+ * Çalışma kâğıdı önizlemesi `transform: scale(...)` / CSS `zoom` ile
+ * küçültülmüş olabilir. html2canvas bu durumda sayfayı küçük ve kaydırılmış
+ * yakalar; bu da hibrit sayfada gerilmiş/bozuk arka plana yol açar. Bu yüzden
+ * yakalama boyunca ata düğümlerin transform/zoom değerleri kaldırılır.
+ */
+const neutralizeScaling = (element: HTMLElement): (() => void) => {
+  const saved: Array<{ node: HTMLElement; transform: string; zoom: string }> = [];
+  let node: HTMLElement | null = element;
+  while (node && node !== document.body) {
+    saved.push({ node, transform: node.style.transform, zoom: node.style.zoom });
+    node.style.transform = 'none';
+    node.style.zoom = '1';
+    node = node.parentElement;
+  }
+  return () => {
+    saved.forEach(({ node: savedNode, transform, zoom }) => {
+      savedNode.style.transform = transform;
+      savedNode.style.zoom = zoom;
+    });
+  };
+};
+
 export const captureElementToBackgroundSpec = async (
   element: HTMLElement | null,
   options: RasterCaptureOptions
@@ -42,14 +67,22 @@ export const captureElementToBackgroundSpec = async (
   try {
     const module = await import('html2canvas');
     const html2canvas = module.default;
-    const canvas = await html2canvas(element, {
-      scale: options.scale ?? RENDER_SCALE,
-      backgroundColor: '#ffffff',
-      useCORS: true,
-      logging: false,
-      windowWidth: element.scrollWidth,
-      windowHeight: element.scrollHeight,
-    });
+    const restoreScaling = neutralizeScaling(element);
+    let canvas: HTMLCanvasElement;
+    try {
+      canvas = await html2canvas(element, {
+        scale: options.scale ?? RENDER_SCALE,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        logging: false,
+        width: A4_WIDTH,
+        height: A4_HEIGHT,
+        windowWidth: A4_WIDTH,
+        windowHeight: A4_HEIGHT,
+      });
+    } finally {
+      restoreScaling();
+    }
     const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
     if (!dataUrl || dataUrl.length < 128) {
       return { ok: false, reason: 'failed', message: 'Sayfa görüntüsü boş döndü.' };

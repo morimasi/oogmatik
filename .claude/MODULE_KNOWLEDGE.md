@@ -257,6 +257,8 @@ Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) mode
 
 **Imperatif API** (`VectorCanvasHandle`): `addObjectsFromJson`, `replaceLayerByOrigin`, `removeByOrigin`, `getObjectsByOrigin`, `selectByOrigin`, `groupByOrigin`, `getGeneratorSignature`, `getSnapshotObjects`.
 
+**Görünüm modu**: Varsayılan `renderMode: 'fidelity'` — etkinliğin gerçek React bileşenleriyle çizilmiş sayfaları `generator-bg` raster arka plan olarak basılır (saat/harita/grafik gibi alan adına özgü bileşenler eksik görünmez); üzerine vurgu, not ve şekil eklenebilir. `vector` modunda arka plan kaldırılır, jeneratör katmanı yeniden üretilir (her öğe tek tek düzenlenebilir). Gömülü modda sayfa panele otomatik sığdırılır; CSS `transform: scale()` altında Fabric işaretçi koordinatları ölçek oranına bölünür.
+
 **Kabuk Entegrasyonu**: `ContentArea` üst çubuğundaki "Hibrit Düzenleme Modu" düğmesi stüdyoyu önizlemenin üzerine `absolute inset-0 z-40` açar. Tek panel kuralı: A4 tasarımcısı açılınca hibrit stüdyo kapanır ve tersi. `HybridEditor` `embedded` prop'u kompakt başlangıç sağlar (katman paneli + mini harita kapalı, yükseklik %100).
 
 **Kalıcılık**: `hybridEditorDraftService` `scopeKey` ile etkinlik başına ayrı taslak yuvası (`…:activity:<ActivityType>`).

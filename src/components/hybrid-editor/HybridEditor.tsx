@@ -148,7 +148,9 @@ export const HybridEditor = ({
   const [layers, setLayers] = React.useState<LayerInfo[]>([]);
   const [selectedLayerIds, setSelectedLayerIds] = React.useState<string[]>([]);
   const [layersOpen, setLayersOpen] = React.useState(!embedded);
-  const [vectorEditing, setVectorEditing] = React.useState(false);
+  // Gömülü modda tuval doğrudan düzenlenebilir başlar; boş Tiptap katmanı
+  // tıklamaları yutmadığı için nesneler hemen seçilip taşınabilir.
+  const [vectorEditing, setVectorEditing] = React.useState(embedded);
   const [busy, setBusy] = React.useState(false);
   const [notice, setNotice] = React.useState<Notice>(null);
   const [showRulers, setShowRulers] = React.useState(false);
@@ -427,7 +429,7 @@ export const HybridEditor = ({
     );
   };
 
-  const fitDocumentZoom = () => {
+  const fitDocumentZoom = React.useCallback(() => {
     const el = scrollStageRef.current;
     if (!el) {
       setZoom(1);
@@ -437,7 +439,22 @@ export const HybridEditor = ({
     const availH = Math.max(320, el.clientHeight - 96);
     const fit = Math.min(availW / A4_WIDTH, availH / A4_HEIGHT, 1.25);
     setZoom(clamp(Math.round(fit * 100) / 100, MIN_ZOOM, MAX_ZOOM));
-  };
+  }, []);
+
+  /*
+   * Gömülü modda A4 sayfa %100 ölçekle panelden taşıp kırpılıyordu; kullanıcı
+   * sayfanın bir kısmını hiç göremiyordu. Açılışta ve panel boyutu değişince
+   * sayfa tam sığacak şekilde ölçeklenir.
+   */
+  React.useEffect(() => {
+    if (!embedded) return undefined;
+    fitDocumentZoom();
+    const el = scrollStageRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => fitDocumentZoom());
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [embedded, fitDocumentZoom]);
 
   const handlePrint = () => {
     if (isWhiteboard) {

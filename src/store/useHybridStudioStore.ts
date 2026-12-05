@@ -13,6 +13,14 @@ export interface HybridSyncReport extends HybridSyncStats {
   at: number;
 }
 
+/**
+ * Görünüm modu:
+ * - `fidelity`: gerçek çalışma kâğıdı sayfaları raster arka plan olarak basılır
+ *   (birebir içerik/görünüm/yerleşim, tüm özel React bileşenleri dahil).
+ * - `vector`: jeneratör katmanı yeniden üretilir; her öğe ayrı düzenlenebilir.
+ */
+export type HybridRenderMode = 'fidelity' | 'vector';
+
 export interface HybridStudioState {
   isOpen: boolean;
   activityType: string | null;
@@ -20,12 +28,15 @@ export interface HybridStudioState {
   rasterBackground: boolean;
   /** El çizimi (roughjs) çerçeve ve ayırıcılar açık mı? */
   sketchStyle: boolean;
+  /** Varsayılan: birebir görünüm. */
+  renderMode: HybridRenderMode;
   lastReport: HybridSyncReport | null;
   open: (activityType: string) => void;
   close: () => void;
   toggle: (activityType: string) => void;
   setRasterBackground: (value: boolean) => void;
   setSketchStyle: (value: boolean) => void;
+  setRenderMode: (mode: HybridRenderMode) => void;
   reportSync: (stats: HybridSyncStats) => void;
   reset: () => void;
 }
@@ -35,6 +46,7 @@ export const useHybridStudioStore = create<HybridStudioState>((set) => ({
   activityType: null,
   rasterBackground: false,
   sketchStyle: false,
+  renderMode: 'fidelity',
   lastReport: null,
   open: (activityType) => set({ isOpen: true, activityType }),
   close: () => set({ isOpen: false, lastReport: null }),
@@ -42,6 +54,7 @@ export const useHybridStudioStore = create<HybridStudioState>((set) => ({
     set((state) => ({ isOpen: !state.isOpen, activityType, lastReport: state.lastReport })),
   setRasterBackground: (value) => set({ rasterBackground: value }),
   setSketchStyle: (value) => set({ sketchStyle: value }),
+  setRenderMode: (mode) => set({ renderMode: mode }),
   reportSync: (stats) => set({ lastReport: { ...stats, at: Date.now() } }),
   reset: () =>
     set({
@@ -50,5 +63,6 @@ export const useHybridStudioStore = create<HybridStudioState>((set) => ({
       lastReport: null,
       rasterBackground: false,
       sketchStyle: false,
+      renderMode: 'fidelity',
     }),
 }));

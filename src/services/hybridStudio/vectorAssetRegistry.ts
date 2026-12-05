@@ -18,6 +18,7 @@ import {
 
 export interface OpenTypeFontLike {
   unitsPerEm: number;
+  getAdvanceWidth(text: string, fontSize: number): number;
   getPath(text: string, x: number, y: number, fontSize: number): { toPathData(decimals?: number): string };
 }
 

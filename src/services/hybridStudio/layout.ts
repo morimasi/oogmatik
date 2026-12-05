@@ -3,6 +3,7 @@ import type {
   HybridLayer,
   HybridObjectSpec,
 } from '../../components/hybrid-editor/types/editor.types';
+import { getLexendFont } from './vectorAssetRegistry';
 
 /**
  * Hibrit stüdyo jeneratör katmanı — ortak A4 yerleşim motoru.
@@ -53,9 +54,25 @@ export const SERIES_COLORS = [
   '#0284C7',
 ] as const;
 
-/** Yaklaşık metin genişliği (Lexend ortalama karakter genişliği). */
-export const measureTextWidth = (text: string, fontSize: number): number =>
-  text.length * fontSize * 0.54;
+/**
+ * Metin genişliği ölçümü.
+ *
+ * Lexend TTF önbellekte varsa gerçek glif ilerlemeleri (`opentype.js`) kullanılır;
+ * böylece satır sarma Fabric `Textbox` ile aynı sonucu verir ve bloklar üst üste
+ * binmez. Font yoksa sabit ortalama genişlikle güvenli tahmin yapılır.
+ */
+export const measureTextWidth = (text: string, fontSize: number): number => {
+  const font = getLexendFont();
+  if (font && typeof font.getAdvanceWidth === 'function') {
+    try {
+      const width = font.getAdvanceWidth(text, fontSize);
+      if (Number.isFinite(width) && width > 0) return width;
+    } catch {
+      // Ölçüm başarısızsa tahmine düşülür.
+    }
+  }
+  return text.length * fontSize * 0.54;
+};
 
 /** Metni verilen genişliğe göre satırlara böler; satır sonlarını korur. */
 export const wrapText = (text: string, fontSize: number, maxWidth: number): string[] => {
