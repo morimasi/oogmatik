@@ -526,14 +526,22 @@ export const HybridEditor = ({
     lastGeneratorSyncRef.current = generatorSync.signature;
     const current = docRef.current;
     if (current.mode !== 'document') return undefined;
-    if (generatorSync.pages.length !== current.pages.length) return undefined;
 
     generatorSyncingRef.current = true;
+    const pageCountChanged = generatorSync.pages.length !== current.pages.length;
     current.pages.forEach((page, index) => {
       const handle = pageHandles.current.get(page.id);
       if (!handle) return;
-      handle.replaceLayerByOrigin('generator', generatorSync.pages[index] ?? []);
+      const newGenPages = pageCountChanged
+        ? (generatorSync.pages[index] ?? [])
+        : generatorSync.pages[index];
+      handle.replaceLayerByOrigin('generator', newGenPages ?? []);
     });
+    if (pageCountChanged) {
+      // Sayfa sayısı değişirse canvas yeniden mount edilir;
+      // mevcut sayfalara generator katmanı uygulanmaya devam eder.
+      lastGeneratorSyncRef.current = generatorSync.signature;
+    }
     const timer = window.setTimeout(() => {
       generatorSyncingRef.current = false;
     }, 0);
