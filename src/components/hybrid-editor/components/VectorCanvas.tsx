@@ -608,6 +608,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
       canvas.on('object:modified', handleModified);
       canvas.on('object:removed', handleRemoved);
       canvas.on('text:editing:exited', (event) => {
+      if (!canvasRef.current) return;
         const grp = event.target?.group;
         if (grp) {
           grp.set({ dirty: true });
@@ -1763,6 +1764,12 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
         clear: () => {
           const canvas = canvasRef.current;
           if (!canvas || !canvas.upperCanvasEl) return;
+          if (canvas && canvas.upperCanvasEl && canvas.upperCanvasEl.getContext) {
+            const ctx = canvas.upperCanvasEl.getContext('2d');
+            if (ctx) {
+              ctx.clearRect(0, 0, canvas.upperCanvasEl.width, canvas.upperCanvasEl.height);
+            }
+          }
           canvas.clear();
           canvas.backgroundColor = '';
           canvas.requestRenderAll();
