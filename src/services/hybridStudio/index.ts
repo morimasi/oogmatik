@@ -9,3 +9,8 @@ export * from './strategies/buildFabricGrid';
 export * from './strategies/buildHybridCards';
 export * from './strategies/buildSvgLayer';
 export * from './strategies/buildRasterPage';
+export * from './strategies/buildSketchPrimitives';
+export * from './strategies/buildTracingLayer';
+export * from './strategies/buildMathVisuals';
+export * from './vectorAssetRegistry';
+export * from './vectorExportPlan';

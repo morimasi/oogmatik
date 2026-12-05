@@ -122,12 +122,14 @@ tür AI ve offline modda farklı şekil döndürebiliyor:
 
 | Öncelik | Koşul | Strateji | Üretici |
 |--------:|-------|----------|---------|
-| 1 | SVG işaretlemesi / görsel URL / `grafik.veri` | `svg` | `buildSvgSpecs`, `buildChartSpecs` |
-| 2 | `grid`, `cells`, `puzzles[].grid`, `rows[][]` | `grid` | `buildGridSpecs`, `buildTableSpecs` |
-| 3 | `items`, `questions`, `pairs`, `sorular`, `cards` … | `cards` | `buildCardSpecs` |
-| 4 | `paragraphs`, `story`, `text >120` | `text` | `PageFlow.text` |
-| 5 | Yalnız `title`/`instruction` | `text` | `PageFlow.heading/text` |
-| 6 | Hiçbiri | `cards` | Başlık + açıklayıcı yönlendirme (asla boş sayfa) |
+| 1 | `tracingItems`, `tracing`, `handwriting`, `harfCalismasi` | `tracing` | `buildTracingRowSpecs` (opentype glif yolu + 4 çizgili kılavuz) |
+| 2 | `mathVisuals`, `fraction`, `symmetry`, `kesir` | `math-visual` | `buildFractionVisual`, `buildSymmetryGrid`, `buildPatternRow`, `buildAngleVisual`, `buildBarModel` |
+| 3 | SVG işaretlemesi / görsel URL / `grafik.veri` | `svg` | `buildSvgSpecs`, `buildInlineSvgSplitSpecs`, `buildChartSpecs`, `buildAvatarSpecs`, `buildIconSpecs` |
+| 4 | `grid`, `cells`, `puzzles[].grid`, `rows[][]` | `grid` | `buildGridSpecs`, `buildTableSpecs` |
+| 5 | `items`, `questions`, `pairs`, `sorular`, `cards` … | `cards` | `buildCardSpecs` |
+| 6 | `paragraphs`, `story`, `text >120` | `text` | `PageFlow.text` |
+| 7 | Yalnız `title`/`instruction` | `text` | `PageFlow.heading/text` |
+| 8 | Hiçbiri | `cards` | Başlık + açıklayıcı yönlendirme (asla boş sayfa) |
 
 Ek olarak `INFOGRAPHIC_*` türleri `svg`, ızgara türleri (`FUTOSHIKI`, `KENDOKU`, `WORD_SEARCH`,
 `ABC_CONNECT`, `LOGIC_GRID_PUZZLE` …) `grid` ipuçlarıyla eşlenir.
@@ -152,6 +154,12 @@ Ek olarak `INFOGRAPHIC_*` türleri `svg`, ızgara türleri (`FUTOSHIKI`, `KENDOK
 | `services/hybridStudio/strategies/buildHybridCards.ts` | Numaralı kart + şıklar + cevap satırları; cevap asla basılmaz |
 | `services/hybridStudio/strategies/buildSvgLayer.ts` | SVG → data-URL görsel katman; `grafik` verisinden **saf Fabric** sütun/çizgi/pasta grafik |
 | `services/hybridStudio/strategies/buildRasterPage.ts` | `html2canvas` ile 2.4× yakalama → `generator-bg` katmanı |
+| `services/hybridStudio/strategies/buildSketchPrimitives.ts` | `roughjs` el çizimi çerçeve/ayırıcı; lokal (0,0) orijin, `strokeUniform`, deterministik `seed` |
+| `services/hybridStudio/strategies/buildTracingLayer.ts` | `opentype.js` + Lexend ile noktalı yazı; 4 çizgili kılavuz; font yoksa soluk metin + kesikli taban |
+| `services/hybridStudio/strategies/buildMathVisuals.ts` | `d3-shape` yay + `@visx/scale` bant ölçeği: kesir, simetri, örüntü, açı, çubuk model |
+| `services/hybridStudio/vectorAssetRegistry.ts` | Lexend TTF + Phosphor ikon senkron önbelleği (`preloadVectorAssets`, `getLexendFont`) |
+| `services/hybridStudio/vectorExportPlan.ts` | Sayfa başına vektör/raster kararı, PDF metadata temizliği (saf fonksiyonlar) |
+| `services/hybridStudio/vectorPdfExport.ts` | Fabric `toSVG()` → `svg2pdf.js` vektörel PDF; `generator-bg` varsa raster yakalama |
 
 **Üretim kuralları:** Lexend tek yazı tipi, WCAG AA kontrast, 300 DPI baskıda taşma yok, cevap
 sızdırmaz, deterministik kimlikler (`g_<imza>_p<sayfa>_<sıra>_<tür>`), `any` yok.
@@ -185,9 +193,12 @@ sızdırmaz, deterministik kimlikler (`g_<imza>_p<sayfa>_<sıra>_<tür>`), `any`
    (kullanıcı başlık değiştirdiyse korunur), `generatorSource` yeni üretimden, `schemaVersion: 2`.
 6. Rapor: `keptUser`, `replacedGenerator`, `keptBackground`, `clampedUser`, `pages`, `signature`.
 
-Tetikleme: `HybridStudioEmbed` içinde `buildHybridDocument(...)` imzası değiştiğinde effect çalışır;
-tüm belge yeniden mount edilir (`key = activityType + revision`) ve böylece tuval/geri alma
-yığını temiz başlar. Tek elle tetikleme: **"Katmanı yenile"**.
+Tetikleme: `HybridStudioEmbed` içinde `buildHybridDocument(...)` imzası değiştiğinde effect çalışır.
+**Sayfa sayısı korunuyorsa tuval yeniden mount edilmez:** `HybridEditor` `generatorSync` prop'u her
+sayfada `replaceLayerByOrigin('generator', …)` çağırır; anlık görüntü commit'leri `generator-sync`
+anahtarıyla birleşir → **tek Ctrl+Z** üretim öncesine döner ve kullanıcı katmanı yerinde kalır.
+Sayfa sayısı değişirse belge yeniden mount edilir (`key = activityType + revision`).
+Tek elle tetikleme: **"Katmanı yenile"**.
 
 ---
 
@@ -197,8 +208,10 @@ yığını temiz başlar. Tek elle tetikleme: **"Katmanı yenile"**.
   `bdmind.hybrid.editor.draft.v1:<ownerId>:activity:<ActivityType>`.
   Etkinlik başına ayrı yuva; 900 ms debounce, 4 MB kota koruması. Stüdyo açılışında yalnız aynı
   `activityType` için kaydedilmiş taslak geri yüklenir.
-- **Çıktı:** mevcut `exportEngine` (300 DPI çok sayfalı PDF, PNG, DOCX, SVG, JSON) ve `printService`
-  olduğu gibi çalışır; yeni katmanlar standart Fabric nesnesi olduğu için ek yol gerekmez.
+- **Çıktı:** `exportEngine` PDF/PNG/DOCX/SVG/JSON üretir. PDF artık **vektörel** yoldan geçer:
+  sayfa `toSVG()` çıktısı `svg2pdf.js` ile basılır (Lexend TTF gömülü), `generator-bg` taşıyan
+  sayfalar 300 DPI raster yakalanır. Vektör yolu başarısız olursa sayfa raster'a düşer; boş sayfa
+  basılmaz, düşen sayfa numarası raporlanır (`VectorPdfResult.failedPages`).
 - **Cevap anahtarı / öğretmen notu:** `NormalizedSheet` çıkarımı `answer`, `correctAnswer`,
   `solution` alanlarını **hiç okumaz**; `pedagogicalNote` tuvale yazılmaz, stüdyo başlığındaki
   `no-print` "Öğretmen notu ve üretim özeti" panelinde gösterilir.
@@ -216,15 +229,19 @@ yığını temiz başlar. Tek elle tetikleme: **"Katmanı yenile"**.
 | `tests/hybridGridBuilder.test.ts` | Hücre modeli, `0 = boş` kuralı, hücre/metin sayıları, kimlik tekilliği, A4 genişliği | 6 |
 | `tests/hybridOriginSync.test.ts` | Kullanıcı katmanı korunumu, arka plan korunumu, clamp, imza karşılaştırması, kaynak sayımı | 5 |
 | `tests/hybridStrategyCoverage.test.ts` | Her `ActivityType` için ≥1 nesne (Kural #0), strateji seçimi, imza bütünlüğü | 4 |
+| `tests/hybridSketchAndTracing.test.ts` | roughjs lokal orijin + deterministik seed + ayırıcı; opentype Türkçe glif, 4 çizgili kılavuz, tekrar, font yokken fallback, akış entegrasyonu | 8 |
+| `tests/hybridMathVisuals.test.ts` | Kesir dilimleri/etiket, simetri eksenleri, örüntü + boş adım, açı yayı, çubuk model, normalizasyon + strateji önceliği | 7 |
+| `tests/hybridVectorExport.test.ts` | Vektör/raster sayfa kararı, plan bayrakları, PDF metadata + dosya adı sanitizasyonu | 4 |
 | Mevcut | `hybridEditor`, `hybridCollaboration`, `hybridStudioWiring` regresyonu | 38 |
-| **Toplam hibrit** | 8 dosya | **63** |
+| **Toplam hibrit** | 11 dosya | **82** |
 
 Komutlar:
 
 ```bash
-npx vitest run tests/hybridImport.test.ts tests/hybridGridBuilder.test.ts \
-  tests/hybridOriginSync.test.ts tests/hybridStrategyCoverage.test.ts \
-  tests/hybridDocumentMigration.test.ts
+npx vitest run tests/hybrid*.test.ts
+# yeni üreticiler özelinde:
+npx vitest run tests/hybridSketchAndTracing.test.ts tests/hybridMathVisuals.test.ts \
+  tests/hybridVectorExport.test.ts
 npx tsc --noEmit
 npm run build
 ```
@@ -285,6 +302,12 @@ dönüştürücüler canvas'a dokunmadan `HybridObjectSpec[]` üretir ve testler
 | 6 | Etkinlik başına taslak, çıktı, KVKK | `hybridEditorDraftService.ts`, `hybridImportService.ts` |
 | 7 | Testler + kapılar | `tests/hybrid*.test.ts` |
 | 8 | Dokümantasyon | `MODULE_KNOWLEDGE.md`, `AGENTS.md`, bu belge |
+| 9 | El çizimi vektörler | `strategies/buildSketchPrimitives.ts`, `strategies/buildSvgLayer.ts` |
+| 10 | Noktalı yazı (tracing) | `vectorAssetRegistry.ts`, `strategies/buildTracingLayer.ts`, `public/fonts/Lexend-Regular.ttf` |
+| 11 | Matematik görselleri | `strategies/buildMathVisuals.ts`, `normalizeWorksheet.ts`, `strategyRegistry.ts` |
+| 12 | Vektörel PDF | `vectorExportPlan.ts`, `vectorPdfExport.ts`, `utils/exportEngine.ts`, `HybridEditor.tsx` |
+| 13 | Undo korumalı senkron | `HybridEditor.tsx` (`generatorSync`), `HybridStudioEmbed.tsx` |
+| 14 | Yeni testler + kapılar | `tests/hybridSketchAndTracing|MathVisuals|VectorExport.test.ts` |
 
 ---
 
@@ -295,6 +318,47 @@ dönüştürücüler canvas'a dokunmadan `HybridObjectSpec[]` üretir ve testler
 □ tests/hybridStrategyCoverage.test.ts otomatik kapsıyor (ActivityType eklendiğinde çalışır)
 □ pedagogicalNote üretiliyor ama tuvale yazılmıyor
 □ Cevap alanları (answer/correctAnswer/solution) normalizeWorksheet tarafından okunmuyor
+□ Noktalı yazı verisi `tracingItems` / `mathVisuals` alanlarından birini dolduruyorsa strateji otomatik seçiliyor
 □ Lexend + WCAG AA kontrast korunuyor
+□ Vektör nesnelerde `strokeUniform: true` ve lokal (0,0) orijin kullanılıyor
 □ npm run build ve npx tsc --noEmit temiz
 ```
+
+---
+
+## 15. Faz 9–14 — premium vektör & baskı katmanı
+
+### Üreticiler ve sözleşmeleri
+
+| Üretici | Girdi | Çıktı | Kritik kural |
+|---------|-------|-------|--------------|
+| `createSketchRectSpecs` / `createSketchDividerSpecs` | kutu + `seed` + meta | `Path` (`hxKind: sketch-frame/sketch-divider`) | Lokal (0,0) orijin, `strokeUniform`, deterministik seed |
+| `buildTracingRowSpecs` | kelime + punto + tekrar | 4 kılavuz `Line` + `Path` glif (`tracing-glyph`) | Türkçe glifler Lexend TTF'ten; font yoksa soluk `Textbox` + kesikli taban |
+| `buildFractionVisual` / `buildSymmetryGrid` / `buildPatternRow` / `buildAngleVisual` / `buildBarModel` | sayısal model | `Path`/`Rect`/`Circle`/`Line` (`math-*`) | Her parça ayrı seçilebilir; d3 yayı `originX/originY: center` |
+| `buildAvatarSpecs` / `buildIconSpecs` | `seed` / ikon adı | `Image` (`avatar`, `vector-icon`) | DiceBear deterministik; ikon yoksa metin rozet |
+| `buildInlineSvgSplitSpecs` | çok `<path>`'li SVG | her `path` için ayrı `Image` (`svg-part`) | Aynı `viewBox` → parçalar üst üste tam oturur |
+
+### Vektörel PDF (`exportVectorPdf`)
+
+1. Sayfa `hxOrigin: 'generator-bg'` taşıyorsa → 300 DPI raster (`captureRaster`).
+2. Aksi halde `VectorCanvas.exportSvg()` → `svg2pdf.js` → A4 210×297 mm.
+3. `svg2pdf.js` UMD'si `jsPDF` global'ini import anında arar; bu yüzden eklenti **tembel**
+   yüklenir (`ensureSvgPlugin`), test/SSR importu patlamaz.
+4. Lexend TTF base64 olarak VFS'e gömülür; gömme başarısız olursa jsPDF yerleşik fontu kullanılır.
+5. Hata → sayfa raster'a düşer; o da yoksa beyaz sayfa basılır ve `failedPages` raporlanır.
+
+### Senkron ve geri alma
+
+`HybridStudioEmbed` yeni üretimde `generatorSync = { signature, pages }` geçer. `HybridEditor`
+imza değişiminde **mount etmeden** her sayfada `replaceLayerByOrigin('generator', …)` çağırır ve
+commit'leri `generator-sync` anahtarıyla birleştirir → tek Ctrl+Z. Sayfa sayısı değişirse
+güvenli yol olarak belge yeniden mount edilir.
+
+### Doğrulanan / doğrulanmayan
+
+- ✅ `npx tsc --noEmit` temiz, `npm run test:run` 126 dosya / 1451 test, `npm run build` başarılı.
+- ✅ Türkçe glif yolu (`çğıöşü`) gerçek TTF'ten üretildi (test).
+- ⚠️ Tarayıcıda görsel doğrulama (roughjs çizimi, PDF çıktısı, undo davranışı) bu ortamda
+  yapılmadı; Fabric tuvali jsdom'da kurulamıyor. Kabul öncesi tarayıcıda tek tur önerilir.
+- ⚠️ `svg2pdf.js` + `jsPDF 4` eşleşmesi derleme ve tip düzeyinde doğrulandı; gerçek PDF
+  üretimi tarayıcı gerektirir.

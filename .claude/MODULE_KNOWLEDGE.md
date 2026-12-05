@@ -238,7 +238,13 @@ Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) mode
 **Alt Modüller**:
 - `layout.ts` — A4 (794×1123, marj 64/56) akış motoru `PageFlow`: otomatik sayfa bölme, metin sarma, `createTextSpec/RectSpec/LineSpec/CircleSpec/ImageSpec`, disleksi paleti
 - `normalizeWorksheet.ts` — 61+ etkinlik şekli + 15 modern blok tipi → ortak `NormalizedSheet` (başlık, yönerge, paragraf, madde, ızgara, tablo, grafik, SVG/görsel, pedagogicalNote). `answer/correctAnswer/solution` **okunmaz**
-- `strategyRegistry.ts` — veri odaklı strateji seçimi: `svg` → `grid` → `cards` → `text` → `cards` (asla boş sayfa)
+- `strategyRegistry.ts` — veri odaklı strateji seçimi: `tracing` → `math-visual` → `svg` → `grid` → `cards` → `text` → `cards` (asla boş sayfa)
+- `vectorAssetRegistry.ts` — Lexend TTF (opentype.js) + Phosphor ikon senkron önbelleği; `preloadVectorAssets()` açılışta yükler, font yoksa tracing güvenli fallback'e düşer
+- `strategies/buildSketchPrimitives.ts` — roughjs el çizimi çerçeve/ayırıcı; lokal (0,0) orijin, `strokeUniform: true`, deterministik `seed`
+- `strategies/buildTracingLayer.ts` — opentype.js + Lexend ile 4 çizgili kılavuz üzerinde gerçek glif yolu; font yoksa soluk `Textbox` + kesikli taban
+- `strategies/buildMathVisuals.ts` — d3-shape yay + @visx/scale bant ölçeği: kesir, simetri, örüntü, açı, çubuk model (her parça ayrı seçilebilir)
+- `strategies/buildSvgLayer.ts` — ayrıca DiceBear avatar (`createAvatarSvg`), Phosphor ikon (`buildIconSpecs`) ve çok `<path>`'li SVG'yi ayrı nesnelere bölen `buildInlineSvgSplitSpecs`
+- `vectorExportPlan.ts` / `vectorPdfExport.ts` — sayfa başına vektör/raster kararı ve `svg2pdf.js` ile vektörel PDF (Lexend gömülü, hata halinde raster fallback)
 - `hybridImportService.ts` — `WorksheetData` → `HybridDocumentSchema` (schemaVersion 2), `toPageList`, `attachBackgroundSpecs`
 - `hybridSyncService.ts` — `mergeGeneratorLayer` (z sırası: arka plan → jeneratör → kullanıcı), `clampUserObjects`, `shouldRefreshGenerator`, `countObjectsByOrigin`
 - `settingsSignature.ts` — `stableStringify` + FNV-1a `buildWorksheetSignature`
@@ -255,9 +261,9 @@ Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) mode
 
 **Kalıcılık**: `hybridEditorDraftService` `scopeKey` ile etkinlik başına ayrı taslak yuvası (`…:activity:<ActivityType>`).
 
-**Test**: `tests/hybridImport.test.ts`, `tests/hybridGridBuilder.test.ts`, `tests/hybridOriginSync.test.ts`, `tests/hybridStrategyCoverage.test.ts` + mevcut `hybridEditor`/`hybridCollaboration`/`hybridStudioWiring` regresyonu.
+**Test**: `npx vitest run tests/hybrid*.test.ts` → 11 dosya / 82 test (`hybridImport`, `hybridGridBuilder`, `hybridOriginSync`, `hybridStrategyCoverage`, `hybridDocumentMigration`, `hybridSketchAndTracing`, `hybridMathVisuals`, `hybridVectorExport` + `hybridEditor`/`hybridCollaboration`/`hybridStudioWiring` regresyonu).
 
-**Yazılım Mühendisi Notu**: Dönüştürücüler canvas'a dokunmaz; saf `HybridObjectSpec[]` üretir (jsdom'da test edilebilir). Yeniden üretimde belge yeniden mount edilir (undo yığını sıfırlanır, içerik korunur). Raster arka plan metni düzenlenemez; varsayılan değildir. Ayrıntılı sözleşme: kök dizindeki `donusum.md`.
+**Yazılım Mühendisi Notu**: Dönüştürücüler canvas'a dokunmaz; saf `HybridObjectSpec[]` üretir (jsdom'da test edilebilir). Yeniden üretimde sayfa sayısı korunuyorsa belge mount edilmez: `generatorSync` her sayfada `replaceLayerByOrigin('generator', …)` çağırır ve commit'ler `generator-sync` anahtarında birleşir → **tek Ctrl+Z**; sayfa sayısı değişirse belge yeniden mount edilir. Raster arka plan metni düzenlenemez; varsayılan değildir. `svg2pdf.js` UMD'si jsPDF global'i istediği için tembel yüklenir; gerçek PDF/undo/roughjs görsel doğrulaması tarayıcıda yapılmalıdır. Ayrıntılı sözleşme: kök dizindeki `donusum.md` §15.
 
 ---
 
