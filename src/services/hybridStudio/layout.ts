@@ -214,12 +214,13 @@ export interface CircleSpecOptions {
   fill?: string;
   stroke?: string;
   strokeWidth?: number;
+  kind?: string;
 }
 
 export const createCircleSpec = (id: string, options: CircleSpecOptions): HybridObjectSpec => ({
   type: 'Circle',
   hxId: id,
-  hxKind: 'circle',
+  hxKind: options.kind ?? 'circle',
   hxOrigin: 'generator',
   hxLayer: 'content',
   hxGenerator: options.meta,
@@ -439,7 +440,197 @@ export class PageFlow {
     );
   }
 
+  /**
+   * Nesneleri imleci ilerletmeden geçerli sayfaya ekler.
+   * `ColumnFlow` kendi dikey imlecini yönettiği için gerekir.
+   */
+  placeObjects(specs: HybridObjectSpec[]): void {
+    if (!specs.length) return;
+    this.pages[this.pageIndex].push(...specs);
+  }
+
+  /** Geçerli sayfanın kalanını tüketir; sonraki içerik yeni sayfada başlar. */
+  consumeRemaining(): void {
+    this.cursor = A4_HEIGHT - PAGE_MARGIN.bottom;
+  }
+
+  /**
+   * Çok sütunlu akış. Başlık/yönerge sonrası çağrılır; sütunlar mevcut
+   * imleçten başlar ve taşma olduğunda sıradaki sütuna, o da yoksa yeni
+   * sayfaya geçer. A4 içerik genişliği korunur.
+   */
+  columns<T>(
+    options: { columns: 1 | 2 | 3; gap?: number },
+    write: (column: ColumnFlow) => T
+  ): T {
+    const count = Math.max(1, Math.min(3, Math.floor(options.columns))) as 1 | 2 | 3;
+    const gap = Math.max(0, options.gap ?? 16);
+    const column = new ColumnFlow(this, count, gap, this.cursor);
+    const result = write(column);
+    this.consumeRemaining();
+    return result;
+  }
+
 }
+
+/**
+ * Sütun akışı — tek bir yazma yüzeyi, arka planda sütun/sayfa değiştirir.
+ *
+ * `left` ve `width` her sütun geçişinde güncellenir; `text()` ve
+ * `addObjects()` daima geçerli sütuna yazar. Böylece üretici kod tek sütun
+ * mantığıyla yazılır, çok sütunlu düzen otomatik kurulur.
+ */
+export class ColumnFlow {
+  private columnIndex = 0;
+  private cursorY: number;
+
+  constructor(
+    private readonly flow: PageFlow,
+    private readonly count: 1 | 2 | 3,
+    private readonly gap: number,
+    startY: number
+  ) {
+    this.cursorY = startY;
+  }
+
+  get column(): number {
+    return this.columnIndex;
+  }
+
+  get width(): number {
+    return Math.floor((CONTENT_WIDTH - this.gap * (this.count - 1)) / this.count);
+  }
+
+  get left(): number {
+    return PAGE_MARGIN.left + this.columnIndex * (this.width + this.gap);
+  }
+
+  get y(): number {
+    return this.cursorY;
+  }
+
+  get remaining(): number {
+    return A4_HEIGHT - PAGE_MARGIN.bottom - this.cursorY;
+  }
+
+  /** Sütun/sayfa taşarsa bir sonrakine geçer; sığıyorsa `false`. */
+  ensure(height: number): boolean {
+    if (height <= this.remaining) return false;
+    this.spill();
+    return true;
+  }
+
+  addObjects(specs: HybridObjectSpec[], height: number): void {
+    if (!specs.length) return;
+    this.flow.placeObjects(specs);
+    this.cursorY += height;
+  }
+
+  spacer(height: number): void {
+    this.cursorY += height;
+  }
+
+  text(text: string, options: TextFlowOptions = {}): number {
+    const content = (text ?? '').trim();
+    if (!content) return 0;
+    const fontSize = options.fontSize ?? 11;
+    const lineHeight = options.lineHeight ?? 1.5;
+    const lineBox = fontSize * lineHeight;
+    const indent = options.indent ?? 0;
+    const lines = wrapText(content, fontSize, Math.max(20, this.width - indent));
+    let pending = [...lines];
+    let consumed = 0;
+
+    while (pending.length > 0) {
+      // Kalan satır sığmıyorsa sıradaki sütuna/sayfaya geçilir.
+      this.spillIfNeeded(lineBox);
+      const capacity = Math.max(1, Math.floor(this.remaining / lineBox));
+      const slice = pending.slice(0, capacity);
+      pending = pending.slice(slice.length);
+      if (!slice.length) break;
+      const height = Math.round(slice.length * lineBox);
+      this.addObjects(
+        [
+          createTextSpec(this.flow.nextId(options.kind ?? 'column-text'), {
+            text: slice.join('\n'),
+            left: this.left + indent,
+            top: this.cursorY,
+            width: Math.max(20, this.width - indent),
+            fontSize,
+            fill: options.fill ?? PALETTE.body,
+            bold: options.bold,
+            align: options.align,
+            lineHeight,
+            layer: options.layer,
+            kind: options.kind,
+            meta: this.flow.generatorMeta,
+          }),
+        ],
+        height
+      );
+      consumed += height;
+    }
+
+    const gapAfter = options.gapAfter ?? 6;
+    this.spacer(gapAfter);
+    return consumed + gapAfter;
+  }
+
+  private spillIfNeeded(height: number): boolean {
+    if (height <= this.remaining) return false;
+    this.spill();
+    return true;
+  }
+
+  private spill(): void {
+    if (this.columnIndex + 1 < this.count) {
+      this.columnIndex += 1;
+      this.cursorY = PAGE_MARGIN.top;
+      return;
+    }
+    this.flow.newPage();
+    this.columnIndex = 0;
+    this.cursorY = PAGE_MARGIN.top;
+  }
+}
+
+export interface PathSpecOptions {
+  /** Sahne koordinatında `path d` (left/top = 0) veya yerel koordinat. */
+  path: string;
+  meta: HybridGeneratorMeta;
+  left?: number;
+  top?: number;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  fillRule?: 'nonzero' | 'evenodd';
+  strokeUniform?: boolean;
+  kind?: string;
+  layer?: HybridLayer;
+  selectable?: boolean;
+  evented?: boolean;
+}
+
+/** Vektörel `Path` nesnesi — QR, geometri ve ikon üretiminin ortak yüzeyi. */
+export const createPathSpec = (id: string, options: PathSpecOptions): HybridObjectSpec => ({
+  type: 'Path',
+  hxId: id,
+  hxKind: options.kind ?? 'path',
+  hxOrigin: 'generator',
+  hxLayer: options.layer ?? 'content',
+  hxGenerator: options.meta,
+  path: options.path,
+  left: options.left ?? 0,
+  top: options.top ?? 0,
+  fill: options.fill ?? PALETTE.ink,
+  stroke: options.stroke ?? 'transparent',
+  strokeWidth: options.strokeWidth ?? 0,
+  strokeUniform: options.strokeUniform ?? true,
+  fillRule: options.fillRule ?? 'nonzero',
+  selectable: options.selectable ?? true,
+  evented: options.evented ?? true,
+  objectCaching: false,
+});
 
 /** Boş bir A4 vektör katmanı anlık görüntüsü. */
 export const emptyPageSnapshot = (): { json: string; width: number; height: number; zoom: number } => ({

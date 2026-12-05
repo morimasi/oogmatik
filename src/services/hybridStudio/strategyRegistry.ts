@@ -82,6 +82,12 @@ export const resolveStrategy = (
 ): { strategy: HybridGeneratorStrategy; sheet: NormalizedSheet } => {
   const sheet = normalizeSheet(page);
   if (sheet.tracingItems.length > 0) return { strategy: 'tracing', sheet };
+  if (sheet.mazes.length > 0 || sheet.wordSearchSources.length > 0 || sheet.crosswordSources.length > 0) {
+    return { strategy: 'grid', sheet };
+  }
+  if (sheet.geometryTasks.length > 0) return { strategy: 'math-visual', sheet };
+  if (sheet.qrCodes.length > 0) return { strategy: 'svg', sheet };
+  if (sheet.syllableTexts.length > 0) return { strategy: 'text', sheet };
   if (sheet.mathVisuals.length > 0) return { strategy: 'math-visual', sheet };
   if (sheet.svgs.length > 0 || sheet.images.length > 0 || sheet.charts.length > 0) {
     return { strategy: 'svg', sheet };

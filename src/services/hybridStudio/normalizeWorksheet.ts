@@ -1,4 +1,6 @@
 import type { GridCellInput } from './strategies/buildFabricGrid';
+import type { MazeAlgorithm } from './algorithms/maze';
+import type { BooleanOperation, GeometryShape } from './algorithms/booleanGeometry';
 
 /**
  * Etkinlik verisi normalizasyonu.
@@ -59,6 +61,44 @@ export interface NormalizedMathVisual {
   label?: string;
 }
 
+export interface NormalizedMazeSource {
+  matrix?: number[][];
+  cols?: number;
+  rows?: number;
+  algorithm?: MazeAlgorithm;
+  seed?: number;
+  caption?: string;
+}
+
+export interface NormalizedWordSearchSource {
+  words: string[];
+  cols?: number;
+  rows?: number;
+  seed?: number;
+  caption?: string;
+}
+
+export interface NormalizedCrosswordSource {
+  entries: Array<{ answer: string; clue?: string }>;
+  seed?: number;
+  caption?: string;
+}
+
+export interface NormalizedGeometrySource {
+  operation: BooleanOperation;
+  subject: GeometryShape;
+  clip?: GeometryShape;
+  options?: GeometryShape[];
+  caption?: string;
+  correctOption?: number;
+}
+
+export interface NormalizedQrSource {
+  value: string;
+  label?: string;
+  size?: number;
+}
+
 export interface NormalizedSheet {
   title: string;
   instruction: string;
@@ -71,6 +111,14 @@ export interface NormalizedSheet {
   mathVisuals: NormalizedMathVisual[];
   svgs: Array<{ svg: string; caption?: string }>;
   images: Array<{ src: string; caption?: string }>;
+  /** Algoritmik labirent kaynakları (matris veya parametre). */
+  mazes: NormalizedMazeSource[];
+  /** Kelime avı kaynakları — yerleşim üretimi headless yapılır. */
+  wordSearchSources: NormalizedWordSearchSource[];
+  crosswordSources: NormalizedCrosswordSource[];
+  syllableTexts: string[];
+  geometryTasks: NormalizedGeometrySource[];
+  qrCodes: NormalizedQrSource[];
   pedagogicalNote: string;
 }
 
@@ -517,6 +565,152 @@ const consumeBlocks = (blocks: unknown[], sheet: NormalizedSheet): void => {
 };
 
 /** Tek bir sayfa/etkinlik verisini ortak şekle indirger. */
+const matrixFromUnknown = (value: unknown): number[][] | null => {
+  if (!Array.isArray(value) || !value.some((row) => Array.isArray(row))) return null;
+  const matrix = value.map((row) =>
+    Array.isArray(row)
+      ? row.map((cell) => (cell === 1 || cell === true || cell === '#' || cell === '1' ? 1 : 0))
+      : []
+  );
+  return matrix.some((row) => row.length > 0) ? matrix : null;
+};
+
+const mazeSourceFrom = (value: unknown): NormalizedMazeSource | null => {
+  if (!isRecord(value)) return null;
+  const matrix = matrixFromUnknown(value.cells ?? value.grid ?? value.matrix);
+  const cols = numberOrUndefined(value.cols ?? value.columns ?? value.genislik);
+  const rows = numberOrUndefined(value.rows ?? value.satir);
+  const seed = numberOrUndefined(value.seed ?? value.tohum);
+  const algorithmText = asText(value.algorithm ?? value.algoritma).toLowerCase();
+  const algorithm: MazeAlgorithm | undefined =
+    algorithmText === 'eller' || algorithmText === 'divided' || algorithmText === 'uniform' || algorithmText === 'cellular'
+      ? algorithmText
+      : undefined;
+  const caption = firstText(value, ['caption', 'title', 'baslik']);
+  if (!matrix && (!cols || !rows)) return null;
+  return {
+    ...(matrix ? { matrix } : {}),
+    ...(cols ? { cols } : {}),
+    ...(rows ? { rows } : {}),
+    ...(algorithm ? { algorithm } : {}),
+    ...(seed !== undefined ? { seed } : {}),
+    ...(caption ? { caption } : {}),
+  };
+};
+
+const wordSearchSourceFrom = (value: unknown): NormalizedWordSearchSource | null => {
+  if (!isRecord(value)) return null;
+  const raw = value.words ?? value.kelimeler;
+  if (!Array.isArray(raw)) return null;
+  const words = raw
+    .map((entry) => asText(entry))
+    .filter((word) => word.length >= 2);
+  if (words.length < 2) return null;
+  const cols = numberOrUndefined(value.cols ?? value.columns);
+  const rows = numberOrUndefined(value.rows ?? value.satir);
+  const seed = numberOrUndefined(value.seed ?? value.tohum);
+  const caption = firstText(value, ['caption', 'title', 'baslik']);
+  return {
+    words,
+    ...(cols ? { cols } : {}),
+    ...(rows ? { rows } : {}),
+    ...(seed !== undefined ? { seed } : {}),
+    ...(caption ? { caption } : {}),
+  };
+};
+
+const crosswordSourceFrom = (value: unknown): NormalizedCrosswordSource | null => {
+  if (!isRecord(value)) return null;
+  const raw = value.entries ?? value.words ?? value.cevaplar;
+  if (!Array.isArray(raw)) return null;
+  const entries: Array<{ answer: string; clue?: string }> = [];
+  raw.forEach((entry) => {
+    if (isRecord(entry)) {
+      const answer = firstText(entry, ['answer', 'cevap', 'word', 'kelime']);
+      if (!answer) return;
+      const clue = firstText(entry, ['clue', 'ipucu', 'hint']);
+      entries.push({ answer, ...(clue ? { clue } : {}) });
+      return;
+    }
+    const answer = asText(entry);
+    if (answer) entries.push({ answer });
+  });
+  if (entries.length < 2) return null;
+  const seed = numberOrUndefined(value.seed ?? value.tohum);
+  const caption = firstText(value, ['caption', 'title', 'baslik']);
+  return { entries, ...(seed !== undefined ? { seed } : {}), ...(caption ? { caption } : {}) };
+};
+
+const shapeFrom = (value: unknown): GeometryShape | null => {
+  if (!isRecord(value)) return null;
+  const kindText = asText(value.kind ?? value.type ?? value.tur).toLowerCase();
+  const kind: GeometryShape['kind'] =
+    kindText === 'circle' || kindText === 'daire'
+      ? 'circle'
+      : kindText === 'triangle' || kindText === 'ucgen'
+        ? 'triangle'
+        : kindText === 'polygon' || kindText === 'cokgen'
+          ? 'polygon'
+          : 'rect';
+  const x = numberOrUndefined(value.x ?? 0) ?? 0;
+  const y = numberOrUndefined(value.y ?? 0) ?? 0;
+  const width = numberOrUndefined(value.width ?? value.genislik);
+  const height = numberOrUndefined(value.height ?? value.yukseklik);
+  if (!width || !height) return null;
+  const sides = numberOrUndefined(value.sides ?? value.kenar);
+  return {
+    kind,
+    x,
+    y,
+    width,
+    height,
+    ...(sides !== undefined ? { sides } : {}),
+  };
+};
+
+const geometrySourceFrom = (value: unknown): NormalizedGeometrySource | null => {
+  if (!isRecord(value)) return null;
+  const subject = shapeFrom(value.subject ?? value.ana);
+  if (!subject) return null;
+  const clip = shapeFrom(value.clip ?? value.cikarilan);
+  const optionsRaw = Array.isArray(value.options) ? value.options : Array.isArray(value.secenekler) ? value.secenekler : [];
+  const options = optionsRaw
+    .map((entry) => shapeFrom(entry))
+    .filter((shape): shape is GeometryShape => shape !== null);
+  const operationText = asText(value.operation ?? value.islem).toLowerCase();
+  const operation: BooleanOperation =
+    operationText === 'unite' || operationText === 'union' || operationText === 'birlestir'
+      ? 'unite'
+      : operationText === 'intersect' || operationText === 'kesisim'
+        ? 'intersect'
+        : operationText === 'xor'
+          ? 'xor'
+          : 'subtract';
+  const caption = firstText(value, ['caption', 'title', 'baslik']);
+  const correctOption = numberOrUndefined(value.correctOption ?? value.dogruSecenek);
+  return {
+    operation,
+    subject,
+    ...(clip ? { clip } : {}),
+    ...(options.length ? { options } : {}),
+    ...(caption ? { caption } : {}),
+    ...(correctOption !== undefined ? { correctOption } : {}),
+  };
+};
+
+const qrSourceFrom = (value: unknown): NormalizedQrSource | null => {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed ? { value: trimmed } : null;
+  }
+  if (!isRecord(value)) return null;
+  const text = firstText(value, ['value', 'url', 'link', 'metin', 'text']);
+  if (!text) return null;
+  const label = firstText(value, ['label', 'title', 'baslik']);
+  const size = numberOrUndefined(value.size);
+  return { value: text, ...(label ? { label } : {}), ...(size !== undefined ? { size } : {}) };
+};
+
 export const normalizeSheet = (page: unknown): NormalizedSheet => {
   const sheet: NormalizedSheet = {
     title: '',
@@ -530,6 +724,12 @@ export const normalizeSheet = (page: unknown): NormalizedSheet => {
     mathVisuals: [],
     svgs: [],
     images: [],
+    mazes: [],
+    wordSearchSources: [],
+    crosswordSources: [],
+    syllableTexts: [],
+    geometryTasks: [],
+    qrCodes: [],
     pedagogicalNote: '',
   };
   if (!isRecord(page)) return sheet;
@@ -654,6 +854,41 @@ export const normalizeSheet = (page: unknown): NormalizedSheet => {
       }
     }
 
+    // v2 üretici kaynakları — yalnız açık alanlardan okunur; mevcut
+    // etkinliklerin yorumunu değiştirmez.
+    if (sheet.mazes.length === 0) {
+      const maze = mazeSourceFrom(root.maze ?? root.labyrinth ?? root.labirent);
+      if (maze) sheet.mazes.push(maze);
+    }
+    if (sheet.wordSearchSources.length === 0) {
+      const wordSearch = wordSearchSourceFrom(root.wordSearch ?? root.kelimeAvi);
+      if (wordSearch) sheet.wordSearchSources.push(wordSearch);
+    }
+    if (sheet.crosswordSources.length === 0) {
+      const crossword = crosswordSourceFrom(root.crossword ?? root.cengelBulmaca);
+      if (crossword) sheet.crosswordSources.push(crossword);
+    }
+    if (sheet.syllableTexts.length === 0) {
+      const syllableRaw = root.syllableText ?? root.heceler ?? root.heceleme;
+      const candidates = Array.isArray(syllableRaw) ? syllableRaw : [syllableRaw];
+      candidates.forEach((entry) => {
+        const text = asText(entry);
+        if (text) sheet.syllableTexts.push(text);
+      });
+    }
+    if (sheet.geometryTasks.length === 0) {
+      const geometryRaw = root.geometry ?? root.geometri;
+      const candidates = Array.isArray(geometryRaw) ? geometryRaw : [geometryRaw];
+      candidates.forEach((entry) => {
+        const task = geometrySourceFrom(entry);
+        if (task) sheet.geometryTasks.push(task);
+      });
+    }
+    if (sheet.qrCodes.length === 0) {
+      const qr = qrSourceFrom(root.qr ?? root.qrCode ?? root.qrKod);
+      if (qr) sheet.qrCodes.push(qr);
+    }
+
     // SVG / görsel
     if (sheet.svgs.length === 0 && sheet.images.length === 0) {
       const svg = findSvg(root);
@@ -691,4 +926,10 @@ export const isEmptySheet = (sheet: NormalizedSheet): boolean =>
   sheet.tracingItems.length === 0 &&
   sheet.mathVisuals.length === 0 &&
   sheet.svgs.length === 0 &&
-  sheet.images.length === 0;
+  sheet.images.length === 0 &&
+  sheet.mazes.length === 0 &&
+  sheet.wordSearchSources.length === 0 &&
+  sheet.crosswordSources.length === 0 &&
+  sheet.syllableTexts.length === 0 &&
+  sheet.geometryTasks.length === 0 &&
+  sheet.qrCodes.length === 0;

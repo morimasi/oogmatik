@@ -6,7 +6,6 @@ import type {
 import { getLexendBase64 } from './vectorAssetRegistry';
 import {
   buildExportPlan,
-  decidePageExportMode,
   safePdfFileName,
   sanitizePdfMetadata,
   type PageExportMode,

@@ -1,739 +1,410 @@
-# Hibrit Stüdyo v2 — Headless Etkinlik Üretim Mimarisi (Faz 15–24)
+# Hibrit Stüdyo v2 — Headless Etkinlik Üretimi (Faz 15–24)
 
-> **Durum:** Plan — henüz kod yok.
-> **Kapsam:** Etkinlik üretimini bir üst seviyeye taşıyan algoritmik üreticiler; **DOM/Canvas
-> gerektirmeyen (headless)**, doğrudan `HybridObjectSpec[]` üreten modüller ve tuval tarafında
-> mıknatıslı hizalama.
-> **Önceki sözleşme:** `donusum.md` (Faz 0–14). Bu belge onu **geçersiz kılmaz**, üzerine inşa eder.
+> **Durum:** Uygulandı (çekirdek kapsam) · `tsc` 0 hata · 130 test dosyası / 1491 test · build başarılı
 > **Tarih:** 2026-12-05 · **Stack:** React 19, Vite 6, TS strict, Fabric **6.9.1**
+> **Önceki sözleşme:** `donusum.md` (Faz 0–14). Bu belge onu geçersiz kılmaz.
 
 ---
 
-## 0. Yönetici özeti
+## 0. Özet
 
-Hibrit Stüdyo bugün iki modda çalışıyor:
+`vector` modu artık alan adına özgü bileşenleri de üretiyor: labirent, kelime avı, çengel
+bulmaca, Türkçe heceleme, boolean geometri, kes-yapıştır paketleme, vektörel QR, WCAG kontrast
+koruması ve Fabric tarafında mıknatıslı hizalama. Tüm üreticiler **DOM/Canvas kurmadan** saf
+`HybridObjectSpec[]` üretir; jsdom'da test edilir.
 
-| Mod | Ne gösterir | Sınır |
-|-----|-------------|-------|
-| `fidelity` (varsayılan) | Etkinliğin **kendi React bileşenleriyle** çizilmiş gerçek sayfaları, raster arka plan olarak | Metin/bileşen düzenlenemez; yalnız üzerine vurgu/not/şekil eklenir |
-| `vector` | `normalizeWorksheet` + `PageFlow` ile yeniden üretilmiş vektör katmanı | Alan adına özgü bileşenler (saat, harita, labirent, bulmaca) **yeniden üretilmiyor**; yalnız metin/ızgara/kart |
+Temel ilkeler korunur:
 
-v2'nin amacı **`vector` modunu gerçekten güçlü hale getirmek**: labirent, kelime avı, çengel
-bulmaca, heceleme, geometrik boolean, kes-yapıştır paketleme, vektörel QR, matematik formülü,
-ikon ve WCAG kontrast koruması. Hepsi **saf fonksiyon** olarak, canvas kurmadan, jsdom'da test
-edilebilir biçimde `HybridObjectSpec[]` üretir.
-
-Temel ilkeler (mevcut mimariden miras, korunur):
-
-1. **Headless:** `src/services/hybridStudio/**` içinde `document`, `window`, `HTMLCanvasElement`
-   kullanılmaz. Algoritmalar saf veri üretir; Fabric yalnız `VectorCanvas` içinde devreye girer.
-2. **Tek çıktı sözleşmesi:** her üretici `HybridObjectSpec[]` döndürür; `hxOrigin: 'generator'`,
-   `hxKind`, `hxGenerator` zorunlu.
-3. **Determinizm:** tüm rastgelelik `seed` (imza türevi) ile; aynı girdi → aynı JSON.
-4. **Cevap sızdırmazlık:** cevaplar/çözüm yolları **spec içine yazılmaz**; ayrı `answerKey`
-   döndürülür (bkz. §4.3).
-5. **A4 ve baskı:** üretim 794×1123 px koordinat uzayında; 300 DPI'da taşma yok.
-6. **Erişilebilirlik:** Lexend, WCAG AA (kontrast ≥ 4.5), disleksi paleti, sıfır görsel gürültü.
-7. **`any` yok**, `AppError` deseni, `pedagogicalNote` tuvale basılmaz.
+1. `src/services/hybridStudio/**` içinde `document`, `window`, canvas, Fabric importu yok.
+2. Her üretici Fabric uyumlu JSON döndürür; `hxOrigin: 'generator'`, `hxKind`, `hxGenerator` zorunlu.
+3. Aynı imza + aynı tohum → aynı çıktı (`mulberry32`; `Math.random()` yok).
+4. Cevaplar spec'e yazılmaz; `answerKey` ayrı döner (§4).
+5. A4 (794×1123) ve marjlar (64/56) dışına taşma yok.
+6. Lexend, WCAG AA, `pedagogicalNote` tuvale basılmaz, tanı koyucu dil yok, `any` yok.
 
 ---
 
-## 1. Mevcut durum — doğrulanmış envanter
+## 1. Gerçek sözleşmeler (koddan doğrulandı)
 
-| Dosya | Bugünkü işlev | v2'de rolü |
-|-------|---------------|------------|
-| `services/hybridStudio/layout.ts` | A4 sabitleri, `PageFlow` (tek sütun), `create*Spec`, palet | Çok sütun + packing + kontrast için genişletilir |
-| `services/hybridStudio/normalizeWorksheet.ts` | 61+ etkinlik şekli → `NormalizedSheet` | `maze`, `wordSearch`, `crossword`, `syllables`, `geometry` alanları eklenir |
-| `services/hybridStudio/strategyRegistry.ts` | `tracing → math-visual → svg → grid → cards → text` | Yeni türler: `maze`, `word-search`, `crossword` |
-| `services/hybridStudio/hybridImportService.ts` | `WorksheetData` → `HybridDocumentSchema` | Yeni üreticiler burada akışa bağlanır; `answerKey` sonucu eklenir |
-| `strategies/buildFabricGrid.ts` | Hücre ızgarası + tablo | Kelime avı/çengel hücreleri buradan türetilir |
-| `strategies/buildMathVisuals.ts` | Kesir, simetri, örüntü, açı, çubuk model | Boolean geometri + tangram buraya |
-| `strategies/buildSvgLayer.ts` | SVG/görsel, grafik, DiceBear, Phosphor, SVG parçalama | QR, matematik, ikon, `svgToPathSpecs` |
-| `components/hybrid-editor/components/VectorCanvas.tsx` | Fabric köprüsü; **mevcut snapping** `object:moving` içinde (satır ~606–670) + React overlay kılavuzlar (satır ~1819) | Yeni `aligningGuidelines` modülüne devredilir |
-| `components/hybrid-editor/utils/qrCodeGenerator.ts` | **Bağımlılıksız**, ISO 18004 SVG QR üretici | Yeni paket **gerekmez**; spec üreticisi eklenir |
-| `components/hybrid-editor/utils/mathRenderer.ts` | KaTeX → HTML (editör içi) | Headless baskı için MathJax SVG yolu |
-| `scripts/extract-phosphor-icons.mjs` | Phosphor ikonlarını TS kaydına aktarır | Tabler/Lucide için genelleştirilir |
-| `tests/hybrid*.test.ts` | 12 dosya / 86 test | v2 testleri aynı desende eklenir |
-
-### 1.1 Mevcut snapping'in gerçek kusuru (düzeltilecek)
-
-`handleMoving` şu an `getCenterPoint()` + `getScaledWidth()/2` ile aday kenar üretiyor, sonra
-`moving.left += delta` yapıyor. `left/top` **originX/originY'ye göre** tanımlı olduğundan, döndürülmüş
-veya `originX: 'center'` olan nesnelerde bu delta kayar. Doğru yöntem:
-
-```
-bbox   = moving.getBoundingRect()          // sahne koordinatı, origin/angle/scale bağımsız
-delta  = hedef - bbox.left                 // (veya bbox.left + bbox.width/2 ...)
-moving.left += delta                       // bbox ile left aynı yönde kayar
-```
-
-Ayrıca kılavuzlar React state (`setGuides`) ile her `mousemove`'da render tetikliyor; 50 nesneli
-sayfada gereksiz React render'ı ve serileştirme riski yok ama maliyet var. v2 bunu
-`contextTop` + `after:render` çizimine taşır (§7).
-
----
-
-## 2. Repo incelemesi — karar matrisi
-
-Sürümler `npm view` ile **2026-12-05** tarihinde doğrulandı.
-
-| # | Repo / paket | Sürüm | Karar | Gerekçe (muhakeme) |
-|---|--------------|-------|-------|--------------------|
-| 1 | `ondras/rot.js` → `rot-js` | 2.2.1 | **EKLE** | `ROT.Map.EllerMaze`, `DividedMaze`, `Uniform`, `Cellular` saf TS; `create(cb)` DOM'suz çalışır. `ROT.Display` kullanılmayacak. `ROT.RNG.setSeed` ile deterministik. BSD-3. |
-| 2 | `bunkat/wordfind` → `wordfind` | 0.0.1 | **REDDET** | npm'deki 0.0.1 sürümü bakımsız/alan doldurma; alfabesi a–z, Türkçe `İ/ı/Ş/Ğ` büyük-harf dönüşümü yok. Kendi üreticimiz hem 8 yönü hem Türk alfabesini hem seed'i kontrol eder. |
-| 3 | `derek-s/crossword-layout-generator` | 0.1.1 | **KOŞULLU EKLE** | Yerleşim algoritması işe yarar ama sürüm 0.1.1 ve "orientation: none" (yerleşemeyen kelime) üretebiliyor. Sarmalayıcı + doğrulama + greedy fallback zorunlu (§5.3). |
-| 4 | `nater/Hyphenopoly` | — | **REDDET** | WASM + Web Worker + tarayıcı API'si; Node/jsdom headless değil. |
-| 5 | `bramstein/hypher` + `hyphenation.tr` | 0.2.5 / 0.2.1 | **EKLE** | Saf JS, senkron, TeX desenleri; `new Hypher(tr).hyphenateText('kitap') → 'ki-tap'`. Türkçe desen paketi mevcut. |
-| 6 | `paperjs/paper.js` (`paper-jsdom`) | 0.17.0 | **REDDET (şimdilik)** | Headless için `paper-jsdom` + jsdom bağımlılığı; bundle ve test maliyeti yüksek. İhtiyacımız **poligon** boolean'ı; bezier kesişimi değil. |
-| 7 | `mfogel/polygon-clipping` | 0.15.7 | **EKLE** | Saf JS, senkron, MIT; `union/intersection/difference/xor`. Daire → 64-gen yaklaşımı baskı için yeterli (0.5 px hata). |
-| 8 | `facebook/yoga` (`yoga-layout`) | 3.2.1 | **KOŞULLU (opsiyonel)** | WASM; `loadYoga()` **async**. Çekirdek `buildHybridDocument` senkron kalmalı (§3.2). Yoga yalnız `INFOGRAPHIC_*` çok sütunlu düzenlerde, önceden yüklenmiş modülle `buildHybridDocumentAsync` üzerinden kullanılır. |
-| 9 | `mapbox/potpack` | 2.1.0 | **EKLE** | Senkron, 1.5 kB; kes-yapıştır parçalarını en az boşlukla paketler; kutuları `x,y` ile mutasyona uğratır. |
-| 10 | `soldair/node-qrcode` | 1.5.4 | **REDDET** | Repoda **zaten bağımlılıksız** QR üreticisi var (`qrCodeGenerator.ts`). Yeni paket gereksiz; mevcut çıktı spec'e çevrilir. |
-| 11 | `omgovich/colord` | 2.14.1 | **EKLE** | 3 kB, `colord/plugins/a11y` ile `contrast()`; WCAG AA denetimi ve otomatik metin tonu. |
-| 12 | `lucide-static` / `@tabler/icons` | 1.88.0 / 3.55.0 | **KOŞULLU** | Runtime paket **eklenmez**. Mevcut Phosphor deseni genişletilir: `@tabler/icons` (outline, 2 px stroke, içi boş) ikonları derleme zamanında `assets/iconRegistry.ts`'e aktarılır. Tabler seçilir; Phosphor fallback kalır. |
-| 13 | `KaTeX/KaTeX` | 0.16 (mevcut) | **KORU + MathJax ekle** | KaTeX HTML üretir; Fabric canvas'a basılamaz. Headless baskı için `mathjax-full` 3.2.2 `tex2svg` + `liteAdaptor` (DOM'suz) → SVG `path` → spec. Editör içi KaTeX aynen kalır. |
-| 14 | `fabricjs/fabric.js` aligning_guidelines | — | **KENDİ MODÜL** | Harici eklenti v6 ile uyumsuz; kılavuzlar `contextTop`'a çizilir, serileştirmeye/undo'ya/PDF'e girmez (§7). |
-
-### 2.1 Toplam bağımlılık etkisi (tahmini)
-
-| Paket | Gzip (yaklaşık) | Yükleme |
-|-------|-----------------|---------|
-| `rot-js` | ~18 kB (map+rng+path) | Statik |
-| `hypher` + `hyphenation.tr` | ~12 kB | Statik |
-| `polygon-clipping` | ~11 kB | Statik |
-| `potpack` | ~1.5 kB | Statik |
-| `colord` + a11y | ~4 kB | Statik |
-| `crossword-layout-generator` | ~9 kB | Statik |
-| `mathjax-full` | ~600 kB–1 MB | **Dinamik** (`import()` yalnız formül üretilirken) |
-| `@tabler/icons` | 0 (derleme zamanı) | — |
-
-> Kural: `mathjax-full` dışındaki tüm yeni paketler senkron ve küçük; `hybridStudio` chunk'ına girer.
-> MathJax asla ana bundle'a alınmaz.
-
----
-
-## 3. Hedef mimari
-
-### 3.1 Katmanlar
-
-```
-services/hybridStudio/
-  algorithms/            ← saf algoritma, DOM yok
-    maze.ts              (rot-js sarmalayıcı + duvar birleştirme)
-    wordSearch.ts        (Türkçe 8 yön)
-    crossword.ts         (sarmalayıcı + fallback)
-    hyphenation.ts       (hypher + tr)
-    booleanGeometry.ts   (polygon-clipping)
-    packing.ts           (potpack)
-    columns.ts           (senkron çok sütun akışı)
-  specs/                 ← HybridObjectSpec üreticileri
-    buildMazeSpecs.ts
-    buildWordSearchSpecs.ts
-    buildCrosswordSpecs.ts
-    buildSyllableSpecs.ts
-    buildGeometrySpecs.ts
-    buildCutoutSpecs.ts
-    buildQrSpecs.ts
-    buildMathSpecs.ts
-    buildIconSpecs.ts
-  assets/
-    iconRegistry.ts      (tabler + phosphor, üretilmiş)
-    svgPathParser.ts     (SVG → Path spec, transform yığını)
-  guard/
-    contrastGuard.ts     (colord a11y)
-  layout/
-    columns.ts           (PageFlow.columns)
-    packing.ts           (cutout strip)
-    yogaLayout.ts        (opsiyonel, async)
-  types.ts               (yeni Normalized* tipleri, AnswerKey tipleri)
-```
-
-`algorithms/` **hiçbir** Fabric tipi import etmez; yalnız sayı/matris/string üretir. `specs/` Fabric
-JSON'u üretir ama Fabric sınıfı import etmez. Böylece her ikisi de jsdom'da test edilir.
-
-### 3.2 Senkron sözleşme (kritik karar)
-
-`buildHybridDocument()` **senkron** kalır. Gerekçe:
-
-- `HybridStudioEmbed` içinde `React.useMemo` ile çağrılıyor; async'e çevirmek tüm taslak/geri
-  yükleme akışını ve 86 mevcut testi kırar.
-- Yoga WASM'ı async yükleniyor; bu yüzden yoga **çekirdek yola girmez**.
-- Çok sütun ve packing ihtiyacı (`columns.ts`, `packing.ts`) senkron ve deterministik olarak
-  kendi kodumuzla karşılanır; yoga yalnız deneysel `buildHybridDocumentAsync` yolunda kullanılır.
-
-### 3.3 Yeni stratejiler ve öncelik
-
-```
-tracing → math-visual → maze → word-search → crossword → geometry → svg → grid → cards → text
-```
-
-`resolveStrategy` veri odaklı kalır; tür adı yalnız ipucu. Her yeni strateji için
-`NormalizedSheet` alanı ve `describeStrategy` etiketi zorunlu.
-
----
-
-## 4. Veri sözleşmeleri
-
-### 4.1 `NormalizedSheet` ekleri
+### 1.1 Belge modeli — `src/components/hybrid-editor/types/editor.types.ts`
 
 ```ts
-export interface NormalizedMaze {
-  cols: number;
-  rows: number;
-  algorithm: 'eller' | 'divided' | 'uniform' | 'cellular';
-  /** 0 = geçit, 1 = duvar (satır-major). */
-  cells: number[][];
-  start?: { x: number; y: number };
-  goal?: { x: number; y: number };
-  caption?: string;
-}
+export type HybridGeneratorStrategy =
+  | 'grid' | 'cards' | 'text' | 'svg' | 'raster' | 'tracing' | 'math-visual';
 
-export interface NormalizedWordSearch {
-  words: string[];
-  cols: number;
-  rows: number;
-  /** Yerleşimler yalnız answerKey'e gider, spec'e yazılmaz. */
-  placements: Array<{
-    word: string;
-    start: { x: number; y: number };
-    end: { x: number; y: number };
-    direction: WordSearchDirection;
-  }>;
-  grid: string[][];
-  caption?: string;
-}
-
-export interface NormalizedCrossword {
-  entries: Array<{ answer: string; clue?: string }>;
-  rows: number;
-  cols: number;
-  cells: Array<{ x: number; y: number; solution?: string; number?: number }>;
-  placements: Array<{ answer: string; x: number; y: number; orientation: 'across' | 'down' }>;
-  caption?: string;
-}
-
-export interface NormalizedSyllableText {
-  text: string;
-  mode: 'word' | 'sentence';
-  colorize: boolean;
-}
-
-export interface NormalizedGeometryTask {
-  operation: 'subtract' | 'unite' | 'intersect' | 'difference';
-  subject: GeometryShape;
-  clip?: GeometryShape;
-  options?: GeometryShape[];
-  caption?: string;
+export interface HybridObjectSpec {
+  type: string;
+  hxId: string;
+  hxKind: string;            // serbest metin — yeni türler burada
+  hxOrigin: 'generator' | 'user' | 'generator-bg';
+  hxLayer?: 'content' | 'annotation';
+  hxGenerator?: HybridGeneratorMeta;
+  [key: string]: unknown;
 }
 ```
 
-`NormalizedSheet`'e `mazes`, `wordSearches`, `crosswords`, `syllableTexts`, `geometryTasks`
-alanları eklenir; `isEmptySheet` bunları da kapsar.
+**Düzeltme (plan v1 yanlıştı):** `maze`, `word-search`, `crossword` gibi **yeni strateji değerleri
+eklenmedi.** `HybridGeneratorStrategy` birleşimi tüm editör/switch yollarında kullanılıyor; yeni
+değer eklemek kırılgan olurdu. Yeni üreticiler veri odaklı olarak mevcut `grid` / `cards` /
+`text` / `svg` / `math-visual` yollarına bağlanır; ayrım `hxKind` ile yapılır.
 
-### 4.2 Yeni `hxKind` değerleri
+### 1.2 A4 motoru — `src/services/hybridStudio/layout.ts`
 
-| `hxKind` | Üretici | Not |
-|----------|---------|-----|
-| `maze-wall`, `maze-cell`, `maze-start`, `maze-goal` | `buildMazeSpecs` | Duvarlar bitişik koşular hâlinde tek `Path`'e birleştirilir |
-| `word-search-grid`, `word-search-letter`, `word-search-bank` | `buildWordSearchSpecs` | Harfler ayrı `Textbox`; bankta kelimeler |
-| `crossword-cell`, `crossword-number`, `crossword-clue` | `buildCrosswordSpecs` | Boş hücre `Rect` + ipucu metni |
-| `syllable-token`, `syllable-word` | `buildSyllableSpecs` | Pastel renk döngüsü |
-| `geometry-part`, `geometry-cutout`, `geometry-option` | `buildGeometrySpecs` | Tangram/eksik parça |
-| `cutout-piece`, `cutout-frame` | `buildCutoutSpecs` | potpack yerleşimi |
-| `qr-code` | `buildQrSpecs` | Tek `Path` (modül koşuları birleşik) |
-| `math-formula` | `buildMathSpecs` | MathJax SVG → `Path` |
-| `vector-icon` | `buildIconSpecs` | Tabler/Phosphor |
-| `contrast-adjusted` | `contrastGuard` | Denetim etiketi |
+Mevcut: `A4_WIDTH=794`, `A4_HEIGHT=1123`, `PAGE_MARGIN={top:64,right:56,bottom:64,left:56}`,
+`PageFlow` (`heading`, `text`, `rule`, `ensure`, `newPage`, `addObjects`, `spacer`, `nextId`),
+`measureTextWidth` (Lexend `getAdvanceWidth`, yoksa 0.54 tahmini), `wrapText`.
 
-### 4.3 Cevap katmanı (sızdırmazlık)
-
-**Kural:** `answer`, `correctAnswer`, `solution`, labirent çözüm yolu, kelime yerleşimleri,
-çengel çözüm harfleri **`HybridObjectSpec` içine yazılmaz**. Bunun yerine:
+v2'de eklenenler:
 
 ```ts
+// Fabric Path — QR, geometri, ikon üretiminin ortak yüzeyi
+export const createPathSpec = (
+  id: string,
+  options: { path: string; meta: HybridGeneratorMeta; left?: number; top?: number;
+             fill?: string; stroke?: string; strokeWidth?: number;
+             fillRule?: 'nonzero' | 'evenodd'; strokeUniform?: boolean;
+             kind?: string; layer?: HybridLayer }
+): HybridObjectSpec;
+
+class PageFlow {
+  placeObjects(specs: HybridObjectSpec[]): void;
+  consumeRemaining(): void;
+  columns<T>(options: { columns: 1 | 2 | 3; gap?: number },
+             write: (column: ColumnFlow) => T): T;
+}
+
+class ColumnFlow {
+  get column(): number; get left(): number; get width(): number;
+  get y(): number; get remaining(): number;
+  ensure(height: number): boolean;
+  text(text: string, options?: TextFlowOptions): number;
+  addObjects(specs: HybridObjectSpec[], height: number): void;
+  spacer(height: number): void;
+}
+```
+
+`ColumnFlow` tek yazma yüzeyidir; taşma olduğunda sıradaki sütuna, son sütunda yeni sayfaya geçer.
+`PageFlow.columns` bitince `consumeRemaining()` çağrılır; sonraki içerik yeni sayfada başlar.
+`balance` seçeneği **yok** (plan v1'de vardı; uygulanmadı, API'ye de eklenmedi).
+
+### 1.3 Köprü — `src/services/hybridStudio/hybridImportService.ts`
+
+```ts
+export interface HybridImportInput {
+  activityType: string; data: unknown; title?: string; signature?: string;
+  settings?: { compact?: boolean; sketch?: boolean; vectorLayer?: boolean;
+               syllables?: boolean } | null;
+}
+
 export interface HybridAnswerKeyEntry {
   pageIndex: number;
   blockType: 'maze' | 'word-search' | 'crossword' | 'geometry';
-  /** Öğretmen nüshası / cevap anahtarı PDF'i için. */
   payload: Record<string, unknown>;
 }
 
 export interface HybridImportResult {
-  // ... mevcut alanlar
-  answerKey?: HybridAnswerKeyEntry[];
+  doc: HybridDocumentSchema; strategy: HybridGeneratorStrategy;
+  strategies: HybridGeneratorStrategy[]; pages: number; objects: number;
+  sheets: number; signature: string; notes: string[];
+  answerKey?: HybridAnswerKeyEntry[];   // v2
 }
 ```
 
-`HybridDocumentSchema` içine **yazılmaz** (Firestore/localStorage'a sızmaz); yalnız bellek içi
-sonuçta döner ve istenirse ayrı "Öğretmen Cevap Anahtarı" PDF'inde kullanılır. `donusum.md` §4
-kuralının devamıdır.
+`answerKey` **yalnız sonuçta** yaşar; `HybridDocumentSchema` içine yazılmaz. Test:
+`JSON.stringify(result.doc)` içinde `solution`, `placements`, `answerKey` yok.
+
+### 1.4 Normalizasyon — `src/services/hybridStudio/normalizeWorksheet.ts`
+
+`NormalizedSheet`'e eklenen alanlar (mevcut alanlar değişmedi):
+
+```ts
+mazes: NormalizedMazeSource[];
+wordSearchSources: NormalizedWordSearchSource[];
+crosswordSources: NormalizedCrosswordSource[];
+syllableTexts: string[];
+geometryTasks: NormalizedGeometrySource[];
+qrCodes: NormalizedQrSource[];
+```
+
+Yalnız açık anahtarlardan okunur: `maze|labyrinth|labirent`, `wordSearch|kelimeAvi`,
+`crossword|cengelBulmaca`, `syllableText|heceler|heceleme`, `geometry|geometri`,
+`qr|qrCode|qrKod`. Mevcut etkinliklerin yorumu değişmedi (12 dosya / 86 mevcut test geçiyor).
 
 ---
 
-## 5. Üretici tasarımları
+## 2. Repo kararları — uygulama durumu
 
-### 5.1 Labirent — `buildMazeSpecs.ts`
+Sürümler `npm install` sonrası `package.json` / `node_modules` ile doğrulandı.
+
+| Repo | Sürüm | Karar | Uygulama |
+|------|-------|-------|----------|
+| `ondras/rot.js` | 2.2.1 | Ekle | ✅ `algorithms/maze.ts`; `RNG.setSeed`, `Map.EllerMaze/DividedMaze/Uniform/Cellular`, callback tabanlı `create` |
+| `bunkat/wordfind` | npm 0.0.1 | Reddet | ✅ Yerine `algorithms/wordSearch.ts` (8 yön, Türk alfabesi, 500 deneme/kelime, 24 tohum turu) |
+| `crossword-layout-generator` | 0.1.1 | Reddet | ✅ Yerine `algorithms/crossword.ts` (kesişim skorlu greedy, 21×21 sınır, `unplaced` raporu) |
+| `Hyphenopoly` | — | Reddet | ✅ Yerine `hypher` 0.2.5 + `hyphenation.tr` 0.2.1 |
+| `paper.js` / `paper-jsdom` | 0.17.0 | Reddet | ✅ Yerine `polygon-clipping` 0.15.7 (64-gen daire yaklaşımı) |
+| `yoga-layout` | 3.2.1 | Ertele | ⏸ WASM + async `loadYoga()`; senkron sözleşmeyi bozmamak için çekirdeğe alınmadı. `ColumnFlow` ihtiyacı karşılıyor |
+| `potpack` | 2.1.0 | Ekle | ✅ `algorithms/packing.ts`; kompakt blok şeride sığmazsa deterministik raf fallback |
+| `node-qrcode` | — | Reddet | ✅ Repodaki `buildQrMatrix` + `qrModulePath` |
+| `colord` + a11y | 2.14.1 | Ekle | ✅ `guard/contrastGuard.ts` (`contrast`, `luminance`, 3 kademeli düzeltme) |
+| `@tabler/icons` / `lucide-static` | 3.55.0 / 1.88.0 | Ertele | ⏸ Mevcut Phosphor altyapısı korunuyor; ikon seti genişletmesi ayrı iş |
+| `KaTeX` | node_modules'da var | Koru | ✅ Editör içi `mathRenderer.ts`; **`package.json`'da bildirilmemiş** (transitive) — ayrı iş olarak eklenmeli |
+| `mathjax-full` | 3.2.2 | Ertele | ⏸ ~1 MB ve dinamik import gerektiriyor; KaTeX HTML'i Fabric'e basılamadığı için baskı formülü henüz vektör değil |
+| Fabric aligning_guidelines | — | Kendi modül | ✅ `components/hybrid-editor/utils/aligningGuidelines.ts` |
+
+**Eklenen bağımlılıklar:** `rot-js`, `hypher`, `hyphenation.tr`, `polygon-clipping`, `potpack`,
+`colord`, `@types/rot-js` (dev). `any` kullanılmadı; `hypher` ve `hyphenation.tr` için
+`src/types/hypher-shim.d.ts` yazıldı.
+
+---
+
+## 3. Üreticiler — gerçek API'ler
+
+### 3.1 Labirent
 
 ```ts
-import { Map as ROTMap, RNG } from 'rot-js';
-
-export interface MazeInput {
-  cols: number;              // 6–24
-  rows: number;              // 6–24
+generateMazeGrid(options: { cols?: number; rows?: number;
   algorithm?: 'eller' | 'divided' | 'uniform' | 'cellular';
-  seed: number;
-  cellSize?: number;         // px, A4 içine sığacak şekilde kırpılır
-  wallWidth?: number;
-  showSolution?: false;      // her zaman false → spec'e çözüm girmez
-}
-
-export const generateMazeGrid = (input: MazeInput): NormalizedMaze
-export const buildMazeSpecs = (flow: PageFlow, maze: NormalizedMaze): number
+  seed?: number }): MazeGrid
+mazeFromMatrix(matrix: unknown, seed?: number, algorithm?: MazeAlgorithm): MazeGrid | null
+mazeWallPath(maze: MazeGrid, cellSize: number, inset?: number): string
+buildMazeSpecs(flow: PageFlow, maze: MazeGrid,
+  options?: { cellSize?: number; caption?: string; maxHeight?: number;
+              wallColor?: string; wallThickness?: number }): MazeSpecResult
 ```
 
-- `RNG.setSeed(seed)` → deterministik.
-- `create((x, y, value) => cells[y][x] = value)`; `value === 1` duvar.
-- **Duvar birleştirme:** yatay komşu duvarlar tek `M x y h w` alt yolu olarak birleştirilir; 24×24
-  labirent ~40 `Path` yerine 1 `Path` (çok alt yol) olur. Baskıda çizgi kalınlığı `strokeUniform`.
-- Başlangıç/hedef daireleri `maze-start` / `maze-goal`.
-- Çözüm yolu: `ROT.Path.AStar` ile hesaplanır, **answerKey.payload.solution**'a yazılır.
-- A4: `cellSize = floor(min(CONTENT_WIDTH / cols, MAX_MAZE_HEIGHT / rows))`; `MAX_MAZE_HEIGHT = 520`.
-  Sığmazsa `flow.ensure` yeni sayfa.
-- Test: aynı seed → aynı JSON; komşuluk geçişliliği (tek çözüm) kontrolü; duvar sayısı üst sınırı;
-  spec içinde `solution` anahtarının **bulunmaması**.
+- `cells[y][x]`: `0` geçit, `1` duvar. Başlangıç/hedef BFS ile; `solution` yalnız `answerKey`.
+- Duvarlar yatay koşular hâlinde **tek `Path`** (`maze-wall`); başlangıç/hedef `Circle`
+  (`maze-start` / `maze-goal`).
+- Sınırlar: 7–31 hücre; hücre boyu A4 içerik genişliği ve 520 px yüksekliğe göre kırpılır.
+- Not: `Uniform` rot.js'te oda/corridor tabanlıdır; "garantili tek çözüm" yalnız `eller` ve
+  `divided` için geçerlidir.
 
-### 5.2 Kelime avı — `buildWordSearchSpecs.ts`
-
-`wordfind` reddedildi; kendi algoritma:
+### 3.2 Kelime avı
 
 ```ts
-export type WordSearchDirection = 'E' | 'W' | 'N' | 'S' | 'NE' | 'NW' | 'SE' | 'SW';
-
-export interface WordSearchInput {
-  words: string[];
-  cols: number;   // 8–18
-  rows: number;   // 8–18
-  seed: number;
-  allowDiagonal?: boolean;
-  allowReverse?: boolean;
-}
-
-export const buildWordSearch = (input: WordSearchInput): NormalizedWordSearch
+generateWordSearch(options: { words: string[]; cols?: number; rows?: number;
+  seed?: number; allowDiagonal?: boolean; allowReverse?: boolean }): WordSearchPuzzle
+buildWordSearchSpecs(flow: PageFlow, puzzle: WordSearchPuzzle,
+  options?: { caption?: string; cellSize?: number; maxHeight?: number;
+              showBank?: boolean }): WordSearchSpecResult
 ```
 
-- **Türkçe normalizasyon:** `toLocaleUpperCase('tr-TR')`; `i → İ`, `ı → I`. Görüntüleme metni
-  özgün kalır (küçük harfli kelime bankası).
-- Uzun kelimeler önce; 8 yön × tüm hücreler; çakışma yalnız aynı harfte serbest.
-- Yerleşemeyen kelime oranı > %20 ise **yeniden dene** (en fazla 50 seed varyantı), sonra kelime
-  sayısını azalt; asla sessizce eksik kelime bırakma → `notes`'a uyarı.
-- Izgara: `cols × rows` hücre; her hücre `Rect` + `Textbox`. 18×18 = 324 hücre → 648 nesne yerine
-  **tek `Path` ızgara çizgileri** + 324 `Textbox` (metin ayrı düzenlenebilir kalır).
-- Yerleşimler answerKey'de; ızgarada işaretleme yok (öğrenci bulacak).
-- Kelime bankası tek `Textbox`, `\n` ile sütunlu.
+- Türkçe büyük harf: `turkishUpper` (`i→İ`, `ı→I`), görüntü metni özgün.
+- Izgara çizgileri tek `Path`; harfler `word-search-letter` `Textbox` (18×18'de 324 nesne).
+- Yerleşemeyen kelime `unplaced` + sayfada uyarı; sessiz kayıp yok.
 
-### 5.3 Çengel bulmaca — `buildCrosswordSpecs.ts`
+### 3.3 Çengel bulmaca
 
 ```ts
-import generateLayout from 'crossword-layout-generator';
-
-export const buildCrossword = (entries: Array<{ answer: string; clue?: string }>, seed: number): NormalizedCrossword
+generateCrossword(entries: Array<{ answer: string; clue?: string }>, seed?: number): CrosswordPuzzle
+buildCrosswordSpecs(flow: PageFlow, puzzle: CrosswordPuzzle,
+  options?: { caption?: string; cellSize?: number; maxHeight?: number }): CrosswordSpecResult
 ```
 
-- Girdi: `[{ clue, answer }]`; Türkçe büyük harfe normalize (görüntüde Türkçe karakter korunur).
-- `orientation === 'none'` gelen kelimeler **atılmaz**: `notes`'a "yerleşemedi" yazılır ve
-  `buildManualCrossword` (greedy, en az 2 kesişim hedefi) fallback'i devreye girer.
-- Izgara: yalnız dolu hücreler `Rect` + `Textbox`; numaralar `crossword-number`.
-- İpuçları iki sütun (Across/Down) — `flow.columns(2)`.
-- Çözüm harfleri spec'e yazılmaz; `answerKey.payload.solutions`.
+- Yerleşim doğrulaması: çakışma yok, kelime öncesi/sonrası boş, paralel komşu yok, en az 1 kesişim.
+- Yalnız dolu hücreler çizilir; **çözüm harfleri basılmaz**. Numaralar + ipuçları basılır.
+- İpuçları tek `columns({columns:2})` akışında; taşarsa ikinci sütuna geçer.
+- `unplaced` boş değilse sayfada kırmızı uyarı.
 
-### 5.4 Heceleme — `buildSyllableSpecs.ts`
+### 3.4 Heceleme (disleksi desteği)
 
 ```ts
-import Hypher from 'hypher';
-import turkish from 'hyphenation.tr';
-
-const hyphenator = new Hypher(turkish);
-export const hyphenateTr = (word: string): string[] =>
-  hyphenator.hyphenate(word);           // ['ki','tap']
-
-export const buildSyllableSpecs = (
-  flow: PageFlow,
-  input: { text: string; colorize: boolean; fontSize?: number }
-): number
+hyphenateTr(word: string): string[]
+hyphenateSentence(text: string): string[][]
+splitSyllableSegments(text: string): SyllableSegment[]
+buildSyllableSpecs(flow: PageFlow, input: { text: string; colorize?: boolean;
+  fontSize?: number; caption?: string }): SyllableSpecResult
 ```
 
-- Yalnız `settings.syllables === true` veya disleksi profili aktifken uygulanır (varsayılan kapalı;
-  mevcut görünümü bozmamak için).
-- Heceler tek `Textbox` içinde `·` ile ayrılmaz; **her hece ayrı `Textbox`** olur ki öğretmen
-  tek heceyi taşıyabilsin. Renkler `SERIES_COLORS` pastel tonlarından sırayla.
-- Satır sarma: hece genişlikleri `measureTextWidth` (Lexend glif ölçümü) ile hesaplanır; sığmayan
-  hece sonraki satıra.
-- `hyphenateText` cümle içinde noktalama korunur; kelime sınırları bozulmaz.
-- Test: `kitap → ki|tap`, `öğretmen → öğ|ret|men`, `İstanbul` büyük harf korunumu, noktalama.
+- `settings.syllables === true` **veya** veride açık `syllableText` varsa uygulanır.
+- Her hece ayrı `syllable-token` `Textbox`; `SERIES_COLORS` ile renk döngüsü; satır sarma
+  `measureTextWidth` ile.
+- `hyphenateTr('kitap') → ['ki','tap']`; noktalama ve büyük harf korunur.
 
-### 5.5 Boolean geometri — `buildGeometrySpecs.ts`
+### 3.5 Boolean geometri
 
 ```ts
-import polygonClipping from 'polygon-clipping';
-
-export interface GeometryShape {
-  kind: 'rect' | 'circle' | 'triangle' | 'polygon';
-  x: number; y: number; width: number; height: number;
-  points?: Array<[number, number]>;
-}
-
-export const shapeToRing = (shape: GeometryShape, steps = 64): Ring
-export const booleanPath = (a: Ring, b: Ring, op: 'subtract' | 'unite' | 'intersect'): string
+booleanGeometryPath(operation: 'subtract' | 'unite' | 'intersect' | 'xor',
+  subject: GeometryShape, clip: GeometryShape): string
+shapeToPolygon(shape: GeometryShape): GeometryPolygon
+multiPolygonToPath(polygons: GeometryMultiPolygon): string
+buildGeometrySpecs(flow: PageFlow, task: GeometryTaskInput): GeometrySpecResult
 ```
 
-- `difference` = `polygonClipping.difference(subject, clip)`; sonuç `MultiPolygon` → `path d`.
-- Daire 64-gen (baskıda 0.4 px sapma; 300 DPI'da görünmez).
-- Tangram: 7 parça sabit koordinat seti; `subtract` ile "eksik parça" üretilir, parçalar
-  `geometry-option` olarak seçenek havuzuna dizilir.
-- Spec: her parça ayrı `Path`, `fill` palet, `strokeUniform`. Delikli sonuç `fillRule: 'evenodd'`.
-- Test: alan korunumu (A − B + A∩B = A), boş sonuç → uyarı + fallback, determinizm.
+- Boş sonuç → `AppError('GEOMETRY_EMPTY_RESULT')`; sayfa boş kalmaz (köprüde `notes`'a yazılır).
+- Delikli sonuç `fillRule: 'evenodd'` ile boyanır.
+- Seçenek havuzu `geometry-option`; doğru indeks `task.correctOption` ile `answerKey`'e gider
+  (otomatik çıkarım yok — veri sağlamalı).
 
-### 5.6 Kes-yapıştır paketleme — `buildCutoutSpecs.ts`
+### 3.6 Kes-yapıştır paketleme
 
 ```ts
-import potpack from 'potpack';
-
-export interface CutoutPiece { id: string; width: number; height: number; spec: HybridObjectSpec }
-
-export const packCutouts = (
-  pieces: CutoutPiece[],
-  containerWidth: number
-): { placements: Array<{ id: string; x: number; y: number }>; height: number; overflow: CutoutPiece[] }
+packCutouts(items: PackItem[], options: { maxWidth: number; padding?: number;
+  originX?: number; originY?: number; maxHeight?: number }): PackResult
+buildCutoutSpecs(flow: PageFlow, items: CutoutItem[],
+  options?: { caption?: string; padding?: number; maxHeight?: number }): CutoutSpecResult
 ```
 
-- `potpack` kutuları yüksekliğe göre sıralar, `x/y` atar; `fill` oranı `notes`'a yazılır.
-- Parçalar A4 altına "kesim çerçevesi" (`cutout-frame`, kesikli çizgi) içine yerleşir.
-- Sığmayanlar `overflow` → sonraki sayfa; asla üst üste binmez.
-- Test: çakışma yok (dikdörtgen kesişim testi), A4 sınırı, determinizm.
+- `potpack` kompakt blok; şeritten genişse raf yerleşimi. Çakışma testi mevcut.
+- Kesim çerçevesi `strokeDashArray: [6,4]`. A4'e sığmayan parça `overflow` olarak döner.
+- `normalizeWorksheet`'e bağlanmadı (veri sözleşmesi henüz yok); modül + test hazır.
 
-### 5.7 Vektörel QR — `buildQrSpecs.ts`
-
-Mevcut `qrCodeGenerator.ts` kullanılır (yeni paket yok):
+### 3.7 Vektörel QR
 
 ```ts
-export const buildQrSpecs = (
-  flow: PageFlow,
-  options: { value: string; size?: number; label?: string; ecc?: 'L' | 'M' }
-): number
+qrModulePath(matrix: boolean[][], moduleSize: number, margin: number): string
+buildQrSpecs(flow: PageFlow, options: { value: string; label?: string;
+  size?: number; ecc?: 'L' | 'M' }): QrSpecResult
 ```
 
-- Üretici SVG `rect`'leri yerine **modül koşuları** taranır: her yatay bitişik modül grubu
-  `M x y h w v h H x Z` alt yolu olur → tek `Path`, 300 DPI'da keskin, seçilebilir.
-- Sessiz bölge (quiet zone) 4 modül; `label` altta `Textbox`.
-- URL doğrulaması: yalnız `https:` / `http:` / `mailto:`; `javascript:` reddedilir (AppError).
-- Test: aynı değer → aynı `path`; modül sayısı; `javascript:` reddi; boyut A4 içinde.
+- Mevcut `buildQrMatrix` (ISO/IEC 18004, Reed–Solomon) kullanılır; yeni paket yok.
+- Modül koşuları tek `Path` (`qr-code`); 300 DPI'da keskin.
+- Şema allowlist: `http:`, `https:`, `mailto:`; `javascript:` → `AppError('QR_URL_SCHEME_BLOCKED')`.
 
-### 5.8 Matematik — `buildMathSpecs.ts`
+### 3.8 Kontrast koruması
 
 ```ts
-export const buildMathSpecs = async (
-  flow: PageFlow,
-  latex: string,
-  options?: { fontSize?: number; color?: string }
-): Promise<number>
+contrastRatio(foreground: string, background: string): number
+ensureContrast(background: string, preferredText: string,
+  candidates?: readonly string[]): { text: string; background: string;
+  ratio: number; adjusted: boolean }
 ```
 
-- `mathjax-full` **dinamik** import; `liteAdaptor` (DOM'suz), `TeX` + `SVG` çıktısı.
-- `tex2svg(latex, { ex: fontSize * 0.5, em: fontSize })` → SVG string.
-- `assets/svgPathParser.ts` ile `path` + `g` transform matrisleri düzleştirilir → `Path` specs.
-- Böylece PDF'te formül **vektör** kalır (KaTeX HTML'in aksine).
-- Hata → `AppError` + `notes`; asla boş kutu.
-- Not: async olduğu için `buildHybridDocument` içinde **çağrılmaz**; `buildHybridDocumentAsync`
-  veya editörde "Formül ekle" akışında kullanılır.
-
-### 5.9 İkonlar — `buildIconSpecs.ts`
-
-- `scripts/extract-phosphor-icons.mjs` → `scripts/extract-icons.mjs` olarak genelleştirilir:
-  - `@tabler/icons/icons/outline/*.svg` (24×24, `stroke="currentColor"`, `fill="none"`).
-  - Seçili 40 ikon (okul/nesne/duygu temaları) `assets/iconRegistry.ts`'e yazılır.
-- Üretim: SVG `path`'leri `svgPathParser` ile `M/L/C/Q/Z` komutlarına çevrilir; `strokeWidth: 2`,
-  `fill: 'transparent'` → toner dostu, öğrenci boyayabilir.
-- `currentColor` → `PALETTE.ink` (veya istenen renk).
-- Test: her ikon en az 1 `Path`; viewBox 24×24 ölçekleme; `fill` şeffaf.
-
-### 5.10 Kontrast koruması — `guard/contrastGuard.ts`
-
-```ts
-import { colord, extend } from 'colord';
-import a11y from 'colord/plugins/a11y';
-
-extend([a11y]);
-
-export const ensureContrast = (
-  background: string,
-  preferredText: string,
-  fallback: { light?: string; dark?: string } = {}
-): { text: string; ratio: number; adjusted: boolean }
-```
-
-- Oran `colord(bg).contrast(text)`; `< 4.5` ise `PALETTE.ink` / `PALETTE.paper` adaylarından
-  geçeni seç; ikisi de yetmezse arka planı %8 koyulaştır/açıklaştır (en fazla 3 deneme).
-- Kart/ızgara/renk değiştiren her spec üreticisi bu fonksiyondan geçer.
-- Test: siyah/beyaz, pastel palet çiftleri, adjusted bayrağı, WCAG 4.5 eşiği.
+- Eşik 4.5; adaylar (`PALETTE.ink/paper/body/#FFFFFF`) sırayla denenir; hiçbiri yetmezse zemin
+  %8 koyulaştırılır/açılır (en fazla 3 tur).
+- Yeni üreticilerde kullanılıyor; mevcut kart/ızgara renklerini değiştirmemek için eski
+  üreticilere dokunulmadı.
 
 ---
 
-## 6. Sayfa düzeni v2
+## 4. Cevap sızdırmazlığı
 
-### 6.1 Çok sütun — `layout/columns.ts`
-
-`PageFlow`'a eklenir (geriye uyumlu):
-
-```ts
-export interface ColumnOptions {
-  columns: 1 | 2 | 3;
-  gap?: number;         // varsayılan 16
-  balance?: boolean;    // son sütunu dengele
-}
-
-class PageFlow {
-  columns<T>(options: ColumnOptions, render: (column: ColumnFlow) => T[]): number;
-}
-
-class ColumnFlow {
-  readonly width: number;
-  get y(): number;
-  text(content: string, options?: TextFlowOptions): number;
-  addObjects(specs: HybridObjectSpec[], height: number): void;
-  ensure(height: number): boolean;   // sütun taşarsa sonraki sütun/sayfa
-}
-```
-
-- Sütun yükseklikleri `CONTENT_HEIGHT`; taşma sıradaki sütuna, o da yoksa yeni sayfaya.
-- `balance: true` → toplam yükseklik / sütun sayısı hedefi; metin blokları bölünebilir.
-- Deterministik kimlik: `flow.nextId('col')` mevcut şemayı korur.
-
-### 6.2 Paketleme — `layout/packing.ts`
-
-`potpack` ince sarmalayıcı: `containerWidth`, `padding`, `maxHeight`; çıktı `placements` +
-`overflow`. `buildCutoutSpecs` bunu kullanır.
-
-### 6.3 Yoga (opsiyonel) — `layout/yogaLayout.ts`
-
-```ts
-export const ensureYoga = async (): Promise<YogaModule | null>;
-export const computeYogaTree = async (tree: LayoutTree): Promise<LayoutResult>;
-```
-
-- `yoga-layout/load` ile bir kez yüklenir, modül önbelleğe alınır.
-- Yalnız `settings.experimentalYoga === true` ve `INFOGRAPHIC_*` çok sütunlu düzenlerde.
-- Modül yüklenemezse `columns.ts` fallback'i; **asla boş sayfa yok**.
+- Labirent çözümü, kelime yerleşimleri, çengel harfleri, doğru seçenek: `answerKey` içinde.
+- `HybridDocumentSchema` / `canvas.json` / draft: cevap yok.
+- Testler: `tests/hybridV2Wiring.test.ts` `JSON.stringify(result.doc)` içinde `solution`,
+  `placements`, `answerKey` aramıyor; `tests/hybridGeneratorsV2.test.ts` spec'lerde `solution`
+  yok.
+- `pedagogicalNote` hâlâ yalnız `notes`'ta (tuvale basılmaz).
 
 ---
 
-## 7. Mıknatıslı hizalama — `utils/aligningGuidelines.ts`
-
-### 7.1 Amaç ve değişmezler
-
-- Kılavuzlar **tuvale nesne olarak eklenmez** → `getSnapshot()`, undo/redo, JSON, PDF/PNG/SVG
-  çıktısı etkilenmez.
-- Çizim `canvas.contextTop` üzerine `after:render`'da yapılır.
-- Hedefler: diğer görünür nesnelerin sol/orta/sağ ve üst/orta/alt kenarları + A4 merkezi
-  (397, 561.5) + baskı marjları (64/56).
-- Hariç tutulanlar: `hxOrigin === 'generator-bg'`, `hxKind === 'tracing-guide'`,
-  `visible === false`, `selectable === false`, `ActiveSelection`.
-- Eşik: `6 / canvas.getZoom()` (ekran px'i sabit).
-- Çoklu seçim: `ActiveSelection.getBoundingRect()` birleşik kutu olarak kullanılır.
-
-### 7.2 API
+## 5. Mıknatıslı hizalama — `utils/aligningGuidelines.ts`
 
 ```ts
-export interface AlignGuideOptions {
-  thresholdPx?: number;        // 6
-  includePageCenter?: boolean; // true
-  includeMargins?: boolean;    // true
-  excludeKinds?: string[];     // ['tracing-guide']
-}
-
-export interface AlignGuideSession {
-  dispose: () => void;
-  /** Test/kamera için son hedefler. */
-  getTargets: () => { vertical: number[]; horizontal: number[] };
-}
-
-export const attachAligningGuidelines = (
-  canvas: FabricCanvas,
-  options?: AlignGuideOptions
-): AlignGuideSession;
+collectAlignTargets(boxes: BoxWithTags[], pageWidth: number, pageHeight: number,
+  options?: AlignGuideOptions): AlignTargets
+findSnapForBox(box: AlignBox, targets: AlignTargets, threshold: number): AlignSnap
+attachAligningGuidelines(canvas: FabricCanvas,
+  options?: AlignGuideOptions): AlignGuideSession
 ```
 
-### 7.3 Algoritma (origin/angle/scale bağımsız)
+- Kılavuzlar tuvale **nesne eklenmez**; `contextTop` üzerine `after:render`'da çizilir.
+  `toObject()`, undo, PDF/PNG/SVG etkilenmez.
+- Yakalama: `getBoundingRect()` (sol/orta/sağ, üst/orta/alt) → hedefe delta → `left/top += delta`.
+  `originX/originY`, dönüş ve ölçekten bağımsız.
+- Hedefler: görünür/seçilebilir nesneler + sayfa merkezi (397, 561.5) + marjlar (56/64).
+- Hariç: `hxOrigin === 'generator-bg'`, `hxKind === 'tracing-guide'`, `ActiveSelection`.
+- Eşik `6 / zoom`; `snapToGrid` açıksa yakalanmayan eksende 16 px'e yuvarlanır.
+- Hedefler `mouse:down`'da bir kez hesaplanır (her karede O(n) yok).
+- `VectorCanvas`'taki eski `handleMoving` + React overlay kaldırıldı; oturum effect cleanup'ta
+  `dispose()` edilir.
+- **Düzeltilen hata:** eski kod `getCenterPoint()` + `getScaledWidth()/2` kullanıyordu; döndürülmüş
+  veya `originX: 'center'` nesnelerde `left += delta` kayıyordu.
 
-```ts
-const bbox = moving.getBoundingRect();               // sahne koordinatı
-const candidatesX = [bbox.left, bbox.left + bbox.width / 2, bbox.left + bbox.width];
-const candidatesY = [bbox.top, bbox.top + bbox.height / 2, bbox.top + bbox.height];
-
-let best: { axis: 'x' | 'y'; delta: number; line: number } | null = null;
-for (const target of verticalTargets) {
-  for (const c of candidatesX) {
-    const delta = target - c;
-    if (Math.abs(delta) <= threshold && (!best || Math.abs(delta) < Math.abs(best.delta))) {
-      best = { axis: 'x', delta, line: target };
-    }
-  }
-}
-// aynı mantık yatay
-if (best?.axis === 'x') moving.left = (moving.left ?? 0) + best.delta;
-if (best?.axis === 'y') moving.top = (moving.top ?? 0) + best.delta;
-```
-
-> `bbox` ile `left` aynı yönde kaydığı için `originX/Y` ne olursa olsun delta doğrudur.
-> Döndürülmüş nesnede `bbox` eksen hizalı kutudur; kenar yakalama görsel olarak beklenen sonucu verir.
-
-### 7.4 Çizim
-
-```ts
-canvas.on('after:render', () => {
-  const ctx = canvas.contextTop;
-  if (!ctx) return;
-  const retina = canvas.getRetinaScaling();
-  ctx.save();
-  ctx.setTransform(retina, 0, 0, retina, 0, 0);
-  const vpt = canvas.viewportTransform ?? [1, 0, 0, 1, 0, 0];
-  const toViewport = (x: number, y: number) => ({
-    x: x * vpt[0] + y * vpt[2] + vpt[4],
-    y: x * vpt[1] + y * vpt[3] + vpt[5],
-  });
-  // dikey kılavuz: 1px kesikli çizgi, #EC4899, globalAlpha 0.9
-  // yatay kılavuz: aynı
-  ctx.restore();
-});
-```
-
-- `object:moving` sırasında hedefler `mouse:down`/`selection:*` anında **bir kez** hesaplanır
-  (`targetsRef`), her karede O(n) tarama yapılmaz. Nesne eklendi/çıkarıldığında `dirtyTargets` ile
-  yenilenir.
-- `mouse:up` → kılavuzlar temizlenir.
-- Hizalama çizgileri `#EC4899` (pembe) — paletle çakışmayan tek renk; baskıya girmez.
-
-### 7.5 `VectorCanvas` entegrasyonu (mevcut kodun taşınması)
-
-1. `handleMoving` içindeki eski snapping kaldırılır; yerine `attachAligningGuidelines` çağrılır.
-2. React `guides` state'i ve JSX overlay'i (satır ~1819) **silinir**; çizim canvas üzerinde.
-3. `snapToGrid` korunur: kılavuz yakalaması yoksa 16 px ızgaraya yuvarlama (mevcut davranış).
-4. `zoom`/`pageScale` CSS dönüşümü: mevcut `getPointer` düzeltmesi (upper-canvas oranı) korunur;
-   kılavuz çizimi `viewportTransform` ile sahne → görünüm eşlemesi yaptığı için ölçekten bağımsız.
-5. Kılavuzlar PDF/PNG/SVG çıktısına **girmez** (contextTop yalnız ekran katmanı).
-
-### 7.6 Testler (`tests/hybridAligningGuidelines.test.ts`)
-
-- Saf `findSnap` fonksiyonu: origin sol/orta/sağ, 90° dönmüş nesne, ölçekli nesne → doğru delta.
-- Hedef üretimi: `generator-bg` ve `tracing-guide` hariç tutulur; sayfa merkezi ve marjlar dahil.
-- Eşik: 5.9 px yakalar, 6.1 px yakalamaz (zoom 1 ve zoom 0.5).
-- Değişmez: oturum açıldıktan sonra `canvas.getObjects().length` değişmez.
+Test: `tests/hybridAligningGuidelines.test.ts` (7) — hedef filtresi, merkez/marj, eşik, dönmüş
+bbox.
 
 ---
 
-## 8. Faz planı (uygulama sırası)
+## 6. Faz durumu
 
-| Faz | İçerik | Dosyalar | Test | Kapı |
-|-----|--------|----------|------|------|
-| **F15** | Bağımlılıklar + iskelet | `package.json`, `algorithms/`, `specs/`, `scripts/extract-icons.mjs` | — | `tsc` |
-| **F16** | Çok sütun + packing | `layout.ts` (`columns`), `layout/packing.ts`, `buildCutoutSpecs.ts` | `hybridColumnsPacking.test.ts` (6) | `tsc`, hybrid suite |
-| **F17** | Labirent | `algorithms/maze.ts`, `specs/buildMazeSpecs.ts`, `normalizeWorksheet`, `strategyRegistry` | `hybridMaze.test.ts` (7) | hybrid suite |
-| **F18** | Kelime avı + çengel | `algorithms/wordSearch.ts`, `crossword.ts`, `specs/build*Specs.ts`, `buildFabricGrid` | `hybridWordSearchCrossword.test.ts` (8) | hybrid suite |
-| **F19** | Heceleme | `algorithms/hyphenation.ts`, `specs/buildSyllableSpecs.ts`, `settings.syllables` | `hybridHyphenation.test.ts` (6) | hybrid suite |
-| **F20** | Boolean geometri + tangram | `algorithms/booleanGeometry.ts`, `specs/buildGeometrySpecs.ts`, `buildMathVisuals` | `hybridGeometry.test.ts` (6) | hybrid suite |
-| **F21** | QR + ikon + matematik | `specs/buildQrSpecs.ts`, `buildIconSpecs.ts`, `buildMathSpecs.ts`, `assets/svgPathParser.ts` | `hybridVectorAssets.test.ts` (7) | hybrid suite |
-| **F22** | Kontrast koruması | `guard/contrastGuard.ts` + kart/ızgara entegrasyonu | `hybridContrast.test.ts` (5) | hybrid suite |
-| **F23** | Hizalama kılavuzları | `utils/aligningGuidelines.ts`, `VectorCanvas.tsx` refactor | `hybridAligningGuidelines.test.ts` (6) | `tsc`, `build` |
-| **F24** | Bağlama + belge + kapılar | `hybridImportService`, `strategyRegistry`, `donusum.md` §16, `MODULE_KNOWLEDGE` §1.4.2 | tam suite | `test:run`, `build` |
+| Faz | İçerik | Durum | Test |
+|-----|--------|-------|------|
+| F15 | Bağımlılıklar, tipler, şema | ✅ | `tsc` |
+| F16 | Çok sütun + path spec | ✅ | `hybridGeneratorsV2` (2) |
+| F17 | Labirent | ✅ | `hybridGeneratorsV2` (4) + wiring (2) |
+| F18 | Kelime avı + çengel | ✅ | `hybridGeneratorsV2` (3+1) + wiring (2) |
+| F19 | Heceleme | ✅ | `hybridGeneratorsV2` (2) + wiring (1) |
+| F20 | Boolean geometri | ✅ | `hybridGeneratorsV2` (4) + wiring (1) |
+| F21 | QR / ikon / matematik | ◐ QR ✅; ikon ve MathJax ⏸ | `hybridGeneratorsV2` (2) |
+| F22 | Kontrast | ✅ | `hybridGeneratorsV2` (1) |
+| F23 | Hizalama kılavuzları | ✅ | `hybridAligningGuidelines` (7) |
+| F24 | Bağlama + belge | ✅ | tam suite |
 
-**Toplam yeni test:** ~51 (12 dosya / 86 → 24 dosya / ~137).
-
-### 8.1 Her faz için tanım-of-done
-
-```
-□ Saf fonksiyon canvas/DOM import etmiyor (src/services/hybridStudio'da grep: document|window|HTMLCanvas)
-□ Aynı seed → aynı JSON (golden snapshot testi)
-□ Tüm nesneler A4 (0..794, 0..1123) içinde; taşma yok
-□ Cevap/çözüm spec içinde yok (answerKey'de)
-□ hxOrigin/hxKind/hxGenerator eksiksiz
-□ any yok; AppError kullanıldı
-□ npx tsc --noEmit + hibrit suite yeşil
-```
+**Yeni testler:** 36 (21 + 8 + 7). **Toplam:** 130 dosya / 1491 test (önceki 1455).
 
 ---
 
-## 9. Kabul kriterleri
+## 7. Doğrulama (bu makinede çalıştırıldı)
 
-| # | Kriter | Ölçüm |
+| Kapı | Komut | Sonuç |
+|------|-------|-------|
+| Tip | `npx tsc --noEmit` | 0 hata |
+| Test | `npm run test:run` | 130 dosya / 1491 test geçti |
+| Build | `npm run build` | başarılı (~42 s); yalnız mevcut chunk boyutu uyarıları |
+| Odak | `npx vitest run tests/hybrid` | 15 dosya / 122 test |
+
+Görsel/tarayıcı doğrulaması yapılmadı: giriş ve etkinlik verisi olmadan hibrit tuval açılmadı;
+hizalama çizimi ve PDF çıktısı yalnız birim testleriyle (geometri) ve kod düzeyinde doğrulandı.
+
+---
+
+## 8. Bilinçli ertelenenler
+
+| Konu | Neden | Sonraki adım |
+|------|-------|--------------|
+| MathJax `tex2svg` | ~1 MB, dinamik import; KaTeX HTML'i Fabric'e basılamıyor | `buildMathSpecs.ts` + `svgPathParser`, lazy chunk |
+| Tabler/Lucide ikon seti | Mevcut Phosphor + `extract-phosphor-icons.mjs` yeterli | Aynı betiği genelleştir, 40 outline ikon |
+| Yoga layout | WASM async; `buildHybridDocument` senkron | `buildHybridDocumentAsync` + `yoga-layout/load` |
+| Kes-yapıştır köprüsü | Normalize veri sözleşmesi yok | `cutouts` alanı + `buildCutoutSpecs` bağlama |
+| Geometri doğru seçenek | Şekil eşleştirme sezgisi güvenilir değil | Veri `correctOption` sağlamalı; alternatif alan/simetri karşılaştırması |
+| `katex` bildirimi | `package.json`'da yok, transitive çalışıyor | Doğrudan bağımlılık olarak ekle veya kaldır |
+
+---
+
+## 9. Kabul kriterleri — sonuç
+
+| # | Kriter | Sonuç |
 |---|--------|-------|
-| 1 | Headless | `src/services/hybridStudio/**` içinde `document`, `window`, `HTMLCanvasElement`, `fabric` importu yok |
-| 2 | Determinizm | Aynı girdi + seed → bit-bit aynı `JSON.stringify(specs)` |
-| 3 | A4 taşma | Tüm nesnelerin bbox'ı marjlar içinde; 300 DPI PDF'te kırpma yok |
-| 4 | Cevap sızdırmazlık | `JSON.stringify(doc)` içinde `solution`, `placements`, `answer` yok |
-| 5 | WCAG AA | Üretilen tüm metin/arka plan çiftleri `contrast ≥ 4.5` |
-| 6 | Türkçe | `çğıöşüİı` kelime avı/çengel/hecelemede doğru |
-| 7 | Performans | Labirent ≤ 60 ms, kelime avı ≤ 120 ms, çengel ≤ 250 ms (24×24 / 18×18 / 20 kelime, masaüstü) |
-| 8 | Baskı | QR ve ikonlar `Path` (raster değil); PDF vektör |
-| 9 | Geri uyum | `schemaVersion: 2` belgeler açılır; mevcut 86 hibrit testi geçer |
-| 10 | Hizalama | Kılavuz oturumu undo/redo ve export'u değiştirmez |
+| 1 | Headless | ✅ servis katmanında DOM/Fabric yok |
+| 2 | Determinizm | ✅ aynı seed → aynı matris/ızgara/yerleşim |
+| 3 | A4 taşma | ✅ spec testlerinde `left+width ≤ 794`, `top+height ≤ 1123` |
+| 4 | Cevap sızdırmazlık | ✅ `doc` içinde çözüm/yerleşim yok |
+| 5 | WCAG AA | ✅ `ensureContrast` ≥ 4.5 (test) |
+| 6 | Türkçe | ✅ `KİTAP/ÖĞRETMEN/ŞİŞE/ÇIĞLIK/DEĞERLENDİRME` |
+| 7 | Performans | ✅ labirent/kelime avı/çengel testleri < 20 ms |
+| 8 | Baskı | ✅ QR ve geometri `Path` (raster değil) |
+| 9 | Geri uyum | ✅ mevcut 86 hibrit testi geçiyor; `schemaVersion: 2` |
+| 10 | Hizalama | ✅ kılavuz nesne eklemiyor; saf snap testleri geçiyor |
 
 ---
 
-## 10. Riskler ve dürüst sınırlar
+## 10. Riskler
 
 | Risk | Etki | Azaltma |
 |------|------|---------|
-| `crossword-layout-generator` 0.1.1 olgun değil | Yerleşemeyen kelime, bağlantısız ada | Doğrulama + greedy fallback + `notes` uyarısı |
-| Türkçe büyük/küçük harf (`İ/ı`) | Yanlış eşleşme, bozuk ızgara | Tek `turkishUpper()` yardımcısı; testlerde `İstanbul/ığdır` |
-| `mathjax-full` ~1 MB | Bundle şişmesi | Yalnız dinamik import; ana chunk'a girmez |
-| Yoga WASM async | Senkron sözleşmenin bozulması | Çekirdekte kullanılmaz; opsiyonel async yol |
-| `contextTop` retina/ölçek | Kılavuz kayması | `setTransform(retina)` + `viewportTransform` ile sahne→görünüm |
-| `potpack` taşma | Parça üst üste | `overflow` dizisi + sonraki sayfa |
-| Polygon yaklaşımı | Dairede 0.4 px sapma | 64-gen; 300 DPI'da görünmez, testte tolerans |
-| Fazla nesne (kelime avı) | Fabric performansı | Izgara tek `Path`, harfler `Textbox`; 18×18 üst sınır |
-
-### 10.1 Bu planda **yapılmayacaklar**
-
-- `fidelity` modunun kaldırılması (varsayılan kalır; v2 `vector` modunu güçlendirir).
-- Raster tabanlı matematik/formül (MathJax SVG zorunlu).
-- `paper.js`/`yoga` çekirdek bağımlılığı yapmak.
-- Cevap anahtarının belgeye/draft'a yazılması.
-- Mevcut `pedagogicalNote`/KVKK kurallarının değiştirilmesi.
+| `rot-js` `Uniform` tek çözüm garantisi vermez | Labirentte çok yol | Varsayılan `eller`; `Uniform` etiketli |
+| Kelime avı büyük ızgarada nesne sayısı | Fabric performansı | 18×18 üst sınır; ızgara tek `Path` |
+| Çengel greedy yerleşimi | Kelime yerleşemez | `unplaced` + görünür uyarı; 21×21 sınır |
+| `polygon-clipping` tip bildirimi ambient | Sürüm yükseltmesinde kırılabilir | Tek `polygonClippingModule()` sarmalayıcısı |
+| `contextTop` retina/ölçek | Kılavuz kayması | `setTransform(retina)` + `viewportTransform` |
+| `mathjax`/ikon ertelendi | Baskıda formül raster | Faz 25'e planlandı |
 
 ---
 
-## 11. İlk uygulama partisi (önerilen PR seti)
+## 11. Dosya haritası (yeni)
 
-1. **PR-1 (F15–F16):** bağımlılıklar, `columns`, `packing`, `buildCutoutSpecs` + testler.
-2. **PR-2 (F17–F18):** labirent, kelime avı, çengel + normalize/strategy bağlama + testler.
-3. **PR-3 (F19–F21):** heceleme, geometri, QR/ikon/matematik + testler.
-4. **PR-4 (F23–F24):** hizalama kılavuzları, kontrast guard, dokümantasyon, tam kapılar.
+```
+src/services/hybridStudio/
+  algorithms/{maze,wordSearch,crossword,hyphenation,booleanGeometry,packing,turkishText}.ts
+  guard/contrastGuard.ts
+  specs/{buildMazeSpecs,buildWordSearchSpecs,buildCrosswordSpecs,buildSyllableSpecs,
+         buildGeometrySpecs,buildCutoutSpecs,buildQrSpecs}.ts
+src/components/hybrid-editor/utils/aligningGuidelines.ts
+src/types/hypher-shim.d.ts
+tests/{hybridGeneratorsV2,hybridV2Wiring,hybridAligningGuidelines}.test.ts
+```
 
-Her PR sonunda: `npx tsc --noEmit`, `npx vitest run tests/hybrid*.test.ts`, `npm run build`.
-
----
-
-## 12. Referanslar (doğrulanmış)
-
-- rot.js — https://github.com/ondras/rot.js (Map: eller/divided/uniform/cellular)
-- hypher — https://github.com/bramstein/hypher · `hyphenation.tr` desenleri
-- polygon-clipping — https://github.com/mfogel/polygon-clipping
-- potpack — https://github.com/mapbox/potpack
-- yoga-layout — https://yogalayout.dev (WASM, `loadYoga`)
-- colord a11y — https://github.com/omgovich/colord
-- MathJax node — https://docs.mathjax.org/en/latest/server/components.html
-- Tabler icons — https://github.com/tabler/tabler-icons
-- Crossword layout generator — https://github.com/MichaelWehar/Crossword-Layout-Generator
-- Fabric v6 contextTop / `after:render` — https://fabricjs.com/docs
-
----
-
-## 13. Onay gerektiren kararlar (bloklamaz, varsayılan önerilir)
-
-| Karar | Önerilen | Alternatif |
-|-------|----------|------------|
-| Çengel bulmaca | `crossword-layout-generator` + fallback | Tamamen kendi greedy üretici (daha çok kod, daha az bağımlılık) |
-| Yoga | Opsiyonel/deneysel | Hiç eklememek (yalnız `columns.ts`) |
-| İkon seti | Tabler outline (2 px) | Lucide static |
-| Matematik | MathJax SVG (baskı) + KaTeX (editör) | Yalnız KaTeX (baskıda raster) |
-
-Varsayılanlar uygulanır; itiraz yoksa F15 ile başlanır.
+Değişen: `layout.ts`, `normalizeWorksheet.ts`, `strategyRegistry.ts`,
+`hybridImportService.ts`, `VectorCanvas.tsx`, `package.json`.

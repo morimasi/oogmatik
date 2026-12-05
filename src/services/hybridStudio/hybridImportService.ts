@@ -26,6 +26,16 @@ import {
 import { buildGridSpecs, buildTableSpecs } from './strategies/buildFabricGrid';
 import { buildCardSpecs } from './strategies/buildHybridCards';
 import { buildChartSpecs, buildSvgSpecs } from './strategies/buildSvgLayer';
+import { buildMazeSpecs } from './specs/buildMazeSpecs';
+import { buildWordSearchSpecs } from './specs/buildWordSearchSpecs';
+import { buildCrosswordSpecs } from './specs/buildCrosswordSpecs';
+import { buildSyllableSpecs } from './specs/buildSyllableSpecs';
+import { buildGeometrySpecs } from './specs/buildGeometrySpecs';
+import { buildQrSpecs } from './specs/buildQrSpecs';
+import { generateMazeGrid, mazeFromMatrix } from './algorithms/maze';
+import { generateWordSearch } from './algorithms/wordSearch';
+import { generateCrossword } from './algorithms/crossword';
+import { hashSeed } from './algorithms/turkishText';
 import { buildMathVisualSpecs } from './strategies/buildMathVisuals';
 import {
   createSketchDividerSpecs,
@@ -52,7 +62,23 @@ export interface HybridImportInput {
   data: unknown;
   title?: string;
   signature?: string;
-  settings?: { compact?: boolean; sketch?: boolean; vectorLayer?: boolean } | null;
+  settings?: {
+    compact?: boolean;
+    sketch?: boolean;
+    vectorLayer?: boolean;
+    /** Disleksi desteği: paragrafları hecelere bölerek diz. */
+    syllables?: boolean;
+  } | null;
+}
+
+/**
+ * Öğretmen cevap anahtarı — belgeye/draft'a **yazılmaz**, yalnız üretim
+ * sonucunda döner. Böylece öğrenci nüshasına ve PDF'e cevap sızmaz.
+ */
+export interface HybridAnswerKeyEntry {
+  pageIndex: number;
+  blockType: 'maze' | 'word-search' | 'crossword' | 'geometry';
+  payload: Record<string, unknown>;
 }
 
 export interface HybridImportResult {
@@ -64,6 +90,7 @@ export interface HybridImportResult {
   sheets: number;
   signature: string;
   notes: string[];
+  answerKey?: HybridAnswerKeyEntry[];
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -107,6 +134,7 @@ export const buildHybridDocument = (input: HybridImportInput): HybridImportResul
   const pagesInput = toPageList(input.data);
   const strategies: HybridGeneratorStrategy[] = [];
   const notes: string[] = [];
+  const answerKey: HybridAnswerKeyEntry[] = [];
   const flow = new PageFlow(
     { activityType: input.activityType, signature },
     input.settings?.compact === true
@@ -159,6 +187,104 @@ export const buildHybridDocument = (input: HybridImportInput): HybridImportResul
       flow.spacer(4);
     }
 
+    // ---- v2 algoritmik üreticiler (headless) ----
+    sheet.mazes.forEach((source, index) => {
+      try {
+        const seed = source.seed ?? hashSeed(`${signature}:maze:${index}`);
+        const maze = source.matrix
+          ? mazeFromMatrix(source.matrix, seed, source.algorithm ?? 'eller')
+          : generateMazeGrid({ cols: source.cols, rows: source.rows, algorithm: source.algorithm, seed });
+        if (!maze) {
+          notes.push(`Labirent ${index + 1}: matris geçersiz, blok atlandı.`);
+          return;
+        }
+        buildMazeSpecs(flow, maze, { caption: source.caption ?? 'Labirent — Başlangıçtan hedefe ulaş' });
+        answerKey.push({
+          pageIndex: flow.page,
+          blockType: 'maze',
+          payload: { start: maze.start, goal: maze.goal, solution: maze.solution, seed },
+        });
+        notes.push(`Labirent ${index + 1}: ${maze.cols}×${maze.rows} matris, tek path duvarlar.`);
+      } catch (error) {
+        notes.push(`Labirent ${index + 1} üretilemedi: ${error instanceof Error ? error.message : 'bilinmeyen hata'}`);
+      }
+    });
+
+    sheet.wordSearchSources.forEach((source, index) => {
+      try {
+        const seed = source.seed ?? hashSeed(`${signature}:wordsearch:${index}`);
+        const puzzle = generateWordSearch({
+          words: source.words,
+          cols: source.cols,
+          rows: source.rows,
+          seed,
+        });
+        buildWordSearchSpecs(flow, puzzle, { caption: source.caption ?? 'Kelime Avı' });
+        answerKey.push({
+          pageIndex: flow.page,
+          blockType: 'word-search',
+          payload: { placements: puzzle.placements, unplaced: puzzle.unplaced, seed },
+        });
+        notes.push(
+          `Kelime avı ${index + 1}: ${puzzle.placements.length}/${source.words.length} kelime yerleşti.`
+        );
+      } catch (error) {
+        notes.push(`Kelime avı ${index + 1} üretilemedi: ${error instanceof Error ? error.message : 'bilinmeyen hata'}`);
+      }
+    });
+
+    sheet.crosswordSources.forEach((source, index) => {
+      try {
+        const seed = source.seed ?? hashSeed(`${signature}:crossword:${index}`);
+        const puzzle = generateCrossword(source.entries, seed);
+        buildCrosswordSpecs(flow, puzzle, { caption: source.caption ?? 'Çengel Bulmaca' });
+        answerKey.push({
+          pageIndex: flow.page,
+          blockType: 'crossword',
+          payload: { placements: puzzle.placements, unplaced: puzzle.unplaced },
+        });
+        notes.push(
+          `Çengel bulmaca ${index + 1}: ${puzzle.placements.length} yerleşim, ${puzzle.unplaced.length} yerleşemeyen.`
+        );
+      } catch (error) {
+        notes.push(`Çengel bulmaca ${index + 1} üretilemedi: ${error instanceof Error ? error.message : 'bilinmeyen hata'}`);
+      }
+    });
+
+    // Ayar açık olsun ya da olmasın: veride açık `syllableText` varsa heceleme
+    // uygulanır; aksi halde ayar paragrafları böler.
+    const syllableMode = input.settings?.syllables === true || sheet.syllableTexts.length > 0;
+    const syllableTexts = sheet.syllableTexts.length ? sheet.syllableTexts : syllableMode ? sheet.paragraphs : [];
+    if (syllableMode && syllableTexts.length) {
+      syllableTexts.forEach((text) =>
+        buildSyllableSpecs(flow, { text, colorize: true, caption: 'Heceleyerek Oku' })
+      );
+      notes.push(`${syllableTexts.length} metin hecelere bölünerek renklendirildi.`);
+    }
+
+    sheet.geometryTasks.forEach((task, index) => {
+      try {
+        const result = buildGeometrySpecs(flow, task);
+        answerKey.push({
+          pageIndex: flow.page,
+          blockType: 'geometry',
+          payload: { correctOption: task.correctOption ?? result.correctOption },
+        });
+        notes.push(`Geometri ${index + 1}: ${task.operation} işlemi vektörel path olarak üretildi.`);
+      } catch (error) {
+        notes.push(`Geometri ${index + 1} üretilemedi: ${error instanceof Error ? error.message : 'bilinmeyen hata'}`);
+      }
+    });
+
+    sheet.qrCodes.forEach((qr, index) => {
+      try {
+        buildQrSpecs(flow, { value: qr.value, label: qr.label, size: qr.size });
+        notes.push(`QR ${index + 1}: tek path vektörel kod üretildi.`);
+      } catch (error) {
+        notes.push(`QR ${index + 1} üretilemedi: ${error instanceof Error ? error.message : 'bilinmeyen hata'}`);
+      }
+    });
+
     if (sheet.tracingItems.length > 0) {
       renderTracingRows(flow, sheet.tracingItems, {
         caption: 'Noktalı Yazı — Harf ve Kelime İzleme',
@@ -173,15 +299,17 @@ export const buildHybridDocument = (input: HybridImportInput): HybridImportResul
       notes.push(`${sheet.mathVisuals.length} matematik görseli vektör şekillerle üretildi.`);
     }
 
-    sheet.paragraphs.forEach((paragraph) => {
-      flow.text(paragraph, {
-        fontSize: 13,
-        fill: PALETTE.body,
-        lineHeight: 1.62,
-        gapAfter: 10,
-        kind: 'paragraph',
+    if (!syllableMode) {
+      sheet.paragraphs.forEach((paragraph) => {
+        flow.text(paragraph, {
+          fontSize: 13,
+          fill: PALETTE.body,
+          lineHeight: 1.62,
+          gapAfter: 10,
+          kind: 'paragraph',
+        });
       });
-    });
+    }
 
     sheet.charts.forEach((chart) => buildChartSpecs(flow, chart));
 
@@ -346,6 +474,7 @@ export const buildHybridDocument = (input: HybridImportInput): HybridImportResul
     sheets: pagesInput.length,
     signature,
     notes,
+    ...(answerKey.length ? { answerKey } : {}),
   };
 };
 

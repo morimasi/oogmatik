@@ -20,6 +20,7 @@ import {
   util,
   type TPointerEvent,
 } from 'fabric';
+import { attachAligningGuidelines } from '../utils/aligningGuidelines';
 import {
   MAX_ZOOM,
   MIN_ZOOM,
@@ -429,10 +430,6 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
     const containerRef = React.useRef<HTMLDivElement>(null);
     const canvasElRef = React.useRef<HTMLCanvasElement>(null);
     const canvasRef = React.useRef<FabricCanvas | null>(null);
-    const [guides, setGuides] = React.useState<{ x: number | null; y: number | null }>({
-      x: null,
-      y: null,
-    });
     const [laserPoint, setLaserPoint] = React.useState<{ x: number; y: number } | null>(null);
 
     const toolRef = React.useRef(tool);
@@ -602,76 +599,12 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
       });
 
       /* ------------------------- Akıllı kılavuzlar ------------------------- */
-      const handleMoving = (event: { target?: FabricObject }) => {
-        const moving = event.target;
-        if (!moving) return;
-        const canvasZoom = canvas.getZoom() || 1;
-        const threshold = 6 / canvasZoom;
-        const center = moving.getCenterPoint();
-        const halfWidth = moving.getScaledWidth() / 2;
-        const halfHeight = moving.getScaledHeight() / 2;
-
-        const verticalTargets: number[] = [canvas.getWidth() / 2];
-        const horizontalTargets: number[] = [canvas.getHeight() / 2];
-
-        canvas.getObjects().forEach((object) => {
-          if (object === moving) return;
-          if (object.visible === false) return;
-          if (object instanceof ActiveSelection) return;
-          const box = object.getBoundingRect();
-          verticalTargets.push(box.left, box.left + box.width / 2, box.left + box.width);
-          horizontalTargets.push(box.top, box.top + box.height / 2, box.top + box.height);
-        });
-
-        let snappedX: number | null = null;
-        let snappedY: number | null = null;
-        let nextLeft = moving.left ?? 0;
-        let nextTop = moving.top ?? 0;
-
-        const candidatesX = [center.x - halfWidth, center.x, center.x + halfWidth];
-        for (const target of verticalTargets) {
-          for (let index = 0; index < candidatesX.length; index += 1) {
-            if (Math.abs(candidatesX[index] - target) <= threshold) {
-              const delta = target - candidatesX[index];
-              nextLeft += delta;
-              snappedX = target;
-              break;
-            }
-          }
-          if (snappedX !== null) break;
-        }
-
-        const candidatesY = [center.y - halfHeight, center.y, center.y + halfHeight];
-        for (const target of horizontalTargets) {
-          for (let index = 0; index < candidatesY.length; index += 1) {
-            if (Math.abs(candidatesY[index] - target) <= threshold) {
-              const delta = target - candidatesY[index];
-              nextTop += delta;
-              snappedY = target;
-              break;
-            }
-          }
-          if (snappedY !== null) break;
-        }
-
-        if (snappedX !== null) moving.set({ left: nextLeft });
-        if (snappedY !== null) moving.set({ top: nextTop });
-
-        if (snapToGridRef.current) {
-          const gridSize = 16;
-          if (snappedX === null) moving.set({ left: Math.round((moving.left ?? 0) / gridSize) * gridSize });
-          if (snappedY === null) moving.set({ top: Math.round((moving.top ?? 0) / gridSize) * gridSize });
-        }
-
-        setGuides({ x: snappedX, y: snappedY });
-      };
-
-      const handleMouseUpGlobal = () => {
-        setGuides({ x: null, y: null });
-      };
-
-      canvas.on('object:moving', handleMoving);
-      canvas.on('mouse:up', handleMouseUpGlobal);
+      // Kılavuzlar tuvale nesne olarak eklenmez; `contextTop` üzerine çizilir.
+      // Böylece undo, serileştirme ve dışa aktarma etkilenmez.
+      const alignSession = attachAligningGuidelines(canvas, {
+        thresholdPx: 6,
+        snapToGrid: () => snapToGridRef.current,
+      });
 
       /* --------------------------- Şekil çizimi --------------------------- */
       const createArrow = (
@@ -1092,6 +1025,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
         element.removeEventListener('mouseleave', handlePointerLeave);
         window.removeEventListener('keydown', handleKeyDown);
         window.removeEventListener('keyup', handleKeyUp);
+        alignSession.dispose();
         canvas.dispose();
         canvasRef.current = null;
       };
@@ -1816,18 +1750,6 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
         data-tool={tool}
       >
         <canvas ref={canvasElRef} />
-        {guides.x !== null && (
-          <div
-            className="pointer-events-none absolute top-0 bottom-0 z-10 w-px bg-indigo-500/80"
-            style={{ left: guides.x }}
-          />
-        )}
-        {guides.y !== null && (
-          <div
-            className="pointer-events-none absolute left-0 right-0 z-10 h-px bg-indigo-500/80"
-            style={{ top: guides.y }}
-          />
-        )}
         {laserPoint !== null && (
           <div
             className="pointer-events-none absolute z-50 -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform"
