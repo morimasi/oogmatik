@@ -68,6 +68,8 @@ export interface PrintProfile {
   ecoMode?: boolean;
   /** Arkalı-önlü (duplex) cilt payı (mm) */
   duplexGutterMm?: number;
+  /** Tek sayfa A4 sığdırma modu (iç boşlukları sıkılaştırır) */
+  fitToSinglePage?: boolean;
   /** Kenar boşluğu (mm) */
   marginMm?: number;
   /** Sayfa numarası gösterimi */

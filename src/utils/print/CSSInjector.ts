@@ -118,6 +118,19 @@ export const ensurePrintStyle = (paperSize: PaperSize): void => {
         overflow: visible !important;
       }
 
+      /* Tek Sayfa A4 Sığdırma Modu (padding: 0, yalnızca iç boşluklar sıkılaşır) */
+      .bdmind-single-page-fit {
+        min-height: 0 !important;
+        height: auto !important;
+        padding: 0 !important;
+      }
+      .bdmind-single-page-fit .grid {
+        gap: 0.5rem !important;
+      }
+      .bdmind-single-page-fit > * + * {
+        margin-top: 0.4rem !important;
+      }
+
       body.printing-mode #print-overlay img {
         display: block !important;
         width: 100% !important;

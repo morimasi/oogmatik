@@ -22,6 +22,7 @@ export const WORKSHEET_PRINT_PROFILE: PrintProfile = {
   marginMm: 8,
   showPageNumbers: true,
   bookmarks: true,
+  fitToSinglePage: true,
 };
 
 /** Sınav modülü için özelleştirilmiş profil */
@@ -59,6 +60,7 @@ export const STUDIO_PRINT_PROFILE: PrintProfile = {
   marginMm: 8,
   showPageNumbers: false,
   bookmarks: false,
+  fitToSinglePage: true,
 };
 
 /**
@@ -90,6 +92,19 @@ export function maskKvkkSensitiveElements(selector: string): () => void {
 }
 
 /**
+ * Tek sayfa A4 sığdırma modu: hedef elemanlara `.bdmind-single-page-fit`
+ * sınıfını ekler ve işlem sonunda geri kaldırır.
+ */
+export function applySinglePageFit(selector: string, enabled?: boolean): () => void {
+  if (!enabled || typeof document === 'undefined') return () => {};
+  const els = Array.from(document.querySelectorAll(selector)) as HTMLElement[];
+  els.forEach((el) => el.classList.add('bdmind-single-page-fit'));
+  return () => {
+    els.forEach((el) => el.classList.remove('bdmind-single-page-fit'));
+  };
+}
+
+/**
  * Cevap anahtarı veya dijital doğrulama bağlantısı için vektör SVG QR kodu üretir.
  */
 export async function generateVerificationQrSvg(payload: string): Promise<string> {
@@ -116,6 +131,7 @@ export async function executeUnifiedPrint(
 
   const title = request.title ?? 'EduMind_Etkinlik';
   const restoreKvkk = maskKvkkSensitiveElements(request.selector);
+  const restoreSinglePageFit = applySinglePageFit(request.selector, profile.fitToSinglePage);
 
   try {
     if (profile.beforeCapture) {
@@ -187,6 +203,7 @@ export async function executeUnifiedPrint(
       true
     );
   } finally {
+    restoreSinglePageFit();
     restoreKvkk();
   }
 }
