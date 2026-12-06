@@ -1,4 +1,4 @@
-import opentype from 'opentype.js';
+import * as opentype from 'opentype.js';
 
 type Font = ReturnType<typeof opentype.parse>;
 let cachedLexendFont: Font | null = null;
