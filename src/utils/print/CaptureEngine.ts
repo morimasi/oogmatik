@@ -382,3 +382,22 @@ export const captureAllPages = async (
 
   return canvases;
 };
+
+
+/**
+ * SVG/Grafik yoğun DOM elemanlarını html-to-image (SVG foreignObject) ile
+ * yüksek hızda ve piksel keskinliğinde PNG Data URL olarak yakalar.
+ */
+export const capturePageAsPngWithHtmlToImage = async (
+  page: HTMLElement,
+  pixelRatio: number = 2
+): Promise<string> => {
+  await preloadFontsForCapture();
+  const { toPng } = await import('html-to-image');
+  return toPng(page, {
+    pixelRatio,
+    backgroundColor: '#ffffff',
+    cacheBust: true,
+    skipFonts: false,
+  });
+};

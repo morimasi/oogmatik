@@ -24,6 +24,9 @@ export {
   STUDIO_PRINT_PROFILE,
 } from './UnifiedPrintEngine';
 
+export { mergePdfBlobs, type MergePdfOptions } from './PdfMergeEngine';
+export { capturePageAsPngWithHtmlToImage } from './CaptureEngine';
+
 // Modülleri import et
 import type { PaperSize, PrintOptions } from './types';
 import { print, captureAndPrint } from './OverlayPrinter';

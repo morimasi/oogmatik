@@ -86,6 +86,7 @@
     "mathsteps": "^0.2.0",
     "nerdamer": "^2.1.0",
     "opentype.js": "^2.0.0",
+    "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.7.284",
     "polygon-clipping": "^0.15.7",
     "postcss": "^8.4.47",

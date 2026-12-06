@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { PDFDocument } from 'pdf-lib';
 import {
   executeUnifiedPrint,
   WORKSHEET_PRINT_PROFILE,
@@ -6,6 +7,12 @@ import {
   FASCICLE_PRINT_PROFILE,
   STUDIO_PRINT_PROFILE,
 } from '../src/utils/print/UnifiedPrintEngine';
+import { mergePdfBlobs } from '../src/utils/print/PdfMergeEngine';
+import { capturePageAsPngWithHtmlToImage } from '../src/utils/print/CaptureEngine';
+
+vi.mock('html-to-image', () => ({
+  toPng: vi.fn().mockResolvedValue('data:image/png;base64,iVBORw0KGgo='),
+}));
 
 const mockPrint = vi.fn().mockResolvedValue(undefined);
 const mockGenerateRealPdf = vi.fn().mockResolvedValue(new Blob(['pdf'], { type: 'application/pdf' }));
@@ -53,5 +60,48 @@ describe('UnifiedPrintEngine', () => {
 
     expect(mockPrint).toHaveBeenCalledTimes(1);
     expect(result).toBeNull();
+  });
+
+  it('mergePdfBlobs birden fazla PDF Blobunu tek bir PDFte birleştirmeli', async () => {
+    const doc1 = await PDFDocument.create();
+    doc1.addPage([595, 842]);
+    const bytes1 = await doc1.save();
+
+    const doc2 = await PDFDocument.create();
+    doc2.addPage([595, 842]);
+    doc2.addPage([595, 842]);
+    const bytes2 = await doc2.save();
+
+    const mergedBlob = await mergePdfBlobs(
+      [
+        new Blob([bytes1.buffer as ArrayBuffer], { type: 'application/pdf' }),
+        new Blob([bytes2.buffer as ArrayBuffer], { type: 'application/pdf' }),
+      ],
+      { title: 'Birlesik_Fasikul' }
+    );
+
+    expect(mergedBlob).toBeInstanceOf(Blob);
+    const mergedDoc = await PDFDocument.load(await mergedBlob.arrayBuffer());
+    expect(mergedDoc.getPageCount()).toBe(3);
+    expect(mergedDoc.getTitle()).toBe('Birlesik_Fasikul');
+  });
+
+  it('engine="vector-pdf" iken vectorRenderer çalıştırmalı', async () => {
+    const vectorBlob = new Blob(['vector'], { type: 'application/pdf' });
+    const vectorRenderer = vi.fn().mockResolvedValue(vectorBlob);
+
+    const result = await executeUnifiedPrint(
+      { selector: '.exam-page', title: 'Vektor_Sinav', action: 'download' },
+      { ...EXAM_PRINT_PROFILE, engine: 'vector-pdf', vectorRenderer }
+    );
+
+    expect(vectorRenderer).toHaveBeenCalledTimes(1);
+    expect(result).toBe(vectorBlob);
+  });
+
+  it('capturePageAsPngWithHtmlToImage PNG data URL döndürmeli', async () => {
+    const el = {} as HTMLElement;
+    const dataUrl = await capturePageAsPngWithHtmlToImage(el, 2);
+    expect(dataUrl).toMatch(/^data:image\/png;base64,/);
   });
 });

@@ -12,10 +12,13 @@
 export {
   printService,
   executeUnifiedPrint,
+  mergePdfBlobs,
+  capturePageAsPngWithHtmlToImage,
   WORKSHEET_PRINT_PROFILE,
   EXAM_PRINT_PROFILE,
   FASCICLE_PRINT_PROFILE,
   STUDIO_PRINT_PROFILE,
+  type MergePdfOptions,
   type PaperSize,
   type PdfQuality,
   type PrintOptions,
