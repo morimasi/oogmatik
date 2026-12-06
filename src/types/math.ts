@@ -289,6 +289,8 @@ export interface MathProblem {
 export interface MathProblemConfig {
     includeHints?: boolean;
     includeVisuals?: boolean;
+    seed?: string;
+    mebCode?: string;
   topic: string;
   count: number;
   includeSolutionBox: boolean;

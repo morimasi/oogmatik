@@ -1,6 +1,7 @@
 import { generateWithSchema } from '../geminiClient.js';
 import { MathProblemConfig, MathProblem } from '../../types/math.js';
 import { getRandomInt } from '../offlineGenerators/helpers.js';
+import { MathSeedEngine } from '../mathStudio/mathSeedEngine.js';
 
 /**
  * Offline Math Problem Fallback Generator
@@ -105,11 +106,14 @@ export const generateOfflineMathStudioProblems = (config: MathProblemConfig): {
         }
     ];
 
+    const seedEngine = config.seed ? new MathSeedEngine(config.seed) : null;
+
     for (let i = 0; i < count; i++) {
         const op = ops[i % ops.length];
         const tpl = problemTemplates.find(t => t.op === op) || problemTemplates[0];
-        const val1 = getRandomInt(minNum, maxNum);
-        const val2 = getRandomInt(minNum, Math.max(minNum + 1, Math.floor(maxNum / 2)));
+        const val1 = seedEngine ? seedEngine.int(minNum, maxNum) : getRandomInt(minNum, maxNum);
+        const val2Max = Math.max(minNum + 1, Math.floor(maxNum / 2));
+        const val2 = seedEngine ? seedEngine.int(minNum, val2Max) : getRandomInt(minNum, val2Max);
         const res = tpl.gen(val1, val2);
 
         // Boşluk doldurma veya karşılaştırma varyasyonları

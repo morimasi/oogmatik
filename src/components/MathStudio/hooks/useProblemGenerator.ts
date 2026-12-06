@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 import { MathProblemConfig, MathProblem } from '../../../types/math';
 import { generateMathProblemsAI, generateOfflineMathStudioProblems } from '../../../services/generators/mathStudio';
+import { MathSeedEngine } from '../../../services/mathStudio/mathSeedEngine';
 import { DEFAULT_PROBLEM_CONFIG } from '../constants';
 import { calculateItemsPerPage } from '../utils';
 
@@ -81,6 +82,17 @@ export const useProblemGenerator = (initialStudentName: string, pageMargin: numb
         }
     }, [problemConfig, pageMargin]);
 
+    const generateVariantGroup = useCallback((group: 'A' | 'B') => {
+        const baseSeed = problemConfig.seed || `LGS-${Date.now()}`;
+        const variantSeed = MathSeedEngine.createVariantSeed(baseSeed, group);
+        const variantConfig: MathProblemConfig = { ...problemConfig, seed: variantSeed };
+        setProblemConfig(variantConfig);
+        const fallback = generateOfflineMathStudioProblems(variantConfig);
+        setGeneratedProblems(fallback.problems);
+        setInstruction(fallback.instruction);
+        setPedagogicalNote(fallback.pedagogicalNote);
+    }, [problemConfig]);
+
     return {
         problemConfig,
         setProblemConfig,
@@ -88,6 +100,7 @@ export const useProblemGenerator = (initialStudentName: string, pageMargin: numb
         setGeneratedProblems,
         instruction,
         setInstruction,
+        generateVariantGroup,
         pedagogicalNote,
         setPedagogicalNote,
         isGenerating,
