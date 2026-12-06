@@ -3,6 +3,8 @@ import { PDFDocument } from 'pdf-lib';
 import {
   executeUnifiedPrint,
   generateVerificationQrSvg,
+  applySinglePageFit,
+  applyEcoPrintMode,
   WORKSHEET_PRINT_PROFILE,
   EXAM_PRINT_PROFILE,
   FASCICLE_PRINT_PROFILE,
@@ -125,5 +127,12 @@ describe('UnifiedPrintEngine', () => {
     const svg = await generateVerificationQrSvg('https://oogmatik.app/cevap/123');
     expect(svg).toContain('<svg');
     expect(svg).toContain('</svg>');
+  });
+
+  it('applySinglePageFit ve applyEcoPrintMode enabled=false iken güvenli no-op döndürmeli', () => {
+    const restoreFit = applySinglePageFit('.worksheet-page', false);
+    const restoreEco = applyEcoPrintMode('.worksheet-page', false);
+    expect(() => restoreFit()).not.toThrow();
+    expect(() => restoreEco()).not.toThrow();
   });
 });

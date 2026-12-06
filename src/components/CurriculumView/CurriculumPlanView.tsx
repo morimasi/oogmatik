@@ -3,6 +3,10 @@ import { Curriculum, Difficulty, CurriculumActivity, CurriculumDay } from '../..
 import { DayCard } from './DayCard';
 import { CurriculumGoalsEditor } from './CurriculumGoalsEditor';
 import { CurriculumViewMode } from './useCurriculumState';
+import { CurriculumKnowledgeGraph } from './CurriculumKnowledgeGraph';
+import { CurriculumAnalyticsRadar } from './CurriculumAnalyticsRadar';
+import { CurriculumRichNotesEditor } from './CurriculumRichNotesEditor';
+import { exportCurriculumToIcs } from '../../services/curriculumExportService';
 
 interface CurriculumPlanViewProps {
     curriculum: Curriculum;
@@ -377,6 +381,33 @@ export const CurriculumPlanView: React.FC<CurriculumPlanViewProps> = ({
 
             {/* 2. TIMELINE / ROADMAP VIEW */}
             {viewMode === 'timeline' && (
+                <div className="space-y-6">
+                    <div className="flex justify-between items-center bg-[var(--bg-paper)] p-4 rounded-2xl border border-[var(--border-color)]">
+                        <div>
+                            <h4 className="text-sm font-bold text-[var(--text-primary)]">Sarmal Öğrenme & Kazanım Grafiği (DAG)</h4>
+                            <p className="text-xs text-[var(--text-muted)]">Günler arası önkoşul akışını inceleyin veya takvime aktarın.</p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const icsContent = exportCurriculumToIcs(curriculum);
+                                const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+                                const url = URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = url;
+                                a.download = `bdmind-mufredat-${curriculum.id}.ics`;
+                                a.click();
+                                URL.revokeObjectURL(url);
+                            }}
+                            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors"
+                        >
+                            Takvime Aktar (.ics)
+                        </button>
+                    </div>
+                    <CurriculumKnowledgeGraph curriculum={curriculum} />
+                </div>
+            )}
+            {false && viewMode === 'timeline' && (
                 <div className="bg-[var(--bg-paper)]/85 backdrop-blur-xl p-8 rounded-[2.5rem] border border-[var(--border-color)] shadow-xl space-y-8">
                     <div className="border-b border-[var(--border-color)] pb-4">
                         <h3 className="text-xl font-black text-[var(--text-primary)] flex items-center gap-2">
@@ -601,6 +632,13 @@ export const CurriculumPlanView: React.FC<CurriculumPlanViewProps> = ({
                                 );
                             })}
                         </div>
+                    </div>
+                    <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <CurriculumAnalyticsRadar curriculum={curriculum} />
+                        <CurriculumRichNotesEditor
+                            initialContent={curriculum.note ? `<p>${curriculum.note}</p>` : undefined}
+                            onChange={(html) => setTempNote(html)}
+                        />
                     </div>
                 </div>
             )}

@@ -105,6 +105,18 @@ export function applySinglePageFit(selector: string, enabled?: boolean): () => v
 }
 
 /**
+ * Gerçek Eko-Baskı modu: hedef elemanlara `.bdmind-eco-print` sınıfını ekler.
+ */
+export function applyEcoPrintMode(selector: string, enabled?: boolean): () => void {
+  if (!enabled || typeof document === 'undefined') return () => {};
+  const els = Array.from(document.querySelectorAll(selector)) as HTMLElement[];
+  els.forEach((el) => el.classList.add('bdmind-eco-print'));
+  return () => {
+    els.forEach((el) => el.classList.remove('bdmind-eco-print'));
+  };
+}
+
+/**
  * Cevap anahtarı veya dijital doğrulama bağlantısı için vektör SVG QR kodu üretir.
  */
 export async function generateVerificationQrSvg(payload: string): Promise<string> {
@@ -132,6 +144,7 @@ export async function executeUnifiedPrint(
   const title = request.title ?? 'EduMind_Etkinlik';
   const restoreKvkk = maskKvkkSensitiveElements(request.selector);
   const restoreSinglePageFit = applySinglePageFit(request.selector, profile.fitToSinglePage);
+  const restoreEcoMode = applyEcoPrintMode(request.selector, profile.ecoMode);
 
   try {
     if (profile.beforeCapture) {
@@ -203,6 +216,7 @@ export async function executeUnifiedPrint(
       true
     );
   } finally {
+    restoreEcoMode();
     restoreSinglePageFit();
     restoreKvkk();
   }

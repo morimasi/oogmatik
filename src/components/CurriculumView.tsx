@@ -7,6 +7,7 @@ import { CurriculumHeader } from './CurriculumView/CurriculumHeader';
 import { CurriculumWizardStep0 } from './CurriculumView/CurriculumWizardStep0';
 import { CurriculumWizardStep1 } from './CurriculumView/CurriculumWizardStep1';
 import { CurriculumPlanView } from './CurriculumView/CurriculumPlanView';
+import { CurriculumCommandPalette } from './CurriculumView/CurriculumCommandPalette';
 
 interface CurriculumViewProps {
     onBack: () => void;
@@ -16,7 +17,7 @@ interface CurriculumViewProps {
     preFillData?: { name: string; age: number; weaknesses: string[], diagnosisContext?: string } | null;
 }
 
-export const CurriculumView: React.FC<CurriculumViewProps> = ({ onBack, onStartCurriculumActivity, initialPlan, preFillData }) => {
+export const CurriculumView: React.FC<CurriculumViewProps> = ({ onBack, onSelectActivity, onStartCurriculumActivity, initialPlan, preFillData }) => {
     const {
         step, loading, isSaving, curriculum, isSaved, isShareModalOpen, isPrinting,
         formData, planDuration, planType, selectedKazanimlar, diagnosisContext, existingPlans, isLoadingPlans,
@@ -161,6 +162,7 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({ onBack, onStartC
                 worksheetTitle={curriculum?.studentName ? `${curriculum.studentName} — Akıllı Müfredat Planı` : 'Akıllı Müfredat Planı'}
                 showPermissionSelector
             />
+            <CurriculumCommandPalette onSelectActivity={(activityId) => onSelectActivity(activityId)} />
         </div>
     );
 };

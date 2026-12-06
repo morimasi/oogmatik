@@ -6,7 +6,10 @@ import { PDFDocument, StandardFonts } from 'pdf-lib';
 const ExportPdfRequestSchema = z.object({
   title: z.string().min(1).max(200).default('EduMind_Etkinlik'),
   paperSize: z.enum(['A4', 'Letter', 'Legal', 'Extreme_Yatay', 'Extreme_Dikey']).default('A4'),
-  pages: z.array(z.string()).min(1).max(50),
+  pages: z.array(z.string()).min(1).max(50).optional(),
+  html: z.string().min(1).optional(),
+}).refine((data) => Boolean(data.html || (data.pages && data.pages.length > 0)), {
+  message: 'html veya pages alanlarından en az biri gereklidir.',
 });
 
 /**
@@ -36,7 +39,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       );
     }
 
-    const { title, pages } = parsed.data;
+    const { title, pages = [] } = parsed.data;
     const pdfDoc = await PDFDocument.create();
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
 

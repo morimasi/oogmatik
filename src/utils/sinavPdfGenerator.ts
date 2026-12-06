@@ -54,6 +54,32 @@ export const registerTurkishFont = (
   }
 };
 
+/**
+ * İstemci tarafında Lexend TTF fontunu önbellekten veya public/fonts altından
+ * yükleyip jsPDF dokümanına gömer; başarısız olursa WinAnsi fallback devam eder.
+ */
+let cachedLexendBase64: string | null = null;
+export const ensureTurkishFontLoaded = async (doc: jsPDF): Promise<boolean> => {
+  if (cachedLexendBase64) {
+    return registerTurkishFont(doc, 'Lexend', cachedLexendBase64);
+  }
+  if (typeof fetch === 'undefined') return false;
+  try {
+    const res = await fetch('/fonts/Lexend-Regular.ttf');
+    if (!res.ok) return false;
+    const buf = await res.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let binary = '';
+    for (let i = 0; i < bytes.byteLength; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    cachedLexendBase64 = btoa(binary);
+    return registerTurkishFont(doc, 'Lexend', cachedLexendBase64);
+  } catch {
+    return false;
+  }
+};
+
 export const generateExamPDF = (sinav: Sinav, config: PrintConfig = DEFAULT_PRINT_CONFIG): void => {
   // Critical null safety check
   if (!sinav || !sinav.sorular || !Array.isArray(sinav.sorular)) {

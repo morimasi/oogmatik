@@ -586,3 +586,5 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   // AUTONOM_REGISTRY_END
 };
 
+
+export { applySinglePageBudget, SINGLE_PAGE_ITEM_BUDGET } from './singlePageBudget';

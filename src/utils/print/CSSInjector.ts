@@ -131,6 +131,16 @@ export const ensurePrintStyle = (paperSize: PaperSize): void => {
         margin-top: 0.4rem !important;
       }
 
+      /* Gerçek Eko-Baskı (Toner Tasarrufu) Modu */
+      .bdmind-eco-print,
+      .bdmind-eco-print * {
+        background: transparent !important;
+        background-color: transparent !important;
+        color: #000000 !important;
+        border-color: #000000 !important;
+        box-shadow: none !important;
+      }
+
       body.printing-mode #print-overlay img {
         display: block !important;
         width: 100% !important;
