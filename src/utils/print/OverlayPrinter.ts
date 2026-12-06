@@ -249,6 +249,27 @@ export const print = async (
   // 4. Sayfaları klonla (export sayfaları zaten kağıt ölçüsünde)
   printablePages.forEach((page, pageIdx) => {
     const clone = page.cloneNode(true) as HTMLElement;
+    // DOM klonlamada <canvas> bitmap buffer'ı kopyalanmadığı için <img>'e dönüştür
+    const srcCanvases = Array.from(page.querySelectorAll('canvas'));
+    const clonedCanvases = Array.from(clone.querySelectorAll('canvas'));
+    srcCanvases.forEach((srcCanvas, idx) => {
+      const targetCanvas = clonedCanvases[idx];
+      if (!targetCanvas || !targetCanvas.parentNode) return;
+      try {
+        const dataUrl = srcCanvas.toDataURL('image/png');
+        if (dataUrl && dataUrl !== 'data:,') {
+          const img = document.createElement('img');
+          img.src = dataUrl;
+          img.className = targetCanvas.className;
+          img.style.cssText = targetCanvas.style.cssText;
+          img.style.width = `${srcCanvas.width || srcCanvas.clientWidth}px`;
+          img.style.height = `${srcCanvas.height || srcCanvas.clientHeight}px`;
+          targetCanvas.parentNode.replaceChild(img, targetCanvas);
+        }
+      } catch {
+        /* tainted canvas — sessizce atla */
+      }
+    });
 
     clone.classList.remove('hidden', 'invisible', 'opacity-0', 'd-none');
     // @page marjı (8mm) tarayıcı tarafından uygulanacağı için klon tam genişlik alır

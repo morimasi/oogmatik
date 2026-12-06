@@ -41,7 +41,11 @@ export async function mergePdfBlobs(
       const arrayBuffer = await blob.arrayBuffer();
       const sourcePdf = await PDFDocument.load(arrayBuffer);
       const copiedPages = await mergedPdf.copyPages(sourcePdf, sourcePdf.getPageIndices());
-      copiedPages.forEach((page) => mergedPdf.addPage(page));
+      copiedPages.forEach((page) => {
+        // MediaBox uyumsuzluğunu (Letter vs A4) önlemek için standart A4'e normalize et
+        page.setSize(595.28, 841.89);
+        mergedPdf.addPage(page);
+      });
     }
 
     // KVKK Madde 6 uyumlu güvenli metadata

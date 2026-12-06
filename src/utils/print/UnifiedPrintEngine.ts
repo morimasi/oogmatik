@@ -10,6 +10,7 @@ import { print } from './OverlayPrinter';
 import { generateRealPdf } from './PDFGenerator';
 import { logError } from '../../utils/logger.js';
 import { AppError } from '../../utils/AppError';
+import QRCode from 'qrcode';
 
 /** Varsayılan çalışma kâğıdı profili */
 export const WORKSHEET_PRINT_PROFILE: PrintProfile = {
@@ -30,6 +31,7 @@ export const EXAM_PRINT_PROFILE: PrintProfile = {
   paperSize: 'A4',
   quality: 'print',
   grayscale: true,
+  ecoMode: true,
   marginMm: 10,
   showPageNumbers: true,
   bookmarks: true,
@@ -60,6 +62,46 @@ export const STUDIO_PRINT_PROFILE: PrintProfile = {
 };
 
 /**
+ * KVKK Madde 6: Yazdırma/PDF öncesi `data-kvkk-sensitive` öznitelikli
+ * DOM alanlarını (öğrenci adı, tanı, skor) geçici olarak maskeler.
+ */
+export function maskKvkkSensitiveElements(selector: string): () => void {
+  if (typeof document === 'undefined') return () => {};
+  const root = document.querySelector(selector);
+  if (!root) return () => {};
+
+  const sensitiveEls = Array.from(root.querySelectorAll('[data-kvkk-sensitive]')) as HTMLElement[];
+  const backups = sensitiveEls.map((el) => ({
+    el,
+    text: el.textContent,
+    visibility: el.style.visibility,
+  }));
+
+  sensitiveEls.forEach((el) => {
+    el.textContent = '████████';
+  });
+
+  return () => {
+    backups.forEach(({ el, text, visibility }) => {
+      el.textContent = text;
+      el.style.visibility = visibility;
+    });
+  };
+}
+
+/**
+ * Cevap anahtarı veya dijital doğrulama bağlantısı için vektör SVG QR kodu üretir.
+ */
+export async function generateVerificationQrSvg(payload: string): Promise<string> {
+  return QRCode.toString(payload, {
+    type: 'svg',
+    margin: 1,
+    width: 64,
+    color: { dark: '#000000', light: '#ffffff' },
+  });
+}
+
+/**
  * Tek merkezli yazdırma ve PDF üretim fonksiyonu.
  * Tüm modüller bu fonksiyonu kendi `PrintProfile` ayarlarıyla çağırır.
  */
@@ -73,6 +115,7 @@ export async function executeUnifiedPrint(
   };
 
   const title = request.title ?? 'EduMind_Etkinlik';
+  const restoreKvkk = maskKvkkSensitiveElements(request.selector);
 
   try {
     if (profile.beforeCapture) {
@@ -143,5 +186,7 @@ export async function executeUnifiedPrint(
       errorDetails,
       true
     );
+  } finally {
+    restoreKvkk();
   }
 }

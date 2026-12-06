@@ -64,6 +64,10 @@ export interface PrintProfile {
   quality: PdfQuality;
   /** Siyah-beyaz (mürekkep tasarrufu) modu */
   grayscale?: boolean;
+  /** Gerçek Eko-Baskı (arka plan dolgularını sıfırla, çerçeve/metin #000000) */
+  ecoMode?: boolean;
+  /** Arkalı-önlü (duplex) cilt payı (mm) */
+  duplexGutterMm?: number;
   /** Kenar boşluğu (mm) */
   marginMm?: number;
   /** Sayfa numarası gösterimi */

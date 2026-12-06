@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
 import {
   executeUnifiedPrint,
+  generateVerificationQrSvg,
   WORKSHEET_PRINT_PROFILE,
   EXAM_PRINT_PROFILE,
   FASCICLE_PRINT_PROFILE,
@@ -103,5 +104,26 @@ describe('UnifiedPrintEngine', () => {
     const el = {} as HTMLElement;
     const dataUrl = await capturePageAsPngWithHtmlToImage(el, 2);
     expect(dataUrl).toMatch(/^data:image\/png;base64,/);
+  });
+
+  it('PdfMergeEngine farklı boyutlu sayfaları standart A4 (595.28 x 841.89) boyutuna normalize etmeli', async () => {
+    const letterDoc = await PDFDocument.create();
+    letterDoc.addPage([612, 792]); // Letter
+    const letterBytes = await letterDoc.save();
+
+    const mergedBlob = await mergePdfBlobs([
+      new Blob([letterBytes.buffer as ArrayBuffer], { type: 'application/pdf' }),
+    ]);
+
+    const mergedDoc = await PDFDocument.load(await mergedBlob.arrayBuffer());
+    const { width, height } = mergedDoc.getPage(0).getSize();
+    expect(width).toBeCloseTo(595.28, 1);
+    expect(height).toBeCloseTo(841.89, 1);
+  });
+
+  it('generateVerificationQrSvg geçerli SVG QR kodu üretmeli', async () => {
+    const svg = await generateVerificationQrSvg('https://oogmatik.app/cevap/123');
+    expect(svg).toContain('<svg');
+    expect(svg).toContain('</svg>');
   });
 });
