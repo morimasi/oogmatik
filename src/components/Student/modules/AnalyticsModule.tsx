@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { SavedAssessment } from '../../../types';
 import { RadarChart } from '../../RadarChart';
 import { LineChart } from '../../LineChart';
+import { StudentAnalyticsCharts } from '../charts/StudentAnalyticsCharts';
+import { analyzeStudentProgress } from '../../../services/psychometricAnalytics';
 
 interface AnalyticsModuleProps {
   studentId: string;
@@ -42,6 +44,20 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
     if (!firstAssessment) return 0;
     return (latestAssessment.report.scores[key] || 0) - (firstAssessment.report.scores[key] || 0);
   };
+
+  const psychometricSeries = trendData.map((d) => {
+    const vals = Object.entries(d)
+      .filter(([k]) => k !== 'date')
+      .map(([, v]) => Number(v) || 0);
+    const avg = vals.length > 0 ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+    return avg;
+  });
+  const psychometricSummary = analyzeStudentProgress(psychometricSeries);
+  const chartPoints = trendData.map((d, idx) => ({
+    label: d.date,
+    readingSpeed: psychometricSeries[idx] || 0,
+    accuracy: Math.min(100, (psychometricSeries[idx] || 0) + 10),
+  }));
 
   const handlePrint = () => { window.print(); };
 
@@ -265,6 +281,22 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {chartPoints.length > 0 && (
+        <div className="mb-6 space-y-3">
+          <div className="flex flex-wrap gap-3 text-xs font-['Lexend',sans-serif]">
+            <span className="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">
+              Ortalama: {psychometricSummary.mean}
+            </span>
+            <span className="px-3 py-1 rounded-full bg-teal-50 text-teal-700 font-medium">
+              Z-Skoru: {psychometricSummary.latestZScore}
+            </span>
+            <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 font-medium">
+              Eğim: {psychometricSummary.trendSlope} ({psychometricSummary.trendDirection})
+            </span>
+          </div>
+          <StudentAnalyticsCharts data={chartPoints} title="Psikometrik Gelişim Trendi" />
         </div>
       )}
     </div>

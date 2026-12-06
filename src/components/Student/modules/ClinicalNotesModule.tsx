@@ -4,6 +4,7 @@ import { db } from '../../../services/firebaseClient';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { ClinicalNote } from './studentDashboardData';
 import { logError } from '../../../utils/logger';
+import { useCollaborativeNotes } from '../hooks/useCollaborativeNotes';
 
 interface ClinicalNotesModuleProps {
   studentId: string;
@@ -14,6 +15,7 @@ type NoteCategory = 'all' | 'baseline' | 'progress' | 'goal';
 
 export const ClinicalNotesModule = ({ studentId, studentName }: { studentId: string; studentName: string }) => {
   const { user } = useAuthStore();
+  const { isSynced: isCollabSynced } = useCollaborativeNotes(studentId ? `notes-${studentId}` : null);
   const [allNotes, setAllNotes] = useState<ClinicalNote[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<NoteCategory>('all');
