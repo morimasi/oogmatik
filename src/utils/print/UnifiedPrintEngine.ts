@@ -1,0 +1,136 @@
+/**
+ * bdmind Unified Print Engine (v1.0)
+ *
+ * Tüm uygulama modülleri (Çalışma Kâğıdı, Sınav, Fasikül, Stüdyo) için
+ * TEK MERKEZLİ ama ÖZELLEŞTİRİLEBİLİR (PrintProfile tabanlı) yazdırma ve PDF motoru.
+ */
+
+import type { PrintProfile, PrintRequest } from './types';
+import { print } from './OverlayPrinter';
+import { generateRealPdf } from './PDFGenerator';
+import { logError } from '../../utils/logger.js';
+import { AppError } from '../../utils/AppError';
+
+/** Varsayılan çalışma kâğıdı profili */
+export const WORKSHEET_PRINT_PROFILE: PrintProfile = {
+  id: 'worksheet',
+  engine: 'auto',
+  paperSize: 'A4',
+  quality: 'high',
+  grayscale: false,
+  marginMm: 8,
+  showPageNumbers: true,
+  bookmarks: true,
+};
+
+/** Sınav modülü için özelleştirilmiş profil */
+export const EXAM_PRINT_PROFILE: PrintProfile = {
+  id: 'exam',
+  engine: 'auto',
+  paperSize: 'A4',
+  quality: 'print',
+  grayscale: true,
+  marginMm: 10,
+  showPageNumbers: true,
+  bookmarks: true,
+};
+
+/** Fasikül / kitapçık modülü için özelleştirilmiş profil */
+export const FASCICLE_PRINT_PROFILE: PrintProfile = {
+  id: 'fascicle',
+  engine: 'auto',
+  paperSize: 'A4',
+  quality: 'high',
+  grayscale: false,
+  marginMm: 8,
+  showPageNumbers: true,
+  bookmarks: true,
+};
+
+/** Stüdyo modülü için özelleştirilmiş profil */
+export const STUDIO_PRINT_PROFILE: PrintProfile = {
+  id: 'studio',
+  engine: 'auto',
+  paperSize: 'A4',
+  quality: 'print',
+  grayscale: false,
+  marginMm: 8,
+  showPageNumbers: false,
+  bookmarks: false,
+};
+
+/**
+ * Tek merkezli yazdırma ve PDF üretim fonksiyonu.
+ * Tüm modüller bu fonksiyonu kendi `PrintProfile` ayarlarıyla çağırır.
+ */
+export async function executeUnifiedPrint(
+  request: PrintRequest,
+  profileOverrides?: Partial<PrintProfile>
+): Promise<Blob | null> {
+  const profile: PrintProfile = {
+    ...WORKSHEET_PRINT_PROFILE,
+    ...profileOverrides,
+  };
+
+  const title = request.title ?? 'EduMind_Etkinlik';
+
+  try {
+    if (profile.beforeCapture) {
+      await profile.beforeCapture(request.selector);
+    }
+
+    let result: Blob | null = null;
+
+    if (request.action === 'download' || profile.engine === 'raster-pdf') {
+      result = await generateRealPdf(request.selector, title, {
+        paperSize: profile.paperSize,
+        quality: profile.quality,
+        grayscale: profile.grayscale,
+        selectedPages: request.selectedPages,
+        marginMm: profile.marginMm,
+        hidePageNumbers: profile.showPageNumbers === false,
+        footerNote: profile.footerNote,
+        bookmarks: profile.bookmarks,
+        onProgress: profile.onProgress,
+      });
+    } else {
+      const originalTitle = typeof document !== 'undefined' ? document.title : '';
+      if (typeof document !== 'undefined' && title) {
+        document.title = title.replace(/[^a-z0-9ğüşıöç]/gi, '_');
+      }
+
+      await print(request.selector, profile.paperSize, Boolean(profile.grayscale), {
+        selectedPages: request.selectedPages,
+        showPageNumbers: profile.showPageNumbers,
+      });
+
+      if (typeof document !== 'undefined' && title) {
+        setTimeout(() => {
+          document.title = originalTitle;
+        }, 1000);
+      }
+    }
+
+    if (profile.afterComplete) {
+      await profile.afterComplete(result);
+    }
+
+    return result;
+  } catch (error) {
+    const errorDetails =
+      typeof error === 'object' && error !== null && !Array.isArray(error)
+        ? (error as Record<string, unknown>)
+        : { message: String(error) };
+    logError('[UnifiedPrintEngine] Yazdırma/PDF hatası:', errorDetails);
+    if (error instanceof AppError) {
+      throw error;
+    }
+    throw new AppError(
+      'Yazdırma veya PDF oluşturma sırasında bir hata oluştu.',
+      'PRINT_ENGINE_ERROR',
+      500,
+      errorDetails,
+      true
+    );
+  }
+}

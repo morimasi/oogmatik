@@ -11,9 +11,17 @@
 
 export {
   printService,
+  executeUnifiedPrint,
+  WORKSHEET_PRINT_PROFILE,
+  EXAM_PRINT_PROFILE,
+  FASCICLE_PRINT_PROFILE,
+  STUDIO_PRINT_PROFILE,
   type PaperSize,
   type PdfQuality,
   type PrintOptions,
   type PaperMargins,
   type PaperDimensions,
+  type PrintEngineMode,
+  type PrintProfile,
+  type PrintRequest,
 } from './print/index';

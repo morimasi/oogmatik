@@ -292,7 +292,7 @@ export const capturePage = async (
   page: HTMLElement,
   scale: number = 2
 ): Promise<HTMLCanvasElement> => {
-  const html2canvasModule = await import('html2canvas');
+  const html2canvasModule = await import('html2canvas-pro');
   const html2canvas = html2canvasModule.default || html2canvasModule;
 
   const restoreScales = stripScalesAndTransforms(page);

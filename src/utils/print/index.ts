@@ -5,7 +5,24 @@
  */
 
 // Tip exportları
-export type { PaperSize, PdfQuality, PrintOptions, PaperMargins, PaperDimensions } from './types';
+export type {
+  PaperSize,
+  PdfQuality,
+  PrintOptions,
+  PaperMargins,
+  PaperDimensions,
+  PrintEngineMode,
+  PrintProfile,
+  PrintRequest,
+} from './types';
+
+export {
+  executeUnifiedPrint,
+  WORKSHEET_PRINT_PROFILE,
+  EXAM_PRINT_PROFILE,
+  FASCICLE_PRINT_PROFILE,
+  STUDIO_PRINT_PROFILE,
+} from './UnifiedPrintEngine';
 
 // Modülleri import et
 import type { PaperSize, PrintOptions } from './types';

@@ -48,3 +48,46 @@ export interface PaperDimensions {
   width: string;
   height: string;
 }
+
+/** Merkezi yazdırma motoru çalışma modu */
+export type PrintEngineMode = 'auto' | 'native-print' | 'raster-pdf' | 'vector-pdf';
+
+/** Modüle göre özelleştirilebilir yazdırma profili */
+export interface PrintProfile {
+  /** Profil adı (ör. 'worksheet', 'exam', 'fascicle', 'studio') */
+  id: string;
+  /** Kullanılacak alt motor */
+  engine: PrintEngineMode;
+  /** Kağıt boyutu */
+  paperSize: PaperSize;
+  /** PDF kalitesi */
+  quality: PdfQuality;
+  /** Siyah-beyaz (mürekkep tasarrufu) modu */
+  grayscale?: boolean;
+  /** Kenar boşluğu (mm) */
+  marginMm?: number;
+  /** Sayfa numarası gösterimi */
+  showPageNumbers?: boolean;
+  /** Alt bilgi marka/materyal notu */
+  footerNote?: string;
+  /** PDF yer imleri (outline) */
+  bookmarks?: boolean;
+  /** Yakalama öncesi özelleştirilebilir kanca */
+  beforeCapture?: (selector: string) => Promise<void> | void;
+  /** İşlem sonrası özelleştirilebilir kanca */
+  afterComplete?: (result: Blob | null) => Promise<void> | void;
+  /** İlerleme bildirimi */
+  onProgress?: (percent: number, message: string) => void;
+}
+
+/** Tek merkezli yazdırma isteği */
+export interface PrintRequest {
+  /** Hedef DOM seçici (ör. '.worksheet-page') */
+  selector: string;
+  /** Materyal başlığı */
+  title?: string;
+  /** İşlem türü */
+  action: 'print' | 'download';
+  /** Sadece belirli sayfalar */
+  selectedPages?: number[];
+}

@@ -72,6 +72,7 @@
     "glob": "^13.0.6",
     "html-to-image": "^1.11.13",
     "html2canvas": "^1.4.1",
+    "html2canvas-pro": "^2.6.6",
     "hyphenation.tr": "^0.2.1",
     "hypher": "^0.2.5",
     "isomorphic-dompurify": "^3.6.0",
