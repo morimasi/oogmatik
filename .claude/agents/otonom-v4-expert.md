@@ -31,3 +31,10 @@ Eğer kodunuz `SyntaxValidator`'dan geçemezse, sistem size hatayı (`error: str
 
 - **Tiptap Becerisi (`.agents/skills/tiptap/SKILL.md`)**: Editör geliştirme ve AI doküman dönüşümü görevlerinde otomatik referans alınır.
 - **UnifiedPrintEngine & SheetRenderer**: Baskı ve render pipeline'ında `fitToSinglePage`, `InfographicRenderer` blok guard'ı ve `SemanticLinkerSheet` standartları zorunludur.
+
+## 5. Canlı Üretim Hattı (5 Aşamalı Standart — `.agents/skills/activity-generation/SKILL.md`)
+1. **Girdi & ZPD**: `utils/schemas.ts` (Zod) + `LearningDisabilityProfile` + `AgeGroup` + `ActivityService.generate()` (`options.activityType` enjeksiyonu).
+2. **AI / Offline Üretim**: `withAI()` → `SmartFallbackGenerator` → `WorksheetBuilder.build()`; yapılandırılmış JSON şemaları için `zod-to-json-schema` kullanılır.
+3. **Şema & Pedagojik Koruma**: `pedagogicalNote` zorunlu, tanı koyucu dil yasak, bozuk AI çıktısında `AppError` fırlatılır.
+4. **Sheet & İnfografik Yönlendirmesi**: `src/constants.ts` (65/65 kategori) + `SheetRenderer.tsx` (`InfographicRenderer`, `ConceptMapSheet`, `SemanticLinkerSheet`).
+5. **Tek Sayfa A4 Baskı & KVKK**: `UnifiedPrintEngine` (`fitToSinglePage`, `SINGLE_PAGE_ITEM_BUDGET`, KVKK DOM maskeleme, vektör QR).

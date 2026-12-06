@@ -1,0 +1,63 @@
+---
+name: activity-generation
+description: bdmind platformunda sıfır hata ve sıfır boş sayfa garantili 5 aşamalı otonom etkinlik üretim, doğrulama, render ve A4 baskı becerisi.
+---
+
+# Etkinlik Üretim Becerisi (5 Aşamalı Üretim Hattı)
+
+Bu beceri, bdmind platformunda yeni etkinlik üretirken veya mevcut jeneratörleri güncellerken uyulması gereken zorunlu 5 aşamalı mimariyi tanımlar.
+
+## Aşama 1: Girdi & ZPD Doğrulaması
+- Tüm girdiler `utils/schemas.ts` içindeki Zod şemalarından geçer.
+- `LearningDisabilityProfile` (`dyslexia | dyscalculia | adhd | mixed`) ve `AgeGroup` (`5-7 | 8-10 | 11-13 | 14+`) zorunludur.
+- `options.activityType` değeri `ActivityService.generate()` tarafından otomatik enjekte edilir.
+
+## Aşama 2: AI / Offline Üretim
+- **AI Hattı**: `withAI()` → `SmartFallbackGenerator` → `WorksheetBuilder.build()`. Büyük batch (>10) istekleri `ActivityService` tarafından 5'erli paralel alt gruplara bölünür.
+- **Yapılandırılmış Çıktı**: Gemini JSON şemaları için `zod-to-json-schema` ile Zod şemalarından doğrudan JSON Schema üretilir; halüsinasyon ve eksik alan riski sıfırlanır.
+- **Offline Hattı**: `src/services/offlineGenerators/` altındaki üreticiler `WorksheetBuilder` veya domain-özgü tiplerle zengin A4 blokları üretir; `as any` kullanımı yasaktır.
+
+## Aşama 3: Şema & Pedagojik Koruma
+- Her aktivite çıktısında `pedagogicalNote` (öğretmene "neden" açıklaması) **zorunludur**.
+- Tanı koyucu dil ("disleksisi var") yasaktır; bunun yerine "disleksi desteği odaklı" kullanılır.
+- Hatalı veya eksik AI çıktıları sessizce boş sayfa üretmez; `AppError` (`utils/AppError.ts`) fırlatılır.
+
+## Aşama 4: Sheet & İnfografik Yönlendirmesi
+- `src/constants.ts`: Her yeni aktivite `ACTIVITY_CATEGORIES` içinde kategorize edilmelidir (65/65 tam kapsam).
+- `SheetRenderer.tsx`:
+  - `INFOGRAPHIC_*` türleri `InfographicRenderer` ile korunur (`INFOGRAPHIC_CONCEPT_MAP` → `ConceptMapSheet`).
+  - `SemanticLinkerSheet`, `LegacyRenderer` ve `UnifiedContentRenderer` yönlendirmeleri doğrulanır.
+
+## Aşama 5: Tek Sayfa A4 Baskı & KVKK
+- `UnifiedPrintEngine` (`printService.generatePdf` / `api/export-pdf.ts`) kullanılır.
+- `fitToSinglePage` ve `SINGLE_PAGE_ITEM_BUDGET` ile A4 taşmaları engellenir.
+- KVKK DOM maskeleme, vektör QR ve Türkçe font (`Latin-1`) normalizasyonu korunur.
+
+---
+
+## 6. Entegre Edilmiş Profesyonel Kütüphane & Araç Matrisi
+
+Ajanlar etkinlik üretirken sıfırdan mantık yazmak yerine projede kurulu aşağıdaki profesyonel kütüphaneleri kullanmalıdır:
+
+| Alan | Kurulu Paketler | Kullanım Amacı |
+|------|-----------------|----------------|
+| **Şema & AI Çıktı** | `zod`, `zod-to-json-schema`, `@google/generative-ai` | Gemini yapılandırılmış JSON şemaları ve kesin tip doğrulama |
+| **Matematik & Adım Çözüm** | `mathjs`, `mathsteps`, `nerdamer`, `@cortex-js/compute-engine`, `katex`, `simple-statistics`, `seedrandom` | Deterministik soru üretimi, adım adım çözüm, cebir ve istatistik |
+| **Geometri, Grafik & Çizim** | `jsxgraph`, `roughjs`, `@xyflow/react`, `@dagrejs/dagre`, `@visx/scale`, `d3-shape`, `recharts`, `potpack`, `rot-js`, `colord` | İnteraktif geometri, el çizimi (hand-drawn) SVG, kavram haritası yerleşimi, labirent/ızgara üretimi, WCAG kontrast |
+| **Türkçe Heceleme & Font** | `hyphenation.tr`, `hypher`, `opentype.js` | Disleksi dostu Türkçe heceleme, satır sonu bölme ve font metrikleri |
+| **Baskı, PDF & Dışa Aktarım** | `pdf-lib`, `jspdf`, `@react-pdf/renderer`, `svg2pdf.js`, `html2canvas-pro`, `html-to-image`, `docx`, `qrcode` | Vektörel PDF, A4 MediaBox normalizasyonu, SVG→PDF, DOCX ve vektör QR |
+| **Zengin Metin & İş Birliği** | `@tiptap/react`, `@tiptap/starter-kit`, `yjs`, `y-indexeddb` | Editör tabanlı etkinlikler ve çevrimdışı/gerçek zamanlı senkronizasyon |
+| **Adaptif Öğrenme & Arama** | `ts-fsrs`, `glicko2.ts`, `@orama/orama`, `isomorphic-dompurify` | Aralıklı tekrar (FSRS), ZPD/zorluk kalibrasyonu, hızlı arama ve XSS temizliği |
+
+---
+
+## 7. Önerilen Açık Kaynak GitHub Repoları (Yeni Etkinlik Becerileri)
+
+Yeni etkinlik türleri geliştirirken aşağıdaki TypeScript/React uyumlu açık kaynak repolar referans veya modül olarak entegre edilebilir:
+
+| Kategori | GitHub Reposu | Kullanım Alanı |
+|----------|---------------|----------------|
+| **Matematik Görev Üretimi** | `ArtemZhyto/math-tasks-generator` | Kısıtlı değişkenlerle dinamik matematik sorusu, şık ve kesir üretimi |
+| **Labirent & Mekansal** | `belyas/typescript-maze-generator` | Prosedürel labirent üretimi (Görsel & Mekansal etkinlikler için) |
+| **Çapraz Bulmaca** | `zetter/react-crossword` / `krhoda/wasm_crossword_generator` | İnteraktif ve A4 uyumlu kelime/kavram bulmacaları |
+| **Erişilebilir SVG & Ses** | `maidr-ai/maidr` | Karmaşık SVG grafiklerin klavye, ses ve alternatif metinle erişilebilir kılınması |

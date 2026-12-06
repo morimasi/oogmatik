@@ -47,7 +47,7 @@ export async function generateOfflineBasicOperations(
         };
     });
 
-    const builder = new WorksheetBuilder(ActivityType.MATH_BASIC_OPERATIONS as any, 'Temel Matematik İşlemleri')
+    const builder = new WorksheetBuilder(ActivityType.MATH_BASIC_OPERATIONS, 'Temel Matematik İşlemleri')
         .addPremiumHeader()
         .setInstruction('Aşağıdaki matematik işlemlerini dikkatlice yapınız ve sonuçları kutucuklara yazınız.')
         .addSuccessIndicator();
@@ -104,7 +104,7 @@ export async function generateOfflineMathWordProblems(
         };
     });
 
-    const builder = new WorksheetBuilder(ActivityType.MATH_WORD_PROBLEMS as any, 'Matematik Süreç Problemleri')
+    const builder = new WorksheetBuilder(ActivityType.MATH_WORD_PROBLEMS, 'Matematik Süreç Problemleri')
         .addPremiumHeader()
         .setInstruction('Aşağıdaki problemleri dikkatlice okuyup çözümlerini bulunuz.')
         .addSuccessIndicator();
