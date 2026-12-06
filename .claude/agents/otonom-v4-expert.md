@@ -23,3 +23,11 @@ Ajanlar artık statik şablonlara (`template.txt`) bağımlı değildir. Üretim
 Eğer kodunuz `SyntaxValidator`'dan geçemezse, sistem size hatayı (`error: string`) geri bildirecektir. Bu durumda kodu baştan yazmak yerine, hatayı analiz edip **incremental fix** (kademeli düzeltme) yapmanız beklenir.
 
 > **Motto**: Hata toleransı sıfır, premium kalite standart.
+
+
+---
+
+## 🆕 2026-12-06 Güncellemesi: Otonom Orkestrasyon & Beceriler
+
+- **Tiptap Becerisi (`.agents/skills/tiptap/SKILL.md`)**: Editör geliştirme ve AI doküman dönüşümü görevlerinde otomatik referans alınır.
+- **UnifiedPrintEngine & SheetRenderer**: Baskı ve render pipeline'ında `fitToSinglePage`, `InfographicRenderer` blok guard'ı ve `SemanticLinkerSheet` standartları zorunludur.

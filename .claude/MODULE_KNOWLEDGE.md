@@ -1720,3 +1720,23 @@ Tüm bdmind modülleri/stüdyoları için AI destekli, özelleştirilebilir rekl
 
 **NOT**: Bu belge, tüm ajanların bdmind uygulamasını tam olarak anlaması için oluşturulmuştur. Her geliştirme öncesi ilgili modül bölümü okunmalıdır.
 
+
+
+---
+
+## 15. Baskı, PDF ve Render Bütünlüğü Güncellemeleri (2026-12-06)
+
+### 15.1 UnifiedPrintEngine v2 & Tek Sayfa A4 Sığdırma
+- **`printService.generatePdf`**: Tüm PDF üretimi `UnifiedPrintEngine` üzerinden yönlendirilir.
+- **`api/export-pdf.ts`**: Sunucu taraflı PDF dışa aktarma endpoint'i ve Türkçe karakter (`Latin-1`) font normalizasyonu.
+- **`fitToSinglePage` & `SINGLE_PAGE_ITEM_BUDGET`**: A4 tek sayfa taşma önleme katmanı ve madde bütçesi yönetimi.
+- **KVKK & Kalite**: KVKK DOM maskeleme, vektör QR kod üretimi, canvas → `<img>` anlık görüntü dönüştürme ve A4 MediaBox normalizasyonu.
+
+### 15.2 Sıfır Boş Sayfa & İnfografik Yönlendirmesi (65/65 Aktivite)
+- **`src/constants.ts`**: 65/65 arayüz aktivitesi eksiksiz kategorize edilmiştir.
+- **`SheetRenderer.tsx`**: Tüm `INFOGRAPHIC_*` türleri `InfographicRenderer` ile korunur; `INFOGRAPHIC_CONCEPT_MAP` → `ConceptMapSheet` yönlendirmesi ve blok içerik guard'ı aktiftir.
+- **`SemanticLinkerSheet.tsx`**: Disleksi dostu temiz A4 anlamsal eşleştirme bileşeni (`LegacyRenderer` üzerinden).
+- **`FascicleContentNormalizer`**: Fasikül önizlemesi için içerik şekli normalizasyonu.
+
+### 15.3 Yeni Beceriler (Skills)
+- **Tiptap (`.agents/skills/tiptap/SKILL.md`)**: Tiptap editör kurulumu, extension geliştirme, iş birliği (collaboration), yorumlar, AI özellikleri ve doküman dönüşümü.

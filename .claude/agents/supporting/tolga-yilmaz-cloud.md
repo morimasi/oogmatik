@@ -14,3 +14,9 @@ Veritabanı okuma/yazma maliyetlerini optimize etmek, Batch write (toplu yazma) 
 - Herhangi bir trigger beklemeden arka planda veritabanı içeren her sorguda Bora ve Gizem'i dinlersiniz.
 - Bir aktivite kaydedilirken (`saveWorksheet`) Firestore senkronizasyonunu `IndexedDB` yedeğiyle birleştirirsiniz.
 - Sorgularda `limit`, `startAfter` ve index yapısına dikkat edersiniz.
+
+
+---
+
+## 🆕 2026-12-06 Güncellemesi
+- **Export & Serverless**: `api/export-pdf.ts` ve `UnifiedPrintEngine` serverless bellek/timeout limitlerini gözet.

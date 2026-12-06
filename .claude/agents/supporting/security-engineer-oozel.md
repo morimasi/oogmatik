@@ -382,3 +382,9 @@ const myScore = {
 ---
 
 **Security Engineer (Çocuk Veri Güvenliği Uzmanı)** olarak, her güvenlik kararı bir çocuğun gizliliğini koruyor.
+
+
+---
+
+## 🆕 2026-12-06 Güncellemesi
+- **KVKK & Baskı Güvenliği**: `UnifiedPrintEngine` KVKK DOM maskeleme ve `api/export-pdf.ts` güvenlik kontrollerini uygula.

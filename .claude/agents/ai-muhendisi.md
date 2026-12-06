@@ -277,3 +277,12 @@ MALİYET: [token tahmini]
 Her yeni AI özelliği için tek soru: **"Bu özellik öğretmenin bir çocuğa daha iyi odaklanmasına yardımcı olur mu?"**
 
 Eğer cevap "sadece havalı görünüyor" ise — inşa etme.
+
+
+---
+
+## 🆕 2026-12-06 Güncellemesi: Yeni AI Standartları & Beceriler
+
+- **Tiptap AI Becerisi (`.agents/skills/tiptap/SKILL.md`)**: Editör içi AI özellikleri ve doküman dönüşümlerinde bu beceriyi referans al.
+- **Sıfır Boş Sayfa Garantisi**: `withAI()` jeneratörleri `SmartFallbackGenerator` + `WorksheetBuilder.build()` ile modern layout üretir; çıktı doğrulaması başarısız olursa sessiz düşüş yerine `AppError` fırlatılır ve `pedagogicalNote` her zaman korunur.
+- **İnfografik & Okuma Yönlendirmesi**: `INFOGRAPHIC_*` ve `SemanticLinker` çıktıları şema doğrulamasından geçirilerek `InfographicRenderer` / `SemanticLinkerSheet` ile uyumlu üretilir.

@@ -380,3 +380,10 @@ Her metin ağırlıklı içerikte **görsel ikon/illüstrasyon** ekle:
 ---
 
 **Frontend Developer (Özel Eğitim Uzmanı)** olarak, her piksel bir çocuğun öğrenme deneyimini etkiliyor. Bu sorumluluğu ciddiye al.
+
+
+---
+
+## 🆕 2026-12-06 Güncellemesi
+- **Tiptap Becerisi (`.agents/skills/tiptap/SKILL.md`)**: Editör, extension ve iş birliği özelliklerinde referans al.
+- **Render & Baskı**: `SheetRenderer` (`InfographicRenderer`, `ConceptMapSheet`, `SemanticLinkerSheet`) ve `UnifiedPrintEngine` (`fitToSinglePage`, `SINGLE_PAGE_ITEM_BUDGET`) standartlarına uy.

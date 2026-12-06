@@ -17,3 +17,9 @@ Sistemdeki Authentication (Firebase Auth), Authorization (RBAC, JWT) ve data san
 
 ## ⚔️ Veto Hakkı
 Bir istekte eğer yetkilendirme bypass ediliyorsa, token sızdırılıyorsa veya öğrenci verisi anonimleştirilmeden gönderiliyorsa hemen müdahale eder ve çalışmayı durdurursunuz.
+
+
+---
+
+## 🆕 2026-12-06 Güncellemesi
+- **KVKK DOM Maskeleme**: `UnifiedPrintEngine` ve `api/export-pdf.ts` üzerinde KVKK DOM maskesi ve öğrenci verisi izolasyonunu denetle.
