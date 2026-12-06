@@ -29,6 +29,7 @@ export { capturePageAsPngWithHtmlToImage } from './CaptureEngine';
 
 // Modülleri import et
 import type { PaperSize, PrintOptions } from './types';
+import { executeUnifiedPrint } from './UnifiedPrintEngine';
 import { print, captureAndPrint } from './OverlayPrinter';
 import { generateRealPdf } from './PDFGenerator';
 import { paginateDomContent } from './SmartGridPaginator';
@@ -90,26 +91,36 @@ export const printService = {
       let blob: Blob | null = null;
 
       if (action === 'download') {
-        blob = await generateRealPdf(elementSelector, title, {
-          paperSize,
-          quality: options?.quality ?? 'high',
-          grayscale,
-          selectedPages: options?.selectedPages,
-          footerNote: options?.footerNote,
-          bookmarks: options?.bookmarks,
-          onProgress: options?.onProgress,
-        });
+        blob = await executeUnifiedPrint(
+          {
+            selector: elementSelector,
+            title,
+            action: 'download',
+            selectedPages: options?.selectedPages,
+          },
+          {
+            paperSize,
+            quality: options?.quality ?? 'high',
+            grayscale,
+            footerNote: options?.footerNote,
+            bookmarks: options?.bookmarks,
+            onProgress: options?.onProgress,
+          }
+        );
       } else {
-        const originalTitle = document.title;
-        if (title) document.title = title.replace(/[^a-z0-9ğüşıöç]/gi, '_');
-        await print(elementSelector, paperSize, grayscale, {
-          selectedPages: options?.selectedPages,
-          showPageNumbers: options?.showPageNumbers,
-        });
-        if (title)
-          setTimeout(() => {
-            document.title = originalTitle;
-          }, 1000);
+        await executeUnifiedPrint(
+          {
+            selector: elementSelector,
+            title,
+            action: 'print',
+            selectedPages: options?.selectedPages,
+          },
+          {
+            paperSize,
+            grayscale,
+            showPageNumbers: options?.showPageNumbers,
+          }
+        );
       }
 
       // Dışa aktarma kaydı (indirme ve yazdırma için ortak)

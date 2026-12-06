@@ -34,6 +34,26 @@ export const DEFAULT_PRINT_CONFIG: PrintConfig = {
  */
 const tr = pdfSafeText;
 
+/**
+ * İsteğe bağlı özel TTF font (ör. Lexend) Base64 verisi sağlandığında
+ * jsPDF dokümanına Türkçe UTF-8 font kaydı yapar.
+ */
+export const registerTurkishFont = (
+  doc: jsPDF,
+  fontName: string,
+  base64Ttf?: string
+): boolean => {
+  if (!base64Ttf) return false;
+  try {
+    doc.addFileToVFS(`${fontName}.ttf`, base64Ttf);
+    doc.addFont(`${fontName}.ttf`, fontName, 'normal');
+    doc.setFont(fontName, 'normal');
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export const generateExamPDF = (sinav: Sinav, config: PrintConfig = DEFAULT_PRINT_CONFIG): void => {
   // Critical null safety check
   if (!sinav || !sinav.sorular || !Array.isArray(sinav.sorular)) {
