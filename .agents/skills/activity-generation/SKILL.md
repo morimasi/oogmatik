@@ -58,6 +58,6 @@ Yeni etkinlik türleri geliştirirken aşağıdaki TypeScript/React uyumlu açı
 | Kategori | GitHub Reposu | Kullanım Alanı |
 |----------|---------------|----------------|
 | **Matematik Görev Üretimi** | `ArtemZhyto/math-tasks-generator` | Kısıtlı değişkenlerle dinamik matematik sorusu, şık ve kesir üretimi |
-| **Labirent & Mekansal** | `belyas/typescript-maze-generator` | Prosedürel labirent üretimi (Görsel & Mekansal etkinlikler için) |
-| **Çapraz Bulmaca** | `zetter/react-crossword` / `krhoda/wasm_crossword_generator` | İnteraktif ve A4 uyumlu kelime/kavram bulmacaları |
-| **Erişilebilir SVG & Ses** | `maidr-ai/maidr` | Karmaşık SVG grafiklerin klavye, ses ve alternatif metinle erişilebilir kılınması |
+| **Labirent & Mekansal** | `generate-maze` *(kurulu)* / `rot-js` *(kurulu)* | Prosedürel labirent üretimi (Görsel & Mekansal etkinlikler için) |
+| **Çapraz Bulmaca** | `@jaredreisinger/react-crossword` *(kurulu)* | İnteraktif ve A4 uyumlu kelime/kavram bulmacaları |
+| **Erişilebilir SVG & Ses** | `maidr` *(kurulu)* | Karmaşık SVG grafiklerin klavye, ses ve alternatif metinle erişilebilir kılınması |
