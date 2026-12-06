@@ -6,6 +6,7 @@
  */
 
 import { AudioCaptureEngine } from './audio/AudioCaptureEngine';
+import { ProsodyAnalyzer } from './audio/ProsodyAnalyzer';
 import { PhonologicalScoringEngine, PhonologicalErrorItem, ReadingSessionMetrics } from './phonological/phonologicalScoringEngine';
 import { ReadingPassage } from '../components/LiveReadingStudio/sampleStories';
 import { MascotState } from '../components/LiveReadingStudio/EduMascot';
@@ -76,6 +77,8 @@ export class LiveReadingCoachService {
   private totalHesitationMs = 0;
   private selfCorrections = 0;
   private errors: PhonologicalErrorItem[] = [];
+  private f0Samples: number[] = [];
+  private asrWorker: Worker | null = null;
 
   // Dinamik ve Gerçek Zamanlı Ayarlar
   private patienceThresholdMs = 3000;
@@ -566,6 +569,9 @@ export class LiveReadingCoachService {
     this.callbacks.onCoachMessage?.(`Tebrikler! Okumayı harika bir şekilde tamamladın. Dakikada ${metrics.wcpm} kelime okudun!`);
     this.speakVoiceHint(`Tebrikler! Okumayı harika bir şekilde tamamladın.`);
 
+    if (this.f0Samples.length >= 3) {
+      metrics.prosodyScore = PhonologicalScoringEngine.computeProsodyVarianceScore(this.f0Samples);
+    }
     this.callbacks.onSessionComplete?.(metrics);
     return metrics;
   }
@@ -589,6 +595,10 @@ export class LiveReadingCoachService {
     if (this.speechSynth) {
       this.speechSynth.cancel();
     }
+    if (this.asrWorker) {
+      this.asrWorker.terminate();
+      this.asrWorker = null;
+    }
   }
 
   public getCurrentWordIndex(): number {
@@ -606,5 +616,38 @@ export class LiveReadingCoachService {
 
   public getIsActive(): boolean {
     return this.isSessionActive;
+  }
+
+  /**
+   * Ses tamponundan F0 temel frekansını ölçer ve prosodi analizine ekler (v3.0)
+   */
+  public recordAudioFrameForProsody(buffer: Float32Array, sampleRate = 16000): number | null {
+    const hz = ProsodyAnalyzer.estimateFundamentalFrequency(buffer, sampleRate);
+    if (hz !== null) {
+      this.f0Samples.push(hz);
+    }
+    return hz;
+  }
+
+  public getRecordedF0Samples(): number[] {
+    return [...this.f0Samples];
+  }
+
+  /**
+   * WebGPU/WASM tabanlı lokal Whisper ASR Web Worker başlatır (v3.0)
+   */
+  public initLocalAsrWorker(): boolean {
+    if (typeof Worker === 'undefined') return false;
+    try {
+      this.asrWorker = new Worker(new URL('../workers/asrWorker.ts', import.meta.url), { type: 'module' });
+      this.asrWorker.postMessage({ type: 'init' });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  public transcribeAudioChunk(audio: Float32Array): void {
+    this.asrWorker?.postMessage({ type: 'transcribe', audio });
   }
 }
