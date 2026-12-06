@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /**
  * Undo/Redo geçmişi + editör klavye kısayolları.
@@ -102,18 +102,21 @@ export const useEditorHistory = <T>(initial: T, limit = 60): EditorHistoryApi<T>
     });
   }, [limit]);
 
-  return {
-    present: snapshot.present,
-    canUndo: snapshot.past.length > 0,
-    canRedo: snapshot.future.length > 0,
-    pastCount: snapshot.past.length,
-    futureCount: snapshot.future.length,
-    commit,
-    replace,
-    reset,
-    undo,
-    redo,
-  };
+  return useMemo(
+    () => ({
+      present: snapshot.present,
+      canUndo: snapshot.past.length > 0,
+      canRedo: snapshot.future.length > 0,
+      pastCount: snapshot.past.length,
+      futureCount: snapshot.future.length,
+      commit,
+      replace,
+      reset,
+      undo,
+      redo,
+    }),
+    [snapshot.present, snapshot.past.length, snapshot.future.length, commit, replace, reset, undo, redo]
+  );
 };
 
 const isTypingTarget = (target: EventTarget | null): boolean => {
