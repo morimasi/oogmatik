@@ -81,7 +81,18 @@ export async function executeUnifiedPrint(
 
     let result: Blob | null = null;
 
-    if (request.action === 'download' || profile.engine === 'raster-pdf') {
+    if (profile.engine === 'vector-pdf') {
+      if (!profile.vectorRenderer) {
+        throw new AppError(
+          'Vektör PDF modu için vectorRenderer tanımlanmalıdır.',
+          'VECTOR_RENDERER_MISSING',
+          400,
+          undefined,
+          false
+        );
+      }
+      result = await profile.vectorRenderer();
+    } else if (request.action === 'download' || profile.engine === 'raster-pdf') {
       result = await generateRealPdf(request.selector, title, {
         paperSize: profile.paperSize,
         quality: profile.quality,

@@ -74,6 +74,8 @@ export interface PrintProfile {
   bookmarks?: boolean;
   /** Yakalama öncesi özelleştirilebilir kanca */
   beforeCapture?: (selector: string) => Promise<void> | void;
+  /** Vektör PDF üretici (engine: 'vector-pdf' iken çağrılır) */
+  vectorRenderer?: () => Promise<Blob>;
   /** İşlem sonrası özelleştirilebilir kanca */
   afterComplete?: (result: Blob | null) => Promise<void> | void;
   /** İlerleme bildirimi */
