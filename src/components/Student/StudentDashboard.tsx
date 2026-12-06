@@ -18,6 +18,7 @@ import {
   StudentDashboardTab,
 } from './dashboard/StudentTabNavigation';
 import { StudentAddEditModal } from './dashboard/StudentAddEditModal';
+import { StudentCommandPalette } from './shared/StudentCommandPalette';
 
 // Module views
 import { DashboardModule } from './modules/DashboardModule';
@@ -379,6 +380,16 @@ export function StudentDashboard({
           onSave={handleSaveStudent}
         />
       )}
+
+      {/* 4. Ctrl+K Hızlı Komut Paleti */}
+      <StudentCommandPalette
+        students={students}
+        onSelectStudent={(s) => {
+          setSelectedStudentId(s.id);
+          setActiveStudent(s);
+        }}
+        onNavigateTab={(tab) => setActiveTab(tab)}
+      />
     </div>
   );
 }
