@@ -1,173 +1,241 @@
-# 📐 Matematik Problem Stüdyosu — Master Mimari & Geliştirme Planı (v2 Ultra-Pro Master Blueprint)
+# Matematik Problem Stüdyosu — Premium LGS & MEB Açık Uçlu Senaryo Mimarisi (Master Plan)
 
-> **BDMIND EdTech Platformu — Özel Öğrenme & Disleksi Desteği**
-> Bu doküman, var olan **Matematik Sınav Stüdyosu (`MatSinavStudyosu`) modülüne HİÇBİR ŞEKİLDE DOKUNMADAN**, onun birebir UI/UX mimarisini klonlayarak yalnızca **açık uçlu, benzersiz, 1-8. sınıf MEB müfredatıyla %100 uyumlu gerçek yaşam matematik problemleri** üretecek **Matematik Problem Stüdyosu (`MatProblemStudyosu`)** modülünün uçtan uca master mimari, navigasyon, RBAC yetkilendirme, ultra-modüler dosya yapısı, araç çubuğu eylemleri ve AI jeneratör planıdır.
-
----
-
-## 👑 1. Swarm (Sürü) Uzman Ekip İnceleme ve Onay Raporu
-
-### 1. Elif Yıldız — Özel Öğrenme Uzmanı (Pedagoji & ZPD)
-> *"Disleksi ve DEHB olan öğrenciler için çoktan seçmeli sınav soruları ve kuru işlemler kaygı tetikler. Matematik Problem Stüdyosu, her problemin altında **'Verilenler'**, **'İstenenler'**, **'Kutu Modeli / Çizim Alanı'** ve **'Adım Adım Çözüm Rehberi'** barındırmalıdır. Ayrıca Web Speech API ile sesli okuma desteği sunulmalıdır."*
-
-### 2. Dr. Ahmet Kaya — Özel Eğitim Uzmanı (Klinik, MEB & BEP)
-> *"1-8. sınıf MEB matematik müfredatındaki 40+ ünite ve 120+ kazanım kodu (ör. M.6.1.2.3) birebir desteklenmelidir. Üretilen açık uçlu problemler BEP (Bireyselleştirilmiş Eğitim Planı) hedefleriyle eşleşebilir olmalıdır. Tanı koyucu veya etiketleyici dil kullanımı kesinlikle yasaktır."*
-
-### 3. Bora Demir — Yazılım Mühendisi (Mühendislik & Ultra-Modüler Yapı)
-> *"Mevcut `MatSinavStudyosu` kod kümesine tek bir satır dahi dokunulmayacaktır. Modül tamamen bağımsız kendi dizininde (`src/components/MatProblemStudyosu/`), kendi tipleriyle (`types/matProblem.ts`), kendi Zustand store'uyla (`store/useMatProblemStore.ts`) ve özel PDF motoruyla (`utils/problemPdfGenerator.ts`) sıfır çakışma riskiyle geliştirilecektir."*
-
-### 4. Selin Arslan — AI Mühendisi (Gemini 2.5 Flash & Prompt Mühendisliği)
-> *"`gemini-2.5-flash` modeli strictly açık uçlu JSON schema ile çalıştırılacak (`temperature: 0.1`), şıklı sorular engellenecektir. `services/geminiClient.ts` üzerindeki JSON onarım katmanı (`balanceBraces → truncateToValid → JSON.parse`) kullanılacak ve her problem çıktısında `pedagogicalNote` zorunlu kılınacaktır."*
-
-### 5. Caner Tekin — UI/UX & Frontend Uzmanı
-> *"Dark Glassmorphism tasarım stili, Lexend font tipografisi, yumuşak micro-animation geçişleri ve print-exact A4 CSS kuralları korunacaktır."*
-
-### 6. Gizem Başar — Siber Güvenlik & KVKK Uzmanı
-> *"Öğrenci adı, tanı bilgisi ve başarı puanları hiçbir zaman aynı ekranda veya açık paylaşım URL'lerinde kamuya açık şekilde sergilenmeyecektir."*
-
-### 7. Tolga Yılmaz — Cloud & Database Uzmanı
-> *"Problem çalışma kâğıtları IndexedDB önbelleğinde saklanacak, Firestore batch write yeteneği ile senkronize edilecek ve Vercel Serverless Edge yapısına tam uyumlu olacaktır."*
+> **Durum:** Uygulamaya Hazır Master Plan (Faz M1–M6)
+> **Kapsam:** Matematik Problem Stüdyosu (LGS & MEB Uyumlu Açık Uçlu Senaryolar)
+> **Mimari Uyum:** TypeScript Strict (`any` yasak), `AppError` standardı, Headless `HybridObjectSpec[]` (lokal `(0, 0)` orijin, `strokeUniform: true`), `Lexend` + `KaTeX` tipografisi, `pedagogicalNote` zorunluluğu, KVKK Madde 6 & cevap anahtarı sızdırmazlığı.
 
 ---
 
-## 📦 2. Ultra-Modüler Dosya ve Klasör Mimarisi
+## 1. Yüksek Bilim & İcra Konseyi (10 Ordinaryüs Lider Onayı)
 
-```
-src/
-├── types/
-│   └── matProblem.ts                   ← Modüle özel TÜM TypeScript tipleri (Sadece Açık Uçlu)
-├── store/
-│   └── useMatProblemStore.ts           ← Modüle özel Zustand State Store (Dizgi, Font & Tooling State)
-├── components/
-│   ├── MatProblemStudyosu/              ← Modüle özel TAM UI Kapsülü
-│   │   ├── index.tsx                   ← Ana Stüdyo Giriş & Layout Bileşeni
-│   │   ├── MatProblemOnizleme.tsx      ← Canlı A4 Editör & Önizleme (Font/Punto/Sütun Canlı Render)
-│   │   ├── MatProblemSoruAyarlari.tsx  ← Açık Uçlu Problem Ayar Paneli
-│   │   ├── MatProblemKazanimPicker.tsx← 1-8. Sınıf MEB Kazanım Seçici
-│   │   ├── MatProblemCevapAnahtari.tsx ← Adım Adım Çözüm & Cevap Anahtarı Modal
-│   │   └── components/                 ← Araç Çubuğu, Dizgi Araçları, Butonlar & Modallar
-│   └── sheet-renderers/
-│       └── MatProblemRenderer.tsx      ← Modüle özel A4 Renderer & Print-Wrapper
-├── services/
-│   ├── matProblemService.ts            ← Modüle özel Ana Servis (CRUD, Firestore & IndexedDB)
-│   ├── generators/
-│   │   └── mathProblemGenerator.ts     ← Modüle özel Gemini 2.5 Flash AI Jeneratörü
-│   └── offlineGenerators/
-│       └── matProblem.ts               ← Modüle özel Offline Şablon Üreteci
-├── hooks/
-│   └── useMatProblemManager.ts         ← Modüle özel İş Mantığı & Veri Yönetim Hook'u
-└── utils/
-    └── problemPdfGenerator.ts          ← Modüle özel A4 PDF & Yazdırma Motoru
+Bu mimari, projenin 10 lider uzmanının ortak denetiminden geçirilerek tasarlanmıştır:
+
+| Lider Uzman | Sorumluluk & Onay Kriteri |
+| :--- | :--- |
+| **Prof. Dr. Görkem Çetin** *(Baş Grafiker & Vektör Mimarı)* | Tüm geometri, koordinat sistemi ve veri analizi grafikleri DOM'dan bağımsız, lokal `(0,0)` orijinli `HybridObjectSpec[]` ve `strokeUniform: true` ile üretilir; `WCAG AA` kontrastı korunur. |
+| **Prof. Dr. Zafer Aydın** *(PDF & Baskı Başmühendisi)* | KaTeX formülleri ve vektör diyagramlar `svg2pdf.js` + `Lexend` VFS gömme ile 300/600 DPI vektörel A4 PDF'e basılır; taşma ve kırpılma sıfırdır. |
+| **Elif Yıldız** *(Pedagoji Direktörü)* | Her problemde `pedagogicalNote`, ZPD uyumlu 3 kademeli ipucu ve ilk soruda özgüven inşası bulunur. |
+| **Dr. Ahmet Kaya** *(Klinik & MEB Direktörü)* | MEB 2024–2025 kazanım kodlarına (`M.4`–`M.8`) tam uyum; tanı koyucu dil ve öğrenci başarısızlığını görünür kılan UI kesinlikle yoktur. |
+| **Bora Demir** *(Sistem Mimarı & Güvenlik)* | `any` tipi yasak; tüm hatalar `AppError` ile döner; API katmanında `RateLimiter` ve `Zod` doğrulaması zorunludur. |
+| **Selin Arslan** *(AI Mimarisi & Orkestrasyon)* | "Sıfır Halüsinasyon" ilkesi: Sayısal değerler ve çözüm `mathjs` + `nerdamer` ile deterministik hesaplanır; `gemini-3.8-flash` yalnızca doğrulanmış sayıları MEB senaryosuna giydirir. |
+| **Emre Tan** *(UI/UX & Bilişsel Ergonomi)* | Sıfır bilişsel yük; öğrenci kâğıdında ferah kareli/noktalı çözüm alanı (`roughjs`). |
+| **Dr. Canan Kaya** *(Psikometri & Ölçme)* | MEB açık uçlu puanlama rubriği (Adım 1, Adım 2, Sonuç) ve kazanım bazlı ölçme göstergeleri. |
+| **Doç. Dr. Leyla Korkmaz** *(KVKK & Yasal Mevzuat)* | Öğrenci adı + tanı + skor asla birlikte export edilmez; `showSolution: false` iken cevap anahtarı öğrenci katmanına sızmaz. |
+| **Kaan Arslan** *(Sıfır Hata & QA Lead)* | `npx tsc --noEmit` 0 hata, `vitest` birim testleri ve `npm run build` yeşil olmadan faz kapanmaz. |
+
+---
+
+## 2. Entegre Edilecek Açık Kaynak GitHub Repoları
+
+| Katman | GitHub Reposu & Paket | Hedef Modül | Çözdüğü Sorun & Ürettiği Çıktı |
+| :--- | :--- | :--- | :--- |
+| **Tekrarlanabilir Rastgelelik** | `davidbau/seedrandom` (`seedrandom`) | `mathSeedEngine.ts` | Öğretmenin ürettiği bir LGS kâğıdını aynı tohum koduyla (ör. `LGS-8492`) birebir yeniden üretmesini ve A/B grubu paralel varyantlar oluşturmasını sağlar. |
+| **Sayısal Doğrulama & Birim** | `josdejong/mathjs` (`mathjs`) | `mathVerifier.ts` | AI çıktısındaki tüm aritmetik, üslü/köklü ifade ve birim dönüşümlerini (`cm² -> m²`, `dk -> sa`) deterministik doğrular; uyuşmazlıkta soruyu reddeder. |
+| **Sembolik Cebir (CAS)** | `jiggzson/nerdamer` (`nerdamer`) | `symbolicSolver.ts` | Denklem çözme, çarpanlara ayırma, özdeşlikler ve eşitsizlikleri sembolik çözerek %100 doğru cevap anahtarı üretir. |
+| **Adım Adım Çözüm** | `google/mathsteps` (`mathsteps`) | `stepBreakdown.ts` | 7–8. sınıf cebirsel ifadeler ve denklem çözümlerini pedagojik ara adımlara böler. |
+| **Matematik Tipografisi** | `KaTeX/KaTeX` (`katex`) | `mathLatexRenderer.ts` | Kesir, karekök, üslü ifade ve denklemleri A4 kâğıtta matbaa kalitesinde render eder. |
+| **Analitik Geometri** | `jsxgraph/jsxgraph` (`jsxgraph`) | `buildGeometryDiagram.ts` | Üçgen, benzerlik, dönüşüm geometrisi ve koordinat düzlemi çizimlerini headless SVG olarak üretir. |
+| **Veri Analizi Grafikleri** | `d3/d3-shape` + `d3/d3-scale` | `buildMathCharts.ts` | LGS veri analizi (daire, sütun, çizgi grafiği) sorularını düzenlenebilir `<path d="...">` vektörlerine çevirir. |
+
+### Kurulum Komutu
+
+```bash
+npm install seedrandom mathjs nerdamer mathsteps katex jsxgraph d3-scale
+npm install --save-dev @types/seedrandom @types/katex @types/d3-scale
 ```
 
 ---
 
-## 🛠️ 3. Premium Üst Araç Çubuğu & Dizgi Kontrolleri
+## 3. "Sıfır Halüsinasyon" 4 Katmanlı Üretim Boru Hattı
 
-### 🌟 Ana Araç Çubuğu Butonları & İşlevleri:
-- 👁️ **Önizleme**: A4 çalışma kâğıdını canlı düzenleme ve baskı görünümü arasında anlık geçiş yaptırır.
-- ✓ **Cevap Anahtarı**: Her açık uçlu problemin adım adım çözümünü ve matematiksel açıklamasını içeren Cevap Anahtarı modalını açar.
-- 📋 **Geçmiş (History)**: Üretilen problem çalışma kâğıtlarının versiyonlanmış geçmişini listeleyip geri yükler.
-- 💾 **Kaydet**: Problemleri IndexedDB ve Firestore'a kaydederek `SavedWorksheetsView` ekranına aktarır.
-- 🔗 **Paylaş**: Çalışma kâğıdını güvenli benzersiz URL bağlantısıyla dışa açar.
-- 👤 **Öğrenciye Ata**: `StudentSelector` modalı ile problemi belirli bir öğrenciye ödev olarak atar.
-- 📚 **Kitapçığa Ekle**: `FascicleStudio` / Fasikül üreticisine problemi bir sayfa olarak aktarır.
-- 🖨️ **PDF Yazdır**: `printService` ve `@react-pdf/renderer` ile yüksek çözünürlüklü A4 PDF çıktısı alır.
-
-### 🎨 Tipografi, Kenar Boşluğu & A4 Dizgi Araçları:
-
-| Ayar Grubu | Seçenekler | İşlev ve Kullanım |
-|---|---|---|
-| **Tasarım (Font)** | `Lexend` (Disleksi Uyumlu), `Inter`, `Times New Roman` | Öğrencinin okuma ihtiyacına uygun font tercihi. |
-| **Punto (Font Size)** | `9pt`, `10pt`, `11pt`, `12pt` | Problem metinlerinin ve çizim alanlarının yazı büyüklüğü. |
-| **Yerleşim (Margins)** | `Dar` (Narrow), `Orta` (Normal), `Geniş` (Wide) | A4 sayfasının kenar boşlukları ve yazdırma alanı padding'i. |
-| **Sütun Düzeni** | 📄 `Tek Sütun`, 📖 `Çift Sütun` | Problemlerin A4 sayfasında tek sütunda mı yoksa 2'li yan yana mı dizileceği. |
-| **Metin Hizalama** | ⫷ `Sola Hizala`, ⫹ `İki Yana Yasla (Justify)` | Problem metninin okunabilirlik hizalaması. |
-| **Satır Aralığı** | `Sıkı` (Tight), `Normal`, `Ayrık` (Relaxed) | Satır takibi için satır yüksekliği (`line-height`) ayarı. |
+```
+[1] Parametrik Şablon (seedrandom)
+         ↓ (deterministik sayılar + değişkenler)
+[2] Sembolik & Sayısal Çözüm (nerdamer + mathjs + mathsteps)
+         ↓ (kesin sonuç + ara adımlar + puanlama rubriği)
+[3] MEB/LGS Gerçek Hayat Senaryosu (gemini-3.8-flash + Zod)
+         ↓ (doğrulanmış sayılarla hikâye + pedagogicalNote + 3 ipucu)
+[4] Headless Vektör & A4 Çıktı (jsxgraph + d3 + roughjs + KaTeX)
+         ├── Öğrenci Nüshası (showSolution: false, kareli çözüm alanı)
+         └── Öğretmen Nüshası (showSolution: true, rubrik + pedagogicalNote)
+```
 
 ---
 
-## 🌐 4. Ana Sayfa & Navigasyon Entegrasyonu (Kod Haritası)
+## 4. Veri Sözleşmeleri (`types/mathStudio.ts`)
 
-1. **`src/constants/studios.ts`**:
-   `STUDIO_GROUPS` altındaki `'Alan Stüdyoları'` grubuna ekleme yapılması:
-   ```typescript
-   {
-     id: 'mat-problem-studyosu',
-     label: 'Matematik Problem Stüdyosu',
-     icon: 'fa-square-root-variable',
-     color: 'text-cyan-500',
-     actionType: 'callback'
-   }
-   ```
-2. **`src/constants/views.ts`**: `VIEWS.MAT_PROBLEM_STUDYOSU = 'mat-problem-studyosu'`
-3. **`src/types/core.ts`**: `ViewType` union tipine `'mat-problem-studyosu'` eklenmesi.
-4. **`src/types/activity.ts`**: `ActivityType.MAT_PROBLEM = 'mat-problem-studyosu'` tanımı.
-5. **`src/components/Sidebar.tsx` & `src/components/AppHeader.tsx`**: `onOpenMatProblemStudyosu` callback'i ve menü ikonu.
-6. **`src/App.tsx` & `src/hooks/useNavigationLogic.ts`**: `currentView === 'mat-problem-studyosu'` router şartı.
+```typescript
+export type LgsDifficulty = 'Temel' | 'Orta' | 'LGS_Yeni_Nesil';
 
----
+export interface RubricStep {
+  stepNumber: number;
+  description: string;
+  points: number;
+  expectedExpression?: string;
+}
 
-## 🔐 5. Admin Paneli & RBAC Yetki Matrisi Entegrasyonu
-
-1. **`src/types/rbac-advanced.ts`**:
-   - `PermissionModule` union tipine `'mat-problem-studyosu'` eklenmesi.
-   - `MODULE_LABELS['mat-problem-studyosu'] = 'Matematik Problem Stüdyosu'` tanımı.
-   - `MODULE_CATEGORIES['central-studios']` grubuna `'mat-problem-studyosu'` dahil edilmesi.
-2. **`src/services/rbac.ts`**:
-   Süper Admin, Admin ve Öğretmen rollerine `mat-problem-studyosu` için varsayılan yetkiler atanması.
-3. **`src/components/AdminDashboard/PermissionsIDE.tsx`**:
-   RBAC Yetki Matrisi arayüzünde `mat-problem-studyosu` simgesi ve kontrol butonlarının görünür kılınması.
-4. **`src/components/AdminUserManagement.tsx`**:
-   Kullanıcı rol yönetimi matrisinde `Matematik Problem Stüdyosu` yetki kutucuğu.
-
----
-
-## 🧠 6. Problem Türleri & Gemini 2.5 Flash JSON Şeması
-
-### Kaldırılan Öğeler:
-- ❌ Çoktan Seçmeli Şıklar (A, B, C, D)
-- ❌ Sadece Rakamlardan Oluşan Kuru İşlemler (ör. `45 x 12 = ?`)
-
-### Desteklenen Problem Formatları:
-1. **Gerçek Yaşam Senaryoları**: Alışveriş, harçlık hesabı, zaman/saat problemleri, yol/mesafe, çevre/alan, kesirli tarifler.
-2. **Beceri Temelli (LGS/PISA) Problemler**: Çok adımlı mantık yürütme, tablo ve grafik okuma gerektiren açık uçlu sorular.
-3. **Şema & Model Destekli Problemler**: Kutu modeli, denklem şeması ve çözüm adımları desteği olan özel eğitim dostu problemler.
-
-### AI JSON Schema Yapısı:
-```json
-{
-  "pedagogicalNote": "Öğretmen için aktivitenin eğitsel amacı...",
-  "baslik": "Gerçek Yaşam Matematik Problemleri",
-  "sinif": 5,
-  "kazanimlar": ["M.5.1.1.2"],
-  "problemler": [
-    {
-      "id": "prob-1",
-      "soruMetni": "Ahmet Manavdan kilosu 25 TL olan elmadan 3 kg...",
-      "verilenler": ["Elma kilosu: 25 TL", "Alınan miktar: 3 kg"],
-      "istenenler": "Toplam ödenecek tutar",
-      "cozumAdimlari": ["1. Adım: 25 x 3 işlemi yapılır.", "2. Adım: Cevap 75 TL bulunur."],
-      "dogruCevap": "75 TL",
-      "semaTipi": "kutu-modeli"
-    }
-  ]
+export interface MathProblemScenario {
+  id: string;
+  seed: string;
+  mebCode: string; // Örn: 'M.8.1.2.1'
+  difficulty: LgsDifficulty;
+  title: string;
+  storyText: string;
+  questionText: string;
+  questionLatex?: string;
+  /** Deterministik doğrulama sonucu */
+  verifiedAnswer: string;
+  answerLatex?: string;
+  /** 3 kademeli ZPD ipucu */
+  hints: [string, string, string];
+  /** Adım adım çözüm (google/mathsteps veya şablon) */
+  solutionSteps: string[];
+  /** MEB Açık Uçlu Puanlama Rubriği */
+  rubric: RubricStep[];
+  /** Zorunlu öğretmen notu */
+  pedagogicalNote: string;
+  /** Opsiyonel vektör görsel verisi */
+  visualSpec?: {
+    kind: 'geometry' | 'chart' | 'coordinate' | 'fraction';
+    payload: Record<string, unknown>;
+  };
 }
 ```
 
 ---
 
-## 🚀 7. Uygulama Adımları Kontrol Listesi
+## 5. Dosya Mimarisi ve Uygulama Fazları
 
-- [ ] **Faz 1: Tipler & Zustand Store (`types/matProblem.ts`, `store/useMatProblemStore.ts`)**
-  - Ultra-modüler açık uçlu problem veri modelleri, font, punto, sütun, hizalama ve araç çubuğu state store'u kurulacak.
-- [ ] **Faz 2: AI Jeneratör & Servis (`services/generators/mathProblemGenerator.ts`, `services/matProblemService.ts`)**
-  - Gemini 2.5 Flash açık uçlu problem jeneratörü ve IndexedDB/Firestore servisi yazılacak.
-- [ ] **Faz 3: Ultra-Modüler UI Editör (`components/MatProblemStudyosu/`)**
-  - `MatProblemStudyosu` dizini altında bağımsız UI editör, önizleme, MEB kazanım picker, araç çubuğu ve cevap anahtarı modalı hazırlanacak.
-- [ ] **Faz 4: A4 Renderer & PDF Motoru (`components/sheet-renderers/MatProblemRenderer.tsx`, `utils/problemPdfGenerator.ts`)**
-  - A4 baskı düzeni, font/punto/sütun canlı render motoru ve PDF indirme mekanizması tamamlanacak.
-- [ ] **Faz 5: Navigasyon & RBAC Entegrasyonu**
-  - `studios.ts`, `Sidebar.tsx`, `App.tsx`, `rbac-advanced.ts` ve Admin Paneli yetki matrisine modül eksiksiz bağlanacak.
-- [ ] **Faz 6: Test ve Verification**
-  - `npx tsc --noEmit --skipLibCheck` ile tip doğrulaması ve build kontrolü yapılacak.
+| Faz | Hedef Dosyalar | Sorumluluk |
+| :---: | :--- | :--- |
+| **M1** | `src/types/mathStudio.ts`, `src/services/mathStudio/mathSeedEngine.ts` | `seedrandom` tabanlı deterministik tohum üretimi ve A/B grubu paralel varyant motoru. |
+| **M2** | `src/services/mathStudio/mathVerifier.ts`, `symbolicSolver.ts`, `stepBreakdown.ts` | `mathjs` + `nerdamer` + `mathsteps` ile AI halüsinasyon doğrulayıcı ve adım adım çözüm kırılımı. |
+| **M3** | `src/services/mathStudio/lgsScenarioGenerator.ts` | `gemini-3.8-flash` + Zod şeması ile MEB kazanımlı açık uçlu senaryo, `pedagogicalNote`, 3 ipucu ve rubrik üretimi. |
+| **M4** | `src/services/hybridStudio/strategies/buildMathCharts.ts`, `buildGeometryDiagram.ts` | `d3-scale` / `jsxgraph` ile lokal `(0,0)` orijinli headless `HybridObjectSpec[]` geometri ve veri analizi grafikleri. |
+| **M5** | `src/components/MathStudio/` | Kazanım ağacı seçici, A/B grubu butonu, KaTeX önizleme, Hibrit Stüdyo'ya aktarım ve vektörel PDF export. |
+| **M6** | `tests/mathVerifier.test.ts`, `tests/lgsScenario.test.ts`, `tests/mathVisuals.test.ts` | Deterministik doğrulama, seed tekrarlanabilirliği, `showSolution: false` sızdırmazlık ve rubrik toplam puan testleri. |
+
+---
+
+## 6. Üretime Hazır Uygulama Şablonları
+
+### 6.1. Deterministik Tohum & A/B Grubu Motoru (`mathSeedEngine.ts`)
+
+```typescript
+import seedrandom from 'seedrandom';
+
+export class MathSeedEngine {
+  private rng: seedrandom.PRNG;
+
+  constructor(public readonly seed: string) {
+    this.rng = seedrandom(seed);
+  }
+
+  public int(min: number, max: number): number {
+    return Math.floor(this.rng() * (max - min + 1)) + min;
+  }
+
+  public pick<T>(items: readonly T[]): T {
+    return items[this.int(0, items.length - 1)];
+  }
+
+  /** Aynı kazanımdan A/B grubu paralel sınav varyantı üretir */
+  public static createVariantSeed(baseSeed: string, group: 'A' | 'B'): string {
+    return `${baseSeed}::GROUP_${group}`;
+  }
+}
+```
+
+### 6.2. Sıfır Halüsinasyon Doğrulayıcı (`mathVerifier.ts`)
+
+```typescript
+import { evaluate } from 'mathjs';
+import nerdamer from 'nerdamer';
+import 'nerdamer/Algebra';
+import { AppError } from '../../utils/AppError';
+
+export function verifyNumericOrSymbolic(
+  expression: string,
+  expectedAnswer: string
+): { valid: boolean; computed: string } {
+  try {
+    const computed = String(evaluate(expression));
+    const normalizedExpected = String(evaluate(expectedAnswer));
+    if (computed === normalizedExpected) {
+      return { valid: true, computed };
+    }
+  } catch {
+    // Sayısal değilse sembolik CAS (nerdamer) ile doğrula
+    try {
+      const diff = nerdamer(`simplify((${expression}) - (${expectedAnswer}))`).text();
+      if (diff === '0') {
+        return { valid: true, computed: expectedAnswer };
+      }
+    } catch {
+      // Doğrulama başarısız
+    }
+  }
+
+  throw new AppError(
+    'Üretilen matematiksel ifade doğrulanamadı.',
+    'MATH_VERIFICATION_FAILED',
+    422,
+    { expression, expectedAnswer },
+    true
+  );
+}
+```
+
+### 6.3. Zod Şeması & `pedagogicalNote` Zorunluluğu (`lgsScenarioSchema.ts`)
+
+```typescript
+import { z } from 'zod';
+
+export const lgsScenarioSchema = z.object({
+  mebCode: z.string().regex(/^M\.\d+\.\d+\.\d+\.\d+$/),
+  difficulty: z.enum(['Temel', 'Orta', 'LGS_Yeni_Nesil']),
+  title: z.string().min(5),
+  storyText: z.string().min(20),
+  questionText: z.string().min(10),
+  verifiedAnswer: z.string().min(1),
+  hints: z.tuple([z.string().min(5), z.string().min(5), z.string().min(5)]),
+  solutionSteps: z.array(z.string().min(3)).min(1),
+  rubric: z
+    .array(
+      z.object({
+        stepNumber: z.number().int().positive(),
+        description: z.string().min(5),
+        points: z.number().positive(),
+      })
+    )
+    .min(1),
+  pedagogicalNote: z.string().min(15),
+});
+```
+
+---
+
+## 7. Test Matrisi ve Kalite Kapıları (Faz M6)
+
+| Test Dosyası | Doğrulanan Kurallar | Hedef Test |
+| :--- | :--- | :---: |
+| `tests/mathVerifier.test.ts` | `mathjs` birim/işlem doğrulama, `nerdamer` sembolik denklem kontrolü, hatalı AI çıktısında `AppError` fırlatma | 6 |
+| `tests/lgsScenario.test.ts` | `seedrandom` ile A/B grubu tekrarlanabilirliği, `pedagogicalNote` zorunluluğu, `showSolution: false` iken cevap gizliliği | 6 |
+| `tests/mathVisuals.test.ts` | `jsxgraph` / `d3-scale` lokal `(0,0)` orijin kuralı, `strokeUniform: true`, A4 marj sınırları | 5 |
+
+### Zorunlu Çalıştırma Komutları
+
+```bash
+npx vitest run tests/math*.test.ts tests/lgs*.test.ts
+npx tsc --noEmit
+npm run build
+```
+
+---
+
+## 8. Zorunlu Kalite & Kabul Kapıları
+
+1. **Sıfır Halüsinasyon:** AI tarafından üretilen her sayısal cevap `mathjs` / `nerdamer` doğrulamasından geçemezse `AppError('MATH_VERIFICATION_FAILED')` fırlatılır ve otomatik yeniden denenir.
+2. **Sızdırmazlık:** Öğrenci A4 çıktısında `verifiedAnswer`, `solutionSteps` ve `rubric` alanları kesinlikle render edilmez (`showSolution === false`).
+3. **Seed Tekrarlanabilirliği:** Aynı `seed` ile üretilen iki kâğıt birebir aynı sayısal değerleri ve cevap anahtarını üretir.
+4. **Derleme & Test:** `npx tsc --noEmit` (0 hata), `npx vitest run tests/math*.test.ts` (%100 yeşil) ve `npm run build` başarılı olmalıdır.

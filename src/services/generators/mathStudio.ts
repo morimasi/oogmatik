@@ -143,11 +143,14 @@ export const generateOfflineMathStudioProblems = (config: MathProblemConfig): {
             id: `p_offline_${Date.now()}_${i}`,
             text: finalText,
             answer: finalAnswer,
-            operationHint: res.hint,
+            operationHint: config.includeHints === false ? undefined : res.hint,
             type: finalType,
             options,
             steps: res.steps,
-            svgCode: res.svgCode
+            svgCode:
+                config.includeVisuals === false
+                    ? undefined
+                    : res.svgCode?.replace(/font-family="sans-serif"/g, 'font-family="Lexend, sans-serif"')
         });
     }
 
