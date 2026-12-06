@@ -96,6 +96,20 @@ export type HybridGeneratorStrategy =
 /** Katman kaynağı: jeneratör, kullanıcı veya raster arka plan. */
 export type HybridOrigin = 'generator' | 'user' | 'generator-bg';
 
+/** Yeni vektör bileşen türleri (Faz 9-14 geriye uyumlu genişletme) */
+export type ExtendedHybridKind =
+  | 'sketch-frame'
+  | 'sketch-divider'
+  | 'tracing-guide'
+  | 'tracing-glyph'
+  | 'fraction-slice'
+  | 'matrix-cell'
+  | 'symmetry-grid-line'
+  | 'symmetry-axis'
+  | 'symmetry-polygon'
+  | 'vector-avatar'
+  | 'vector-icon';
+
 /** Baskı katmanı: içerik veya yalnız öğretmen için ek açıklama. */
 export type HybridLayer = 'content' | 'annotation';
 
