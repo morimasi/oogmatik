@@ -1,5 +1,6 @@
 import { ActivityType } from '../../types';
 import { MathMemoryCardsConfig } from './MathMemoryCardsConfig';
+import { ProceduralMazeConfig } from './ProceduralMazeConfig';
 import { FindLetterPairConfig } from './FindLetterPairConfig';
 import { ReadingSudokuConfig } from './ReadingSudokuConfig';
 import { SyllableMasterLabConfig } from './SyllableMasterLabConfig';
@@ -133,6 +134,7 @@ export const ActivityConfigRegistry: Record<string, unknown> = {
   [ActivityType.SEMANTIC_LINKER]: SemanticLinkerConfig,
   [ActivityType.SARI_KITAP_STUDIO]: SariKitapStudioConfig,
   [ActivityType.LETTER_MAZE_TEST]: LetterMazeTestConfig,
+  [ActivityType.PROCEDURAL_MAZE]: ProceduralMazeConfig,
   [ActivityType.INFOGRAPHIC_CONCEPT_MAP]: InfographicConceptMapConfig,
   [ActivityType.INFOGRAPHIC_5W1H_BOARD]: Infographic5W1HBoardConfig,
   // AUTONOM_CONFIG_REGISTRY_START

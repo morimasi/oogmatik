@@ -402,6 +402,13 @@ export const ACTIVITIES: Activity[] = [
     defaultStyle: { columns: 1 }
   },
   {
+    id: ActivityType.PROCEDURAL_MAZE,
+    title: 'Prosedürel Labirent',
+    description: 'Görsel tarama, grafomotor kontrol ve planlama için özelleştirilebilir labirentler.',
+    icon: 'fa-solid fa-compass',
+    defaultStyle: { columns: 1 }
+  },
+  {
     id: ActivityType.SARI_KITAP_STUDIO,
     title: 'Sarı Kitap Stüdyosu',
     description: 'Öğrenme güçlüğü profil değerlendirmesi ve profesyonel içerik üretimi stüdyosu.',

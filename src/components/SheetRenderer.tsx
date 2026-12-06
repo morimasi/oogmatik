@@ -15,6 +15,7 @@ import {
 
 import { ReadingStudioContentRenderer } from './ReadingStudio/ReadingStudioContentRenderer';
 import { VisualInterpretationSheet } from './sheets/visual/VisualInterpretationSheet';
+import { ProceduralMazeSheet } from './sheets/visual/ProceduralMazeSheet';
 import { BrainTeasersSheet } from './sheets/logic/BrainTeasersSheet';
 import { KavramHaritasiSheet } from './sheets/verbal/KavramHaritasiSheet';
 import { EsAnlamliKelimelerSheet } from './sheets/verbal/EsAnlamliKelimelerSheet';
@@ -641,6 +642,10 @@ export const SheetRenderer = React.memo(
 
     if (activityType === ActivityType.LETTER_MAZE_TEST) {
       return withWrapper(<LetterMazeTestSheet data={resolvedData as unknown as any} settings={settings} />);
+    }
+
+    if (activityType === ActivityType.PROCEDURAL_MAZE) {
+      return withWrapper(<ProceduralMazeSheet data={resolvedData as unknown as any} />);
     }
 
     if (activityType === ActivityType.NUMBER_LOGIC_RIDDLES) {

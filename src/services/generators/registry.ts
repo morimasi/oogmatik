@@ -12,6 +12,7 @@ import { generateLETTER_CONNECTFromAI } from '../../modules/activities/letter-co
 import { generateOfflineLETTER_CONNECT } from '../../modules/activities/letter-connect/offlineGenerators';
 import { generateHARF_BAGLAMAFromAI } from '../../modules/activities/harf-baglama/generators';
 import { generateOfflineHARF_BAGLAMA } from '../../modules/activities/harf-baglama/offlineGenerators';
+import { generateOfflineProceduralMaze } from '../offlineGenerators/proceduralMaze';
 
 // AUTONOM_IMPORTS_START
 // AUTONOM_IMPORTS_END
@@ -129,6 +130,10 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.LETTER_MAZE_TEST]: {
     ai: offlineGenerators.generateOfflineLetterMazeTest,
     offline: offlineGenerators.generateOfflineLetterMazeTest,
+  },
+  [ActivityType.PROCEDURAL_MAZE]: {
+    ai: generateOfflineProceduralMaze,
+    offline: generateOfflineProceduralMaze,
   },
   [ActivityType.MIRROR_LETTERS]: {
     ai: offlineGenerators.generateOfflineMirrorLetters,
