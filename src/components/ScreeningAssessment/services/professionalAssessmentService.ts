@@ -29,9 +29,11 @@ export interface AdaptiveAssessmentConfig {
   pacingLabel: string;
 }
 
-export const buildStudentProfileContext = (context: ProfessionalAssessmentContext): string => {
+export const buildStudentProfileContext = (context: ProfessionalAssessmentContext & { studentId?: string | null }): string => {
+  // KVKK Madde 6: AI promptuna doğrudan öğrenci adı yerine anonim kod gönderilir.
+  const anonymousCode = context.studentId ? `OGR-${context.studentId.slice(0, 6).toUpperCase()}` : 'OGR-ANONIM';
   const sections = [
-    `Öğrenci: ${context.studentName}`,
+    `Öğrenci Kodu: ${anonymousCode}`,
     `Yaş: ${context.age}`,
     `Sınıf: ${context.grade}`,
     `Güçlü Yönler: ${context.strengths?.join(', ') || 'belirtilmemiş'}`,
