@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { PhonologicalScoringEngine } from '../src/services/phonological/phonologicalScoringEngine';
 import { ProsodyAnalyzer } from '../src/services/audio/ProsodyAnalyzer';
+import { NeuralTtsService } from '../src/services/audio/NeuralTtsService';
 
 describe('LiveReadingCoach v3.0 — Fonolojik & Prosodi Motoru', () => {
   it('kelime zaman damgalarından >800ms duraksamaları doğru tespit eder', () => {
@@ -40,5 +41,10 @@ describe('LiveReadingCoach v3.0 — Fonolojik & Prosodi Motoru', () => {
     expect(estimated).not.toBeNull();
     expect(estimated!).toBeGreaterThan(190);
     expect(estimated!).toBeLessThan(210);
+  });
+
+  it('NeuralTtsService boş metinde güvenli şekilde none döner', async () => {
+    const mode = await NeuralTtsService.speakTurkish('   ');
+    expect(mode).toBe('none');
   });
 });
