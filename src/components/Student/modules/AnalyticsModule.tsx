@@ -162,7 +162,7 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
                   </div>
                   <p className="text-[10px] text-[var(--text-muted)] mt-1 line-clamp-2">{a.report.overallSummary}</p>
                   <div className="flex flex-wrap gap-1.5 mt-2">
-                    {a.report.chartData.slice(0, 4).map((d: any, j: number) => (
+                    {(a.report?.chartData || []).slice(0, 4).map((d: any, j: number) => (
                       <span key={j} className="text-[9px] font-medium text-[var(--text-muted)] bg-[var(--bg-secondary)] px-1.5 py-0.5 rounded">
                         {d.label}: {d.value}
                       </span>

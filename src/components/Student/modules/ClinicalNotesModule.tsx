@@ -222,7 +222,7 @@ export const ClinicalNotesModule = ({ studentId, studentName }: { studentId: str
                         {note.author}
                       </span>
                       <div className="flex gap-1">
-                        {note.tags.slice(0, 2).map((tag, i) => (
+                        {(note.tags || []).slice(0, 2).map((tag, i) => (
                           <span key={i} className="text-[8px] font-medium text-[var(--accent-color)] bg-[var(--accent-muted)] px-1.5 py-0.5 rounded">{tag}</span>
                         ))}
                         {note.tags.length > 2 && (
