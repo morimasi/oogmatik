@@ -3,6 +3,8 @@ import { calculateNormativeScore, resolveAgeBand } from '../src/components/Scree
 import { estimateAbilityEAP, selectNextItem, type CatItem } from '../src/components/ScreeningAssessment/services/adaptiveCatService';
 import { analyzeKinematics } from '../src/components/ScreeningAssessment/services/kinematicAnalysis';
 import { buildStudentProfileContext } from '../src/components/ScreeningAssessment/services/professionalAssessmentService';
+import { evaluateReadingFluency } from '../src/components/ScreeningAssessment/services/FluencyAudioAnalyzer';
+import { convertSubTestsToScreeningResult } from '../src/components/ScreeningAssessment/services/cognitiveBatteryAdapter';
 
 describe('degerv2 — Bilişsel Değerlendirme v2 Servisleri', () => {
   it('yaş grubuna göre normatif z-skoru ve persentil hesaplar', () => {
@@ -63,5 +65,35 @@ describe('degerv2 — Bilişsel Değerlendirme v2 Servisleri', () => {
     });
     expect(ctx).not.toContain('Ahmet Yılmaz');
     expect(ctx).toContain('OGR-STU_12');
+  });
+
+  it('FluencyAudioAnalyzer WCPM ve doğruluk oranını hesaplar', () => {
+    const res = evaluateReadingFluency('Ali topu tut ve koş', 'Ali topu tuttu ve koş', 30, 1);
+    expect(res.totalWords).toBe(5);
+    expect(res.correctWords).toBe(4);
+    expect(res.wcpm).toBe(8);
+    expect(res.accuracyRate).toBe(80);
+    expect(res.errors).toHaveLength(1);
+    expect(res.pauseCount).toBe(1);
+  });
+
+  it('cognitiveBatteryAdapter yaşa göre normatif persentil etiketi üretir', () => {
+    const screening = convertSubTestsToScreeningResult(
+      [
+        {
+          testId: 'selective_attention',
+          name: 'Seçici Dikkat',
+          score: 80,
+          rawScore: 16,
+          totalItems: 20,
+          avgReactionTime: 450,
+          accuracy: 80,
+          status: 'completed',
+          timestamp: Date.now(),
+        },
+      ],
+      { studentName: 'Test Öğrenci', age: 9, grade: '3. Sınıf' }
+    );
+    expect(screening.categoryScores.attention.riskLabel).toContain('%');
   });
 });
