@@ -260,4 +260,30 @@ export class PhonologicalScoringEngine {
       recommendations,
     };
   }
+
+  public static analyzeHesitationsFromTimestamps(
+    timestamps: Array<{ word: string; startMs: number; endMs: number }>,
+    thresholdMs = 800
+  ): { hesitationCount: number; totalHesitationMs: number; averageHesitationMs: number; flaggedWordIndices: number[] } {
+    if (timestamps.length < 2) return { hesitationCount: 0, totalHesitationMs: 0, averageHesitationMs: 0, flaggedWordIndices: [] };
+    let hesitationCount = 0, totalHesitationMs = 0;
+    const flaggedWordIndices: number[] = [];
+    for (let i = 1; i < timestamps.length; i++) {
+      const gap = Math.max(0, timestamps[i].startMs - timestamps[i - 1].endMs);
+      if (gap > thresholdMs) { hesitationCount += 1; totalHesitationMs += gap; flaggedWordIndices.push(i); }
+    }
+    const averageHesitationMs = hesitationCount > 0 ? Math.round(totalHesitationMs / hesitationCount) : 0;
+    return { hesitationCount, totalHesitationMs, averageHesitationMs, flaggedWordIndices };
+  }
+
+  public static computeProsodyVarianceScore(f0SamplesHz: number[]): number {
+    const valid = f0SamplesHz.filter((hz) => Number.isFinite(hz) && hz >= 75 && hz <= 450);
+    if (valid.length < 3) return 50;
+    const mean = valid.reduce((acc, v) => acc + v, 0) / valid.length;
+    const variance = valid.reduce((acc, v) => acc + (v - mean) ** 2, 0) / valid.length;
+    const stdDev = Math.sqrt(variance);
+    if (stdDev < 8) return 45;
+    if (stdDev <= 45) return Math.min(100, Math.round(55 + (stdDev / 45) * 45));
+    return Math.max(60, Math.round(100 - (stdDev - 45) * 0.4));
+  }
 }
