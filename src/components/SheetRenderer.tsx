@@ -660,7 +660,8 @@ export const SheetRenderer = React.memo(
       (activityType === ActivityType.INFOGRAPHIC_STUDIO ||
         (activityType &&
           String(activityType).startsWith('INFOGRAPHIC_') &&
-          String(activityType) !== String(ActivityType.INFOGRAPHIC_SHORT_ANSWER))) &&
+          String(activityType) !== String(ActivityType.INFOGRAPHIC_SHORT_ANSWER) &&
+          String(activityType) !== String(ActivityType.INFOGRAPHIC_CONCEPT_MAP))) &&
       resolvedData
     ) {
       return withWrapper(<InfographicRenderer data={resolvedData as unknown as any} settings={settings} />);

@@ -128,7 +128,9 @@ export const InfographicRenderer: React.FC<InfographicRendererProps> = ({ data }
                 {label && (
                   <span style={{ fontWeight: '700', marginRight: '6px', color: themeConfig?.accentColor ?? '#6366F1' }}>{label}</span>
                 )}
-                {block.content}
+                {typeof block.content === 'string' || typeof block.content === 'number'
+                  ? block.content
+                  : JSON.stringify(block.content ?? '')}
               </div>
             );
           })}
