@@ -6,6 +6,9 @@ import { MarkdownRenderer } from '../../Common/MarkdownRenderer';
 import { getTemplateById } from '../templates/registry';
 import { BrandedLoadingAnimation } from '../../shared/BrandedLoadingAnimation';
 import type { GeneratedContentPayload, PageData } from '../../../types/superStudio';
+import { DyslexiaToolbar, ReadingRulerOverlay } from './DyslexiaToolbar';
+import { useTurkishTTS } from '../../../hooks/useTurkishTTS';
+import { evaluateTurkishReadability } from '../../../utils/turkishReadability';
 
 interface A4PreviewPanelProps {
 }
@@ -97,6 +100,25 @@ export const A4PreviewPanel: React.FC<A4PreviewPanelProps> = () => {
     }
   };
 
+  const [bionicEnabled, setBionicEnabled] = useState(false);
+  const [syllableEnabled, setSyllableEnabled] = useState(false);
+  const [rulerEnabled, setRulerEnabled] = useState(false);
+  const { isSpeaking, speak, stop } = useTurkishTTS();
+
+  const currentPageContent = allPages[safePageIndex]?.content ?? '';
+  const readability = useMemo(
+    () => evaluateTurkishReadability(currentPageContent, 4),
+    [currentPageContent]
+  );
+
+  const handleToggleSpeak = () => {
+    if (isSpeaking) {
+      stop();
+    } else if (currentPageContent.trim()) {
+      speak(currentPageContent.replace(/[#*_`]/g, ''));
+    }
+  };
+
   const goToPage = (index: number) => {
     if (!Number.isFinite(index)) return;
     setCurrentPageIndex(clampPageIndex(index, totalPages));
@@ -105,6 +127,7 @@ export const A4PreviewPanel: React.FC<A4PreviewPanelProps> = () => {
   return (
     <div className="flex-1 flex flex-col h-full bg-slate-900 overflow-hidden">
       {/* İşlevsel Araç Çubuğu (Toolbar) */}
+      <ReadingRulerOverlay active={rulerEnabled} />
       <div className="h-16 border-b border-slate-800 bg-slate-900/40 backdrop-blur-xl flex items-center justify-between px-6 z-20 shadow-lg">
         <div className="flex items-center text-slate-400 text-sm">
           <span className="text-teal-400 mr-3 relative flex h-3 w-3">
@@ -194,6 +217,23 @@ export const A4PreviewPanel: React.FC<A4PreviewPanelProps> = () => {
 
         <ActionToolbar />
       </div>
+
+      {totalPages > 0 && (
+        <div className="px-6 py-2 border-b border-slate-800/80 bg-slate-900/60 print:hidden">
+          <DyslexiaToolbar
+            bionicEnabled={bionicEnabled}
+            onToggleBionic={() => setBionicEnabled((v) => !v)}
+            syllableEnabled={syllableEnabled}
+            onToggleSyllable={() => setSyllableEnabled((v) => !v)}
+            rulerEnabled={rulerEnabled}
+            onToggleRuler={() => setRulerEnabled((v) => !v)}
+            isSpeaking={isSpeaking}
+            onToggleSpeak={handleToggleSpeak}
+            atesmanScore={readability.atesmanScore}
+            levelLabel={readability.levelLabel}
+          />
+        </div>
+      )}
 
       {/* A4 Canvas Area */}
       <div className="flex-1 overflow-y-auto p-12 flex flex-col items-center custom-scrollbar pb-32 space-y-12">
