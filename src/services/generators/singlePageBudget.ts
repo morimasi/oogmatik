@@ -66,6 +66,20 @@ const COUNT_KEYS = ['questionCount', 'count', 'blankCount', 'puzzleCount', 'word
 
 /**
  * Verilen aktivite tipi ve opsiyonlar için tek A4 bütçesini uygular.
+ *
+ * Kural #0: Her etkinlik tek A4 sayfada sığmalı (varsayılan davranış).
+ * Kullanıcı belirttiği sayaç (itemCount/questionCount/count) değerleri
+ * öncelikli olarak kullanılır; A4 boyutları aşan değerlerde bütçe sınırı
+ * klip (clip) yapılır ve kullanıcıya bilgilendirme yapılır.
+ *
+ * NOT: Bütçe maxItems'ını aşan sayılar sayfayı bölme riskini artırır.
+ * Kullanıcı A4 dışı çıktısı istiyorsanız aktif sayaç değerini iptal edip
+ * aynı aktiviteyi worksheetCount ile tekrar üretmek gerekir.
+ *
+ * İpucu: Eğer kullanıcı kendi sayaç değerini belirttiyseniz (örnekte
+ * questionCount: 10), bu değer aktif kullanılır ancak A4 sınırı aşıyorsa
+ * clipped (maximum) değerle değiştirilir. Bütçe dışı sayılar için aktiviteyi
+ * worksheetCount ile multi-page üretimi tercih edebilirsiniz.
  */
 export function applySinglePageBudget<T extends Record<string, unknown>>(
   activityType: string,
@@ -74,36 +88,64 @@ export function applySinglePageBudget<T extends Record<string, unknown>>(
   const budget = SINGLE_PAGE_ITEM_BUDGET[activityType] ?? DEFAULT_FALLBACK_BUDGET;
 
   // Önce standart sayaç anahtarlarını kontrol et (itemCount, questionCount, count)
-  let rawCount: number;
-  if (typeof options.itemCount === 'number') {
-    rawCount = options.itemCount;
-  } else if (typeof options.questionCount === 'number') {
-    rawCount = options.questionCount;
-  } else if (typeof options.count === 'number') {
-    rawCount = options.count;
-  } else {
-    // Aktivite özel sayaç anahtarını kontrol et (puzzleCount, blankCount, wordCount)
-    const activitySpecificKey = ACTIVITY_COUNT_ALIASES[activityType];
-    if (activitySpecificKey && typeof options[activitySpecificKey] === 'number') {
-      rawCount = options[activitySpecificKey];
-    } else {
-      rawCount = budget.defaultItems;
-    }
+  // Aktivite özel sayaç anahtarlarını (alias'lar) da kontrol et
+  let rawCount: number | undefined;
+  const userProvidedCount = typeof options.itemCount === 'number'
+    ? options.itemCount
+    : typeof options.questionCount === 'number'
+      ? options.questionCount
+      : typeof options.count === 'number'
+        ? options.count
+        : undefined;
+
+  // Kullanıcı activity-specific alias (puzzleCount, blankCount, wordCount gibi)
+  // ile sayaç belirlediyseniz, bunu da priority olarak kabul et
+  let aliasProvidedCount: number | undefined;
+  if (typeof options.puzzleCount === 'number') {
+    aliasProvidedCount = options.puzzleCount;
+  } else if (typeof options.blankCount === 'number') {
+    aliasProvidedCount = options.blankCount;
+  } else if (typeof options.wordCount === 'number') {
+    aliasProvidedCount = options.wordCount;
   }
 
-  const clampedCount = Math.max(1, Math.min(rawCount, budget.maxItems));
+  // Kullanıcı sayaçını belirtmişse onu temel değer olarak kullan;
+// A4 bütçe sınırını aşanlarda maxItems ile clipped yapılır.
+// Önce direkt sayaç, sonra alias, sonra default
+  let rawCountValue: number;
+  if (userProvidedCount !== undefined) {
+    rawCountValue = userProvidedCount;
+  } else if (aliasProvidedCount !== undefined) {
+    rawCountValue = aliasProvidedCount;
+  } else {
+    // Kullanıcı belirlememişse bütçe varsayılanını kullan
+    rawCountValue = budget.defaultItems;
+  }
+
+  // Bütçe maxItems'i uygula (Kural #0: her etkinlik tek sayfada sığmalı)
+  // Kullanıcı değerini korur; A4 sınırı aşıyorsa clipped yapılır.
+  let clampedCount: number;
+  if (rawCountValue > budget.maxItems) {
+    // Kullanıcı sayacı bütçe sınırını aşıyorsa clipped yapılır
+    clampedCount = budget.maxItems;
+  } else {
+    // Kullanıcı sayacı bütçe içindeyse koruyarak kullan
+    clampedCount = rawCountValue;
+  }
+  // En az 1 olmasını sağla
+  clampedCount = Math.max(1, clampedCount);
 
   const result: Record<string, unknown> = {
     ...options,
     itemCount: clampedCount,
   };
 
-  // Standart sayaç anahtarlarını da güncelle
+  // Standart sayaç anahtarlarını da güncelle (clamped değer ile)
   COUNT_KEYS.forEach((key) => {
     if (typeof options[key] === 'number') result[key] = clampedCount;
   });
 
-  // Aktivite özel sayaç değerini de koru
+  // Aktivite özel sayaç değerini de koru (clamped değer ile)
   const primaryAlias = ACTIVITY_COUNT_ALIASES[activityType];
   if (primaryAlias) result[primaryAlias] = clampedCount;
 
