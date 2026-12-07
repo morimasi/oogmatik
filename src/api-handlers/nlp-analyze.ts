@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
-import { evaluateTurkishReadability, syllabifyTurkishWord } from '../../src/utils/turkishReadability';
+import { evaluateTurkishReadability, syllabifyTurkishWord } from '../utils/turkishReadability';
 
 const AnalyzeRequestSchema = z.object({
   text: z.string().min(1).max(10000),

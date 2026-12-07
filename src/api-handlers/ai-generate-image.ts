@@ -1,10 +1,10 @@
 // @ts-ignore
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Buffer } from 'buffer';
-import { corsMiddleware } from '../../src/utils/cors.js';
-import { RateLimiter } from '../../src/services/rateLimiter.js';
-import { RateLimitError } from '../../src/utils/AppError.js';
-import { logInfo, logError, logWarn } from '../../src/utils/logger.js';
+import { corsMiddleware } from '../utils/cors.js';
+import { RateLimiter } from '../services/rateLimiter.js';
+import { RateLimitError } from '../utils/AppError.js';
+import { logInfo, logError, logWarn } from '../utils/logger.js';
 
 const rateLimiter = new RateLimiter();
 

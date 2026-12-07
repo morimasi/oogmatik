@@ -65,6 +65,26 @@
   ],
   "rewrites": [
     {
+      "source": "/api/ai/generate-image",
+      "destination": "/api/router?route=ai-generate-image"
+    },
+    {
+      "source": "/api/nlp/analyze",
+      "destination": "/api/router?route=nlp-analyze"
+    },
+    {
+      "source": "/api/ocr/generate-variations",
+      "destination": "/api/router?route=ocr-generate-variations"
+    },
+    {
+      "source": "/api/sari-kitap/generate",
+      "destination": "/api/router?route=sari-kitap-generate"
+    },
+    {
+      "source": "/api/vision-studio/analyze",
+      "destination": "/api/router?route=vision-studio-analyze"
+    },
+    {
       "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }

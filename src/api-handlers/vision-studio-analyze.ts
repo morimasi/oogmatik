@@ -18,15 +18,15 @@ import { v4 as uuid } from 'uuid';
 import {
   AnalyzeRequestSchema,
   GeneratedActivitySchema,
-} from '../../src/utils/schemas/visionStudio.js';
-import type { GeneratedActivity } from '../../src/types/visionStudio.js';
+} from '../utils/schemas/visionStudio.js';
+import type { GeneratedActivity } from '../types/visionStudio.js';
 import {
   dedupeByTitle,
   normalizeActivityDraft,
   normalizeAnalysis,
   type NormalizedActivityDraft,
-} from '../../src/utils/visionStudio/normalizeActivity.js';
-import { encodeActivity } from '../../src/utils/visionStudio/persistenceCodec.js';
+} from '../utils/visionStudio/normalizeActivity.js';
+import { encodeActivity } from '../utils/visionStudio/persistenceCodec.js';
 
 const DEFAULT_MODEL = 'gemini-1.5-flash';
 const CANDIDATE_MODELS = [

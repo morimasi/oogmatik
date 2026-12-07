@@ -4,12 +4,12 @@
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { generateVariations } from '../../src/services/ocrVariationService.js';
-import type { VariantGenerationConfig, VariationRequest } from '../../src/services/ocrVariationService.js';
-import type { OCRResult } from '../../src/types.js';
-import { corsMiddleware } from '../../src/utils/cors.js';
-import { RateLimiter } from '../../src/services/rateLimiter.js';
-import { RateLimitError } from '../../src/utils/AppError.js';
+import { generateVariations } from '../services/ocrVariationService.js';
+import type { VariantGenerationConfig, VariationRequest } from '../services/ocrVariationService.js';
+import type { OCRResult } from '../types.js';
+import { corsMiddleware } from '../utils/cors.js';
+import { RateLimiter } from '../services/rateLimiter.js';
+import { RateLimitError } from '../utils/AppError.js';
 
 const rateLimiter = new RateLimiter();
 

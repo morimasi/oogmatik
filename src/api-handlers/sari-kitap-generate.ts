@@ -5,11 +5,11 @@
  * Pipeline: CORS → Rate Limit → Zod Validation → Gemini 2.5 Flash → JSON Repair → Response
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { corsMiddleware } from '../../src/utils/cors.js';
-import { RateLimiter } from '../../src/services/rateLimiter.js';
-import { RateLimitError, AppError, InternalServerError } from '../../src/utils/AppError.js';
-import { logError } from '../../src/utils/errorHandler.js';
-import { tryRepairJson } from '../../src/utils/jsonRepair.js';
+import { corsMiddleware } from '../utils/cors.js';
+import { RateLimiter } from '../services/rateLimiter.js';
+import { RateLimitError, AppError, InternalServerError } from '../utils/AppError.js';
+import { logError } from '../utils/errorHandler.js';
+import { tryRepairJson } from '../utils/jsonRepair.js';
 
 const MASTER_MODEL = 'gemini-2.5-flash-lite'; // Katman 1: Ultra Hızlı & Ekonomik
 const rateLimiter = new RateLimiter();
@@ -43,8 +43,8 @@ function validatePromptSecurity(text: string): boolean {
 }
 
 // ─── Build Gemini Prompt ────────────────────────────────────────
-import { getPromptBuilder } from '../../src/services/generators/sariKitap/shared.js';
-import { SariKitapConfig } from '../../src/types/sariKitap.js';
+import { getPromptBuilder } from '../services/generators/sariKitap/shared.js';
+import { SariKitapConfig } from '../types/sariKitap.js';
 
 function buildPrompt(config: Record<string, unknown>, sourcePdfReference?: string): string {
     try {
