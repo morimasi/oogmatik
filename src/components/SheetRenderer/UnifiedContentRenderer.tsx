@@ -781,7 +781,7 @@ export const UnifiedContentRenderer = ({
     <div
       ref={rootRef}
       className={hideWrapper ? "w-full flex-1 flex flex-col" : "w-full flex flex-col items-center gap-10 no-scrollbar scroll-smooth"}
-      id={hideWrapper ? undefined : "print-container"}
+      id={hideWrapper ? undefined : "worksheet-pages"}
       onClick={() => {
         // Boş alana tıklamak yalnızca seçimi bırakır; tasarımcı açık kalır.
         if (isEditorOpen) setSelectedBlockId(null);

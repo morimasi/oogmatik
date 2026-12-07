@@ -37,6 +37,35 @@ const CONTINUATION_CHIP_HEIGHT = 20;
 /** Ölçüm toleransı — alt piksel yuvarlamalarında gereksiz bölmeyi önler */
 const FIT_TOLERANCE = 1.005;
 
+/** Tek sayfaya ölçeklemeye izin verilen en fazla taşma oranı */
+export const SINGLE_PAGE_FIT_MAX_OVERFLOW = 1.35;
+
+/** Okunabilirliği korumak için en küçük ölçek (altına inilirse sayfalanır) */
+export const SINGLE_PAGE_FIT_MIN_SCALE = 0.72;
+
+/**
+ * Hafif taşan bir sayfayı tek kağıda sığdırmak için gereken ölçeği hesaplar.
+ * Aşırı taşmada (okunamayacak kadar küçültecekse) `null` döner; çağıran
+ * sayfalama yolunu kullanır.
+ */
+export const computeSinglePageFitScale = (
+  contentHeightPx: number,
+  availableHeightPx: number,
+  maxOverflow = SINGLE_PAGE_FIT_MAX_OVERFLOW,
+  minScale = SINGLE_PAGE_FIT_MIN_SCALE
+): number | null => {
+  if (!Number.isFinite(contentHeightPx) || contentHeightPx <= 0) return null;
+  if (!Number.isFinite(availableHeightPx) || availableHeightPx <= 0) return null;
+  if (contentHeightPx <= availableHeightPx * FIT_TOLERANCE) return 1;
+
+  const allowedOverflow = Math.max(1, maxOverflow);
+  if (contentHeightPx > availableHeightPx * allowedOverflow) return null;
+
+  const scale = availableHeightPx / contentHeightPx;
+  if (!Number.isFinite(scale) || scale < minScale || scale >= 1) return null;
+  return scale;
+};
+
 // ─── Sayfa Kutusu ───────────────────────────────────────────────────────────
 
 export interface PageBox {
@@ -560,24 +589,74 @@ const isFlowChild = (el: HTMLElement): boolean => {
 };
 
 /**
+ * Sayfa "kromu" (başlık şeridi, alt bilgi, sayfa numarası) içerik sayılmayan
+ * elemanlar. Bu elemanlar sayfalama blokları arasına girerse tek başına
+ * kalan bir sonraki sayfa üretir (yalnızca "Devam" rozeti + alt bilgi).
+ */
+const isPageChrome = (el: HTMLElement): boolean => {
+  if (el.tagName === 'FOOTER') return true;
+  const cls = typeof el.className === 'string' ? el.className : '';
+  if (cls.includes('no-print')) return true;
+  if (/(^|[\s_-])(page-)?footer([\s_-]|$)/i.test(cls)) return true;
+  const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+  // A4PageShell alt bilgisi: "... • SAYFA 1 / 1". Metin kısa tutulur ki
+  // içinde alt bilgi bulunan büyük içerik kapları yanlışlıkla elenmesin.
+  return text.length > 0 && text.length < 240 && /SAYFA\s*\d+\s*\/\s*\d+/i.test(text);
+};
+
+/**
  * Sayfanın asıl içerik konteynerini bulur.
  * Önce açık işaret (`data-page-content`, `.print-content-area`),
- * yoksa tek çocuklu sarmalayıcı zinciri aşağı inilir.
+ * yoksa sayfa kromu (alt bilgi, footer,başlık çerçevesi) dışında
+ * TEK bir çocuk kalan sarmalayıcı zinciri aşağı inilir.
+ *
+ * İpucu: filtered children sayısı 1 ise inilir; 0 veya >1 ise
+ * mevcut düğüm asıl içerik sınırıdır ve inilmemeli. Böylece
+ * alt bilgi sadece bir kardeş olsa bile içerik köküne dahil edilmez.
  */
-const findContentRoot = (page: HTMLElement): HTMLElement => {
+export const findPageContentRoot = (page: HTMLElement): HTMLElement => {
   const explicit = page.querySelector<HTMLElement>('[data-page-content="true"], .print-content-area');
   if (explicit) return explicit;
 
   let node: HTMLElement = page;
-  for (let depth = 0; depth < 6; depth += 1) {
-    const children = Array.from(node.children).filter(
+  for (let depth = 0; depth < 8; depth += 1) {
+    // Tüm çocukları al, sadece print-chrome'ları dışarıda bırak
+    const allChildren = Array.from(node.children).filter(
       (c): c is HTMLElement => c instanceof HTMLElement && !isHiddenForPrint(c)
     );
-    if (children.length !== 1) break;
-    node = children[0];
+    if (allChildren.length === 0) break;
+
+    // Sayfa kromu (footer, "SAYFA x / y" metni, no-print sınıfları) filtrele
+    const contentChildren = allChildren.filter((c) => !isPageChrome(c));
+
+    // Eğer filtered children sayısı 1 ise, aşağı in.
+    // 0 ise (sadece chrome kaldıysa) döngü biter, mevcut düğüme dön.
+    // >1 ise bu düğüm kendisi içerik sınırıdır; inilmemeli.
+    if (contentChildren.length === 1) {
+      node = contentChildren[0];
+    } else {
+      // 0 veya >1: bu düğüm asıl içerik alanı (veya içerik yok).
+      // Döngü biter, mevcut node'ı döndür.
+      break;
+    }
   }
   return node;
 };
+
+/**
+ * Bir sayfalama grubunda gerçekten yazdırılabilir içerik var mı?
+ * Yalnızca krom (alt bilgi/boş sarmalayıcı) kalan gruplar sayfa üretmemeli;
+ * aksi halde "Devam · 2/2 + alt bilgi" dışında hiçbir şey içermeyen boş
+ * sayfalar oluşur.
+ */
+const hasRenderableGroupContent = (nodes: HTMLElement[]): boolean =>
+  nodes.some((node) => {
+    if ((node.textContent ?? '').trim().length > 0) return true;
+    if (node.querySelector('img, svg, canvas, video, table, input, textarea, select, hr')) {
+      return true;
+    }
+    return node.getBoundingClientRect().height > 24;
+  });
 
 /** Izgara/flex-wrap çocuklarını görsel satırlara gruplar (getBoundingClientRect + offsetTop). */
 const groupChildrenIntoRows = (kids: HTMLElement[]): HTMLElement[][] => {
@@ -1017,7 +1096,7 @@ const paginatePageElement = (
   continuationLabel: string,
   sourceIndex: number
 ): HTMLElement[] => {
-  const contentRoot = findContentRoot(page);
+  const contentRoot = findPageContentRoot(page);
   const pageHeight = Math.max(page.scrollHeight, page.getBoundingClientRect().height);
   const contentRootHeight = Math.max(contentRoot.scrollHeight, contentRoot.getBoundingClientRect().height);
   const totalHeight = Math.max(pageHeight, contentRootHeight);
@@ -1030,8 +1109,31 @@ const paginatePageElement = (
   const availableHeight =
     box.contentHeightPx - chromeHeight > 220 ? box.contentHeightPx - chromeHeight : Math.round(box.contentHeightPx * 0.9);
 
+  // Hafif taşan sayfayı bölmek yerine tek kağıda ölçekle. Bu, alt bilginin
+  // tek başına sonraki sayfaya düşmesini ve "yalnızca başlık" sayfalarını
+  // engeller; içerik eksiksiz kalır. Aşırı taşmada sayfalama korunur.
+  const fitScale = computeSinglePageFitScale(contentRootHeight, availableHeight);
+  if (fitScale !== null && fitScale < 1) {
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText =
+      `width:100%;height:${Math.max(1, Math.round(availableHeight))}px;` +
+      'overflow:hidden;box-sizing:border-box;';
+    const scaled = contentRoot.cloneNode(true) as HTMLElement;
+    scaled.style.setProperty('transform-origin', 'top left', 'important');
+    scaled.style.setProperty('transform', `scale(${fitScale})`, 'important');
+    scaled.style.setProperty('width', `${100 / fitScale}%`, 'important');
+    scaled.style.setProperty('max-width', 'none', 'important');
+    wrapper.appendChild(scaled);
+
+    const { shell } = createPageShell(page, contentRoot, [wrapper]);
+    shell.dataset.printSource = String(sourceIndex);
+    shell.dataset.printPiece = '1';
+    shell.dataset.printFitScale = fitScale.toFixed(3);
+    return [shell];
+  }
+
   const blocks = Array.from(contentRoot.children).filter(
-    (c): c is HTMLElement => c instanceof HTMLElement && isFlowChild(c)
+    (c): c is HTMLElement => c instanceof HTMLElement && isFlowChild(c) && !isPageChrome(c)
   );
   if (blocks.length === 0) return [page];
 
@@ -1187,6 +1289,9 @@ const paginatePageElement = (
   // 4) Her grup için yeni sayfa kabuğu üret
   const pages: HTMLElement[] = [];
   groups.forEach((nodes) => {
+    // Yalnızca krom/boşluk kalan gruplar yazdırılmaz (alt bilgi tek başına
+    // yeni sayfa oluşturmasın diye).
+    if (!hasRenderableGroupContent(nodes)) return;
     const { shell } = createPageShell(page, contentRoot, nodes);
     pages.push(shell);
   });

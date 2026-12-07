@@ -256,12 +256,18 @@ export const collectPages = (rootSelector: string): HTMLElement[] => {
     }
   });
 
-  // İç içe geçmiş (nested) sayfa elemanlarını filtrele: Başka bir sayfanın içinde olan alt sayfaları tekilleştir
-  const uniquePages = pages.filter((page, index) => {
-    return !pages.some((otherPage, otherIndex) => otherIndex !== index && otherPage.contains(page));
-  });
+  // Aynı sayfa birden fazla kök seçici tarafından bulunabilir (ör. iç içe
+  // iki #print-container). Önce referans bazında tekilleştir; aksi halde
+  // kopyanın kendisi "sayfayı içeren başka bir sayfa" sanılır ve TÜM sayfalar
+  // filtrelenip dışa aktarma sıfır sayfayla başarısız olur.
+  const identityUniquePages = Array.from(new Set(pages));
 
-  return uniquePages;
+  // İç içe geçmiş (nested) sayfa elemanlarını filtrele: Başka bir sayfanın içinde olan alt sayfaları tekilleştir
+  return identityUniquePages.filter((page) => {
+    return !identityUniquePages.some(
+      (otherPage) => otherPage !== page && otherPage.contains(page)
+    );
+  });
 };
 
 /**

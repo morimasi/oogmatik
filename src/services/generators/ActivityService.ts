@@ -3,6 +3,7 @@ import { GeneratorOptions, ActivityType } from '../../types';
 import { GeneratorMode, IActivityGenerator } from './core/types';
 import { GenericActivityGenerator } from './core/GenericActivityGenerator';
 import { ACTIVITY_GENERATOR_REGISTRY } from './registry';
+import { applySinglePageBudget } from './singlePageBudget';
 import * as aiGenerators from './index';
 import * as offlineGenerators from '../offlineGenerators/index';
 import mapDynamicIdToActivityType from '../../utils/dynamicIdMappings';
@@ -177,6 +178,14 @@ export class ActivityService {
         }
         // Jeneratörlerin doğru activityType üretmesi için options'a enjekte et
         (options as Record<string, unknown>).activityType = activeType;
+
+        // Kural #0 / tek A4: her etkinlik en fazla bir kağıda sığacak şekilde
+        // üretim sayısını bütçele. (Jeneratörlerin `blankCount`, `puzzleCount`
+        // gibi özel sayaç anahtarları da bütçeye çekilir.)
+        options = applySinglePageBudget(
+            activeType as unknown as string,
+            options as unknown as Record<string, unknown>
+        ) as unknown as GeneratorOptions;
 
         // [v5 BATCH PROCESSING - PARALLEL]
         // Eğer AI modu aktifse ve itemCount > 10 ise, 5'erli paketler halinde PARALEL üret

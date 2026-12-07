@@ -453,9 +453,13 @@
     .print-page {
       margin: 0 auto !important;
       padding: 0 !important;
-      /* Kenar boşlukları @page margin (5mm) ile kontrol ediliyor */
-      page-break-after: always !important;
-      break-after: page !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      /* Kenar boşlukları @page margin (8mm) ile kontrol ediliyor.
+         297mm min-height bu marjla birleşince taşma/boş sayfa üretiyordu. */
+      min-height: 0 !important;
+      height: auto !important;
+      box-sizing: border-box !important;
       position: relative !important;
       box-shadow: none !important;
       overflow: visible !important;
@@ -463,11 +467,27 @@
       background-color: white !important;
     }
 
+    .worksheet-page {
+      page-break-after: auto !important;
+      break-after: auto !important;
+    }
+
+    .print-page {
+      page-break-after: always !important;
+      break-after: page !important;
+    }
+
     /* Son sayfanın altına ekstra boş sayfa çıkmasını engelleme */
     .worksheet-page:last-of-type,
     .print-page:last-of-type {
       page-break-after: auto !important;
       break-after: auto !important;
+    }
+
+    /* Çok sayfalı etkinliklerde her yeni kağıda geç (N-up modu hariç). */
+    body:not(.a4-nup-2) .worksheet-page + .worksheet-page {
+      page-break-before: always !important;
+      break-before: page !important;
     }
 
     /* === A4 Studio: kağıt ekonomisi ve baskı kılavuzları === */

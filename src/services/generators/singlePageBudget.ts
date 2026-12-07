@@ -43,9 +43,26 @@ export const SINGLE_PAGE_ITEM_BUDGET: Record<string, SinglePageBudget> = {
   COLORFUL_SYLLABLE: { defaultItems: 6, maxItems: 8 },
   MAP_INSTRUCTION: { defaultItems: 4, maxItems: 6, maxSvgHeightPx: 420 },
   FAMILY_TREE_MATRIX: { defaultItems: 4, maxItems: 6, maxSvgHeightPx: 420 },
+  PATTERN_COMPLETION: { defaultItems: 4, maxItems: 6 },
+  ES_ANLAMLI_KELIMELER: { defaultItems: 6, maxItems: 8 },
 };
 
 const DEFAULT_FALLBACK_BUDGET: SinglePageBudget = { defaultItems: 6, maxItems: 8 };
+
+/**
+ * Bazı jeneratörler `itemCount` yerine kendi sayaç anahtarını okuyor
+ * (ör. MISSING_PARTS → `blankCount`). Bütçe yalnızca `itemCount` yazarsa
+ * bu jeneratörler varsayılan (ve A4'ü taşan) sayıda üretmeye devam eder.
+ */
+const ACTIVITY_COUNT_ALIASES: Record<string, string> = {
+  MISSING_PARTS: 'blankCount',
+  PATTERN_COMPLETION: 'puzzleCount',
+  NUMBER_LOGIC_RIDDLES: 'puzzleCount',
+  ES_ANLAMLI_KELIMELER: 'wordCount',
+};
+
+/** Seçeneklerde varsa bütçeyle birlikte güncellenecek sayaç anahtarları. */
+const COUNT_KEYS = ['questionCount', 'count', 'blankCount', 'puzzleCount', 'wordCount'] as const;
 
 /**
  * Verilen aktivite tipi ve opsiyonlar için tek A4 bütçesini uygular.
@@ -55,22 +72,42 @@ export function applySinglePageBudget<T extends Record<string, unknown>>(
   options: T
 ): T {
   const budget = SINGLE_PAGE_ITEM_BUDGET[activityType] ?? DEFAULT_FALLBACK_BUDGET;
-  const rawCount =
-    typeof options.itemCount === 'number'
-      ? options.itemCount
-      : typeof options.questionCount === 'number'
-        ? options.questionCount
-        : typeof options.count === 'number'
-          ? options.count
-          : budget.defaultItems;
+
+  // Önce standart sayaç anahtarlarını kontrol et (itemCount, questionCount, count)
+  let rawCount: number;
+  if (typeof options.itemCount === 'number') {
+    rawCount = options.itemCount;
+  } else if (typeof options.questionCount === 'number') {
+    rawCount = options.questionCount;
+  } else if (typeof options.count === 'number') {
+    rawCount = options.count;
+  } else {
+    // Aktivite özel sayaç anahtarını kontrol et (puzzleCount, blankCount, wordCount)
+    const activitySpecificKey = ACTIVITY_COUNT_ALIASES[activityType];
+    if (activitySpecificKey && typeof options[activitySpecificKey] === 'number') {
+      rawCount = options[activitySpecificKey];
+    } else {
+      rawCount = budget.defaultItems;
+    }
+  }
 
   const clampedCount = Math.max(1, Math.min(rawCount, budget.maxItems));
 
-  return {
+  const result: Record<string, unknown> = {
     ...options,
     itemCount: clampedCount,
-    ...(typeof options.questionCount === 'number' ? { questionCount: clampedCount } : {}),
-    ...(typeof options.count === 'number' ? { count: clampedCount } : {}),
-    ...(budget.maxSvgHeightPx ? { maxSvgHeightPx: budget.maxSvgHeightPx } : {}),
   };
+
+  // Standart sayaç anahtarlarını da güncelle
+  COUNT_KEYS.forEach((key) => {
+    if (typeof options[key] === 'number') result[key] = clampedCount;
+  });
+
+  // Aktivite özel sayaç değerini de koru
+  const primaryAlias = ACTIVITY_COUNT_ALIASES[activityType];
+  if (primaryAlias) result[primaryAlias] = clampedCount;
+
+  if (budget.maxSvgHeightPx) result.maxSvgHeightPx = budget.maxSvgHeightPx;
+
+  return result as T;
 }
