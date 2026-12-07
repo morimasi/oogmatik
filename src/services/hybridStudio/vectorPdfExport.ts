@@ -39,15 +39,17 @@ interface SvgPdfLike {
 }
 
 /**
- * `svg2pdf.js` UMD'si `jsPDF` global'ini import anında arar. Bu yüzden eklenti
- * yalnız dışa aktarma sırasında, global hazırlanarak tembel yüklenir; test ve
- * SSR ortamlarında modül importu patlamaz.
+ * `svg2pdf.js` modülünü güvenilir bir şekilde yükler.
+ * Tarayıcı ortamında `svg2pdf.js` UMD'si `jsPDF` global'ini aşırı erken
+ * import ederse global değişken defined olmaz; bu yüzden tanımlandıktan sonra
+ * import yapılır. Test/SSR ortamında modül hatası jamais yükseltmez.
  */
 const ensureSvgPlugin = async (): Promise<boolean> => {
-  const scope = globalThis as unknown as Record<string, unknown>;
-  if (!scope.jsPDF) scope.jsPDF = jsPDF;
+  if (typeof document === 'undefined') return false;
   try {
     await import('svg2pdf.js');
+    // svg2pdf.js, jsPDF prototype'ına svg fonksiyonunu ekler;
+    // jsPDF zaten yüklüyse prototype mevcut, aksi halde define olur.
     return typeof (jsPDF.prototype as unknown as SvgPdfLike).svg === 'function';
   } catch {
     return false;
