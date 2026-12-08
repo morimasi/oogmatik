@@ -1,186 +1,88 @@
-/** 
- * matSinavToHybridBridge - Matematik Sınav'ı Hybrid Studio formatına çevirme köprüsü 
- * MEB 2024-2025 Matematik Müfredatı 
- * Matematik Sınav Sorularını Hybrid Graphic Schema formatına dönüştürür 
- */ 
+import type { MatZorluk } from '../../types/matSinav';
 
-import type { GrafikVerisi } from '../../types/matSinav'; 
-import type { MatSoru } from '../../types/matSinav'; 
-
-import { 
-  generateEbobEkokSeed, 
-  generatePercentageSeed, 
-  generateLinearEquationSeed
-} from '../../services/mathSymbolicEngine'; 
-
-// ─── Yerel tip tanımlamaları ───
-
-type HybridGraphicSchema = { 
-  tip: string; 
-  veri: any; 
-  ozellikler: any; 
-};
-
-type HybridQuestionSchema = { 
-  id: string; 
-  baslik: string; 
-  tip: string; 
-  zorluk: 'Kolay' | 'Orta' | 'Zor'; 
-  matematikselIfade: { tür: string; ifade: string; exactAnswer: string }; 
-  grafik: HybridGraphicSchema | undefined; 
-  metadata?: { olusturmaTarihi: string }; 
-};
-
-type HybridQuestionType = string;
-
-// ─── Tip Dönüşüm Yardımcıları ───────────────────────────────────── 
-
-/** Grafik veri tipini karmaşık şemaya çevirir */ 
-function mapGrafikVeriTipi(tip: string): string | undefined { 
-  const tipMapping: Record<string, string> = { 
-    'sutun_grafigi': 'bar_chart', 
-    'pasta_grafigi': 'pie_chart', 
-    'cizgi_grafigi': 'line_chart', 
-    'sayi_dogrusu': 'number_line', 
-    'koordinat_sistemi': 'coordinate_system', 
-    'koordinat_grafigi': 'function_graph', 
-    'kesir_modeli': 'fraction_model', 
-    'ucgen': 'triangle', 
-    'dik_ucgen': 'right_triangle', 
-    'kare': 'rectangle', 
-    'dikdortgen': 'rectangle', 
-    'paralel_kenar': 'rectangle', 
-    'daire': 'circle', 
-    'aci': 'angle', 
-    'kup': 'cube_3d', 
-    'silindir': 'cylinder_3d', 
-    'koni': 'cone_3d', 
-    'piramit': 'pyramid_3d', 
-    'venn_diyagrami': 'venn_diagram', 
-    'olasilik_cark': 'probability_wheel', 
-    'simetri': 'symmetry', 
-    'nesne_grafigi': 'object_chart', 
-    'siklik_tablosu': 'frequency_table', 
-    'cetele_tablosu': 'frequency_table', 
-    'kesisen_dogrular': 'intersecting_lines', 
-    'dik_kesisen_dogrular': 'perpendicular_lines', 
-    'paralel_dogrular': 'parallel_lines', 
-    'dogru_parcasi': 'line_segment', 
-    'isin': 'ray', 
-    'dogru': 'line', 
-    'koordinat_donusum': 'coordinate_transform', 
-    default: 'default' 
-  }; 
-
-  return tipMapping[tip] || undefined; 
-} 
-
-// ─── Ana Dönüşüm Fonksiyonu ───────────────────────────────────── 
-
-/** 
- * Matematik Sınav sorusunu Hybrid Studio Question Schema'ya çevirir 
- * @param soru - Matematik Sınav soru (MatSoru tipi) 
- * @param options - İsteğe bağlı metadata dahil etme seçeneği 
- * @returns Hybrid Studio Question Schema 
- */ 
-export function matSinavToHybridBridge(soru: MatSoru, options?: { includeMetadata: boolean }): HybridQuestionSchema { 
-  const { soruMetni, grafik_verisi, dogruCevap, zorluk, kazanimKodu, cozum_anahtari } = soru; 
-
-  // ──────────────────────────────────────────────────────────────
-  // ADIMLIK 1: Deterministic Tohum Üretimi
-  // ──────────────────────────────────────────────────────────────
-  const kazanimSeedRegistry = {
-    [generateEbobEkokSeed(24, 36, 'EBOB').kazanimKodu]: generateEbobEkokSeed(24, 36, 'EBOB'),
-    [generateEbobEkokSeed(24, 36, 'EKOK').kazanimKodu]: generateEbobEkokSeed(24, 36, 'EKOK'),
-    [generatePercentageSeed(240, 25, 'indirim').kazanimKodu]: generatePercentageSeed(240, 25, 'indirim'),
-    [generateLinearEquationSeed(3, 5, -4).kazanimKodu]: generateLinearEquationSeed(3, 5, -4),
+export interface HybridQuestionSchema {
+  id: string;
+  baslik: string;
+  tip: string;
+  zorluk: MatZorluk;
+  secenekler?: string[];
+  grafik?: {
+    tip: 'sutun_grafigi' | 'pasta_grafigi' | 'cizgi_grafigi';
+    baslik?: string;
+    veri: Array<{ etiket: string; deger: number }>;
   };
+}
 
-  const seedInfo = kazanimSeedRegistry[kazanimKodu] || { parameters: { ortalama: 0 }, exactAnswer: '' };
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
 
-  // ──────────────────────────────────────────────────────────────
-  // ADIMLIK 2: Zorluk ve Tipleri Standartlaştırma
-  // ──────────────────────────────────────────────────────────────
-  let standartZorluk: 'Kolay' | 'Orta' | 'Zor' = 'Orta'; 
+const nonEmptyString = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim() ? value.trim() : undefined;
 
-  // Zorluk normalizasyonu - soru nesnesinden gelen değeri standart formata çevir
-  if (zorluk) {
-    const zorlukLower = String(zorluk).toLowerCase().trim(); 
-    if (zorlukLower === 'k' || zorlukLower === 'kolay') {
-      standartZorluk = 'Kolay';
-    } else if (zorlukLower === 'z' || zorlukLower === 'zor') {
-      standartZorluk = 'Zor';
-    } else {
-      standartZorluk = 'Orta'; // Varsayılan
-    }
-  }
+const normalizeDifficulty = (value: unknown): MatZorluk => {
+  const difficulty = nonEmptyString(value)?.toLocaleLowerCase('tr-TR');
+  if (difficulty === 'k' || difficulty === 'kolay') return 'Kolay';
+  if (difficulty === 'z' || difficulty === 'zor') return 'Zor';
+  return 'Orta';
+};
 
-  // ──────────────────────────────────────────────────────────────
-  // ADIMLIK 3: Grafik Verisini Hybrid Schema'ya Dönüştür
-  // ──────────────────────────────────────────────────────────────
-  let hybridGrafik: HybridGraphicSchema | undefined; 
+const normalizeChart = (value: unknown): HybridQuestionSchema['grafik'] => {
+  if (!isRecord(value) || !Array.isArray(value.veri)) return undefined;
 
-  if (grafik_verisi) { 
-    // grafik_verisi tipi kontrolü ve dönüşüm
-    const grafikler = Array.isArray(grafik_verisi) ? grafik_verisi : [grafik_verisi]; 
-    hybridGrafik = grafikler.map((g: GrafikVerisi) => ({ 
-      tip: mapGrafikVeriTipi(g.tip) || 'default', 
-      veri: g.veri, 
-      ozellikler: g.ozellikler 
-    }))[0]; 
-  }
+  const rawType = nonEmptyString(value.tip)?.toLocaleLowerCase('tr-TR');
+  const type: NonNullable<HybridQuestionSchema['grafik']>['tip'] | undefined =
+    rawType === 'sutun_grafigi' ||
+    rawType === 'nesne_grafigi' ||
+    rawType === 'siklik_tablosu' ||
+    rawType === 'cetele_tablosu'
+      ? 'sutun_grafigi'
+      : rawType === 'pasta_grafigi'
+        ? 'pasta_grafigi'
+        : rawType === 'cizgi_grafigi'
+          ? 'cizgi_grafigi'
+          : undefined;
+  if (!type) return undefined;
 
-  // ──────────────────────────────────────────────────────────────
-  // ADIMLIK 4: Matematiksel İfade Oluşturma
-  // ──────────────────────────────────────────────────────────────
-  const matematikselIfade = generateMatematikselIfadeFromSoru(soru); 
+  const data = value.veri.flatMap((entry) => {
+    if (!isRecord(entry)) return [];
+    const label = nonEmptyString(entry.etiket);
+    const numericValue =
+      typeof entry.deger === 'number'
+        ? entry.deger
+        : typeof entry.deger === 'string' && entry.deger.trim()
+          ? Number(entry.deger)
+          : Number.NaN;
+    return label && Number.isFinite(numericValue) ? [{ etiket: label, deger: numericValue }] : [];
+  });
+  if (data.length === 0) return undefined;
 
-  // ──────────────────────────────────────────────────────────────
-  // ADIMLIK 5: Son Schema Dönüşümü
-  // ──────────────────────────────────────────────────────────────
-  const questionSchema: HybridQuestionSchema = { 
-    id: soru.id || crypto.randomUUID(), 
-    baslik: soruMetni, 
-    tip: soru.tip as string, 
-    zorluk: standartZorluk, 
-    matematikselIfade, 
-    grafik: hybridGrafik, 
-    ...(options?.includeMetadata && { metadata: { olusturmaTarihi: new Date().toISOString() } }) 
-  }; 
+  const title = nonEmptyString(value.baslik);
+  return { tip: type, veri: data, ...(title ? { baslik: title } : {}) };
+};
 
-  return questionSchema; 
-} 
+/** Converts only student-facing question content; answer and solution fields are never read. */
+export function matSinavToHybridBridge(value: unknown): HybridQuestionSchema | null {
+  if (!isRecord(value)) return null;
 
-// ──────────────────────────────────────────────────────────────
-// 2: Matematiksel İfade Üretme
-// ──────────────────────────────────────────────────────────────
+  const baslik = nonEmptyString(value.soruMetni) ?? nonEmptyString(value.soru_metni);
+  if (!baslik) return null;
 
-/** 
- * Sorudan matematiksel ifade çıkarır 
- */ 
-function generateMatematikselIfadeFromSoru(soru: MatSoru): { tür: string; ifade: string; exactAnswer: string } { 
-  const { soruMetni, zorluk, kazanimKodu } = soru; 
+  const rawOptions = value.secenekler;
+  const secenekler = isRecord(rawOptions)
+    ? (['A', 'B', 'C', 'D'] as const)
+        .map((key) => nonEmptyString(rawOptions[key]))
+        .filter((option): option is string => option !== undefined)
+    : [];
+  const id = nonEmptyString(value.id) ?? 'mat-sinav-question';
+  const tip = nonEmptyString(value.tip) ?? nonEmptyString(value.soru_tipi) ?? 'acik_uclu';
+  const grafik = normalizeChart(value.grafik_verisi);
 
-  // Zorluk bilgisinden ifade türü çıkar
-  let ifadeTürü: string; 
-  const zorlukLower = String(zorluk).toLowerCase().trim(); 
-  if (zorlukLower === 'k' || zorlukLower === 'kolay') {
-    ifadeTürü = 'lineer_ denklem'; 
-  } else if (zorlukLower === 'z' || zorlukLower === 'zor') {
-    ifadeTürü = '% oranlamalı denklem'; 
-  } else {
-    ifadeTürü = 'genel denklem'; 
-  }
-
-  // Deterministic seed ile ifade oluştur
-  const seed = generateLinearEquationSeed(3, 5, -4); 
-  // seed returns: { kazanimKodu: string; parameters: Record<string, string | number>; exactAnswer: string; distractors: ... }
-  // Map to our expression format
-  const ifade = `${seed.exactAnswer}`; 
-
-  return { 
-    tür: ifadeTürü, 
-    ifade, 
-    exactAnswer: seed.exactAnswer 
-  }; 
-} 
+  return {
+    id,
+    baslik,
+    tip,
+    zorluk: normalizeDifficulty(value.zorluk ?? value.seviye),
+    ...(secenekler.length > 0 ? { secenekler } : {}),
+    ...(grafik ? { grafik } : {}),
+  };
+}

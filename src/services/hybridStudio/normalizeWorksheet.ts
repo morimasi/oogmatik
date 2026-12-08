@@ -41,6 +41,12 @@ export interface NormalizedChart {
   caption?: string;
 }
 
+export interface NormalizedCutoutSource {
+  items: Array<{ id: string; width: number; height: number; label?: string }>;
+  caption?: string;
+  invalidItems: number;
+}
+
 /** Noktalı yazı (tracing) satırı — `opentype.js` glif üretimi için. */
 export interface NormalizedTracingItem {
   text: string;
@@ -116,6 +122,7 @@ export interface NormalizedSheet {
   grids: NormalizedGrid[];
   tables: NormalizedTable[];
   charts: NormalizedChart[];
+  cutoutSources: NormalizedCutoutSource[];
   tracingItems: NormalizedTracingItem[];
   mathVisuals: NormalizedMathVisual[];
   svgs: Array<{ svg: string; caption?: string }>;
@@ -306,6 +313,51 @@ const chartFromPayload = (value: unknown): NormalizedChart | null => {
       : 'bar';
   const caption = firstText(value, ['baslik', 'title', 'caption', 'soruMetni']);
   return { kind, labels, values, ...(caption ? { caption } : {}) };
+};
+
+const cutoutsFromPayload = (root: Record<string, unknown>): NormalizedCutoutSource | null => {
+  if (!Array.isArray(root.cutouts)) return null;
+
+  const items: NormalizedCutoutSource['items'] = [];
+  const ids = new Set<string>();
+  let invalidItems = 0;
+  root.cutouts.forEach((value) => {
+    if (!isRecord(value)) {
+      invalidItems += 1;
+      return;
+    }
+
+    const id = firstText(value, ['id']);
+    const width = numberOrUndefined(value.width);
+    const height = numberOrUndefined(value.height);
+    if (
+      !id ||
+      ids.has(id) ||
+      width === undefined ||
+      height === undefined ||
+      width <= 0 ||
+      height <= 0
+    ) {
+      invalidItems += 1;
+      return;
+    }
+
+    ids.add(id);
+    const label = firstText(value, ['label', 'text', 'title']);
+    items.push({
+      id,
+      width,
+      height,
+      ...(label ? { label } : {}),
+    });
+  });
+
+  const caption = firstText(root, ['cutoutCaption']);
+  return {
+    items,
+    ...(caption ? { caption } : {}),
+    invalidItems,
+  };
 };
 
 const SVG_PATTERN = /<svg[\s>]/i;
@@ -776,6 +828,7 @@ export const normalizeSheet = (page: unknown): NormalizedSheet => {
     grids: [],
     tables: [],
     charts: [],
+    cutoutSources: [],
     tracingItems: [],
     mathVisuals: [],
     svgs: [],
@@ -880,6 +933,13 @@ export const normalizeSheet = (page: unknown): NormalizedSheet => {
       }
     }
 
+    if (sheet.cutoutSources.length === 0) {
+      const cutouts = cutoutsFromPayload(root);
+      if (cutouts && (cutouts.items.length > 0 || cutouts.invalidItems > 0)) {
+        sheet.cutoutSources.push(cutouts);
+      }
+    }
+
     // Noktalı yazı ve matematik görselleri
     if (sheet.tracingItems.length === 0) {
       for (const key of TRACING_ARRAY_KEYS) {
@@ -979,6 +1039,7 @@ export const isEmptySheet = (sheet: NormalizedSheet): boolean =>
   sheet.grids.length === 0 &&
   sheet.tables.length === 0 &&
   sheet.charts.length === 0 &&
+  sheet.cutoutSources.length === 0 &&
   sheet.tracingItems.length === 0 &&
   sheet.mathVisuals.length === 0 &&
   sheet.svgs.length === 0 &&

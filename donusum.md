@@ -1,6 +1,6 @@
 # Hibrit Belge & Vektör Stüdyosu ↔ Global Etkinlik Dönüşümü
 
-> **Durum:** Faz 0–14 uygulandı. Hibrit regresyon paketi 18 dosya / 125 test; TypeScript ve üretim derlemesi doğrulandı.
+> **Durum:** Faz 0–14 uygulandı. Hibrit regresyon paketi 19 dosya / 130 test; TypeScript ve üretim derlemesi doğrulandı.
 > **Sözleşme:** Bu belge, global etkinliklerin Hibrit Stüdyo içinde canlı düzenlenmesini sağlayan
 > mimarinin kalıcı referansıdır. Yeni bir etkinlik türü eklendiğinde §14 kontrol listesi uygulanır.
 
@@ -157,6 +157,9 @@ Ek olarak `INFOGRAPHIC_*` türleri `svg`, ızgara türleri (`FUTOSHIKI`, `KENDOK
 | `services/hybridStudio/strategies/buildSketchPrimitives.ts` | `roughjs` el çizimi çerçeve/ayırıcı; lokal (0,0) orijin, `strokeUniform`, deterministik `seed` |
 | `services/hybridStudio/strategies/buildTracingLayer.ts` | `opentype.js` + Lexend ile noktalı yazı; 4 çizgili kılavuz; font yoksa soluk metin + kesikli taban |
 | `services/hybridStudio/strategies/buildMathVisuals.ts` | Kesir, simetri, örüntü, açı, çubuk model ve normalize edilmiş görsel matris için düzenlenebilir Fabric nesneleri |
+| `services/hybridStudio/strategies/buildMathCharts.ts` | Üretim akışında `buildSvgLayer` tarafından çağrılan sütun grafik üreticisi; eksen ve her sütun ayrı Fabric nesnesidir |
+| `services/hybridStudio/specs/buildCutoutSpecs.ts` | Normalize edilmiş `cutouts` girdisini kesilebilir vektör parçalara dönüştürür; geçersiz/sığmayan parçalar aktarım notlarında görünür |
+| `services/hybridStudio/matSinavToHybridBridge.ts` | Kaydedilmiş MAT_SINAV soru verisini öğrenci nüshasına dönüştürür; gerçek metin/şıklar ve desteklenen sayısal grafikler korunur, cevap ve çözüm alanları dışarıda kalır |
 | `services/hybridStudio/vectorAssetRegistry.ts` | Lexend TTF + Phosphor ikon senkron önbelleği (`preloadVectorAssets`, `getLexendFont`) |
 | `services/hybridStudio/vectorExportPlan.ts` | Sayfa başına vektör/raster kararı, PDF metadata temizliği (saf fonksiyonlar) |
 | `services/hybridStudio/vectorPdfExport.ts` | Fabric `toSVG()` → `svg2pdf.js` vektörel PDF; `generator-bg` varsa raster yakalama |
@@ -181,6 +184,7 @@ sızdırmaz, deterministik kimlikler (`g_<imza>_p<sayfa>_<sıra>_<tür>`), `any`
   sayfaları `generator-bg` raster katmanı olarak basılır; saat, harita, grafik gibi alan adına özgü
   bileşenler eksik görünmez. Üstteki vektör katmanı (vurgu, not, şekil) düzenlenebilir kalır.
   `vector` moduna geçildiğinde arka plan kaldırılır ve jeneratör katmanı yeniden üretilir.
+  `renderMode` bu seçimin tek state kaynağıdır; kullanılmayan ayrı `rasterBackground` bayrağı kaldırılmıştır.
 - Gömülü modda A4 sayfa, panel boyutuna **otomatik sığdırılır** (`fitDocumentZoom` + `ResizeObserver`).
   Sayfa `transform: scale()` ile küçültüldüğü için Fabric işaretçi koordinatları upper-canvas
   gerçek/genişlik oranına bölünür; aksi halde nesneler yanlış yerde seçiliyordu.
@@ -242,7 +246,7 @@ Tek elle tetikleme: **"Katmanı yenile"**.
 | `tests/hybridEditor.test.ts` | Belge fabrikaları, taslak yaşam döngüsü, kullanıcı yalıtımı, kota ve bozuk kayıtlar | 20 |
 | `tests/hybridCollaboration.test.ts` | Oda kodu, katılımcı doğrulama, uzak değişiklik ve belge birleştirme | 14 |
 | Ek regresyon | `hybridAligningGuidelines`, `hybridEmbeddedZoom`, `hybridFidelityCapture`, `hybridFidelityMode`, `hybridGeneratorsV2`, `hybridImageGeometry`, `hybridStudioWiring`, `hybridV2Wiring` | 52 |
-| **Toplam hibrit** | 18 dosya | **125** |
+| **Toplam hibrit** | 19 dosya | **130** |
 
 Komutlar:
 
@@ -271,7 +275,7 @@ dönüştürücüler canvas'a dokunmadan `HybridObjectSpec[]` üretir ve testler
 | 3 | Ayar değişince yalnız jeneratör katmanı yenilenir, kullanıcı eklemeleri korunur | Uygulandı + testli (`hybridOriginSync`) |
 | 4 | Boş sayfa yok | Uygulandı + testli (tüm `ActivityType` × boş veri) |
 | 5 | 300 DPI PDF'te taşma yok, Lexend korunur | Akış motoru A4 sınırlarına sayfalıyor; baskı çıktısı tarayıcıda doğrulanmalı |
-| 6 | `tsc`, testler, build temiz | `tsc` 0 hata, hibrit testleri 125/125, build başarılı |
+| 6 | `tsc`, testler, build temiz | `tsc` 0 hata, hibrit testleri 130/130, build başarılı |
 
 ---
 

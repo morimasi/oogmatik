@@ -14,6 +14,7 @@ import {
   createRectSpec,
   createTextSpec,
 } from '../layout';
+import { buildMathBarChartSpecs } from './buildMathCharts';
 
 /**
  * Vektör katmanı üreticileri.
@@ -232,6 +233,22 @@ export const buildChartSpecs = (flow: PageFlow, chart: ChartInput): number => {
         })
       );
     });
+  } else if (chart.kind === 'bar') {
+    specs.push(
+      ...buildMathBarChartSpecs({
+        idPrefix: flow.nextId('math-bar-chart'),
+        left: plotLeft,
+        top: plotTop,
+        width: PLOT_WIDTH,
+        height: PLOT_HEIGHT,
+        data: labels.map((label, index) => ({
+          label,
+          value: values[index] ?? 0,
+          color: SERIES_COLORS[index % SERIES_COLORS.length],
+        })),
+        meta,
+      })
+    );
   } else {
     // Eksenler
     specs.push(
@@ -258,89 +275,51 @@ export const buildChartSpecs = (flow: PageFlow, chart: ChartInput): number => {
     );
 
     const step = labels.length > 1 ? PLOT_WIDTH / (labels.length - 1) : PLOT_WIDTH;
-    if (chart.kind === 'bar') {
-      const slot = PLOT_WIDTH / labels.length;
-      const barWidth = Math.max(10, Math.min(46, slot * 0.58));
-      values.forEach((value, index) => {
-        const barHeight = Math.max(2, (Math.max(0, value) / maxValue) * (PLOT_HEIGHT - 16));
-        const x = plotLeft + slot * index + (slot - barWidth) / 2;
-        const y = plotBottom - barHeight;
-        const color = SERIES_COLORS[index % SERIES_COLORS.length];
-        specs.push(
-          createRectSpec(flow.nextId('chart-bar'), {
-            left: x,
-            top: y,
-            width: barWidth,
-            height: barHeight,
-            fill: color,
-            stroke: color,
-            strokeWidth: 1,
-            rx: 4,
-            meta,
-            kind: 'chart-bar',
-          })
-        );
-        specs.push(
-          createTextSpec(flow.nextId('chart-value'), {
-            text: String(value),
-            left: x - 6,
-            top: y - 16,
-            width: barWidth + 12,
-            fontSize: 9.5,
-            bold: true,
-            fill: PALETTE.body,
-            align: 'center',
-            meta,
-          })
-        );
-      });
-    } else {
-      const points = values.map((value, index) => ({
-        x: plotLeft + step * index,
-        y: plotBottom - Math.max(0, value) / maxValue * (PLOT_HEIGHT - 16),
-      }));
-      points.forEach((point, index) => {
-        if (index === 0) return;
-        const previous = points[index - 1];
-        specs.push(
-          createLineSpec(flow.nextId('chart-line'), {
-            x1: previous.x,
-            y1: previous.y,
-            x2: point.x,
-            y2: point.y,
-            stroke: PALETTE.accent,
-            strokeWidth: 2.5,
-            meta,
-          })
-        );
-      });
-      points.forEach((point, index) => {
-        specs.push(
-          createCircleSpec(flow.nextId('chart-point'), {
-            left: point.x - 4,
-            top: point.y - 4,
-            radius: 4.5,
-            fill: PALETTE.paper,
-            stroke: SERIES_COLORS[index % SERIES_COLORS.length],
-            strokeWidth: 2,
-            meta,
-          })
-        );
-        specs.push(
-          createTextSpec(flow.nextId('chart-value'), {
-            text: String(values[index] ?? ''),
-            left: point.x - 16,
-            top: point.y - 20,
-            width: 32,
-            fontSize: 9,
-            bold: true,
-            fill: PALETTE.body,
-            align: 'center',
-            meta,
-          })
-        );
-      });
-    }
+    const points = values.map((value, index) => ({
+      x: plotLeft + step * index,
+      y: plotBottom - Math.max(0, value) / maxValue * (PLOT_HEIGHT - 16),
+    }));
+    points.forEach((point, index) => {
+      if (index === 0) return;
+      const previous = points[index - 1];
+      specs.push(
+        createLineSpec(flow.nextId('chart-line'), {
+          x1: previous.x,
+          y1: previous.y,
+          x2: point.x,
+          y2: point.y,
+          stroke: PALETTE.accent,
+          strokeWidth: 2.5,
+          meta,
+        })
+      );
+    });
+    points.forEach((point, index) => {
+      specs.push(
+        createCircleSpec(flow.nextId('chart-point'), {
+          left: point.x - 4,
+          top: point.y - 4,
+          radius: 4.5,
+          fill: PALETTE.paper,
+          stroke: SERIES_COLORS[index % SERIES_COLORS.length],
+          strokeWidth: 2,
+          meta,
+        })
+      );
+      specs.push(
+        createTextSpec(flow.nextId('chart-value'), {
+          text: String(values[index] ?? ''),
+          left: point.x - 16,
+          top: point.y - 20,
+          width: 32,
+          fontSize: 9,
+          bold: true,
+          fill: PALETTE.body,
+          align: 'center',
+          meta,
+        })
+      );
+    });
 
     // Etiketler
     const labelSlot = PLOT_WIDTH / Math.max(1, labels.length);

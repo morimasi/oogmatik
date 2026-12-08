@@ -31,7 +31,9 @@ import { buildWordSearchSpecs } from './specs/buildWordSearchSpecs';
 import { buildCrosswordSpecs } from './specs/buildCrosswordSpecs';
 import { buildSyllableSpecs } from './specs/buildSyllableSpecs';
 import { buildGeometrySpecs } from './specs/buildGeometrySpecs';
+import { buildCutoutSpecs } from './specs/buildCutoutSpecs';
 import { buildQrSpecs } from './specs/buildQrSpecs';
+import { matSinavToHybridBridge } from './matSinavToHybridBridge';
 import { generateMazeGrid, mazeFromMatrix } from './algorithms/maze';
 import { generateWordSearch } from './algorithms/wordSearch';
 import { generateCrossword } from './algorithms/crossword';
@@ -96,6 +98,88 @@ export interface HybridImportResult {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
+interface MatSinavPages {
+  pages: unknown[];
+  invalidQuestions: number;
+  unsupportedGraphics: number;
+}
+
+const collectMatSinavRecords = (value: unknown, seen = new Set<object>()): Record<string, unknown>[] => {
+  if (Array.isArray(value)) {
+    return value.flatMap((entry) => collectMatSinavRecords(entry, seen));
+  }
+  if (!isRecord(value) || seen.has(value)) return [];
+  seen.add(value);
+
+  if (Array.isArray(value.sorular)) return [value];
+  return [
+    ...collectMatSinavRecords(value.data, seen),
+    ...collectMatSinavRecords(value.content, seen),
+  ];
+};
+
+const findMatSinavInstruction = (value: unknown, seen = new Set<object>()): string | undefined => {
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const instruction = findMatSinavInstruction(entry, seen);
+      if (instruction) return instruction;
+    }
+    return undefined;
+  }
+  if (!isRecord(value) || seen.has(value)) return undefined;
+  seen.add(value);
+
+  for (const key of ['instruction', 'instructions', 'yönerge', 'yonerge']) {
+    const text = value[key];
+    if (typeof text === 'string' && text.trim()) return text.trim();
+  }
+  return findMatSinavInstruction(value.data, seen) ?? findMatSinavInstruction(value.content, seen);
+};
+
+const prepareMatSinavPages = (data: unknown): MatSinavPages => {
+  const exams = collectMatSinavRecords(data);
+  const instruction =
+    findMatSinavInstruction(data) ?? 'Soruları dikkatlice okuyup çözünüz.';
+  let invalidQuestions = 0;
+  let unsupportedGraphics = 0;
+  const pages: unknown[] = [];
+
+  exams.forEach((exam) => {
+    const examTitle =
+      typeof exam.baslik === 'string' && exam.baslik.trim()
+        ? exam.baslik.trim()
+        : 'Matematik Sınavı';
+    const questions = exam.sorular;
+    if (!Array.isArray(questions)) return;
+
+    questions.forEach((question, index) => {
+      const converted = matSinavToHybridBridge(question);
+      if (!converted) {
+        invalidQuestions += 1;
+        return;
+      }
+
+      if (isRecord(question) && question.grafik_verisi !== undefined && !converted.grafik) {
+        unsupportedGraphics += 1;
+      }
+
+      pages.push({
+        title: `${examTitle} — Soru ${index + 1}`,
+        instruction,
+        items: [
+          {
+            text: converted.baslik,
+            ...(converted.secenekler ? { options: converted.secenekler } : {}),
+          },
+        ],
+        ...(converted.grafik ? { grafik: converted.grafik } : {}),
+      });
+    });
+  });
+
+  return { pages, invalidQuestions, unsupportedGraphics };
+};
+
 /** Etkinlik verisini sayfa listesine açar (SheetRenderer ile aynı sarmal çözümü). */
 export const toPageList = (data: unknown): unknown[] => {
   if (data === null || data === undefined) return [{}];
@@ -131,9 +215,20 @@ export const buildHybridDocument = (input: HybridImportInput): HybridImportResul
       settings: input.settings ?? null,
     });
 
-  const pagesInput = toPageList(input.data);
+  const matSinav = input.activityType.toLocaleUpperCase('tr-TR') === 'MAT_SINAV'
+    ? prepareMatSinavPages(input.data)
+    : null;
+  const pagesInput = matSinav?.pages.length ? matSinav.pages : toPageList(input.data);
   const strategies: HybridGeneratorStrategy[] = [];
   const notes: string[] = [];
+  if (matSinav?.invalidQuestions) {
+    notes.push(`Matematik sınavı: ${matSinav.invalidQuestions} soru okunabilir soru verisi içermediği için atlandı.`);
+  }
+  if (matSinav?.unsupportedGraphics) {
+    notes.push(
+      `Matematik sınavı: ${matSinav.unsupportedGraphics} grafik desteklenen sayısal grafik türlerinden olmadığı için çizilmedi.`
+    );
+  }
   const answerKey: HybridAnswerKeyEntry[] = [];
   const flow = new PageFlow(
     { activityType: input.activityType, signature },
@@ -273,6 +368,36 @@ export const buildHybridDocument = (input: HybridImportInput): HybridImportResul
         notes.push(`Geometri ${index + 1}: ${task.operation} işlemi vektörel path olarak üretildi.`);
       } catch (error) {
         notes.push(`Geometri ${index + 1} üretilemedi: ${error instanceof Error ? error.message : 'bilinmeyen hata'}`);
+      }
+    });
+
+    sheet.cutoutSources.forEach((source, sourceIndex) => {
+      if (source.invalidItems > 0) {
+        notes.push(
+          `Kes-yapıştır ${sourceIndex + 1}: ${source.invalidItems} geçersiz veya yinelenen parça atlandı.`
+        );
+      }
+
+      if (source.items.length === 0) {
+        if (source.invalidItems === 0) {
+          notes.push(`Kes-yapıştır ${sourceIndex + 1}: parça bulunamadı.`);
+        }
+        return;
+      }
+
+      try {
+        const result = buildCutoutSpecs(flow, source.items, { caption: source.caption });
+        if (result.overflow.length > 0) {
+          notes.push(
+            `Kes-yapıştır ${sourceIndex + 1}: sayfaya sığmayan parçalar atlandı: ${result.overflow.join(', ')}.`
+          );
+        } else {
+          notes.push(`Kes-yapıştır ${sourceIndex + 1}: ${source.items.length} parça vektörel olarak eklendi.`);
+        }
+      } catch (error) {
+        notes.push(
+          `Kes-yapıştır ${sourceIndex + 1} üretilemedi: ${error instanceof Error ? error.message : 'bilinmeyen hata'}`
+        );
       }
     });
 

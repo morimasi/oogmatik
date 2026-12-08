@@ -296,4 +296,4 @@ Ayrıntılı sözleşme: `donusum.md` · Modül bilgisi: `.claude/MODULE_KNOWLED
 - **Font/ikon varlıkları**: `preloadVectorAssets()` `/fonts/Lexend-Regular.ttf`'i önbelleğe alır; Phosphor ikonları `node scripts/extract-phosphor-icons.mjs` ile `assets/phosphorIcons.ts`'e üretilir (elle düzenlenmez).
 - **Kurallar**: `answer/correctAnswer/solution` normalize edilmez; `pedagogicalNote` tuvale yazılmaz (no-print panelde gösterilir); Lexend ve WCAG AA korunur; `any` yasak.
 - **Tek panel kuralı**: A4 tasarımcısı ile hibrit stüdyo aynı anda açık kalmaz.
-- **Test kapıları**: PowerShell'de `$tests = Get-ChildItem .\tests -Filter 'hybrid*.test.ts' | ForEach-Object { $_.FullName }; npx vitest run $tests` (18 dosya / 125 test), `npx tsc --noEmit`, `npm run build`.
+- **Test kapıları**: PowerShell'de `$tests = Get-ChildItem .\tests -Filter 'hybrid*.test.ts' | ForEach-Object { $_.FullName }; npx vitest run $tests` (19 dosya / 130 test), `npx tsc --noEmit`, `npm run build`.

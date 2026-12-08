@@ -237,15 +237,18 @@ Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) mode
 
 **Alt Modüller**:
 - `layout.ts` — A4 (794×1123, marj 64/56) akış motoru `PageFlow`: otomatik sayfa bölme, metin sarma, `createTextSpec/RectSpec/LineSpec/CircleSpec/ImageSpec`, disleksi paleti
-- `normalizeWorksheet.ts` — 61+ etkinlik şekli + 15 modern blok tipi → ortak `NormalizedSheet` (başlık, yönerge, paragraf, madde, ızgara, tablo, grafik, SVG/görsel, pedagogicalNote). `answer/correctAnswer/solution` **okunmaz**
+- `normalizeWorksheet.ts` — 61+ etkinlik şekli + 15 modern blok tipi → ortak `NormalizedSheet` (başlık, yönerge, paragraf, madde, ızgara, tablo, grafik, kes-yapıştır parçaları, SVG/görsel, pedagogicalNote). `answer/correctAnswer/solution` **okunmaz**
 - `strategyRegistry.ts` — veri odaklı strateji seçimi: `tracing` → `math-visual` → `svg` → `grid` → `cards` → `text` → `cards` (asla boş sayfa)
 - `vectorAssetRegistry.ts` — Lexend TTF (opentype.js) + Phosphor ikon senkron önbelleği; `preloadVectorAssets()` açılışta yükler, font yoksa tracing güvenli fallback'e düşer
 - `strategies/buildSketchPrimitives.ts` — roughjs el çizimi çerçeve/ayırıcı; lokal (0,0) orijin, `strokeUniform: true`, deterministik `seed`
 - `strategies/buildTracingLayer.ts` — opentype.js + Lexend ile 4 çizgili kılavuz üzerinde gerçek glif yolu; font yoksa soluk `Textbox` + kesikli taban
 - `strategies/buildMathVisuals.ts` — kesir, simetri, örüntü, açı, çubuk model ve normalize edilmiş görsel matris için düzenlenebilir Fabric nesneleri
+- `strategies/buildMathCharts.ts` — aktif SVG stratejisinde sütun grafiklerini ayrı Fabric nesnelerine çizer; yinelenen etiketleri, sıfır/negatif değerleri ve geçersiz verileri ele alır
+- `specs/buildCutoutSpecs.ts` — normalize edilen açık `cutouts` girdisini kesikli çerçeveli düzenlenebilir parçalar olarak paketler; sığmayan parçalar aktarım notlarında görünür
 - `strategies/buildSvgLayer.ts` — ayrıca DiceBear avatar (`createAvatarSvg`), Phosphor ikon (`buildIconSpecs`) ve çok `<path>`'li SVG'yi ayrı nesnelere bölen `buildInlineSvgSplitSpecs`
 - `vectorExportPlan.ts` / `vectorPdfExport.ts` — sayfa başına vektör/raster kararı ve `svg2pdf.js` ile vektörel PDF (Lexend gömülü, hata halinde raster fallback)
-- `hybridImportService.ts` — `WorksheetData` → `HybridDocumentSchema` (schemaVersion 2), `toPageList`, `attachBackgroundSpecs`
+- `hybridImportService.ts` — `WorksheetData` → `HybridDocumentSchema` (schemaVersion 2), `toPageList`, `attachBackgroundSpecs`; `MAT_SINAV` kayıtlarını gerçek sorulara göre sayfalara ayırır, cevap/çözüm alanlarını dahil etmez
+- `matSinavToHybridBridge.ts` — `MatSoru` verisini öğrenciye gösterilecek soru metni, seçenekler ve desteklenen sayısal grafiklere dönüştürür; geçersiz sorular atlanır ve desteklenmeyen grafikler aktarım notuyla bildirilir
 - `hybridSyncService.ts` — `mergeGeneratorLayer` (z sırası: arka plan → jeneratör → kullanıcı); üretim imzası değişince eski raster arka planı atar, aynı imzada korur; `clampUserObjects`, `shouldRefreshGenerator`, `countObjectsByOrigin`
 - `settingsSignature.ts` — `stableStringify` + FNV-1a `buildWorksheetSignature`
 - `strategies/buildFabricGrid.ts` — hücre hücre `Rect` + `Textbox` ızgara, `buildTableSpecs` (hücre hücre düzenlenir)
@@ -259,7 +262,7 @@ Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) mode
 
 **Görünüm modu**: Varsayılan `renderMode: 'fidelity'` — etkinliğin gerçek React bileşenleriyle çizilmiş sayfaları `generator-bg` raster arka plan olarak basılır (saat/harita/grafik gibi alan adına özgü bileşenler eksik görünmez); üzerine vurgu, not ve şekil eklenebilir. `vector` modunda arka plan kaldırılır, jeneratör katmanı yeniden üretilir (her öğe tek tek düzenlenebilir). Gömülü modda sayfa panele otomatik sığdırılır; CSS `transform: scale()` altında Fabric işaretçi koordinatları ölçek oranına bölünür.
 
-**Ayar ve raster tutarlılığı**: Etkinlik üretim bütçesi yalnız varsayılan soru sayısını belirler; kullanıcının açıkça seçtiği adet korunur. A4 sınırını aşan liste içerikleri devam sayfalarına bölünür. Gömülü zoom, ölçeklenen scroll alanı yerine sabit dış görünüm alanını izler; yeni üretim imzasında eski birebir raster temizlenip güncel A4 sayfasından yeniden yakalanır.
+**Ayar ve raster tutarlılığı**: `renderMode` birebir görünüm (`fidelity`) ile düzenlenebilir vektör görünümü (`vector`) için tek state kaynağıdır; ayrı `rasterBackground` bayrağı yoktur. Etkinlik üretim bütçesi yalnız varsayılan soru sayısını belirler; kullanıcının açıkça seçtiği adet korunur. A4 sınırını aşan liste içerikleri devam sayfalarına bölünür. Gömülü zoom, ölçeklenen scroll alanı yerine sabit dış görünüm alanını izler; yeni üretim imzasında eski birebir raster temizlenip güncel A4 sayfasından yeniden yakalanır.
 
 **Raster geometrisi**: Fabric'te görselin `width`/`height` değeri hedef boyut değil **kaynak kırpma penceresidir**. Bu yüzden `buildRasterPage` rasterı doğal piksel boyutuyla (`canvas.width/height`) yazar ve A4'e sığdırmayı `scaleX/scaleY` ile yapar; `VectorCanvas.normalizeLoadedImages` eski taslaklardaki hatalı spec'leri de aynı biçime çeker (`utils/imageGeometry.ts`). Aksi halde 2.4× yakalanan sayfa yalnız sol üst dilimiyle, büyük ve kesik görünür.
 
@@ -267,7 +270,7 @@ Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) mode
 
 **Kalıcılık**: `hybridEditorDraftService` `scopeKey` ile etkinlik başına ayrı taslak yuvası (`…:activity:<ActivityType>`).
 
-**Test**: PowerShell'de `$tests = Get-ChildItem .\tests -Filter 'hybrid*.test.ts' | ForEach-Object { $_.FullName }; npx vitest run $tests` → 18 dosya / 125 test. Görsel matris normalizasyonu ve matematik görseli üretimi `hybridMathVisuals.test.ts` üzerinden uçtan uca doğrulanır.
+**Test**: PowerShell'de `$tests = Get-ChildItem .\tests -Filter 'hybrid*.test.ts' | ForEach-Object { $_.FullName }; npx vitest run $tests`. `hybridHelperIntegration.test.ts`, sütun grafik, kes-yapıştır ve MAT_SINAV veri akışlarını cevap sızıntısı denetimiyle kapsar; görsel matris normalizasyonu ve matematik görseli üretimi `hybridMathVisuals.test.ts` üzerinden uçtan uca doğrulanır.
 
 **Yazılım Mühendisi Notu**: Dönüştürücüler canvas'a dokunmaz; saf `HybridObjectSpec[]` üretir (jsdom'da test edilebilir). Yeniden üretimde sayfa sayısı korunuyorsa belge mount edilmez: `generatorSync` her sayfada `replaceLayerByOrigin('generator', …)` çağırır ve commit'ler `generator-sync` anahtarında birleşir → **tek Ctrl+Z**; sayfa sayısı değişirse belge yeniden mount edilir. Raster arka plan metni düzenlenemez; varsayılan değildir. `svg2pdf.js` UMD'si jsPDF global'i istediği için tembel yüklenir; gerçek PDF/undo/roughjs görsel doğrulaması tarayıcıda yapılmalıdır. Ayrıntılı sözleşme: kök dizindeki `donusum.md` §15.
 
