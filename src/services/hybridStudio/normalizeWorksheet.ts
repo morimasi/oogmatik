@@ -51,13 +51,22 @@ export interface NormalizedTracingItem {
 
 /** Matematik görseli — kesir, simetri, örüntü, açı, çubuk model. */
 export interface NormalizedMathVisual {
-  kind: 'fraction' | 'symmetry' | 'pattern' | 'angle' | 'bar-model';
+  kind: 'fraction' | 'symmetry' | 'pattern' | 'angle' | 'bar-model' | 'visual-matrix';
   numerator?: number;
   denominator?: number;
   axes?: 1 | 2 | 4;
   stages?: string[];
   degrees?: number;
   values?: number[];
+  gridSize?: 2 | 3;
+  cells?: Array<{
+    row: number;
+    col: number;
+    shape: 'circle' | 'square' | 'triangle' | 'diamond';
+    pattern: 'solid' | 'striped' | 'empty';
+    rotationDeg: number;
+    isMissing?: boolean;
+  }>;
   label?: string;
 }
 
@@ -347,6 +356,7 @@ const tracingFrom = (value: unknown): NormalizedTracingItem[] => {
 
 const mathVisualFromRecord = (record: Record<string, unknown>): NormalizedMathVisual | null => {
   const kindText = firstText(record, ['kind', 'type', 'tip', 'model']).toLocaleLowerCase('tr-TR');
+  const kindKey = kindText.replace(/[\s_-]+/g, '');
   const label = firstText(record, ['label', 'caption', 'baslik', 'title']) || undefined;
   const base = label ? { label } : {};
   const pick = (...keys: string[]): number | undefined => {
@@ -356,6 +366,52 @@ const mathVisualFromRecord = (record: Record<string, unknown>): NormalizedMathVi
     }
     return undefined;
   };
+
+  if (
+    kindKey.includes('visualmatrix') ||
+    kindKey.includes('örüntümatrisi') ||
+    kindKey === 'matrix'
+  ) {
+    const rawGridSize = pick('gridSize', 'size');
+    const gridSize: 2 | 3 = rawGridSize === 2 ? 2 : 3;
+    const shapes = new Set(['circle', 'square', 'triangle', 'diamond']);
+    const patterns = new Set(['solid', 'striped', 'empty']);
+    const cells = Array.isArray(record.cells)
+      ? record.cells.flatMap((entry) => {
+          if (!isRecord(entry)) return [];
+          const row = numberOrUndefined(entry.row);
+          const col = numberOrUndefined(entry.col);
+          const shape = asText(entry.shape).toLowerCase();
+          const pattern = asText(entry.pattern).toLowerCase();
+          const rotationDeg = numberOrUndefined(entry.rotationDeg) ?? 0;
+          if (
+            row === undefined ||
+            col === undefined ||
+            !Number.isInteger(row) ||
+            !Number.isInteger(col) ||
+            row < 0 ||
+            col < 0 ||
+            row >= gridSize ||
+            col >= gridSize ||
+            !shapes.has(shape) ||
+            !patterns.has(pattern)
+          ) {
+            return [];
+          }
+          return [
+            {
+              row,
+              col,
+              shape: shape as 'circle' | 'square' | 'triangle' | 'diamond',
+              pattern: pattern as 'solid' | 'striped' | 'empty',
+              rotationDeg,
+              ...(entry.isMissing === true ? { isMissing: true } : {}),
+            },
+          ];
+        })
+      : [];
+    return { kind: 'visual-matrix', gridSize, cells, ...base };
+  }
 
   if (kindText.includes('kesir') || kindText.includes('fraction') || record.denominator !== undefined) {
     const numerator = pick('numerator', 'pay', 'ust', 'part');

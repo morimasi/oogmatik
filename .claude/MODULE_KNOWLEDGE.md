@@ -242,7 +242,7 @@ Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) mode
 - `vectorAssetRegistry.ts` — Lexend TTF (opentype.js) + Phosphor ikon senkron önbelleği; `preloadVectorAssets()` açılışta yükler, font yoksa tracing güvenli fallback'e düşer
 - `strategies/buildSketchPrimitives.ts` — roughjs el çizimi çerçeve/ayırıcı; lokal (0,0) orijin, `strokeUniform: true`, deterministik `seed`
 - `strategies/buildTracingLayer.ts` — opentype.js + Lexend ile 4 çizgili kılavuz üzerinde gerçek glif yolu; font yoksa soluk `Textbox` + kesikli taban
-- `strategies/buildMathVisuals.ts` — d3-shape yay + @visx/scale bant ölçeği: kesir, simetri, örüntü, açı, çubuk model (her parça ayrı seçilebilir)
+- `strategies/buildMathVisuals.ts` — kesir, simetri, örüntü, açı, çubuk model ve normalize edilmiş görsel matris için düzenlenebilir Fabric nesneleri
 - `strategies/buildSvgLayer.ts` — ayrıca DiceBear avatar (`createAvatarSvg`), Phosphor ikon (`buildIconSpecs`) ve çok `<path>`'li SVG'yi ayrı nesnelere bölen `buildInlineSvgSplitSpecs`
 - `vectorExportPlan.ts` / `vectorPdfExport.ts` — sayfa başına vektör/raster kararı ve `svg2pdf.js` ile vektörel PDF (Lexend gömülü, hata halinde raster fallback)
 - `hybridImportService.ts` — `WorksheetData` → `HybridDocumentSchema` (schemaVersion 2), `toPageList`, `attachBackgroundSpecs`
@@ -267,7 +267,7 @@ Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) mode
 
 **Kalıcılık**: `hybridEditorDraftService` `scopeKey` ile etkinlik başına ayrı taslak yuvası (`…:activity:<ActivityType>`).
 
-**Test**: `npx vitest run tests/hybrid*.test.ts` → 11 dosya / 82 test (`hybridImport`, `hybridGridBuilder`, `hybridOriginSync`, `hybridStrategyCoverage`, `hybridDocumentMigration`, `hybridSketchAndTracing`, `hybridMathVisuals`, `hybridVectorExport` + `hybridEditor`/`hybridCollaboration`/`hybridStudioWiring` regresyonu).
+**Test**: PowerShell'de `$tests = Get-ChildItem .\tests -Filter 'hybrid*.test.ts' | ForEach-Object { $_.FullName }; npx vitest run $tests` → 18 dosya / 125 test. Görsel matris normalizasyonu ve matematik görseli üretimi `hybridMathVisuals.test.ts` üzerinden uçtan uca doğrulanır.
 
 **Yazılım Mühendisi Notu**: Dönüştürücüler canvas'a dokunmaz; saf `HybridObjectSpec[]` üretir (jsdom'da test edilebilir). Yeniden üretimde sayfa sayısı korunuyorsa belge mount edilmez: `generatorSync` her sayfada `replaceLayerByOrigin('generator', …)` çağırır ve commit'ler `generator-sync` anahtarında birleşir → **tek Ctrl+Z**; sayfa sayısı değişirse belge yeniden mount edilir. Raster arka plan metni düzenlenemez; varsayılan değildir. `svg2pdf.js` UMD'si jsPDF global'i istediği için tembel yüklenir; gerçek PDF/undo/roughjs görsel doğrulaması tarayıcıda yapılmalıdır. Ayrıntılı sözleşme: kök dizindeki `donusum.md` §15.
 

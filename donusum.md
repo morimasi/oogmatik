@@ -1,6 +1,6 @@
 # Hibrit Belge & Vektör Stüdyosu ↔ Global Etkinlik Dönüşümü
 
-> **Durum:** Faz 0–8 uygulandı. `npx tsc --noEmit` temiz, yeni hibrit testleri (60) ve üretim derlemesi doğrulandı.
+> **Durum:** Faz 0–14 uygulandı. Hibrit regresyon paketi 18 dosya / 125 test; TypeScript ve üretim derlemesi doğrulandı.
 > **Sözleşme:** Bu belge, global etkinliklerin Hibrit Stüdyo içinde canlı düzenlenmesini sağlayan
 > mimarinin kalıcı referansıdır. Yeni bir etkinlik türü eklendiğinde §14 kontrol listesi uygulanır.
 
@@ -156,7 +156,7 @@ Ek olarak `INFOGRAPHIC_*` türleri `svg`, ızgara türleri (`FUTOSHIKI`, `KENDOK
 | `services/hybridStudio/strategies/buildRasterPage.ts` | `html2canvas` ile 2.4× yakalama → `generator-bg` katmanı |
 | `services/hybridStudio/strategies/buildSketchPrimitives.ts` | `roughjs` el çizimi çerçeve/ayırıcı; lokal (0,0) orijin, `strokeUniform`, deterministik `seed` |
 | `services/hybridStudio/strategies/buildTracingLayer.ts` | `opentype.js` + Lexend ile noktalı yazı; 4 çizgili kılavuz; font yoksa soluk metin + kesikli taban |
-| `services/hybridStudio/strategies/buildMathVisuals.ts` | `d3-shape` yay + `@visx/scale` bant ölçeği: kesir, simetri, örüntü, açı, çubuk model |
+| `services/hybridStudio/strategies/buildMathVisuals.ts` | Kesir, simetri, örüntü, açı, çubuk model ve normalize edilmiş görsel matris için düzenlenebilir Fabric nesneleri |
 | `services/hybridStudio/vectorAssetRegistry.ts` | Lexend TTF + Phosphor ikon senkron önbelleği (`preloadVectorAssets`, `getLexendFont`) |
 | `services/hybridStudio/vectorExportPlan.ts` | Sayfa başına vektör/raster kararı, PDF metadata temizliği (saf fonksiyonlar) |
 | `services/hybridStudio/vectorPdfExport.ts` | Fabric `toSVG()` → `svg2pdf.js` vektörel PDF; `generator-bg` varsa raster yakalama |
@@ -234,21 +234,24 @@ Tek elle tetikleme: **"Katmanı yenile"**.
 | `tests/hybridImport.test.ts` | Dönüşüm şekli, etiketler, cevap sızdırmama, A4 sınırları, çok sayfa, modern blok katmanı, raster yerleşimi | 8 |
 | `tests/hybridDocumentMigration.test.ts` | v2 belge geri okuma (`generatorSource` korunumu) + v1 geriye uyumluluk | 2 |
 | `tests/hybridGridBuilder.test.ts` | Hücre modeli, `0 = boş` kuralı, hücre/metin sayıları, kimlik tekilliği, A4 genişliği | 6 |
-| `tests/hybridOriginSync.test.ts` | Kullanıcı katmanı korunumu, arka plan korunumu, clamp, imza karşılaştırması, kaynak sayımı | 5 |
+| `tests/hybridOriginSync.test.ts` | Kullanıcı katmanı korunumu, arka plan korunumu, clamp, imza karşılaştırması, kaynak sayımı | 6 |
 | `tests/hybridStrategyCoverage.test.ts` | Her `ActivityType` için ≥1 nesne (Kural #0), strateji seçimi, imza bütünlüğü | 4 |
-| `tests/hybridSketchAndTracing.test.ts` | roughjs lokal orijin + deterministik seed + ayırıcı; opentype Türkçe glif, 4 çizgili kılavuz, tekrar, font yokken fallback, akış entegrasyonu | 8 |
-| `tests/hybridMathVisuals.test.ts` | Kesir dilimleri/etiket, simetri eksenleri, örüntü + boş adım, açı yayı, çubuk model, normalizasyon + strateji önceliği | 7 |
-| `tests/hybridVectorExport.test.ts` | Vektör/raster sayfa kararı, plan bayrakları, PDF metadata + dosya adı sanitizasyonu | 4 |
-| Mevcut | `hybridEditor`, `hybridCollaboration`, `hybridStudioWiring` regresyonu | 38 |
-| **Toplam hibrit** | 11 dosya | **82** |
+| `tests/hybridSketchAndTracing.test.ts` | roughjs lokal orijin + deterministik seed; Türkçe glif, kılavuz, fallback ve akış entegrasyonu | 4 |
+| `tests/hybridMathVisuals.test.ts` | Kesir, simetri, örüntü, açı, çubuk model ve görsel matrisin uçtan uca aktarımı | 7 |
+| `tests/hybridVectorExport.test.ts` | Vektör/raster sayfa kararı, PDF metadata ve dosya adı sanitizasyonu | 2 |
+| `tests/hybridEditor.test.ts` | Belge fabrikaları, taslak yaşam döngüsü, kullanıcı yalıtımı, kota ve bozuk kayıtlar | 20 |
+| `tests/hybridCollaboration.test.ts` | Oda kodu, katılımcı doğrulama, uzak değişiklik ve belge birleştirme | 14 |
+| Ek regresyon | `hybridAligningGuidelines`, `hybridEmbeddedZoom`, `hybridFidelityCapture`, `hybridFidelityMode`, `hybridGeneratorsV2`, `hybridImageGeometry`, `hybridStudioWiring`, `hybridV2Wiring` | 52 |
+| **Toplam hibrit** | 18 dosya | **125** |
 
 Komutlar:
 
-```bash
-npx vitest run tests/hybrid*.test.ts
+```powershell
+$tests = Get-ChildItem .\tests -Filter 'hybrid*.test.ts' | ForEach-Object { $_.FullName }
+npx vitest run $tests
 # yeni üreticiler özelinde:
-npx vitest run tests/hybridSketchAndTracing.test.ts tests/hybridMathVisuals.test.ts \
-  tests/hybridVectorExport.test.ts
+npx vitest run tests\hybridSketchAndTracing.test.ts tests\hybridMathVisuals.test.ts `
+  tests\hybridVectorExport.test.ts
 npx tsc --noEmit
 npm run build
 ```
@@ -268,7 +271,7 @@ dönüştürücüler canvas'a dokunmadan `HybridObjectSpec[]` üretir ve testler
 | 3 | Ayar değişince yalnız jeneratör katmanı yenilenir, kullanıcı eklemeleri korunur | Uygulandı + testli (`hybridOriginSync`) |
 | 4 | Boş sayfa yok | Uygulandı + testli (tüm `ActivityType` × boş veri) |
 | 5 | 300 DPI PDF'te taşma yok, Lexend korunur | Akış motoru A4 sınırlarına sayfalıyor; baskı çıktısı tarayıcıda doğrulanmalı |
-| 6 | `tsc`, testler, build temiz | `tsc` 0 hata, hibrit testleri 60/60, build başarılı |
+| 6 | `tsc`, testler, build temiz | `tsc` 0 hata, hibrit testleri 125/125, build başarılı |
 
 ---
 
