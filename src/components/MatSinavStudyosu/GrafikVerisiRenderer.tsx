@@ -4,7 +4,7 @@
  * Zdog, d3-shape, @visx/scale, roughjs kullanarak görsel render eder 
  */ 
 
-import type { GrafikVerisi, GrafikVeriTipi } from '../../types/matSinav'; 
+import type { GrafikVerisi } from '../../types/matSinav';
 
 // ─── Tip Tanımları ─────────────────────────────────────────────── 
 

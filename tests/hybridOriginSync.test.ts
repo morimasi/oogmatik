@@ -87,7 +87,7 @@ describe('Hibrit senkronizasyon — kaynak etiketleri', () => {
     expect(last.hxId).toBe('u1');
   });
 
-  it('raster arka plan katmanını korur', () => {
+  it('aynı üretim imzasında raster arka plan katmanını korur', () => {
     const base = createEmptyDocument('Test');
     const background: HybridObjectSpec = {
       type: 'Image',
@@ -100,16 +100,57 @@ describe('Hibrit senkronizasyon — kaynak etiketleri', () => {
       width: A4_WIDTH,
       height: A4_HEIGHT,
     };
-    const current = withObjects(base, [background, userObject('u2')]);
     const generated = buildHybridDocument({
       activityType: 'X',
       data: { title: 'Yeni', items: ['A'] },
     });
+    const current = {
+      ...withObjects(base, [background, userObject('u2')]),
+      generatorSource: generated.doc.generatorSource,
+    };
 
     const { doc, stats } = mergeGeneratorLayer(current, generated.doc);
     const objects = readSnapshotObjects(doc.pages[0].canvas.json);
     expect(objects[0].hxId).toBe('bg1');
     expect(stats.keptBackground).toBe(1);
+  });
+
+  it('üretim imzası değişince eski raster arka planı temizler', () => {
+    const base = createEmptyDocument('Test');
+    const background: HybridObjectSpec = {
+      type: 'Image',
+      hxId: 'stale-bg',
+      hxKind: 'pdf-bg',
+      hxOrigin: 'generator-bg',
+      src: 'data:image/png;base64,AAAA',
+      left: 0,
+      top: 0,
+      width: A4_WIDTH,
+      height: A4_HEIGHT,
+    };
+    const generated = buildHybridDocument({
+      activityType: 'X',
+      data: { title: 'Yeni', items: ['Yeni soru'] },
+    });
+    const current: HybridDocumentSchema = {
+      ...withObjects(base, [background, userObject('u3')]),
+      generatorSource: {
+        ...(generated.doc.generatorSource ?? {
+          activityType: 'X',
+          signature: '',
+          strategy: 'cards' as const,
+          updatedAt: new Date().toISOString(),
+        }),
+        signature: 'old-signature',
+      },
+    };
+
+    const { doc, stats } = mergeGeneratorLayer(current, generated.doc);
+    const objects = readSnapshotObjects(doc.pages[0].canvas.json);
+
+    expect(objects.some((object) => object.hxId === 'stale-bg')).toBe(false);
+    expect(objects.some((object) => object.hxId === 'u3')).toBe(true);
+    expect(stats.keptBackground).toBe(0);
   });
 
   it('A4 dışına taşan kullanıcı nesnesini sayfa içine çeker', () => {

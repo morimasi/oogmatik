@@ -2,9 +2,8 @@ import { ActivityType } from '../../types/activity';
 import { GeneratorOptions } from '../../types/core';
 import * as aiGenerators from './index';
 import * as offlineGenerators from '../offlineGenerators/index';
-import { generateMatProblemSeti } from '../matProblemService';
 import { generateOfflineMatProblemSeti } from '../offlineGenerators/mathProblemOffline';
-import type { MatProblemSeti, MatProblemAyarlari } from '../../types/matProblem';
+import type { MatProblemAyarlari } from '../../types/matProblem';
 
 
 import { generateSemanticLinkerAI, generateSemanticLinkerOffline } from '../../modules/activities/semantic-linker/generators';

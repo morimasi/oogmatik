@@ -10,9 +10,14 @@ describe('SinglePageBudget', () => {
     expect(res.itemCount).toBe(SINGLE_PAGE_ITEM_BUDGET.STORY_COMPREHENSION.defaultItems);
   });
 
-  it('bütçeyi aşan itemCount değerini maxItems sınırına çekmeli', () => {
+  it('kullanıcının seçtiği itemCount değerini sayfa bütçesi aşsa da korumalı', () => {
     const res = applySinglePageBudget('FUTOSHIKI', { itemCount: 12 });
-    expect(res.itemCount).toBe(4);
+    expect(res.itemCount).toBe(12);
+  });
+
+  it('Harita Dedektifi için seçilen soru sayısını korumalı', () => {
+    const res = applySinglePageBudget('MAP_INSTRUCTION', { itemCount: 10 });
+    expect(res.itemCount).toBe(10);
   });
 
   it('Görsel & Mekansal aktivitelerde maxSvgHeightPx sınırını eklemeli', () => {
@@ -20,8 +25,8 @@ describe('SinglePageBudget', () => {
     expect(res.maxSvgHeightPx).toBe(420);
   });
 
-  it('bilinmeyen aktivite tipinde güvenli varsayılan bütçeyi uygulamalı', () => {
+  it('bilinmeyen aktivite tipinde de kullanıcının seçtiği sayıyı korumalı', () => {
     const res = applySinglePageBudget('UNKNOWN_ACTIVITY', { itemCount: 20 });
-    expect(res.itemCount).toBe(8);
+    expect(res.itemCount).toBe(20);
   });
 });

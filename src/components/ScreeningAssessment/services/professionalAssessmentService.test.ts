@@ -16,7 +16,8 @@ describe('professionalAssessmentService', () => {
       concerns: ['okuma akıcılığı', 'süreç hızı'],
     });
 
-    expect(context).toContain('Ela');
+    expect(context).toContain('OGR-ANONIM');
+    expect(context).not.toContain('Ela');
     expect(context).toContain('3. Sınıf');
     expect(context).toContain('okuma akıcılığı');
   });
@@ -47,7 +48,8 @@ describe('professionalAssessmentService', () => {
     });
 
     expect(prompt).toContain('Profesyonel değerlendirme');
-    expect(prompt).toContain('Ela');
+    expect(prompt).toContain('OGR-ANONIM');
+    expect(prompt).not.toContain('Ela');
     expect(prompt).toContain('BEP');
   });
 

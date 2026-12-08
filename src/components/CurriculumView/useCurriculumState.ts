@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { curriculumService, getActivityDomain } from '../../services/curriculumService';
-import { Curriculum, Student, CurriculumActivityStatus, CurriculumActivity, CurriculumDay } from '../../types';
+import { Curriculum, Student, CurriculumActivityStatus, CurriculumDay } from '../../types';
 import { printService } from '../../utils/printService';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useStudentStore } from '../../store/useStudentStore';

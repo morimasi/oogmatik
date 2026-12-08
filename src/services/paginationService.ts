@@ -261,6 +261,7 @@ const LIST_KEYS = [
     'items',
     'questions',
     'exercises',
+    'instructions',
     'rows',
     'sentences',
     'words',

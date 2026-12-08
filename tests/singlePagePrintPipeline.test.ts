@@ -175,10 +175,10 @@ describe('applySinglePageBudget — jeneratör sayaç takma adları', () => {
     expect(res.blankCount).toBe(4);
   });
 
-  it('mevcut özel sayaç anahtarlarını koruyarak sınırlar', () => {
+  it('mevcut özel sayaç anahtarlarında istenen sayıyı korur', () => {
     const res = applySinglePageBudget('PATTERN_COMPLETION', { puzzleCount: 12 });
-    expect(res.puzzleCount).toBe(6);
-    expect(res.itemCount).toBe(6);
+    expect(res.puzzleCount).toBe(12);
+    expect(res.itemCount).toBe(12);
   });
 });
 

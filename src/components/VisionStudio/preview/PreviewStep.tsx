@@ -20,7 +20,6 @@ import {
   ArrowDown,
   Share2,
   FileCheck2,
-  UserCheck,
   Award,
 } from 'lucide-react';
 import { v4 as uuid } from 'uuid';

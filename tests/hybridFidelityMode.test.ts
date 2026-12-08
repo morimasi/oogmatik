@@ -22,7 +22,8 @@ import {
 import { measureTextWidth } from '../src/services/hybridStudio/layout';
 import {
   registerLexendFontBuffer,
-  resetVectorAssets,
+  resetVectorAssetRegistry,
+  getLexendFont,
 } from '../src/services/hybridStudio/vectorAssetRegistry';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -138,7 +139,7 @@ describe('birebir görünüm modu', () => {
   });
 
   it('metin ölçümü Lexend yüklüyken gerçek glif genişliğini kullanır', () => {
-    resetVectorAssets();
+    resetVectorAssetRegistry();
     const estimate = measureTextWidth('çğıöşü çalışma', 14);
     expect(estimate).toBeCloseTo('çğıöşü çalışma'.length * 14 * 0.54, 5);
 
@@ -147,7 +148,8 @@ describe('birebir görünüm modu', () => {
       buffer.byteOffset,
       buffer.byteOffset + buffer.byteLength
     ) as ArrayBuffer;
-    expect(registerLexendFontBuffer(arrayBuffer)).toBe(true);
+    registerLexendFontBuffer(arrayBuffer);
+    expect(getLexendFont()).not.toBeNull();
     const measured = measureTextWidth('çğıöşü çalışma', 14);
     expect(measured).toBeGreaterThan(0);
     expect(Math.abs(measured - estimate)).toBeGreaterThan(0.5);

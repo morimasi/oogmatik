@@ -17,13 +17,13 @@ import { WhiteboardMinimap, type MinimapViewport } from './components/Whiteboard
 import { importPdfToHybridPages } from './utils/pdfImportService';
 import { useEditorHistory, useEditorShortcuts } from './hooks/useEditorHistory';
 import { useHybridCollaboration } from './hooks/useHybridCollaboration';
+import { observeFitViewport } from './embeddedZoom';
 import {
   captureElementToPng,
   downloadPngDataUrl,
   exportDataUrlToPdf,
   exportDocumentToDocx,
   exportElementToPng,
-  exportElementsToPdf,
   exportVectorPdf,
   exportHybridJson,
   exportSvgFile,
@@ -452,9 +452,7 @@ export const HybridEditor = ({
     fitDocumentZoom();
     const el = scrollStageRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(() => fitDocumentZoom());
-    observer.observe(el);
-    return () => observer.disconnect();
+    return observeFitViewport(el, fitDocumentZoom);
   }, [embedded, fitDocumentZoom]);
 
   const handlePrint = () => {

@@ -313,7 +313,7 @@ NÖROPEDAGOJİK DİSLEKSİ KURALLARI:
         ? parsedData.title
         : `${chosenTheme} Macerası`;
 
-      let text = parsedData.text || '';
+      const text = parsedData.text || '';
       if (!text || text === 'test string' || text.split(/\s+/).length < 5) {
         throw new Error('AI yanıtı yetersiz veya boş');
       }

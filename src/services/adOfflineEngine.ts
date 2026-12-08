@@ -14,7 +14,6 @@ import {
   AdScene,
   AdStudioTarget,
   AD_TARGET_LABELS,
-  AD_TARGET_DESCRIPTIONS,
   AdBrochureSection,
   AdWebSection,
   AdGoogleMeta,

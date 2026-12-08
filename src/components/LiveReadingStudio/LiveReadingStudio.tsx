@@ -32,7 +32,7 @@ import { SAMPLE_READING_PASSAGES, ReadingPassage, parseCustomTextToPassage } fro
 import { LiveReadingCoachService } from '../../services/liveReadingCoachService';
 import { ReadingSessionMetrics } from '../../services/phonological/phonologicalScoringEngine';
 import { ReadingAssessmentPdfGenerator } from '../../services/pdf/ReadingAssessmentPdfGenerator';
-import { readingSessionService, SavedReadingSession } from '../../services/readingSessionService';
+import { readingSessionService } from '../../services/readingSessionService';
 import { useStudentStore } from '../../store/useStudentStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useToastStore } from '../../store/useToastStore';
