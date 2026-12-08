@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { SavedAssessment, AssessmentReport, ActivityType, ClinicalObservation, AssessmentRoadmapItem } from '../types';
+import { SavedAssessment, AssessmentReport, ActivityType, ClinicalObservation } from '../types';
 import type { Activity } from '../types/activity';
 import { RadarChart } from './RadarChart';
 import { ACTIVITIES } from '../constants';

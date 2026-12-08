@@ -1,13 +1,14 @@
 /**
  * bdmind — Tek Sayfa (1x A4) Etkinlik Yoğunluk Bütçesi
  *
- * Varsayılan üretimde tüm global etkinliklerin tek bir A4 sayfasına
- * (~732px x 1010px net alan) sığmasını garanti eder.
- * Kullanıcı `worksheetCount > 1` seçtiğinde her sayfa yine bu bütçeye uyar.
+ * Varsayılan soru sayısını A4 yoğunluğuna göre belirler.
+ * maxItems tek sayfada rahat okunabilirlik için öneridir; kullanıcı tarafından
+ * açıkça seçilen soru sayısı hiçbir zaman bu öneriyle sessizce kırpılmaz.
  */
 
 export interface SinglePageBudget {
   defaultItems: number;
+  /** Tek A4 sayfasında rahat okunabilirlik için önerilen sayı. */
   maxItems: number;
   maxSvgHeightPx?: number;
 }
@@ -65,21 +66,10 @@ const ACTIVITY_COUNT_ALIASES: Record<string, string> = {
 const COUNT_KEYS = ['questionCount', 'count', 'blankCount', 'puzzleCount', 'wordCount'] as const;
 
 /**
- * Verilen aktivite tipi ve opsiyonlar için tek A4 bütçesini uygular.
+ * Verilen aktivite tipi ve opsiyonlar için A4 varsayılanlarını uygular.
  *
- * Kural #0: Her etkinlik tek A4 sayfada sığmalı (varsayılan davranış).
- * Kullanıcı belirttiği sayaç (itemCount/questionCount/count) değerleri
- * öncelikli olarak kullanılır; A4 boyutları aşan değerlerde bütçe sınırı
- * klip (clip) yapılır ve kullanıcıya bilgilendirme yapılır.
- *
- * NOT: Bütçe maxItems'ını aşan sayılar sayfayı bölme riskini artırır.
- * Kullanıcı A4 dışı çıktısı istiyorsanız aktif sayaç değerini iptal edip
- * aynı aktiviteyi worksheetCount ile tekrar üretmek gerekir.
- *
- * İpucu: Eğer kullanıcı kendi sayaç değerini belirttiyseniz (örnekte
- * questionCount: 10), bu değer aktif kullanılır ancak A4 sınırı aşıyorsa
- * clipped (maximum) değerle değiştirilir. Bütçe dışı sayılar için aktiviteyi
- * worksheetCount ile multi-page üretimi tercih edebilirsiniz.
+ * Açıkça belirtilen sayaçlar önceliklidir. maxItems yalnızca tek sayfalık
+ * tasarım için öneridir ve kullanıcı ayarını değiştirmez.
  */
 export function applySinglePageBudget<T extends Record<string, unknown>>(
   activityType: string,
@@ -89,7 +79,6 @@ export function applySinglePageBudget<T extends Record<string, unknown>>(
 
   // Önce standart sayaç anahtarlarını kontrol et (itemCount, questionCount, count)
   // Aktivite özel sayaç anahtarlarını (alias'lar) da kontrol et
-  let rawCount: number | undefined;
   const userProvidedCount = typeof options.itemCount === 'number'
     ? options.itemCount
     : typeof options.questionCount === 'number'
@@ -109,45 +98,24 @@ export function applySinglePageBudget<T extends Record<string, unknown>>(
     aliasProvidedCount = options.wordCount;
   }
 
-  // Kullanıcı sayaçını belirtmişse onu temel değer olarak kullan;
-// A4 bütçe sınırını aşanlarda maxItems ile clipped yapılır.
-// Önce direkt sayaç, sonra alias, sonra default
-  let rawCountValue: number;
-  if (userProvidedCount !== undefined) {
-    rawCountValue = userProvidedCount;
-  } else if (aliasProvidedCount !== undefined) {
-    rawCountValue = aliasProvidedCount;
-  } else {
-    // Kullanıcı belirlememişse bütçe varsayılanını kullan
-    rawCountValue = budget.defaultItems;
-  }
-
-  // Bütçe maxItems'i uygula (Kural #0: her etkinlik tek sayfada sığmalı)
-  // Kullanıcı değerini korur; A4 sınırı aşıyorsa clipped yapılır.
-  let clampedCount: number;
-  if (rawCountValue > budget.maxItems) {
-    // Kullanıcı sayacı bütçe sınırını aşıyorsa clipped yapılır
-    clampedCount = budget.maxItems;
-  } else {
-    // Kullanıcı sayacı bütçe içindeyse koruyarak kullan
-    clampedCount = rawCountValue;
-  }
-  // En az 1 olmasını sağla
-  clampedCount = Math.max(1, clampedCount);
+  const explicitCount = userProvidedCount ?? aliasProvidedCount;
+  const selectedCount =
+    explicitCount ?? Math.min(budget.defaultItems, budget.maxItems);
+  const count = Math.max(1, selectedCount);
 
   const result: Record<string, unknown> = {
     ...options,
-    itemCount: clampedCount,
+    itemCount: count,
   };
 
-  // Standart sayaç anahtarlarını da güncelle (clamped değer ile)
+  // Standart sayaç anahtarlarını da güncelle (seçilen değer ile)
   COUNT_KEYS.forEach((key) => {
-    if (typeof options[key] === 'number') result[key] = clampedCount;
+    if (typeof options[key] === 'number') result[key] = count;
   });
 
-  // Aktivite özel sayaç değerini de koru (clamped değer ile)
+  // Aktivite özel sayaç anahtarlarını da güncelle
   const primaryAlias = ACTIVITY_COUNT_ALIASES[activityType];
-  if (primaryAlias) result[primaryAlias] = clampedCount;
+  if (primaryAlias) result[primaryAlias] = count;
 
   if (budget.maxSvgHeightPx) result.maxSvgHeightPx = budget.maxSvgHeightPx;
 

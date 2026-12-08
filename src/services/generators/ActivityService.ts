@@ -179,9 +179,8 @@ export class ActivityService {
         // Jeneratörlerin doğru activityType üretmesi için options'a enjekte et
         (options as Record<string, unknown>).activityType = activeType;
 
-        // Kural #0 / tek A4: her etkinlik en fazla bir kağıda sığacak şekilde
-        // üretim sayısını bütçele. (Jeneratörlerin `blankCount`, `puzzleCount`
-        // gibi özel sayaç anahtarları da bütçeye çekilir.)
+        // A4 için varsayılan yoğunluğu uygula; kullanıcının açıkça belirttiği
+        // soru sayısını koru. Jeneratör özel sayaçları da eşitlenir.
         options = applySinglePageBudget(
             activeType as unknown as string,
             options as unknown as Record<string, unknown>

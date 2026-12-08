@@ -13,7 +13,8 @@ import { A4_HEIGHT, A4_WIDTH } from './layout';
  * Ayar/veri değişip jeneratör yeni içerik ürettiğinde **yalnız**
  * `hxOrigin: 'generator'` katmanı tazelenir. Kullanıcının eklediği fosforlu
  * vurgu, el çizimi, yapışkan not, KaTeX formülü, QR kod ve çerçeveler
- * (`hxOrigin: 'user'`) ile seçtiği raster arka plan (`generator-bg`) korunur.
+ * (`hxOrigin: 'user'`) korunur. Üretim imzası değiştiğinde eski raster
+ * arka plan atılır; aynı imzada kullanıcının mevcut görünümü korunur.
  *
  * Z sırası: arka plan → jeneratör içeriği → kullanıcı katmanı. Böylece
  * kullanıcı eklemeleri her zaman en üstte kalır ve yeniden üretimde
@@ -138,7 +139,13 @@ export const mergeGeneratorLayer = (
     stats.clampedUser += clamped.clamped;
     stats.keptUser += clamped.objects.length;
 
-    const background = generatedBackground.length ? generatedBackground : currentBackground;
+    const sameSourceSignature =
+      current.generatorSource?.signature === generated.generatorSource?.signature;
+    const background = generatedBackground.length
+      ? generatedBackground
+      : sameSourceSignature
+        ? currentBackground
+        : [];
     stats.keptBackground += background.length;
 
     const objects = [...background, ...generatedContent, ...clamped.objects];

@@ -246,7 +246,7 @@ Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) mode
 - `strategies/buildSvgLayer.ts` — ayrıca DiceBear avatar (`createAvatarSvg`), Phosphor ikon (`buildIconSpecs`) ve çok `<path>`'li SVG'yi ayrı nesnelere bölen `buildInlineSvgSplitSpecs`
 - `vectorExportPlan.ts` / `vectorPdfExport.ts` — sayfa başına vektör/raster kararı ve `svg2pdf.js` ile vektörel PDF (Lexend gömülü, hata halinde raster fallback)
 - `hybridImportService.ts` — `WorksheetData` → `HybridDocumentSchema` (schemaVersion 2), `toPageList`, `attachBackgroundSpecs`
-- `hybridSyncService.ts` — `mergeGeneratorLayer` (z sırası: arka plan → jeneratör → kullanıcı), `clampUserObjects`, `shouldRefreshGenerator`, `countObjectsByOrigin`
+- `hybridSyncService.ts` — `mergeGeneratorLayer` (z sırası: arka plan → jeneratör → kullanıcı); üretim imzası değişince eski raster arka planı atar, aynı imzada korur; `clampUserObjects`, `shouldRefreshGenerator`, `countObjectsByOrigin`
 - `settingsSignature.ts` — `stableStringify` + FNV-1a `buildWorksheetSignature`
 - `strategies/buildFabricGrid.ts` — hücre hücre `Rect` + `Textbox` ızgara, `buildTableSpecs` (hücre hücre düzenlenir)
 - `strategies/buildHybridCards.ts` — numaralı kart, şıklar, cevap satırları; cevap basılmaz
@@ -258,6 +258,8 @@ Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) mode
 **Imperatif API** (`VectorCanvasHandle`): `addObjectsFromJson`, `replaceLayerByOrigin`, `removeByOrigin`, `getObjectsByOrigin`, `selectByOrigin`, `groupByOrigin`, `getGeneratorSignature`, `getSnapshotObjects`.
 
 **Görünüm modu**: Varsayılan `renderMode: 'fidelity'` — etkinliğin gerçek React bileşenleriyle çizilmiş sayfaları `generator-bg` raster arka plan olarak basılır (saat/harita/grafik gibi alan adına özgü bileşenler eksik görünmez); üzerine vurgu, not ve şekil eklenebilir. `vector` modunda arka plan kaldırılır, jeneratör katmanı yeniden üretilir (her öğe tek tek düzenlenebilir). Gömülü modda sayfa panele otomatik sığdırılır; CSS `transform: scale()` altında Fabric işaretçi koordinatları ölçek oranına bölünür.
+
+**Ayar ve raster tutarlılığı**: Etkinlik üretim bütçesi yalnız varsayılan soru sayısını belirler; kullanıcının açıkça seçtiği adet korunur. A4 sınırını aşan liste içerikleri devam sayfalarına bölünür. Gömülü zoom, ölçeklenen scroll alanı yerine sabit dış görünüm alanını izler; yeni üretim imzasında eski birebir raster temizlenip güncel A4 sayfasından yeniden yakalanır.
 
 **Raster geometrisi**: Fabric'te görselin `width`/`height` değeri hedef boyut değil **kaynak kırpma penceresidir**. Bu yüzden `buildRasterPage` rasterı doğal piksel boyutuyla (`canvas.width/height`) yazar ve A4'e sığdırmayı `scaleX/scaleY` ile yapar; `VectorCanvas.normalizeLoadedImages` eski taslaklardaki hatalı spec'leri de aynı biçime çeker (`utils/imageGeometry.ts`). Aksi halde 2.4× yakalanan sayfa yalnız sol üst dilimiyle, büyük ve kesik görünür.
 
@@ -1729,7 +1731,7 @@ Tüm bdmind modülleri/stüdyoları için AI destekli, özelleştirilebilir rekl
 ### 15.1 UnifiedPrintEngine v2 & Tek Sayfa A4 Sığdırma
 - **`printService.generatePdf`**: Tüm PDF üretimi `UnifiedPrintEngine` üzerinden yönlendirilir.
 - **`api/export-pdf.ts`**: Sunucu taraflı PDF dışa aktarma endpoint'i ve Türkçe karakter (`Latin-1`) font normalizasyonu.
-- **`fitToSinglePage` & `SINGLE_PAGE_ITEM_BUDGET`**: A4 tek sayfa taşma önleme katmanı ve madde bütçesi yönetimi.
+- **`fitToSinglePage` & `SINGLE_PAGE_ITEM_BUDGET`**: A4 varsayılan yoğunluk önerileri; açık kullanıcı soru sayısını kırpmaz ve fazla içerik devam sayfalarına ayrılır.
 - **KVKK & Kalite**: KVKK DOM maskeleme, vektör QR kod üretimi, canvas → `<img>` anlık görüntü dönüştürme ve A4 MediaBox normalizasyonu.
 
 ### 15.2 Sıfır Boş Sayfa & İnfografik Yönlendirmesi (65/65 Aktivite)

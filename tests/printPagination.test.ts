@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { paginationService, splitLargeBlock } from '../src/services/paginationService';
 import { ActivityType } from '../src/types/activity';
-import type { WorksheetBlock } from '../src/types';
+import type { WorksheetBlock, WorksheetData } from '../src/types';
 
 describe('Çoklu Sayfa & Akıllı Izgara Sayfalama Motoru', () => {
   it('splits oversized grid blocks along complete row boundaries (preserving cols)', () => {
@@ -85,6 +85,21 @@ describe('Çoklu Sayfa & Akıllı Izgara Sayfalama Motoru', () => {
       expect(page._totalPages).toBe(result.length);
       expect(page.isContinuation).toBe(idx > 0);
     });
+  });
+
+  it('paginates map instructions without dropping the selected items', () => {
+    const instructions = Array.from({ length: 20 }, (_, i) => `Yönerge ${i + 1}`);
+    const input = [{ title: 'Harita Dedektifi', instructions }] as unknown as WorksheetData;
+    const result: unknown = paginationService.process(input, ActivityType.MAP_INSTRUCTION);
+    const pages: unknown[] = Array.isArray(result) ? result : [];
+    const itemCount = pages.reduce((total, page) => {
+      if (!page || typeof page !== 'object') return total;
+      const pageInstructions = (page as Record<string, unknown>).instructions;
+      return total + (Array.isArray(pageInstructions) ? pageInstructions.length : 0);
+    }, 0);
+
+    expect(pages.length).toBeGreaterThan(1);
+    expect(itemCount).toBe(20);
   });
 
   it('respects smartPagination = false setting and returns data untouched', () => {

@@ -15,6 +15,7 @@ import {
 } from '../../services/hybridStudio/hybridSyncService';
 import { capturePagesToBackgroundSpecs } from '../../services/hybridStudio/strategies/buildRasterPage';
 import { HybridEditor } from './HybridEditor';
+import { getFidelityCaptureDisposition } from './fidelityCapture';
 import { parseHybridDocumentJson } from './utils/exportEngine';
 import { readSnapshotObjects, type HybridDocumentSchema } from './types/editor.types';
 import { preloadVectorAssets } from '../../services/hybridStudio/vectorAssetRegistry';
@@ -92,6 +93,8 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
       }),
     [activityType, worksheetData, title, settings, sketchStyle, renderMode]
   );
+  const builtSignatureRef = React.useRef(built.signature);
+  builtSignatureRef.current = built.signature;
 
   const [doc, setDoc] = React.useState<HybridDocumentSchema>(() => {
     // Aynı etkinlik için kayıtlı taslak varsa (ve aynı etkinliğe aitse) geri yükle.
@@ -188,9 +191,20 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
     );
     if (hasBackground) return;
     captureRef.current = true;
+    const captureSignature = built.signature;
+    const isCurrentCapture = (): boolean => {
+      const disposition = getFidelityCaptureDisposition(
+        captureSignature,
+        builtSignatureRef.current,
+        modeRef.current
+      );
+      if (disposition === 'retry') setCaptureNonce((value) => value + 1);
+      return disposition === 'apply';
+    };
     void (async () => {
       try {
         const elements = await waitForWorksheetPages(docRef.current.pages.length);
+        if (!isCurrentCapture()) return;
         if (!elements.length) {
           setMessage(
             'Birebir görünüm için çalışma kâğıdı sayfası bulunamadı. "Vektör" moduna geçerek düzenlemeye devam edebilirsiniz.'
@@ -202,6 +216,7 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
           signature: built.signature,
           strategy: 'raster',
         });
+        if (!isCurrentCapture()) return;
         if (!specs.length) {
           setMessage('Birebir görünüm yakalanamadı; "Vektör" modunu kullanabilirsiniz.');
           return;
@@ -221,7 +236,7 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
         captureRef.current = false;
       }
     })();
-  }, [renderMode, built.signature, activityType, flushDraft, captureNonce]);
+  }, [renderMode, built.signature, activityType, flushDraft, captureNonce, doc]);
 
   React.useEffect(() => {
     if (!message) return undefined;

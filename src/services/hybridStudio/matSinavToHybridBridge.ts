@@ -10,8 +10,7 @@ import type { MatSoru } from '../../types/matSinav';
 import { 
   generateEbobEkokSeed, 
   generatePercentageSeed, 
-  generateLinearEquationSeed, 
-  evaluateRationalExpression 
+  generateLinearEquationSeed
 } from '../../services/mathSymbolicEngine'; 
 
 // ─── Yerel tip tanımlamaları ───
