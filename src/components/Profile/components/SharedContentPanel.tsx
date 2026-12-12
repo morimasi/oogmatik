@@ -3,13 +3,15 @@ import { UnifiedSharedItem } from '../hooks/useSharedContentHub';
 import { SavedWorksheet, SavedAssessment } from '../../../types';
 import { AssessmentReportViewer } from '../../AssessmentReportViewer';
 import { useAuthStore } from '../../../store/useAuthStore';
+import type { SharedContent } from '../../../services/profileShareService';
+import type { SharedProfileMetric } from '../../../types/profile';
 
 type SharedCategory = 'all' | 'module' | 'assessment' | 'worksheet' | 'unread';
 
 interface SharedContentPanelProps {
   items: UnifiedSharedItem[];
   loading: boolean;
-  onOpenModule: (moduleType: string, contentId?: string) => void;
+  onOpenModule?: (moduleType: string, contentId?: string) => void;
   onLoadWorksheet?: (ws: SavedWorksheet) => void;
   onRemoveShare: (id: string, type: UnifiedSharedItem['type']) => Promise<boolean>;
   onMarkAsRead?: (id: string, type: UnifiedSharedItem['type']) => Promise<void>;
@@ -24,7 +26,6 @@ const TYPE_CONFIGS: Record<UnifiedSharedItem['type'], { icon: string; color: str
 export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
   items,
   loading,
-  onOpenModule,
   onLoadWorksheet,
   onRemoveShare,
   onMarkAsRead,
@@ -33,6 +34,18 @@ export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
   const [activeCategory, setActiveCategory] = useState<SharedCategory>('all');
   const [search, setSearch] = useState('');
   const [viewingAssessment, setViewingAssessment] = useState<SavedAssessment | null>(null);
+  const [viewingModule, setViewingModule] = useState<UnifiedSharedItem | null>(null);
+  const moduleSnapshot = viewingModule?.type === 'module'
+    ? (viewingModule.originalItem as SharedContent).snapshot
+    : undefined;
+  const metricLabels: Record<SharedProfileMetric, string> = {
+    totalStudents: 'Öğrenci Sayısı',
+    totalMaterials: 'Materyal Sayısı',
+    totalAssessments: 'Değerlendirme Sayısı',
+    totalPlans: 'Plan Sayısı',
+    totalGoals: 'Hedef Sayısı',
+    averageAttention: 'Toplu Dikkat Skoru',
+  };
 
   // Filtreleme
   const filteredItems = useMemo(() => {
@@ -67,14 +80,13 @@ export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
     if (item.type === 'worksheet') {
       if (onLoadWorksheet) onLoadWorksheet(item.originalItem as SavedWorksheet);
     } else if (item.type === 'assessment') {
-      // Değerlendirme paylaşımı tıklandığında önizleme modalını aç veya Analiz stüdyosuna yönlendir
-      setViewingAssessment(item.originalItem as SavedAssessment);
+      setViewingAssessment({
+        ...(item.originalItem as SavedAssessment),
+        studentName: 'Anonim Öğrenci',
+        studentId: undefined,
+      });
     } else if (item.type === 'module') {
-      if (item.moduleType === 'analysis' && item.contentId) {
-        onOpenModule('analysis', item.contentId);
-      } else if (item.moduleType) {
-        onOpenModule(item.moduleType, item.contentId);
-      }
+      setViewingModule(item);
     }
   };
 
@@ -100,6 +112,59 @@ export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
           onClose={() => setViewingAssessment(null)}
           user={user}
         />
+      )}
+      {viewingModule && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="shared-profile-preview-title"
+            className="w-full max-w-xl rounded-[2rem] border border-[var(--border-color)] bg-[var(--bg-paper)] p-6 shadow-2xl"
+          >
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-indigo-600">Salt-okunur paylaşım</p>
+                <h2 id="shared-profile-preview-title" className="mt-1 text-xl font-black text-[var(--text-primary)]">
+                  {moduleSnapshot?.title || viewingModule.title}
+                </h2>
+                {moduleSnapshot && (
+                  <p className="mt-2 text-sm font-medium text-[var(--text-muted)]">{moduleSnapshot.summary}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingModule(null)}
+                aria-label="Paylaşım önizlemesini kapat"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-color)] text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-secondary)]"
+              >
+                <i className="fa-solid fa-xmark" />
+              </button>
+            </div>
+            {moduleSnapshot ? (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  {Object.entries(moduleSnapshot.metrics).map(([key, value]) => {
+                    const label = metricLabels[key as SharedProfileMetric];
+                    if (!label || typeof value !== 'number' || !Number.isFinite(value)) return null;
+                    return (
+                      <div key={key} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-4">
+                        <p className="text-[9px] font-black uppercase tracking-widest text-[var(--text-muted)]">{label}</p>
+                        <p className="mt-1 text-xl font-black text-[var(--text-primary)]">{value}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="mt-5 text-[10px] font-bold text-[var(--text-muted)]">
+                  Bu paylaşım toplu bir özettir; öğrenci adı veya bireysel değerlendirme kaydı içermez.
+                </p>
+              </>
+            ) : (
+              <p className="rounded-2xl bg-[var(--bg-secondary)] p-4 text-sm font-medium text-[var(--text-muted)]">
+                Bu eski paylaşımda görüntülenecek bir özet bulunmuyor. Gönderenden yeni bir paylaşım oluşturmasını isteyin.
+              </p>
+            )}
+          </div>
+        </div>
       )}
 
       <div className="space-y-6 animate-in fade-in duration-500">

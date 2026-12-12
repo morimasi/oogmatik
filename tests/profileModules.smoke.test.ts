@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PROFILE_EXPORT_FIELDS,
+  buildAssessmentPdfHtml,
   buildProfileExport,
   filterStudents,
   parseSavedViews,
@@ -125,5 +126,82 @@ describe('profileUtils.buildProfileExport', () => {
     expect(payload.counts).toEqual({ assessments: 0, worksheets: 0, curriculums: 0 });
     expect(payload.user).toEqual({});
     expect(payload.schemaVersion).toBe('1.0');
+  });
+
+  it('exports only allowlisted metadata and numeric assessment scores, never child identifiers or narratives', () => {
+    const payload = buildProfileExport({
+      user: {},
+      assessments: [{
+        id: 'assessment-private-id',
+        studentId: 'student-private-id',
+        studentName: 'Ada Yılmaz',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        age: 9,
+        grade: '3. Sınıf',
+        report: {
+          overallSummary: 'Ada Yılmaz has high risk',
+          scores: { attention: 78 },
+          analysis: { strengths: ['Ada Yılmaz is focused'] },
+        },
+      }],
+      worksheets: [{
+        id: 'worksheet-private-id',
+        name: 'Ada Yılmaz için çalışma',
+        activityType: 'READING',
+        createdAt: '2026-01-02T00:00:00.000Z',
+        content: { answer: 'private' },
+      }],
+      curriculums: [{
+        id: 'plan-private-id',
+        title: 'Ada Yılmaz planı',
+        grade: '3. Sınıf',
+        createdAt: '2026-01-03T00:00:00.000Z',
+        studentId: 'student-private-id',
+      }],
+    });
+
+    expect(payload.data.assessments).toEqual([{
+      createdAt: '2026-01-01T00:00:00.000Z',
+      age: 9,
+      grade: '3. Sınıf',
+      scores: { attention: 78 },
+    }]);
+    expect(payload.data.worksheets).toEqual([{
+      activityType: 'READING',
+      createdAt: '2026-01-02T00:00:00.000Z',
+    }]);
+    expect(payload.data.curriculums).toEqual([{
+      grade: '3. Sınıf',
+      createdAt: '2026-01-03T00:00:00.000Z',
+    }]);
+    expect(JSON.stringify(payload)).not.toContain('Ada Yılmaz');
+    expect(JSON.stringify(payload)).not.toContain('student-private-id');
+  });
+
+  it('escapes report values and anonymizes student identifiers in PDF markup', () => {
+    const html = buildAssessmentPdfHtml({
+      id: 'assessment-1',
+      userId: 'owner-1',
+      studentId: 'student-1',
+      studentName: '<img src=x onerror=alert(1)>',
+      gender: 'Kız',
+      age: 9,
+      grade: '3 & 4. Sınıf',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      report: {
+        overallSummary: '<script>alert("Ada")</script>',
+        scores: { '<b>attention</b>': 78 },
+        chartData: [],
+        analysis: { strengths: [], weaknesses: [], errorAnalysis: [] },
+        roadmap: [],
+      },
+    });
+
+    expect(html).toContain('Anonim Öğrenci');
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).toContain('&lt;B&gt;ATTENTION&lt;/B&gt;');
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('student-1');
+    expect(html).not.toContain('<img');
   });
 });

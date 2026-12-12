@@ -22,10 +22,79 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    function validProfileNotes() {
+      return request.resource.data.keys().hasAll(['notes'])
+        && request.resource.data.keys().hasOnly(['notes'])
+        && request.resource.data.notes is list
+        && request.resource.data.notes.size() <= 100;
+    }
+
+    function validSharedProfileMetrics(metrics) {
+      return metrics is map
+        && metrics.keys().hasOnly([
+          'totalStudents', 'totalMaterials', 'totalAssessments', 'totalPlans', 'totalGoals', 'averageAttention'
+        ])
+        && (!('totalStudents' in metrics) || (metrics.totalStudents is int && metrics.totalStudents >= 0))
+        && (!('totalMaterials' in metrics) || (metrics.totalMaterials is int && metrics.totalMaterials >= 0))
+        && (!('totalAssessments' in metrics) || (metrics.totalAssessments is int && metrics.totalAssessments >= 0))
+        && (!('totalPlans' in metrics) || (metrics.totalPlans is int && metrics.totalPlans >= 0))
+        && (!('totalGoals' in metrics) || (metrics.totalGoals is int && metrics.totalGoals >= 0))
+        && (!('averageAttention' in metrics)
+          || (metrics.averageAttention is number
+            && metrics.averageAttention >= 0
+            && metrics.averageAttention <= 100));
+    }
+
+    function validSharedProfileSnapshot(snapshot) {
+      return snapshot is map
+        && snapshot.keys().hasAll(['title', 'summary', 'metrics'])
+        && snapshot.keys().hasOnly(['title', 'summary', 'metrics'])
+        && snapshot.title is string
+        && snapshot.title.size() > 0
+        && snapshot.title.size() <= 100
+        && snapshot.summary is string
+        && snapshot.summary.size() <= 500
+        && validSharedProfileMetrics(snapshot.metrics);
+    }
+
+    function validSharedProfileContent(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerName', 'recipientId', 'moduleType', 'permission', 'createdAt', 'snapshot'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerName', 'recipientId', 'moduleType', 'contentId',
+          'permission', 'message', 'createdAt', 'readAt', 'snapshot'
+        ])
+        && data.ownerId is string
+        && data.recipientId is string
+        && data.ownerName is string
+        && data.ownerName.size() > 0
+        && data.ownerName.size() <= 120
+        && data.recipientId.size() > 0
+        && data.recipientId.size() <= 128
+        && data.moduleType in ['overview', 'reports', 'analysis', 'plans']
+        && data.permission == 'view'
+        && data.createdAt is string
+        && (!('contentId' in data) || (data.contentId is string && data.contentId.size() <= 256))
+        && (!('message' in data) || (data.message is string && data.message.size() <= 500))
+        && (!('readAt' in data) || data.readAt is string)
+        && validSharedProfileSnapshot(data.snapshot);
+    }
+
     // Kullanıcı Profilleri
     match /users/{userId} {
       allow read: if isAuthenticated();
       allow write: if isAdmin() || isOwner(userId);
+
+      match /profile_notes/{scope} {
+        function validScope() {
+          return scope in ['overview', 'analysis', 'reports'];
+        }
+
+        allow read: if isOwner(userId) && validScope();
+        allow create, update: if isOwner(userId) && validScope() && validProfileNotes();
+        allow delete: if isOwner(userId) && validScope();
+      }
     }
 
     // Öğrenci Verileri (KVKK Hassasiyeti)
@@ -62,9 +131,38 @@ service cloud.firestore {
     }
 
     match /saved_assessments/{assessmentId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update, delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      function isSharedRecipient() {
+        return isAuthenticated()
+          && 'sharedWith' in resource.data
+          && ((resource.data.sharedWith is string && resource.data.sharedWith == request.auth.uid)
+            || (resource.data.sharedWith is list && request.auth.uid in resource.data.sharedWith));
+      }
+
+      function isAssignedTeacher() {
+        return isTeacher()
+          && 'studentId' in resource.data
+          && resource.data.studentId is string
+          && exists(/databases/$(database)/documents/students/$(resource.data.studentId))
+          && ((('assignedTeachers' in get(/databases/$(database)/documents/students/$(resource.data.studentId)).data)
+              && request.auth.uid in get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.assignedTeachers)
+            || get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.teacherId == request.auth.uid);
+      }
+
+      allow read: if isAuthenticated()
+        && (isAdmin()
+          || resource.data.userId == request.auth.uid
+          || isSharedRecipient()
+          || isAssignedTeacher());
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid
+        && (!('sharedBy' in request.resource.data) || request.resource.data.sharedBy == request.auth.uid);
+      allow update: if isAdmin()
+        || (isAuthenticated()
+          && resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId);
+      allow delete: if isAdmin()
+        || (isAuthenticated() && resource.data.userId == request.auth.uid)
+        || isSharedRecipient();
     }
 
     match /saved_curriculums/{curriculumId} {
@@ -136,9 +234,19 @@ service cloud.firestore {
 
     // Profil paylaşımı
     match /shared_profile_content/{shareId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update, delete: if isAdmin()
+      allow get, list: if isAuthenticated()
+        && (resource.data.ownerId == request.auth.uid
+          || resource.data.recipientId == request.auth.uid);
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.recipientId != request.auth.uid
+        && validSharedProfileContent(request.resource.data);
+      allow update: if isAuthenticated()
+        && (resource.data.ownerId == request.auth.uid
+          || resource.data.recipientId == request.auth.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
+        && request.resource.data.readAt is string;
+      allow delete: if isAdmin()
         || (isAuthenticated() && resource.data.ownerId == request.auth.uid)
         || (isAuthenticated() && resource.data.recipientId == request.auth.uid);
     }

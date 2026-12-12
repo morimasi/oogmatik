@@ -9,7 +9,8 @@ import { AppError } from '../../utils/AppError';
 import { useToastStore } from '../../store/useToastStore';
 import { useRBAC } from '../../hooks/useRBAC';
 import { ACTIVITIES } from '../../constants';
-import { profileShareService } from '../../services/profileShareService';
+import { profileShareService, type SharePermission } from '../../services/profileShareService';
+import { buildCurriculumShareSnapshot } from '../Profile/utils/profileShareUtils';
 
 interface UseCurriculumStateParams {
     initialPlan?: Curriculum | null;
@@ -195,7 +196,7 @@ export function useCurriculumState({ initialPlan, preFillData }: UseCurriculumSt
         }
     };
 
-    const handleShareCurriculum = async (receiverIds: string[], permission?: 'view' | 'edit', message?: string) => {
+    const handleShareCurriculum = async (receiverIds: string[], _permission?: SharePermission, message?: string) => {
         if (!user || !curriculum) {
             toast.error('Paylaşım için önce planı kaydedin.');
             return;
@@ -217,7 +218,8 @@ export function useCurriculumState({ initialPlan, preFillData }: UseCurriculumSt
                         recipientId,
                         moduleType: 'plans',
                         contentId: planId,
-                        permission: permission || 'view',
+                        permission: 'view',
+                        snapshot: buildCurriculumShareSnapshot(curriculum.bepGoals?.length ?? 0),
                         message,
                     })
                 )

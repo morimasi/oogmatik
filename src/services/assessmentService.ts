@@ -4,6 +4,7 @@ import { AssessmentReport, SavedAssessment, SubTestResult } from '../types';
 import { AuthorizationError } from '../utils/AppError.js';
 import { logError } from '../utils/logger.js';
 import { useStudentStore } from '../store/useStudentStore.js';
+import { sanitizeAssessmentForSharing } from './assessmentShareUtils.js';
 
 const { collection, setDoc, addDoc, query, where, getDocs, doc, getDoc, deleteDoc, updateDoc } = firestore;
 
@@ -206,19 +207,37 @@ export const assessmentService = {
         }
     },
 
+    removeSharedAssessment: async (assessmentId: string, recipientId: string): Promise<void> => {
+        try {
+            const ref = doc(db, 'saved_assessments', assessmentId);
+            const snap = await getDoc(ref);
+            if (!snap.exists()) {
+                throw new Error('Paylaşılan değerlendirme bulunamadı.');
+            }
+            const data = snap.data() as { sharedWith?: string | string[] };
+            const recipients = Array.isArray(data.sharedWith) ? data.sharedWith : [data.sharedWith];
+            if (!recipients.includes(recipientId)) {
+                throw new AuthorizationError('Bu paylaşımı kaldırma izniniz yok.');
+            }
+            await deleteDoc(ref);
+        } catch (error) {
+            logError('Paylaşılan değerlendirme kaldırılamadı', {
+                error: error instanceof Error ? error.message : String(error),
+                context: 'removeSharedAssessment',
+            });
+            throw error;
+        }
+    },
+
     shareAssessment: async (assessment: SavedAssessment, senderId: string, senderName: string, receiverId: string, permission?: string, message?: string): Promise<void> => {
         try {
             const payload = {
                 userId: senderId,
-                studentName: assessment.studentName,
-                gender: assessment.gender,
-                age: assessment.age,
-                grade: assessment.grade,
-                report: JSON.parse(JSON.stringify(assessment.report)) as AssessmentReport,
+                ...sanitizeAssessmentForSharing(assessment),
                 sharedBy: senderId,
                 sharedByName: senderName || 'Anonim',
                 sharedWith: receiverId,
-                permission: permission || 'view',
+                permission: permission === 'view' ? permission : 'view',
                 message: message || '',
                 isArchived: false,
                 createdAt: new Date().toISOString()

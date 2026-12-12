@@ -36,10 +36,11 @@ const SCORE_COLORS: Record<typeof SCORE_KEYS[number], string> = {
 interface AnalysisModuleProps {
   data: ProfileData;
   onShare?: () => void;
+  onSelectActivity?: (id: string) => void;
   targetAssessmentId?: string | null;
 }
 
-export const AnalysisModule: React.FC<AnalysisModuleProps> = ({ data, onShare, targetAssessmentId }) => {
+export const AnalysisModule: React.FC<AnalysisModuleProps> = ({ data, onShare, onSelectActivity, targetAssessmentId }) => {
   const { loading } = data;
   const assessments = data.assessments as unknown as SavedAssessment[];
   const [selectedAssessment, setSelectedAssessment] = useState<SavedAssessment | null>(null);
@@ -412,7 +413,7 @@ export const AnalysisModule: React.FC<AnalysisModuleProps> = ({ data, onShare, t
         <AssessmentHistoryPanel
           assessments={assessments}
           onRefresh={() => data.refreshData?.()}
-          onSelectActivity={undefined}
+          onSelectActivity={onSelectActivity}
           onAutoGenerateWorkbook={undefined}
         />
       </div>

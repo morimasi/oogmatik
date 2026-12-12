@@ -8,6 +8,8 @@ import { ShareModal } from '../../ShareModal';
 import { AssessmentReportViewer } from '../../AssessmentReportViewer';
 import { logError } from '../../../utils/errorHandler';
 import { AppError } from '../../../utils/AppError';
+import { buildAssessmentPdfHtml } from '../utils/profileUtils';
+import { sanitizeAssessmentForSharing } from '../../../services/assessmentShareUtils';
 
 type SortMode = 'date_desc' | 'date_asc' | 'score_desc' | 'score_asc' | 'student_asc';
 type ArchiveFilter = 'active' | 'archived' | 'all';
@@ -64,7 +66,6 @@ export const AssessmentHistoryPanel: React.FC<AssessmentHistoryPanelProps> = ({
   const [sortMode, setSortMode] = useState<SortMode>('date_desc');
   const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>('active');
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [anonymize, setAnonymize] = useState(false);
   const [viewingReport, setViewingReport] = useState<SavedAssessment | null>(null);
   const [shareTarget, setShareTarget] = useState<SavedAssessment | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -102,10 +103,13 @@ export const AssessmentHistoryPanel: React.FC<AssessmentHistoryPanelProps> = ({
     return list;
   }, [assessments, search, sortMode, archiveFilter]);
 
-  const displayName = useCallback((a: SavedAssessment): string =>
-    anonymize ? `Öğrenci ${a.id?.slice(-4) ?? '????'}` : a.studentName,
-    [anonymize]
-  );
+  const displayName = useCallback((_a: SavedAssessment): string => 'Anonim Öğrenci', []);
+
+  const openReport = (assessment: SavedAssessment) => {
+    const sanitized = { ...assessment, ...sanitizeAssessmentForSharing(assessment) };
+    delete sanitized.studentId;
+    setViewingReport(sanitized);
+  };
 
   // --- Seçim ---
   const toggleSelect = (id: string) => setSelected(prev => {
@@ -121,44 +125,26 @@ export const AssessmentHistoryPanel: React.FC<AssessmentHistoryPanelProps> = ({
   const handleSingleExportPdf = useCallback(async (a: SavedAssessment) => {
     setExportingId(a.id);
     try {
-      const name = anonymize ? `Ogrenci-${a.id?.slice(-4)}` : a.studentName.replace(/\s+/g, '_');
       const container = document.createElement('div');
-      container.id = `single-export-${a.id}`;
+      container.id = `single-export-${Date.now()}`;
       container.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:210mm;background:#fff;padding:32px;font-family:Lexend,sans-serif;';
-      container.innerHTML = `
-        <div style="border-bottom:2px solid #333;padding-bottom:12px;margin-bottom:20px">
-          <h1 style="font-size:24px;font-weight:900;margin:0">Bilişsel Değerlendirme & Analiz Raporu</h1>
-          <p style="font-size:12px;color:#666;margin:6px 0 0 0">
-            ${anonymize ? 'Gizli Danışan' : `Öğrenci: ${a.studentName}`} · 
-            Yaş: ${a.age} · Sınıf: ${a.grade} · 
-            Tarih: ${new Date(a.createdAt).toLocaleDateString('tr-TR')}
-          </p>
-        </div>
-        <h2 style="font-size:15px;font-weight:800;color:#1e1b4b;margin-bottom:8px">Uzman Analiz Özeti</h2>
-        <div style="background:#f5f3ff;border-left:4px solid #6366f1;padding:12px;font-size:12px;line-height:1.6;color:#334155;margin-bottom:20px font-style:italic">
-          "${a.report?.overallSummary ?? 'Değerlendirme özeti mevcut.'}"
-        </div>
-        <h2 style="font-size:15px;font-weight:800;color:#1e1b4b;margin-bottom:12px">Bilişsel Alan Puanları</h2>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px">
-          ${Object.entries(a.report?.scores ?? {}).map(([k, v]) => `
-            <div style="border:1px solid #e2e8f0;padding:8px 12px;border-radius:8px;display:flex;justify-content:space-between">
-              <span style="font-size:12px;font-weight:700;text-transform:capitalize">${k}</span>
-              <span style="font-size:12px;font-weight:900;color:#4f46e5">%${v as number}</span>
-            </div>
-          `).join('')}
-        </div>
-      `;
+      container.innerHTML = buildAssessmentPdfHtml(a);
       document.body.appendChild(container);
-      await printService.generatePdf(`#single-export-${a.id}`, `${name}-Analiz-Raporu`, { action: 'download' });
-      document.body.removeChild(container);
-      success(`${a.studentName} için PDF rapor indirildi.`);
+      const createdAt = new Date(a.createdAt);
+      const date = Number.isNaN(createdAt.getTime()) ? 'tarih-yok' : createdAt.toISOString().slice(0, 10);
+      try {
+        await printService.generatePdf(`#${container.id}`, `Anonim-Analiz-Raporu-${date}`, { action: 'download' });
+      } finally {
+        container.remove();
+      }
+      success('Anonim PDF raporu indirildi.');
     } catch (e) {
       logError(new AppError(String(e), 'SINGLE_PDF_EXPORT_ERROR', 500), { context: 'AssessmentHistoryPanel.singleExport' });
       showError('PDF üretilirken hata oluştu.');
     } finally {
       setExportingId(null);
     }
-  }, [anonymize, success, showError]);
+  }, [success, showError]);
 
   // --- Tekli Arşivle / Arşivden Çıkar ---
   const handleToggleArchive = useCallback(async (a: SavedAssessment) => {
@@ -271,19 +257,9 @@ export const AssessmentHistoryPanel: React.FC<AssessmentHistoryPanelProps> = ({
               </div>
             </div>
 
-            {/* KVKK anonimleştirme toggle */}
-            <button
-              onClick={() => setAnonymize(p => !p)}
-              title={anonymize ? 'Anonimleştirme Açık' : 'Anonimleştirme Kapalı'}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest border transition-all cursor-pointer ${
-                anonymize
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/20'
-                  : 'bg-[var(--bg-secondary)] text-[var(--text-muted)] border-[var(--border-color)]'
-              }`}
-            >
-              <i className={`fa-solid ${anonymize ? 'fa-user-secret' : 'fa-user'} text-[9px]`} />
-              KVKK
-            </button>
+            <span className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2.5 py-1.5 text-[9px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+              Öğrenci kimliği gizli
+            </span>
           </div>
 
           {/* Arşiv Filtre Sekmeleri */}
@@ -488,7 +464,7 @@ export const AssessmentHistoryPanel: React.FC<AssessmentHistoryPanelProps> = ({
                       onClick={e => e.stopPropagation()}
                     >
                       <button
-                        onClick={() => setViewingReport(a)}
+                        onClick={() => openReport(a)}
                         className="flex items-center gap-1 px-2 py-1 rounded-lg text-[8px] font-black uppercase tracking-widest bg-indigo-100 text-indigo-700 dark:bg-indigo-900/20 dark:text-indigo-400 hover:bg-indigo-200 transition-colors cursor-pointer"
                         title="Raporu Detaylı İncele"
                       >

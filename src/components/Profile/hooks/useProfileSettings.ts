@@ -2,34 +2,17 @@
  * useProfileSettings — Profil Ayarları Ortak State Yönetimi
  * Tüm settings alt modüllerinin paylaştığı state ve save mekanizması.
  */
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { useToastStore } from '../../../store/useToastStore';
 import { AppError } from '../../../utils/AppError';
 import { logError } from '../../../utils/errorHandler';
-import type {
-    ProfileFormFields,
-    PedagogySettingsData,
-    AISettingsData,
-    NotificationSettingsData,
-    CustomUISettings,
-} from '../types';
-import {
-    DEFAULT_PEDAGOGY_SETTINGS as PEDAGOGY_DEFAULTS,
-    DEFAULT_AI_SETTINGS as AI_DEFAULTS,
-    DEFAULT_NOTIFICATION_SETTINGS as NOTIFICATION_DEFAULTS,
-} from '../types';
+import type { ProfileFormFields } from '../types';
 
-/**
- * Hangi ayar grubunun kaydedileceğini belirtir. Her ayar modülü kendi
- * dilimini yazar; böylece bir sekmedeki değişiklik diğer sekmelerin
- * (özellikle profil alanları ve pedagoji/AI ayarlarının) üzerine yazmaz.
- */
-export type SettingsSaveScope = 'profile' | 'pedagogy' | 'ai' | 'all';
-
-export const useProfileSettings = () => {
+export const useProfileSettingsState = () => {
     const { user, updateUser } = useAuthStore();
     const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const hasPendingSaveRef = useRef(false);
 
     // ─── Profil Alanları ─────────────────────────────────────────
     const [profileFields, setProfileFields] = useState<ProfileFormFields>({
@@ -41,78 +24,25 @@ export const useProfileSettings = () => {
         avatar: user?.avatar || '',
     });
 
-    // User değiştiğinde state'i güncelle
-    useEffect(() => {
-        if (user) {
-            setProfileFields({
-                name: user.name || '',
-                profession: user.profession || '',
-                institution: user.institution || '',
-                phone: user.phone || '',
-                bio: user.bio || '',
-                avatar: user.avatar || '',
-            });
-        }
-    }, [user?.id]);
-
-    // ─── Pedagoji Ayarları ───────────────────────────────────────
-    const [pedagogySettings, setPedagogySettings] = useState<PedagogySettingsData>(() => {
-        if (user?.pedagogySettings) return user.pedagogySettings;
-        return PEDAGOGY_DEFAULTS;
-    });
-
-    // ─── AI Ayarları ─────────────────────────────────────────────
-    const [aiSettings, setAiSettings] = useState<AISettingsData>(() => {
-        if (user?.aiAssistantSettings) return user.aiAssistantSettings as AISettingsData;
-        return AI_DEFAULTS;
-    });
-
-    // ─── Bildirim Ayarları ───────────────────────────────────────
-    const [notificationSettings, setNotificationSettings] = useState<NotificationSettingsData>(() => {
-        try {
-            const stored = localStorage.getItem('bdmind_notifications');
-            if (stored) return JSON.parse(stored);
-        } catch { /* ignore */ }
-        return NOTIFICATION_DEFAULTS;
-    });
-
-    // ─── UI Ayarları ─────────────────────────────────────────────
-    const [customUI, setCustomUI] = useState<CustomUISettings>({
-        density: 'comfortable',
-        radius: 'xl',
-        sidebarPosition: 'left',
-        accent: 'indigo',
-        animationLevel: 'full',
-    });
-
     // ─── Kaydetme İşlemleri ──────────────────────────────────────
     const [isSaving, setIsSaving] = useState(false);
 
-    const saveProfile = useCallback(async (scope: SettingsSaveScope = 'all') => {
+    const saveProfile = useCallback(async () => {
+        if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+        hasPendingSaveRef.current = false;
         if (!user) return;
         setIsSaving(true);
         try {
             const updates: Parameters<typeof updateUser>[0] = {};
-            if (scope === 'profile' || scope === 'all') {
-                updates.name = profileFields.name;
-                updates.profession = profileFields.profession;
-                updates.institution = profileFields.institution;
-                updates.phone = profileFields.phone;
-                updates.bio = profileFields.bio;
-                updates.avatar = profileFields.avatar;
-            }
-            if (scope === 'pedagogy' || scope === 'all') {
-                updates.pedagogySettings = pedagogySettings;
-            }
-            if (scope === 'ai' || scope === 'all') {
-                updates.aiAssistantSettings = aiSettings;
-            }
+            updates.name = profileFields.name;
+            updates.profession = profileFields.profession;
+            updates.institution = profileFields.institution;
+            updates.phone = profileFields.phone;
+            updates.bio = profileFields.bio;
+            updates.avatar = profileFields.avatar;
             await updateUser(updates);
-            useToastStore.getState().success(
-                scope === 'pedagogy' || scope === 'ai'
-                    ? 'Ayarlar kaydedildi.'
-                    : 'Profil bilgileri güncellendi.'
-            );
+            useToastStore.getState().success('Profil bilgileri güncellendi.');
         } catch (e: unknown) {
             const err = e instanceof AppError ? e : new AppError(String(e), 'PROFILE_UPDATE_ERROR', 500);
             logError(err, { context: 'useProfileSettings.saveProfile' });
@@ -120,27 +50,53 @@ export const useProfileSettings = () => {
         } finally {
             setIsSaving(false);
         }
-    }, [user, profileFields, pedagogySettings, aiSettings, updateUser]);
+    }, [user, profileFields, updateUser]);
 
-    const saveNotificationSettings = useCallback((settings: NotificationSettingsData) => {
-        setNotificationSettings(settings);
-        localStorage.setItem('bdmind_notifications', JSON.stringify(settings));
-    }, []);
+    const saveProfileRef = useRef(saveProfile);
+    saveProfileRef.current = saveProfile;
+
+    const flushPendingSave = useCallback(async () => {
+        if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+        if (!hasPendingSaveRef.current) return;
+        hasPendingSaveRef.current = false;
+        await saveProfile();
+    }, [saveProfile]);
 
     // Debounced auto-save (2 saniye)
-    const debouncedSave = useCallback((scope: SettingsSaveScope = 'pedagogy') => {
+    const debouncedSave = useCallback(() => {
+        hasPendingSaveRef.current = true;
         if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
         saveTimerRef.current = setTimeout(() => {
-            saveProfile(scope);
+            void flushPendingSave();
         }, 2000);
-    }, [saveProfile]);
+    }, [flushPendingSave]);
 
     // Cleanup
     useEffect(() => {
         return () => {
-            if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+            if (saveTimerRef.current) {
+                clearTimeout(saveTimerRef.current);
+                saveTimerRef.current = null;
+                if (hasPendingSaveRef.current) {
+                    hasPendingSaveRef.current = false;
+                    void saveProfileRef.current();
+                }
+            }
         };
     }, []);
+
+    useEffect(() => {
+        if (!user) return;
+        setProfileFields({
+            name: user.name || '',
+            profession: user.profession || '',
+            institution: user.institution || '',
+            phone: user.phone || '',
+            bio: user.bio || '',
+            avatar: user.avatar || '',
+        });
+    }, [user?.id]);
 
     // ─── Profil Tamamlanma Oranı ─────────────────────────────────
     const profileCompletion = (() => {
@@ -159,14 +115,6 @@ export const useProfileSettings = () => {
         // State
         profileFields,
         setProfileFields,
-        pedagogySettings,
-        setPedagogySettings,
-        aiSettings,
-        setAiSettings,
-        notificationSettings,
-        saveNotificationSettings,
-        customUI,
-        setCustomUI,
 
         // Actions
         saveProfile,
@@ -177,4 +125,15 @@ export const useProfileSettings = () => {
         profileCompletion,
         user,
     };
+};
+
+type ProfileSettingsContextValue = ReturnType<typeof useProfileSettingsState>;
+export const ProfileSettingsContext = createContext<ProfileSettingsContextValue | null>(null);
+
+export const useProfileSettings = (): ProfileSettingsContextValue => {
+    const settings = useContext(ProfileSettingsContext);
+    if (!settings) {
+        throw new AppError('Profil ayarları sağlayıcısı bulunamadı.', 'PROFILE_SETTINGS_CONTEXT_MISSING', 500);
+    }
+    return settings;
 };
