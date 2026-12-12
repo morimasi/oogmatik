@@ -498,6 +498,50 @@ BEP metinleri tanı koyucu dil açısından taranır (MEB 573 KHK, KVKK Madde 6)
 
 ---
 
+### 3.4 Profile — Profil, Ayarlar ve Paylaşım Stüdyosu
+
+**Dosya Konumu**: `components/Profile/`
+
+**Amaç**: Öğretmenin kendi profilini, öğrencilerini, analiz/plan/rapor özetlerini ve
+ayarlarını tek yerde yönetmesini sağlar. Profil dışa aktarma, hesap silme ve paylaşım
+KVKK Madde 6 sınırları içinde çalışır.
+
+**Yapı**:
+- `index.tsx` — orkestratör: 7 sekme (Özet, Öğrenciler, Analiz, Planlar, Raporlar,
+  Benimle Paylaşılanlar, Ayarlar), RBAC sekme filtresi, paylaşım modalı. `data.isReadOnly`
+  doğruysa yalnızca salt-okunur bilgi ekranı render edilir; hiçbir modül yazma yüzeyi açılmaz.
+- `hooks/useProfileData.ts` — öğrenci/çalışma/değerlendirme/müfredat verisini toplar.
+- `hooks/useProfileSettings.ts` + `modules/settings/ProfileSettingsProvider.tsx` — ayar
+  state'inin TEK sahibi. Sağlayıcı `SettingsModule` düzeyinde kurulur; kategori değişimi
+  state'i sıfırlamaz. 2 saniyelik debounce, unmount sırasında `flushPendingSave` ile kaydedilir.
+- `modules/settings/` — `UserProfileSettings` (kimlik), `AppearanceSettings` (tema için tek
+  kaynak: genel `SettingsModal`), `SecuritySettings` (şifre, KVKK JSON dışa aktarma, hesap silme).
+- `hooks/useSharedContentHub.ts` — gelen paylaşımların TEK gerçek zamanlı aboneliği
+  (`shared_profile_content`) + materyal/değerlendirme paylaşımları; okundu ve kaldırma işlemleri.
+- `utils/profileUtils.ts` — filtreler, dışa aktarma izin listesi (`buildProfileExport`),
+  HTML kaçışlı PDF üreticisi (`buildAssessmentPdfHtml`), JSON indirme.
+
+**Paylaşım sözleşmesi** (`services/profileShareService.ts`):
+- Kayıt yalnızca `ownerId, ownerName, recipientId, moduleType, contentId, permission,
+  message, createdAt, readAt, snapshot` alanlarını taşır.
+- `snapshot` yalnızca toplu metrik özetidir (`title`, `summary`, `metrics`); öğrenci adı,
+  tanı veya skor kopyalanmaz. `permission` yalnızca `view` olabilir.
+- `firestore.rules`: okuma yalnız sahip ve alıcı; oluşturmada `ownerId == request.auth.uid` ve
+  alan doğrulaması; güncellemede yalnız `readAt`; silme sahip, alıcı veya yönetici.
+- Paylaşım başarısızsa modal kapanmaz; başarısız alıcılar seçili kalır (yeniden deneme).
+
+**Hesap silme**: `authService.deleteUser` öğrenci bağı varsa 409 ile durur; sahip olunan
+koleksiyonları, paylaşım kayıtlarını ve notları temizler, ardından Auth hesabını siler.
+Hata aşaması (`stage: 'data' | 'auth'`) hata bağlamında raporlanır.
+
+**Test**: `tests/profileModules.smoke.test.ts`, `tests/profileShareUtils.test.ts`,
+`tests/profileSmartGoals.test.ts`, `tests/ProfileAppearanceSettings.test.tsx`,
+`tests/useProfileData.test.tsx`, `tests/useProfileSettings.test.tsx`,
+`tests/useProfileShare.test.tsx`, `tests/profileFirestoreRules.test.ts` (emülatör varsa çalışır,
+yoksa atlanır).
+
+---
+
 ## 4. Değerlendirme ve Analiz Modülleri {#değerlendirme-modülleri}
 
 
