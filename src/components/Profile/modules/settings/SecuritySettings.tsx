@@ -60,7 +60,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = () => {
         } catch (e: unknown) {
             const err = e instanceof AppError ? e : new AppError(String(e), 'DELETE_ACCOUNT_ERROR', 500);
             logError(err, { context: 'SecuritySettings.handleDelete' });
-            useToastStore.getState().error('Hesap silinirken hata oluştu.');
+            useToastStore.getState().error(err.userMessage);
         } finally { setDeleting(false); }
     };
 
@@ -157,7 +157,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = () => {
             <div className="p-5 bg-rose-50 dark:bg-rose-900/10 rounded-2xl border border-rose-100 dark:border-rose-900/30">
                 <SectionHeader title="Risk Alanı" icon="fa-triangle-exclamation" />
                 <p className="text-[10px] font-bold text-rose-600/70 uppercase tracking-wider mb-4">
-                    Hesabınızı sildiğinizde tüm verileriniz kalıcı olarak yok edilir.
+                    Hesap verileri silinir. Öğrenci kayıtları silinmez; hesabı kapatmadan önce bu öğrencileri başka bir öğretmene devretmeniz gerekir.
                 </p>
                 {delStep === 0 && (
                     <button onClick={() => setDelStep(1)} className="px-5 py-3 bg-rose-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-rose-600/20 hover:scale-105 active:scale-95 transition-all">

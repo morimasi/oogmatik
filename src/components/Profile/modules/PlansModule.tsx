@@ -5,6 +5,12 @@ import { curriculumService } from '../../../services/curriculumService';
 import { useToastStore } from '../../../store/useToastStore';
 import { PlanEditModal } from './PlanEditModal';
 import { PlanPreviewModal } from './PlanPreviewModal';
+import {
+  createSmartBepGoal,
+  isSmartBepGoalComplete,
+  normalizeCurriculumBepGoals,
+  type SmartBepGoalDraft,
+} from '../utils/planGoalUtils';
 
 type PlanStatus = 'active' | 'completed' | 'paused';
 
@@ -17,7 +23,33 @@ const STATUS_CONFIG: Record<PlanStatus, { label: string; color: string; dot: str
 const BEP_PROGRESS: Record<string, { color: string }> = {
   not_started: { color: 'text-zinc-300 dark:text-zinc-600' },
   in_progress: { color: 'text-amber-500' },
-  completed: { color: 'text-emerald-500' },
+  achieved: { color: 'text-emerald-500' },
+};
+
+const EMPTY_GOAL_DRAFT: SmartBepGoalDraft = {
+  objective: '',
+  measurableIndicator: '',
+  supportStrategies: '',
+  relevance: '',
+  targetDate: '',
+};
+
+const BEP_STATUS_CYCLE = {
+  not_started: 'in_progress',
+  in_progress: 'achieved',
+  achieved: 'not_started',
+} as const;
+
+const BEP_STATUS_ICONS: Record<string, string> = {
+  not_started: 'fa-circle-dot',
+  in_progress: 'fa-circle-half-stroke',
+  achieved: 'fa-circle-check',
+};
+
+const BEP_STATUS_TITLES: Record<string, string> = {
+  not_started: 'Başlanmadı — tıkla: Devam Ediyor',
+  in_progress: 'Devam Ediyor — tıkla: Tamamlandı',
+  achieved: 'Tamamlandı — tıkla: Sıfırla',
 };
 
 interface PlansModuleProps {
@@ -34,7 +66,8 @@ export const PlansModule: React.FC<PlansModuleProps> = ({ data, onNavigateToCurr
   const [progressValue, setProgressValue] = useState(0);
   const [editingStatus, setEditingStatus] = useState<string | null>(null);
   const [addingGoal, setAddingGoal] = useState<string | null>(null);
-  const [goalText, setGoalText] = useState('');
+  const [editingGoalIdx, setEditingGoalIdx] = useState<number | null>(null);
+  const [goalDraft, setGoalDraft] = useState<SmartBepGoalDraft>(EMPTY_GOAL_DRAFT);
   const [editPlan, setEditPlan] = useState<Record<string, unknown> | null>(null);
   const [previewPlan, setPreviewPlan] = useState<Record<string, unknown> | null>(null);
   const [deletePlan, setDeletePlan] = useState<Record<string, unknown> | null>(null);
@@ -63,29 +96,36 @@ export const PlansModule: React.FC<PlansModuleProps> = ({ data, onNavigateToCurr
   }, [success, error, refreshData]);
 
   const handleAddGoal = useCallback(async (planId: string) => {
-    if (!goalText.trim()) return;
+    const newGoal = createSmartBepGoal(goalDraft);
+    if (!newGoal) {
+      error('SMART hedef için tüm alanları doldurun; stratejileri ayrı satırlara yazın.');
+      return;
+    }
     try {
       const plan = curriculums.find((p: Record<string, unknown>) => p.id === planId);
-      const goals = (plan?.bepGoals as Array<Record<string, unknown>>) || [];
-      await curriculumService.updateCurriculum(planId, {
-        bepGoals: [...goals, { objective: goalText.trim(), progress: 'not_started' }],
-      } as Record<string, unknown>);
-      success('Hedef eklendi.');
+      const goals = normalizeCurriculumBepGoals(plan?.bepGoals);
+      if (editingGoalIdx === null) {
+        goals.push(newGoal);
+      } else {
+        goals[editingGoalIdx] = { ...newGoal, progress: goals[editingGoalIdx]?.progress ?? 'not_started' };
+      }
+      await curriculumService.updateCurriculum(planId, { bepGoals: goals } as Record<string, unknown>);
+      success(editingGoalIdx === null ? 'SMART hedef eklendi.' : 'SMART hedef güncellendi.');
       refreshData();
     } catch {
-      error('Hedef eklenemedi.');
+      error('SMART hedef kaydedilemedi.');
+      return;
     }
     setAddingGoal(null);
-    setGoalText('');
-  }, [goalText, curriculums, success, error, refreshData]);
+    setEditingGoalIdx(null);
+    setGoalDraft(EMPTY_GOAL_DRAFT);
+  }, [goalDraft, editingGoalIdx, curriculums, success, error, refreshData]);
 
   const handleDeleteGoal = useCallback(async (planId: string, goalIdx: number) => {
     try {
       const plan = curriculums.find((p: Record<string, unknown>) => p.id === planId);
-      const goals = (plan?.bepGoals as Array<Record<string, unknown>>) || [];
-      await curriculumService.updateCurriculum(planId, {
-        bepGoals: goals.filter((_: unknown, i: number) => i !== goalIdx),
-      } as Record<string, unknown>);
+      const goals = normalizeCurriculumBepGoals(plan?.bepGoals);
+      await curriculumService.updateCurriculum(planId, { bepGoals: goals.filter((_, i) => i !== goalIdx) } as Record<string, unknown>);
       success('Hedef silindi.');
       refreshData();
     } catch {
@@ -93,28 +133,11 @@ export const PlansModule: React.FC<PlansModuleProps> = ({ data, onNavigateToCurr
     }
   }, [curriculums, success, error, refreshData]);
 
-  // BEP hedefi durum döngüsü: not_started → in_progress → completed → not_started
-  const BEP_STATUS_CYCLE: Record<string, string> = {
-    not_started: 'in_progress',
-    in_progress: 'completed',
-    completed: 'not_started',
-  };
-  const BEP_STATUS_ICONS: Record<string, string> = {
-    not_started: 'fa-circle-dot',
-    in_progress: 'fa-circle-half-stroke',
-    completed: 'fa-circle-check',
-  };
-  const BEP_STATUS_TITLES: Record<string, string> = {
-    not_started: 'Başlanmadı — tıkla: Devam Ediyor',
-    in_progress: 'Devam Ediyor — tıkla: Tamamlandı',
-    completed: 'Tamamlandı — tıkla: Sıfırla',
-  };
-
   const handleGoalStatusCycle = useCallback(async (planId: string, goalIdx: number, currentStatus: string) => {
-    const nextStatus = BEP_STATUS_CYCLE[currentStatus] ?? 'in_progress';
+    const nextStatus = BEP_STATUS_CYCLE[currentStatus as keyof typeof BEP_STATUS_CYCLE] ?? 'in_progress';
     try {
       const plan = curriculums.find((p: Record<string, unknown>) => p.id === planId);
-      const goals = [...((plan?.bepGoals as Array<Record<string, unknown>>) || [])];
+      const goals = normalizeCurriculumBepGoals(plan?.bepGoals);
       goals[goalIdx] = { ...goals[goalIdx], progress: nextStatus };
       await curriculumService.updateCurriculum(planId, { bepGoals: goals } as Record<string, unknown>);
       success(`Hedef durumu güncellendi.`);
@@ -203,7 +226,7 @@ export const PlansModule: React.FC<PlansModuleProps> = ({ data, onNavigateToCurr
           const progress = (plan.progress as number) ?? 0;
           const status = (plan.status as PlanStatus) ?? 'active';
           const statusCfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.active;
-          const bepGoals = (plan.bepGoals as Array<Record<string, unknown>>) ?? [];
+          const bepGoals = normalizeCurriculumBepGoals(plan.bepGoals);
           const daysLeft = plan.durationDays
             ? Math.max(0, Math.round(((plan.durationDays as number) - progress / 100 * (plan.durationDays as number))))
             : null;
@@ -282,12 +305,16 @@ export const PlansModule: React.FC<PlansModuleProps> = ({ data, onNavigateToCurr
                 <div className="space-y-2 mb-4">
                   <div className="flex items-center justify-between">
                     <SectionHeader title="BEP Hedefleri" icon="fa-bullseye" />
-                    <button onClick={() => { setAddingGoal(planId); setGoalText(''); }} className="flex items-center gap-1 px-2 py-1 bg-indigo-100 dark:bg-indigo-900/20 text-indigo-600 rounded-lg text-[8px] font-black uppercase tracking-widest hover:scale-105 transition-all">
+                    <button onClick={() => {
+                      setAddingGoal(planId);
+                      setEditingGoalIdx(null);
+                      setGoalDraft(EMPTY_GOAL_DRAFT);
+                    }} className="flex items-center gap-1 px-2 py-1 bg-indigo-100 dark:bg-indigo-900/20 text-indigo-600 rounded-lg text-[8px] font-black uppercase tracking-widest hover:scale-105 transition-all">
                       <i className="fa-solid fa-plus text-[8px]" /> Hedef Ekle
                     </button>
                   </div>
                   {bepGoals.length > 0 && (isExpanded ? bepGoals : bepGoals.slice(0, 2)).map((goal, idx) => {
-                    const gStatus = (goal.progress as string) ?? 'not_started';
+                    const gStatus = goal.progress;
                     const gCfg = BEP_PROGRESS[gStatus] ?? BEP_PROGRESS['not_started'];
                     const gIcon = BEP_STATUS_ICONS[gStatus] ?? 'fa-circle-dot';
                     const gTitle = BEP_STATUS_TITLES[gStatus] ?? '';
@@ -298,7 +325,39 @@ export const PlansModule: React.FC<PlansModuleProps> = ({ data, onNavigateToCurr
                           title={gTitle}
                           className={`fa-solid ${gIcon} text-[11px] mt-0.5 ${gCfg.color} hover:scale-125 active:scale-95 transition-transform cursor-pointer flex-shrink-0`}
                         />
-                        <span className="text-[10px] font-bold text-[var(--text-muted)] leading-relaxed flex-1">{goal.objective as string}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] font-bold text-[var(--text-muted)] leading-relaxed">{goal.objective || 'Hedef tanımı eksik'}</p>
+                          {goal.measurableIndicator && (
+                            <p className="mt-1 text-[9px] text-[var(--text-muted)]"><strong>Ölçüt:</strong> {goal.measurableIndicator}</p>
+                          )}
+                          {goal.targetDate && (
+                            <p className="mt-1 text-[9px] text-[var(--text-muted)]"><strong>Hedef tarihi:</strong> {goal.targetDate}</p>
+                          )}
+                          {!isSmartBepGoalComplete(goal) && (
+                            <span className="mt-1 inline-block rounded-md bg-amber-100 px-1.5 py-0.5 text-[8px] font-bold text-amber-700 dark:bg-amber-900/20 dark:text-amber-400">
+                              SMART alanları eksik
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAddingGoal(planId);
+                            setEditingGoalIdx(idx);
+                            setGoalDraft({
+                              objective: goal.objective,
+                              measurableIndicator: goal.measurableIndicator,
+                              supportStrategies: goal.supportStrategies.join('\n'),
+                              relevance: goal.relevance,
+                              targetDate: goal.targetDate,
+                            });
+                          }}
+                          title={isSmartBepGoalComplete(goal) ? 'SMART hedefi düzenle' : 'Eksik SMART alanlarını tamamla'}
+                          aria-label={isSmartBepGoalComplete(goal) ? 'SMART hedefi düzenle' : 'Eksik SMART alanlarını tamamla'}
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-[var(--bg-secondary)] hover:text-indigo-600"
+                        >
+                          <i className="fa-solid fa-pen text-[8px]" />
+                        </button>
                         <button onClick={() => handleDeleteGoal(planId, idx)} className="w-5 h-5 flex items-center justify-center text-zinc-300 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100 shrink-0">
                           <i className="fa-solid fa-xmark text-[9px]" />
                         </button>
@@ -311,17 +370,68 @@ export const PlansModule: React.FC<PlansModuleProps> = ({ data, onNavigateToCurr
                     </button>
                   )}
                   {addingGoal === planId && (
-                    <div className="flex gap-2 pt-1">
-                      <input
-                        type="text"
-                        value={goalText}
-                        onChange={(e) => setGoalText(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') handleAddGoal(planId); }}
-                        placeholder="Yeni BEP hedefi..."
-                        className="flex-1 px-3 py-1.5 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg text-[10px] font-bold outline-none focus:ring-2 focus:ring-[var(--accent-color)]/20"
-                        autoFocus
-                      />
-                      <button onClick={() => handleAddGoal(planId)} disabled={!goalText.trim()} className="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-[8px] font-black uppercase tracking-widest disabled:opacity-50">Ekle</button>
+                    <div className="space-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-3">
+                      <p className="text-[9px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                        {editingGoalIdx === null ? 'SMART hedef oluştur' : 'SMART alanlarını düzenle'}
+                      </p>
+                      <label className="block text-[9px] font-bold text-[var(--text-muted)]">
+                        Özel hedef
+                        <textarea
+                          value={goalDraft.objective}
+                          onChange={(e) => setGoalDraft(prev => ({ ...prev, objective: e.target.value }))}
+                          rows={2}
+                          className="mt-1 w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] px-3 py-2 text-[10px] font-bold text-[var(--text-primary)] outline-none focus:ring-2 focus:ring-[var(--accent-color)]/20"
+                          autoFocus
+                        />
+                      </label>
+                      <label className="block text-[9px] font-bold text-[var(--text-muted)]">
+                        Ölçülebilir başarı göstergesi
+                        <textarea
+                          value={goalDraft.measurableIndicator}
+                          onChange={(e) => setGoalDraft(prev => ({ ...prev, measurableIndicator: e.target.value }))}
+                          rows={2}
+                          className="mt-1 w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] px-3 py-2 text-[10px] font-bold text-[var(--text-primary)] outline-none focus:ring-2 focus:ring-[var(--accent-color)]/20"
+                        />
+                      </label>
+                      <label className="block text-[9px] font-bold text-[var(--text-muted)]">
+                        Uygulanabilir destek stratejileri (her biri ayrı satırda)
+                        <textarea
+                          value={goalDraft.supportStrategies}
+                          onChange={(e) => setGoalDraft(prev => ({ ...prev, supportStrategies: e.target.value }))}
+                          rows={2}
+                          className="mt-1 w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] px-3 py-2 text-[10px] font-bold text-[var(--text-primary)] outline-none focus:ring-2 focus:ring-[var(--accent-color)]/20"
+                        />
+                      </label>
+                      <label className="block text-[9px] font-bold text-[var(--text-muted)]">
+                        Öğrencinin eğitim ihtiyacıyla ilgisi
+                        <textarea
+                          value={goalDraft.relevance}
+                          onChange={(e) => setGoalDraft(prev => ({ ...prev, relevance: e.target.value }))}
+                          rows={2}
+                          className="mt-1 w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] px-3 py-2 text-[10px] font-bold text-[var(--text-primary)] outline-none focus:ring-2 focus:ring-[var(--accent-color)]/20"
+                        />
+                      </label>
+                      <label className="block text-[9px] font-bold text-[var(--text-muted)]">
+                        Hedef tarihi
+                        <input
+                          type="date"
+                          value={goalDraft.targetDate}
+                          onChange={(e) => setGoalDraft(prev => ({ ...prev, targetDate: e.target.value }))}
+                          className="mt-1 w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] px-3 py-2 text-[10px] font-bold text-[var(--text-primary)] outline-none focus:ring-2 focus:ring-[var(--accent-color)]/20"
+                        />
+                      </label>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => { setAddingGoal(null); setEditingGoalIdx(null); setGoalDraft(EMPTY_GOAL_DRAFT); }}
+                          className="rounded-lg px-3 py-1.5 text-[8px] font-black uppercase tracking-widest text-[var(--text-muted)]"
+                        >
+                          İptal
+                        </button>
+                        <button onClick={() => handleAddGoal(planId)} className="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-[8px] font-black uppercase tracking-widest">
+                          {editingGoalIdx === null ? 'Hedefi Ekle' : 'Kaydet'}
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>

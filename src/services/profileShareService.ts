@@ -2,8 +2,11 @@ import { db } from './firebaseClient';
 import { collection, addDoc, query, where, getDocs, doc, deleteDoc, updateDoc, onSnapshot, Timestamp, type Unsubscribe } from 'firebase/firestore';
 import { logError } from '../utils/logger';
 
-export type SharedModuleType = 'overview' | 'reports' | 'analysis' | 'plans';
-export type SharePermission = 'view' | 'edit';
+import type { SharedModuleType, SharedProfileSnapshot } from '../types/profile';
+
+export type { SharedModuleType, SharedProfileSnapshot } from '../types/profile';
+export type SharePermission = 'view';
+type StoredSharePermission = SharePermission | 'edit';
 
 export interface SharedContent {
   id?: string;
@@ -12,7 +15,8 @@ export interface SharedContent {
   recipientId: string;
   moduleType: SharedModuleType;
   contentId?: string;
-  permission: SharePermission;
+  permission: StoredSharePermission;
+  snapshot?: SharedProfileSnapshot;
   message?: string;
   createdAt: string;
   readAt?: string;
@@ -21,7 +25,10 @@ export interface SharedContent {
 const COLLECTION = 'shared_profile_content';
 
 export const profileShareService = {
-  async shareModule(data: Omit<SharedContent, 'id' | 'createdAt'>): Promise<string | null> {
+  async shareModule(data: Omit<SharedContent, 'id' | 'createdAt' | 'permission' | 'snapshot'> & {
+    permission: SharePermission;
+    snapshot: SharedProfileSnapshot;
+  }): Promise<string | null> {
     try {
       const docRef = await addDoc(collection(db, COLLECTION), {
         ...data,

@@ -23,7 +23,7 @@ export interface UnifiedSharedItem {
   contentId?: string;
 }
 
-export const useSharedContentHub = () => {
+export const useSharedContentHub = (enabled = true) => {
   const { user } = useAuthStore();
   const { info } = useToastStore();
   
@@ -35,8 +35,10 @@ export const useSharedContentHub = () => {
 
   // 1. Modül Paylaşımları (Realtime onSnapshot)
   useEffect(() => {
-    if (!user?.id) {
+    if (!enabled || !user?.id) {
       setModuleItems([]);
+      setWorksheets([]);
+      setAssessments([]);
       setLoading(false);
       return;
     }
@@ -55,11 +57,16 @@ export const useSharedContentHub = () => {
     });
 
     return () => unsub();
-  }, [user?.id, info]);
+  }, [enabled, user?.id, info]);
 
   // 2. Materyal & Değerlendirme Paylaşımlarını Yükle
   const fetchSharedResources = useCallback(async () => {
-    if (!user?.id) return;
+    if (!enabled || !user?.id) {
+      setWorksheets([]);
+      setAssessments([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [wsRes, assRes] = await Promise.all([
@@ -73,7 +80,7 @@ export const useSharedContentHub = () => {
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [enabled, user?.id]);
 
   useEffect(() => {
     fetchSharedResources();
@@ -121,7 +128,7 @@ export const useSharedContentHub = () => {
     ...assessments.map((a): UnifiedSharedItem => ({
       id: a.id,
       type: 'assessment',
-      title: `${a.studentName} — Bilişsel Değerlendirme`,
+      title: 'Anonim Öğrenci — Bilişsel Değerlendirme',
       subtitle: `${a.grade} · ${a.age} Yaş`,
       senderName: a.sharedByName || 'Uzman',
       senderId: a.sharedBy,
@@ -150,6 +157,10 @@ export const useSharedContentHub = () => {
     } else if (type === 'worksheet' && user?.id) {
       await worksheetService.deleteWorksheet(id, user.id);
       setWorksheets(prev => prev.filter(w => w.id !== id));
+      return true;
+    } else if (type === 'assessment' && user?.id) {
+      await assessmentService.removeSharedAssessment(id, user.id);
+      setAssessments(prev => prev.filter(assessment => assessment.id !== id));
       return true;
     }
     return false;

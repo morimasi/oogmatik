@@ -42,9 +42,6 @@ const mapDbUserToAppUser = (docData: Record<string, unknown>, uid: string, email
         institution: (d.institution as string) || '',
         phone: (d.phone as string) || '',
         bio: (d.bio as string) || '',
-        pedagogySettings: d.pedagogySettings as User['pedagogySettings'],
-        aiAssistantSettings: d.aiAssistantSettings as User['aiAssistantSettings'],
-        notificationSettings: d.notificationSettings as User['notificationSettings']
     };
 };
 
@@ -327,9 +324,6 @@ export const authService = {
         if (updates.institution !== undefined) dbUpdates.institution = updates.institution;
         if (updates.phone !== undefined) dbUpdates.phone = updates.phone;
         if (updates.bio !== undefined) dbUpdates.bio = updates.bio;
-        if (updates.pedagogySettings) dbUpdates.pedagogySettings = updates.pedagogySettings;
-        if (updates.aiAssistantSettings) dbUpdates.aiAssistantSettings = updates.aiAssistantSettings;
-        if (updates.notificationSettings) dbUpdates.notificationSettings = updates.notificationSettings;
         if (updates.subscriptionPlan) dbUpdates.subscriptionPlan = updates.subscriptionPlan;
 
         await updateDoc(userDocRef, dbUpdates as any);
@@ -438,25 +432,77 @@ export const authService = {
     // --- ADMIN ACTIONS ---
 
     deleteUser: async (userId: string, isSelfDelete: boolean = true): Promise<void> => {
-        // Firestore dokümanını sil
-        await deleteDoc(doc(db, "users", userId));
+        if (!isSelfDelete) {
+            throw new AppError('Başka bir hesabı silmek için yönetici destekli işlem gerekir.', 'ACCOUNT_DELETION_NOT_SUPPORTED', 403);
+        }
 
-        // Öğrenci verilerini temizle (KVKK Madde 7)
-        const studentsSnap = await getDocs(
-            query(collection(db, 'students'), where('teacherId', '==', userId))
-        );
-        const deletePromises = studentsSnap.docs.map(d => deleteDoc(d.ref));
-        await Promise.all(deletePromises);
+        const currentUser = getAuth().currentUser;
+        if (!currentUser || currentUser.uid !== userId) {
+            throw new AppError('Yalnızca açık olan hesabı silebilirsiniz.', 'ACCOUNT_DELETION_FORBIDDEN', 403);
+        }
 
-        // Firebase Auth kaydını sil
-        if (isSelfDelete) {
-            const authInstance = getAuth();
-            if (authInstance.currentUser) {
-                await authInstance.currentUser.delete();
+        let profileDataDeleted = false;
+        try {
+            const [ownedStudents, assignedStudents] = await Promise.all([
+                getDocs(query(collection(db, 'students'), where('teacherId', '==', userId))),
+                getDocs(query(collection(db, 'students'), where('assignedTeachers', 'array-contains', userId))),
+            ]);
+            if (ownedStudents.size > 0 || assignedStudents.size > 0) {
+                throw new AppError(
+                    'Hesabınız öğrenci kayıtlarına bağlı. Hesabı silmeden önce bu öğrencileri başka bir öğretmene devredin.',
+                    'ACCOUNT_STUDENT_TRANSFER_REQUIRED',
+                    409
+                );
             }
-        } else {
-            // Admin silmesi için Cloud Function gerekli
-            // TODO: Call Cloud Function: admin.auth().deleteUser(userId)
+
+            const ownedCollections = [
+                'saved_worksheets',
+                'saved_assessments',
+                'saved_curriculums',
+                'saved_screenings',
+                'workbooks',
+                'workbook_pages',
+                'workbook_versions',
+            ];
+            for (const collectionName of ownedCollections) {
+                const ownedRecords = await getDocs(
+                    query(collection(db, collectionName), where('userId', '==', userId))
+                );
+                await Promise.all(ownedRecords.docs.map(record => deleteDoc(record.ref)));
+            }
+
+            const [ownedShares, receivedShares] = await Promise.all([
+                getDocs(query(collection(db, 'shared_profile_content'), where('ownerId', '==', userId))),
+                getDocs(query(collection(db, 'shared_profile_content'), where('recipientId', '==', userId))),
+            ]);
+            const shareRefs = new Map<string, firestore.DocumentReference>();
+            for (const share of [...ownedShares.docs, ...receivedShares.docs]) {
+                shareRefs.set(share.id, share.ref);
+            }
+            await Promise.all([...shareRefs.values()].map(shareRef => deleteDoc(shareRef)));
+
+            for (const scope of ['overview', 'analysis', 'reports']) {
+                await deleteDoc(doc(db, 'users', userId, 'profile_notes', scope));
+            }
+
+            await deleteDoc(doc(db, 'users', userId));
+            profileDataDeleted = true;
+            await currentUser.delete();
+        } catch (error: unknown) {
+            if (error instanceof AppError) throw error;
+
+            const errorCode = typeof error === 'object' && error !== null && 'code' in error
+                && typeof error.code === 'string'
+                ? error.code
+                : '';
+            const requiresRecentLogin = errorCode === 'auth/requires-recent-login';
+            const userMessage = requiresRecentLogin
+                ? 'Güvenlik nedeniyle yeniden giriş yapmanız gerekiyor. Yeniden giriş yaptıktan sonra hesap silme işlemini tekrar deneyin.'
+                : profileDataDeleted
+                    ? 'Hesap verileri silindi ancak giriş hesabı kapatılamadı. Yeniden giriş yapıp silme işlemini tekrar deneyin.'
+                    : 'Hesap silme tamamlanamadı. İşlem güvenli şekilde durduruldu; tekrar deneyebilirsiniz.';
+            logError(error instanceof Error ? error : String(error), { context: 'authService.deleteUser' });
+            throw new AppError(userMessage, 'ACCOUNT_DELETION_FAILED', 500, { stage: profileDataDeleted ? 'auth' : 'data' }, true);
         }
     },
 

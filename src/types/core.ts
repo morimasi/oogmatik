@@ -639,10 +639,19 @@ export interface Curriculum {
   createdAt?: string;
   progress?: number;
   status?: 'draft' | 'active' | 'completed' | 'archived';
-  bepGoals?: string[];
+  bepGoals?: Array<string | CurriculumBepGoal>;
   planType?: 'clinical' | 'meb' | 'hybrid';
   selectedKazanimlar?: string[];
   subject?: string;
+}
+
+export interface CurriculumBepGoal {
+  objective: string;
+  measurableIndicator: string;
+  supportStrategies: string[];
+  relevance: string;
+  targetDate: string;
+  progress: 'not_started' | 'in_progress' | 'achieved';
 }
 
 export type OCRDetectedType =

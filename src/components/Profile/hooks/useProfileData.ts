@@ -53,7 +53,20 @@ export const useProfileData = (targetUser?: User): ProfileData => {
   const [loading, setLoading] = useState(true);
 
   const loadData = async () => {
-    if (!user) return;
+    if (!user) {
+      setAssessments([]);
+      setWorksheets([]);
+      setCurriculums([]);
+      setLoading(false);
+      return;
+    }
+    if (isReadOnly) {
+      setAssessments([]);
+      setWorksheets([]);
+      setCurriculums([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [asData, wsResult, plData] = await Promise.all([
@@ -75,8 +88,10 @@ export const useProfileData = (targetUser?: User): ProfileData => {
   useEffect(() => {
     if (user) {
       loadData();
+    } else {
+      setLoading(false);
     }
-  }, [user?.id]);
+  }, [user?.id, isReadOnly]);
 
   const performanceTrends = useMemo(() => {
     if (assessments.length < 2) return null;
@@ -108,19 +123,19 @@ export const useProfileData = (targetUser?: User): ProfileData => {
   }, [assessments]);
 
   const stats = useMemo(() => ({
-    totalStudents: students.length,
+    totalStudents: isReadOnly ? 0 : students.length,
     totalMaterials: worksheets.length,
     totalAssessments: assessments.length,
     totalPlans: curriculums.length,
     avgScore,
-    monthlyNewStudents,
+    monthlyNewStudents: isReadOnly ? 0 : monthlyNewStudents,
     weeklyProduction: Math.round(worksheets.filter((w: SavedWorksheet) => {
       const weekAgo = new Date();
       weekAgo.setDate(weekAgo.getDate() - 7);
       return new Date(w.createdAt) > weekAgo;
     }).length),
     streak: calculateStreak(worksheets),
-  }), [students.length, worksheets.length, assessments.length, curriculums.length, avgScore, monthlyNewStudents, worksheets]);
+  }), [isReadOnly, students.length, worksheets.length, assessments.length, curriculums.length, avgScore, monthlyNewStudents, worksheets]);
 
   const refreshData = async () => {
     await loadData();

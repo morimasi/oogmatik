@@ -688,10 +688,6 @@ const AppContent = () => {
                         onBack={handleGoBack}
                         onSelectActivity={(id: string) => handleSelectActivity(id as ActivityType)}
                         onLoadSaved={loadSavedWorksheet}
-                        theme={theme}
-                        uiSettings={uiSettings}
-                        onUpdateTheme={(t: AppTheme) => setTheme(t)}
-                        onUpdateUiSettings={(s: UiSettings) => updateUiSettings(s)}
                         onOpenSettingsModal={() => setOpenModal('settings')}
                         onNavigateToCurriculum={() => navigateTo('curriculum')}
                       />
