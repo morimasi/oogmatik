@@ -332,7 +332,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('X-Prompt-Security', 'validated');
     try {
       const parsed = tryRepairJson(result.text);
-      return res.status(200).json(parsed);
+      if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return res.status(200).json({ ...parsed, text: result.text });
+      }
+      if (Array.isArray(parsed)) {
+        return res.status(200).json({ data: parsed, text: result.text });
+      }
+      return res.status(200).json({ data: parsed, text: result.text });
     } catch {
       return res.status(200).json({ text: result.text });
     }
@@ -344,6 +350,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 function handleError(res: VercelResponse, error: AppError) {
   logError(error);
   return res.status(error.httpStatus).json({
+    success: false,
     error: { message: error.userMessage, code: error.code },
+    timestamp: new Date().toISOString(),
   });
 }

@@ -32,59 +32,50 @@ const callGeminiWithImage = async (
     prompt: string,
     schema?: Record<string, unknown>
 ): Promise<unknown> => {
-    const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY;
-    if (!apiKey) throw new InternalServerError('API Key bulunamadı (ocrService).');
-
-    // Base64 prefix temizle
-    const imageData = base64Image.includes(',')
-        ? base64Image.split(',')[1]
-        : base64Image;
-
-    // MIME type tespiti
     let mimeType: string = 'image/jpeg';
     try {
-        const prefix = imageData.substring(0, 8);
+        const dataUrlMatch = base64Image.match(/^data:([^;,]+);base64,/);
+        if (dataUrlMatch?.[1]) {
+            const declaredMime = dataUrlMatch[1].toLowerCase();
+            if (declaredMime === 'image/png' || declaredMime === 'image/jpeg' || declaredMime === 'image/webp') {
+                mimeType = declaredMime;
+            }
+        }
+        const rawData = base64Image.includes(',')
+            ? base64Image.split(',')[1]
+            : base64Image;
+        const prefix = rawData.substring(0, 16);
         const bytes = atob(prefix);
         const b0 = bytes.charCodeAt(0), b1 = bytes.charCodeAt(1);
         if (b0 === 0x89 && b1 === 0x50) mimeType = 'image/png';
-        else if (b0 === 0x52 && b1 === 0x49) mimeType = 'image/webp';
+        else if (b0 === 0xff && b1 === 0xd8) mimeType = 'image/jpeg';
+        else if (b0 === 0x52 && b1 === 0x49) {
+            mimeType = 'image/webp';
+        }
     } catch { /* fallback jpeg */ }
-
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${MASTER_MODEL}:generateContent?key=${apiKey}`;
-
-    const requestBody: Record<string, unknown> = {
-        contents: [{
-            role: 'user',
-            parts: [
-                { inlineData: { mimeType, data: imageData } },
-                { text: prompt }
-            ]
-        }]
-    };
-
-    // Structured output: garantili alan sıralaması ve boş yanıt riskini ortadan kaldırır
-    if (schema) {
-        requestBody.generationConfig = {
-            responseMimeType: 'application/json',
-            responseSchema: schema,
-        };
-    }
-
-    const response = await fetch(url, {
+    const response = await fetch('/api/generate', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody),
+        body: JSON.stringify({
+            prompt,
+            image: base64Image,
+            mimeType,
+            schema,
+            activityType: 'OCR',
+        }),
     });
 
     if (!response.ok) {
         const errJson = await response.json().catch(() => ({}));
-        throw new InternalServerError(
-            `Gemini API Hatası (OCR): ${(errJson as any)?.error?.message || response.statusText}`
-        );
+        const message = typeof (errJson as Record<string, unknown>)?.error === 'object'
+            ? ((errJson as { error?: { message?: string } }).error?.message)
+            : undefined;
+        throw new InternalServerError(`Gemini API Hatası (OCR): ${message || response.statusText}`);
     }
 
-    const data = await response.json();
-    const text = (data as any)?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const data = await response.json() as { text?: string };
+    const text = data.text;
     if (!text) throw new InternalServerError('Gemini boş yanıt döndürdü (OCR).');
 
     // JSON repair motoru - centralized

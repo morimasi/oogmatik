@@ -509,32 +509,16 @@ const MASTER_MODEL = MODEL_PRO_REASONING; // gemini-2.5-pro LGS zekası
 
 // ─── Gemini REST API çağrısı ──────────────────────────────────
 const callGeminiDirect = async (prompt: string, schema: object): Promise<unknown> => {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY;
-  if (!apiKey) {
-    throw new AppError(
-      'API anahtarı bulunamadı. Lütfen yönetici ile iletişime geçin.',
-      'CONFIG_ERROR',
-      500,
-      undefined,
-      false
-    );
-  }
-
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MASTER_MODEL}:generateContent?key=${apiKey}`;
-
-  const body = {
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: {
-      responseMimeType: 'application/json',
-      responseSchema: schema,
-      temperature: 0.45,
-    },
-  };
-
-  const response = await fetch(url, {
+  const response = await fetch('/api/generate', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify({
+      prompt,
+      schema,
+      model: MASTER_MODEL,
+      activityType: 'MATH_SINAV',
+    }),
   });
 
   if (!response.ok) {
@@ -551,12 +535,8 @@ const callGeminiDirect = async (prompt: string, schema: object): Promise<unknown
     );
   }
 
-  const data = await response.json();
-  const text = (data as unknown as Record<string, unknown[]>)?.candidates?.[0] as
-    | Record<string, unknown>
-    | undefined;
-  const textContent = text?.content as unknown as Record<string, unknown[]> | undefined;
-  const rawText = (textContent?.parts?.[0] as unknown as Record<string, string> | undefined)?.text;
+  const data = await response.json() as { text?: string };
+  const rawText = data.text;
 
   if (!rawText) {
     throw new AppError('Gemini boş yanıt döndürdü.', 'GEMINI_EMPTY_RESPONSE', 502, undefined, true);

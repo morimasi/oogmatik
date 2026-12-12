@@ -443,25 +443,21 @@ const AppContent = () => {
     setIsSidebarExpanded(true);
   };
 
-  // Check if we should show landing page
-  const params = new URLSearchParams(window.location.search);
-  const showLanding = params.get('landing') === 'true';
-
-  // If showing landing page, render it instead of the full app
-  if (showLanding) {
-    return (
-      <Suspense fallback={<LoadingSpinner />}>
-        <LandingPage />
-      </Suspense>
-    );
-  }
-
   // FAZ 5: Mandatory Authentication Gate
   if (authStore.isLoading) {
     return <BrandedLoadingAnimation size="fullpage" title="bdmind Hazırlanıyor" messages={["Güvenli bağlantı kuruluyor...", "Profiliniz yükleniyor...", "Tercihleriniz ayarlanıyor..."]} />;
   }
 
   if (!authStore.user) {
+    const params = new URLSearchParams(window.location.search);
+    const showLogin = params.get('login') === 'true';
+    if (!showLogin) {
+      return (
+        <Suspense fallback={<LoadingSpinner />}>
+          <LandingPage />
+        </Suspense>
+      );
+    }
     return (
       <Suspense fallback={<LoadingSpinner />}>
         <LoginPage />

@@ -24,13 +24,7 @@ const makeGeminiResponse = (jsonPayload: Record<string, unknown>) =>
     ok: true,
     json: () =>
       Promise.resolve({
-        candidates: [
-          {
-            content: {
-              parts: [{ text: JSON.stringify(jsonPayload) }],
-            },
-          },
-        ],
+        text: JSON.stringify(jsonPayload),
       }),
   });
 
@@ -41,8 +35,6 @@ const BASE64_STUB = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAA
 describe('ocrService.processImage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // process.env için API key
-    process.env.GEMINI_API_KEY = 'test-key';
   });
 
   it('worksheetBlueprint dolu geldiğinde doğrudan kullanır', async () => {
@@ -100,10 +92,10 @@ describe('ocrService.processImage', () => {
     const callArgs = mockFetch.mock.calls[0];
     const requestBody = JSON.parse(callArgs[1].body);
 
-    // generationConfig.responseMimeType ile structured output talep edilmeli
-    expect(requestBody.generationConfig?.responseMimeType).toBe('application/json');
-    expect(requestBody.generationConfig?.responseSchema).toBeDefined();
-    expect(requestBody.generationConfig?.responseSchema?.required).toContain('worksheetBlueprint');
+    expect(callArgs[0]).toBe('/api/generate');
+    expect(requestBody.activityType).toBe('OCR');
+    expect(requestBody.schema).toBeDefined();
+    expect(requestBody.schema.required).toContain('worksheetBlueprint');
   });
 
   it('hem worksheetBlueprint hem fallback alanlar boşsa AppError fırlatır', async () => {
