@@ -43,6 +43,7 @@ function mapDocToSavedAssessment(docSnap: firestore.QueryDocumentSnapshot): Save
         sharedBy: data.sharedBy,
         sharedByName: data.sharedByName,
         sharedWith: data.sharedWith,
+        sharedMessage: typeof data.message === 'string' && data.message.trim() ? data.message : undefined,
         isArchived: !!data.isArchived,
     };
 }
@@ -214,10 +215,19 @@ export const assessmentService = {
             if (!snap.exists()) {
                 throw new Error('Paylaşılan değerlendirme bulunamadı.');
             }
-            const data = snap.data() as { sharedWith?: string | string[] };
+            const data = snap.data() as { userId?: string; sharedWith?: string | string[] };
             const recipients = Array.isArray(data.sharedWith) ? data.sharedWith : [data.sharedWith];
             if (!recipients.includes(recipientId)) {
                 throw new AuthorizationError('Bu paylaşımı kaldırma izniniz yok.');
+            }
+            // Aynı belge birden fazla alıcıya paylaşıldıysa yalnız bu alıcıyı çıkar.
+            const remaining = recipients.filter((id) => id !== recipientId);
+            if (remaining.length > 0 && data.userId !== recipientId) {
+                await updateDoc(ref, {
+                    sharedWith: remaining.length === 1 ? remaining[0] : remaining,
+                    updatedAt: new Date().toISOString(),
+                });
+                return;
             }
             await deleteDoc(ref);
         } catch (error) {

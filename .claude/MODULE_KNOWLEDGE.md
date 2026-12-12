@@ -516,10 +516,25 @@ KVKK Madde 6 sınırları içinde çalışır.
   state'i sıfırlamaz. 2 saniyelik debounce, unmount sırasında `flushPendingSave` ile kaydedilir.
 - `modules/settings/` — `UserProfileSettings` (kimlik), `AppearanceSettings` (tema için tek
   kaynak: genel `SettingsModal`), `SecuritySettings` (şifre, KVKK JSON dışa aktarma, hesap silme).
+- `components/sharedStudio/` — Paylaşım Stüdyosu yardımcıları: `sharedStudioUtils.ts` (birleşik
+  liste, filtre, sıralama, istatistik) ve `sharedReadState.ts` (kullanıcı bazlı okundu durumu).
+  Profil paneli ile stüdyo aynı `bdmind_shared_read_{uid}` anahtarını paylaşır.
 - `hooks/useSharedContentHub.ts` — gelen paylaşımların TEK gerçek zamanlı aboneliği
   (`shared_profile_content`) + materyal/değerlendirme paylaşımları; okundu ve kaldırma işlemleri.
+  Okundu durumu: modül paylaşımında Firestore `readAt`; materyal/değerlendirmede kullanıcı
+  bazlı localStorage anahtarı (`bdmind_shared_read_{uid}`). Kaldırma başarısızsa `false` döner.
 - `utils/profileUtils.ts` — filtreler, dışa aktarma izin listesi (`buildProfileExport`),
-  HTML kaçışlı PDF üreticisi (`buildAssessmentPdfHtml`), JSON indirme.
+  HTML kaçışlı PDF üreticisi (`buildAssessmentPdfHtml`), JSON indirme,
+  rapor notu için tek yazımlı `upsertPrefixedNote`.
+- Silme işlemleri onay ister: değerlendirme kaydı, plan hedefi ve paylaşım kaldırma.
+  Rapor notu `savePrefixedNote` ile tek Firestore yazımında güncellenir.
+
+**Paylaşım Stüdyosu** (`components/SharedWorksheetsView.tsx`): `shared` görünümünde açılır.
+Materyal ve anonim değerlendirme raporlarını tek listede toplar (`worksheetService.subscribeToSharedWithMe`
++ `assessmentService.getSharedAssessments`), sekmeli filtre, arama, gönderen filtresi, sıralama,
+KPI kartları ve liste/detay paneli sunar. Materyalde stüdyoda açma, yazdırma, PDF, arşive kopyalama
+ve fasiküle ekleme; her iki türde listeden kaldırma (alıcı yalnız kendini `sharedWith` listesinden
+çıkarır). `?share=<id>` bağlantıları `hooks/useSharedLinkLoader.ts` ile yalnız erişimi olan kullanıcıda açılır.
 
 **Paylaşım sözleşmesi** (`services/profileShareService.ts`):
 - Kayıt yalnızca `ownerId, ownerName, recipientId, moduleType, contentId, permission,

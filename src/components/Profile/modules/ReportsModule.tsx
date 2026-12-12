@@ -26,8 +26,7 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ data, onShare }) =
   // eklenen not kaydedilene kadar görünmez, silme+ekleme sırası da bozulur.
   const {
     notes: reportNotesArr,
-    addNote: fsAddReportNote,
-    deleteNote: fsDeleteReportNote,
+    savePrefixedNote: fsSaveReportNote,
   } = useFirestoreNotes('reports');
   // key→value yapısı için: "assessmentId::not metni" formatı
   const reportNotes: Record<string, string> = Object.fromEntries(
@@ -39,22 +38,14 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ data, onShare }) =
   const [noteText, setNoteText] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const saveNote = useCallback((assessmentId: string) => {
+  const saveNote = useCallback(async (assessmentId: string) => {
     if (!noteText.trim()) return;
-    // Mevcut notu güncelle: önce eski kaydı sil, yenisini ekle
-    const existingIdx = reportNotesArr.findIndex(n => n.startsWith(`${assessmentId}::`));
-    if (existingIdx >= 0) fsDeleteReportNote(existingIdx);
-    fsAddReportNote(`${assessmentId}::${noteText.trim()}`);
+    // Tek yazım: aynı raporun eski notu değiştirilir, sil+ekle sırası bozulmaz.
+    await fsSaveReportNote(assessmentId, noteText);
     setExpandedNote(null);
     setNoteText('');
     success('Rapor notu kaydedildi.');
-  }, [noteText, success, reportNotesArr, fsAddReportNote, fsDeleteReportNote]);
-
-  const deleteNote = useCallback((assessmentId: string) => {
-    const idx = reportNotesArr.findIndex(n => n.startsWith(`${assessmentId}::`));
-    if (idx >= 0) fsDeleteReportNote(idx);
-    success('Rapor notu silindi.');
-  }, [reportNotesArr, fsDeleteReportNote, success]);
+  }, [noteText, success, fsSaveReportNote]);
 
   const handleDelete = useCallback(async (assessmentId: string) => {
     if (!user) return;
@@ -258,7 +249,11 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ data, onShare }) =
                       <i className="fa-solid fa-note-sticky text-xs" />
                     </button>
                     <button
-                      onClick={async (e) => { e.stopPropagation(); await handleDelete(assessment.id); }}
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        if (!window.confirm('Bu değerlendirme kaydı kalıcı olarak silinecek. Emin misiniz?')) return;
+                        await handleDelete(assessment.id);
+                      }}
                       disabled={deletingId === assessment.id}
                       className="w-9 h-9 flex items-center justify-center bg-[var(--bg-secondary)] group-hover:bg-red-500 group-hover:text-white text-[var(--text-muted)] rounded-xl transition-all hover:scale-110 disabled:opacity-50"
                       title="Sil"
@@ -287,7 +282,7 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ data, onShare }) =
             />
             <div className="flex gap-2 justify-end mt-3">
               <button onClick={() => { setExpandedNote(null); setNoteText(''); }} className="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">İptal</button>
-              <button onClick={() => saveNote(expandedNote)} className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg">Kaydet</button>
+              <button onClick={() => void saveNote(expandedNote)} className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg">Kaydet</button>
             </div>
           </div>
         </div>

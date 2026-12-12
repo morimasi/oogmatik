@@ -1137,9 +1137,9 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
                                 onClose={() => setShareModal({ isOpen: false, item: null })}
                                 worksheetId={shareModal.item?.id}
                                 worksheetTitle={shareModal.item?.name}
-                                onShare={async (receiverIds) => {
+                                onShare={async (receiverIds, _permission, message) => {
                                     if (shareModal.item?.id && user) {
-                                        await worksheetService.shareWorksheet(shareModal.item.id, user.id, user.name, receiverIds);
+                                        await worksheetService.shareWorksheet(shareModal.item.id, user.id, user.name, receiverIds, message);
                                         toast.success("Paylaşım başarıyla gönderildi.");
                                         setShareModal({ isOpen: false, item: null });
                                     }

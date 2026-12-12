@@ -3,10 +3,19 @@ import { UnifiedSharedItem } from '../hooks/useSharedContentHub';
 import { SavedWorksheet, SavedAssessment } from '../../../types';
 import { AssessmentReportViewer } from '../../AssessmentReportViewer';
 import { useAuthStore } from '../../../store/useAuthStore';
+import { useToastStore } from '../../../store/useToastStore';
 import type { SharedContent } from '../../../services/profileShareService';
 import type { SharedProfileMetric } from '../../../types/profile';
 
 type SharedCategory = 'all' | 'module' | 'assessment' | 'worksheet' | 'unread';
+type SharedSort = 'newest' | 'oldest' | 'title' | 'sender';
+
+const SORT_LABELS: Record<SharedSort, string> = {
+  newest: 'En yeni',
+  oldest: 'En eski',
+  title: 'Başlığa göre',
+  sender: 'Gönderene göre',
+};
 
 interface SharedContentPanelProps {
   items: UnifiedSharedItem[];
@@ -31,8 +40,10 @@ export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
   onMarkAsRead,
 }) => {
   const { user } = useAuthStore();
+  const { success, error } = useToastStore();
   const [activeCategory, setActiveCategory] = useState<SharedCategory>('all');
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<SharedSort>('newest');
   const [viewingAssessment, setViewingAssessment] = useState<SavedAssessment | null>(null);
   const [viewingModule, setViewingModule] = useState<UnifiedSharedItem | null>(null);
   const moduleSnapshot = viewingModule?.type === 'module'
@@ -47,9 +58,9 @@ export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
     averageAttention: 'Toplu Dikkat Skoru',
   };
 
-  // Filtreleme
+  // Filtreleme ve sıralama
   const filteredItems = useMemo(() => {
-    return items.filter((item) => {
+    const filtered = items.filter((item) => {
       // Kategori Filtresi
       if (activeCategory === 'module' && item.type !== 'module') return false;
       if (activeCategory === 'assessment' && item.type !== 'assessment') return false;
@@ -68,7 +79,19 @@ export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
       }
       return true;
     });
-  }, [items, activeCategory, search]);
+
+    const time = (value: string) => {
+      const parsed = new Date(value).getTime();
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
+
+    return [...filtered].sort((a, b) => {
+      if (sort === 'oldest') return time(a.createdAt) - time(b.createdAt);
+      if (sort === 'title') return a.title.localeCompare(b.title, 'tr');
+      if (sort === 'sender') return a.senderName.localeCompare(b.senderName, 'tr');
+      return time(b.createdAt) - time(a.createdAt);
+    });
+  }, [items, activeCategory, search, sort]);
 
   const unreadCount = useMemo(() => items.filter(i => !i.readAt).length, [items]);
 
@@ -223,7 +246,35 @@ export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
             ))}
           </div>
 
-          {/* Arama Barı */}
+          {/* Sıralama & Arama */}
+          <div className="flex items-center gap-2 shrink-0">
+            {unreadCount > 0 && onMarkAsRead && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const unread = items.filter(i => !i.readAt);
+                  for (const item of unread) {
+                    await onMarkAsRead(item.id, item.type);
+                  }
+                  success(`${unread.length} paylaşım okundu olarak işaretlendi.`);
+                }}
+                className="px-3 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest bg-[var(--bg-paper)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-indigo-600 hover:border-indigo-400/40 transition-all whitespace-nowrap"
+              >
+                <i className="fa-solid fa-check-double mr-1.5" />Tümünü Okundu İşaretle
+              </button>
+            )}
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SharedSort)}
+              aria-label="Paylaşım sıralaması"
+              className="px-3 py-2.5 rounded-2xl text-xs font-bold bg-[var(--bg-paper)] border border-[var(--border-color)] text-[var(--text-primary)] outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
+            >
+              {(Object.keys(SORT_LABELS) as SharedSort[]).map((key) => (
+                <option key={key} value={key}>{SORT_LABELS[key]}</option>
+              ))}
+            </select>
+          </div>
+
           <div className="relative md:w-64 shrink-0">
             <i className="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] text-xs" />
             <input
@@ -320,9 +371,12 @@ export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
                       </button>
 
                       <button
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.stopPropagation();
-                          onRemoveShare(item.id, item.type);
+                          if (!window.confirm('Bu paylaşım listeden kaldırılacak. Emin misiniz?')) return;
+                          const removed = await onRemoveShare(item.id, item.type);
+                          if (removed) success('Paylaşım kaldırıldı.');
+                          else error('Paylaşım kaldırılamadı. Lütfen tekrar deneyin.');
                         }}
                         className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-900/40 flex items-center justify-center transition-all cursor-pointer"
                         title="Paylaşımı Kaldır"
@@ -334,7 +388,10 @@ export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
 
                   {/* Varsa Mesaj Notu */}
                   {item.message && (
-                    <div className="mt-2.5 px-3 py-1.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[10px] font-medium text-[var(--text-muted)] italic truncate">
+                    <div
+                      title={item.message}
+                      className="mt-2.5 px-3 py-1.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[10px] font-medium text-[var(--text-muted)] italic line-clamp-2"
+                    >
                       &ldquo;{item.message}&rdquo;
                     </div>
                   )}

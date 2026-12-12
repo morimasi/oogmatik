@@ -191,6 +191,23 @@ export const buildProfileExport = (input: {
   };
 };
 
+/**
+ * Rapor notlarını "önek::metin" biçiminde tek kayıtta tutar.
+ * Aynı önek için eski kayıt silinir, yenisi eklenir; değer boşsa yalnız silinir.
+ * Böylece sil+ekle sırası bozulmaz ve tek Firestore yazımı olur.
+ */
+export const upsertPrefixedNote = (
+  notes: string[],
+  prefix: string,
+  value: string | null
+): string[] => {
+  const key = `${prefix}::`;
+  const withoutOld = notes.filter((note) => !note.startsWith(key));
+  const text = value?.trim() ?? '';
+  if (!text) return withoutOld;
+  return [...withoutOld, `${key}${text}`];
+};
+
 export const escapeHtml = (value: unknown): string =>
   String(value ?? '')
     .replace(/&/g, '&amp;')

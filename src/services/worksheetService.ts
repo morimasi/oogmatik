@@ -107,6 +107,7 @@ const mapDbToWorksheet = (docData: firestore.DocumentData, id: string): SavedWor
     sharedBy: docData.sharedBy as string | undefined,
     sharedByName: docData.sharedByName as string | undefined,
     sharedWith: docData.sharedWith as string | string[] | undefined,
+    sharedMessage: typeof docData.sharedMessage === 'string' ? docData.sharedMessage : undefined,
     styleSettings: docData.styleSettings as StyleSettings | undefined,
     studentProfile: docData.studentProfile as StudentProfile | undefined
 });
@@ -376,7 +377,13 @@ export const worksheetService = {
         );
     },
 
-    shareWorksheet: async (worksheetId: string, senderId: string, senderName: string, receiverIds: string | string[]): Promise<void> => {
+    shareWorksheet: async (
+        worksheetId: string,
+        senderId: string,
+        senderName: string,
+        receiverIds: string | string[],
+        message?: string
+    ): Promise<void> => {
         const docRef = doc(db, "saved_worksheets", worksheetId);
         const docSnap = await getDoc(docRef);
 
@@ -385,22 +392,67 @@ export const worksheetService = {
         }
 
         const data = docSnap.data() as firestore.DocumentData;
+        if (typeof data.userId === 'string' && data.userId !== senderId) {
+            throw new AuthorizationError('Yalnızca kendi materyalinizi paylaşabilirsiniz');
+        }
+
         const currentSharedWith = data.sharedWith || [];
-        const receivers = Array.isArray(receiverIds) ? receiverIds : [receiverIds];
+        const receivers = (Array.isArray(receiverIds) ? receiverIds : [receiverIds])
+            .filter((id): id is string => typeof id === 'string' && id.length > 0 && id !== senderId);
+
+        if (receivers.length === 0) {
+            throw new AuthorizationError('Geçerli bir alıcı seçin');
+        }
 
         // Merge receivers into sharedWith array, avoiding duplicates
         const updatedSharedWith = Array.isArray(currentSharedWith)
             ? [...new Set([...currentSharedWith, ...receivers])]
             : [...new Set([currentSharedWith, ...receivers])].filter(i => i);
 
+        const payload: Record<string, unknown> = {
+            sharedWith: updatedSharedWith,
+            sharedBy: senderId,
+            sharedByName: senderName,
+            updatedAt: new Date().toISOString()
+        };
+        const trimmedMessage = message?.trim();
+        if (trimmedMessage) payload.sharedMessage = trimmedMessage;
+
         await retryWithBackoff(
-            () => updateDoc(docRef, {
-                sharedWith: updatedSharedWith,
-                sharedBy: senderId,
-                sharedByName: senderName,
-                updatedAt: new Date().toISOString()
-            }),
+            () => updateDoc(docRef, payload),
             { maxRetries: 3 }
+        );
+    },
+
+    /**
+     * Alıcıya gelen materyalleri gerçek zamanlı dinler.
+     * Sorgu başarısız olursa (eksik index vb.) tek seferlik okumaya düşer.
+     */
+    subscribeToSharedWithMe: (
+        userId: string,
+        onUpdate: (items: SavedWorksheet[]) => void,
+        onError?: (error: unknown) => void
+    ): (() => void) => {
+        const q = query(
+            collection(db, "saved_worksheets"),
+            where("sharedWith", "array-contains", userId),
+            orderBy("createdAt", "desc"),
+            limit(200)
+        );
+
+        return firestore.onSnapshot(
+            q,
+            (snapshot: firestore.QuerySnapshot<firestore.DocumentData>) => {
+                const items: SavedWorksheet[] = [];
+                snapshot.forEach((docSnap: firestore.QueryDocumentSnapshot<firestore.DocumentData>) => {
+                    items.push(mapDbToWorksheet(docSnap.data(), docSnap.id));
+                });
+                onUpdate(items);
+            },
+            (error: unknown) => {
+                logWarn('Paylaşılan materyal aboneliği başarısız', { error });
+                if (onError) onError(error);
+            }
         );
     },
 

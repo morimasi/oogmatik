@@ -19,6 +19,7 @@ import {
 } from 'firebase/firestore';
 import { logError } from '../../../utils/errorHandler';
 import { AppError } from '../../../utils/AppError';
+import { upsertPrefixedNote } from '../utils/profileUtils';
 
 type NoteScope = 'overview' | 'analysis' | 'reports';
 
@@ -28,6 +29,8 @@ interface UseFirestoreNotesReturn {
   addNote: (text: string) => Promise<void>;
   editNote: (idx: number, text: string) => Promise<void>;
   deleteNote: (idx: number) => Promise<void>;
+  /** "önek::metin" kaydını tek yazımla değiştirir; değer null/boş ise siler. */
+  savePrefixedNote: (prefix: string, value: string | null) => Promise<void>;
 }
 
 const LS_MIGRATION_KEY = (userId: string, scope: NoteScope) =>
@@ -157,5 +160,14 @@ export const useFirestoreNotes = (scope: NoteScope): UseFirestoreNotesReturn => 
     await persistNotes(user.id, next, prev);
   }, [user?.id, notes, persistNotes]);
 
-  return { notes, loading, addNote, editNote, deleteNote };
+  const savePrefixedNote = useCallback(async (prefix: string, value: string | null) => {
+    if (!user?.id) return;
+    const prev = notes;
+    const next = upsertPrefixedNote(prev, prefix, value);
+    if (next.length === prev.length && next.every((note, i) => note === prev[i])) return;
+    setNotes(next);
+    await persistNotes(user.id, next, prev);
+  }, [user?.id, notes, persistNotes]);
+
+  return { notes, loading, addNote, editNote, deleteNote, savePrefixedNote };
 };

@@ -47,6 +47,7 @@ import { rbacService } from './services/rbacService';
 import { useNavigationLogic } from './hooks/useNavigationLogic';
 import { useHistoryManager } from './hooks/useHistoryManager';
 import { useWorksheetManager } from './hooks/useWorksheetManager';
+import { useSharedLinkLoader } from './hooks/useSharedLinkLoader';
 
 // Landing Page
 const LandingPage = lazy(() =>
@@ -298,6 +299,8 @@ const AppContent = () => {
     navigateTo,
     setIsSidebarExpanded
   );
+
+  useSharedLinkLoader(loadSavedWorksheet);
 
   const { historyItems, addToHistory, clearHistory, deleteHistoryItem, handleRestoreFromHistory, handleSaveHistoryItem } = useHistoryManager(
     addSavedWorksheet,

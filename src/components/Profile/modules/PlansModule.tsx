@@ -122,6 +122,7 @@ export const PlansModule: React.FC<PlansModuleProps> = ({ data, onNavigateToCurr
   }, [goalDraft, editingGoalIdx, curriculums, success, error, refreshData]);
 
   const handleDeleteGoal = useCallback(async (planId: string, goalIdx: number) => {
+    if (!window.confirm('Bu hedef plandan kalıcı olarak silinecek. Emin misiniz?')) return;
     try {
       const plan = curriculums.find((p: Record<string, unknown>) => p.id === planId);
       const goals = normalizeCurriculumBepGoals(plan?.bepGoals);

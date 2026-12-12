@@ -6,6 +6,11 @@ import { assessmentService } from '../../../services/assessmentService';
 import { SavedWorksheet, SavedAssessment } from '../../../types';
 import { useToastStore } from '../../../store/useToastStore';
 import { logError } from '../../../utils/logger';
+import {
+  loadSharedReadState,
+  saveSharedReadState,
+  withSharedRead,
+} from '../../sharedStudio/sharedReadState';
 
 export interface UnifiedSharedItem {
   id: string;
@@ -23,6 +28,8 @@ export interface UnifiedSharedItem {
   contentId?: string;
 }
 
+// Okundu durumu Paylaşım Stüdyosu ile ortak yardımcılardan yönetilir.
+
 export const useSharedContentHub = (enabled = true) => {
   const { user } = useAuthStore();
   const { info } = useToastStore();
@@ -30,8 +37,13 @@ export const useSharedContentHub = (enabled = true) => {
   const [moduleItems, setModuleItems] = useState<SharedContent[]>([]);
   const [worksheets, setWorksheets] = useState<SavedWorksheet[]>([]);
   const [assessments, setAssessments] = useState<SavedAssessment[]>([]);
+  const [readState, setReadState] = useState<Record<string, string>>(() => loadSharedReadState(user?.id));
   const [loading, setLoading] = useState(true);
   const prevUnreadCountRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setReadState(loadSharedReadState(user?.id));
+  }, [user?.id]);
 
   // 1. Modül Paylaşımları (Realtime onSnapshot)
   useEffect(() => {
@@ -89,23 +101,26 @@ export const useSharedContentHub = (enabled = true) => {
   // 3. Tüm Paylaşımları Bütünleşik / Birleşik Dizide Birleştir
   const unifiedItems: UnifiedSharedItem[] = [
     // Modül Paylaşımları
-    ...moduleItems.map((m): UnifiedSharedItem => ({
-      id: m.id || `mod_${Math.random()}`,
-      type: 'module',
-      title: m.moduleType === 'analysis' ? 'Bilişsel Analiz Raporu' :
-             m.moduleType === 'reports' ? 'Özel Eğitim Raporu' :
-             m.moduleType === 'plans' ? 'Eğitim Planı (BEP)' : 'Profil Özeti',
-      subtitle: m.moduleType.toUpperCase() + ' Modülü',
-      senderName: m.ownerName,
-      senderId: m.ownerId,
-      createdAt: m.createdAt,
-      readAt: m.readAt,
-      permission: m.permission,
-      message: m.message,
-      originalItem: m,
-      moduleType: m.moduleType,
-      contentId: m.contentId,
-    })),
+    ...moduleItems.map((m): UnifiedSharedItem => {
+      const itemId = m.id || ['mod', m.ownerId, m.moduleType, m.createdAt].join('_');
+      return {
+        id: itemId,
+        type: 'module',
+        title: m.moduleType === 'analysis' ? 'Bilişsel Analiz Raporu' :
+               m.moduleType === 'reports' ? 'Özel Eğitim Raporu' :
+               m.moduleType === 'plans' ? 'Eğitim Planı (BEP)' : 'Profil Özeti',
+        subtitle: m.moduleType.toUpperCase() + ' Modülü',
+        senderName: m.ownerName,
+        senderId: m.ownerId,
+        createdAt: m.createdAt,
+        readAt: m.readAt ?? readState[`module:${itemId}`],
+        permission: m.permission,
+        message: m.message,
+        originalItem: m,
+        moduleType: m.moduleType,
+        contentId: m.contentId,
+      };
+    }),
 
     // Materyal Paylaşımları (Worksheets)
     ...worksheets.map((w): UnifiedSharedItem => {
@@ -118,8 +133,9 @@ export const useSharedContentHub = (enabled = true) => {
         senderName: w.sharedByName || 'Öğretmen',
         senderId: w.sharedBy,
         createdAt: w.createdAt,
-        readAt: new Date().toISOString(), // Materyaller varsayılan okundu
+        readAt: readState[`worksheet:${w.id}`],
         permission: 'view',
+        message: w.sharedMessage,
         originalItem: w,
       };
     }),
@@ -133,8 +149,9 @@ export const useSharedContentHub = (enabled = true) => {
       senderName: a.sharedByName || 'Uzman',
       senderId: a.sharedBy,
       createdAt: a.createdAt,
-      readAt: new Date().toISOString(),
+      readAt: readState[`assessment:${a.id}`],
       permission: 'view',
+      message: a.sharedMessage,
       originalItem: a,
       contentId: a.id,
     }))
@@ -143,27 +160,43 @@ export const useSharedContentHub = (enabled = true) => {
   const unreadCount = unifiedItems.filter(i => !i.readAt).length;
 
   const markAsRead = useCallback(async (id: string, type: UnifiedSharedItem['type']) => {
+    if (!user?.id) return;
+    const readAt = new Date().toISOString();
+    setReadState(prev => {
+      const next = withSharedRead(prev, type, id, readAt);
+      saveSharedReadState(user.id, next);
+      return next;
+    });
     if (type === 'module') {
       await profileShareService.markAsRead(id);
-      setModuleItems(prev => prev.map(m => m.id === id ? { ...m, readAt: new Date().toISOString() } : m));
+      setModuleItems(prev => prev.map(m => (m.id === id ? { ...m, readAt } : m)));
     }
-  }, []);
+  }, [user?.id]);
 
   const removeShare = useCallback(async (id: string, type: UnifiedSharedItem['type']): Promise<boolean> => {
-    if (type === 'module') {
-      const ok = await profileShareService.removeShare(id);
-      if (ok) setModuleItems(prev => prev.filter(m => m.id !== id));
-      return !!ok;
-    } else if (type === 'worksheet' && user?.id) {
-      await worksheetService.deleteWorksheet(id, user.id);
-      setWorksheets(prev => prev.filter(w => w.id !== id));
-      return true;
-    } else if (type === 'assessment' && user?.id) {
-      await assessmentService.removeSharedAssessment(id, user.id);
-      setAssessments(prev => prev.filter(assessment => assessment.id !== id));
-      return true;
+    if (!user?.id) return false;
+    try {
+      if (type === 'module') {
+        const ok = await profileShareService.removeShare(id);
+        if (ok) setModuleItems(prev => prev.filter(m => m.id !== id));
+        return !!ok;
+      }
+      if (type === 'worksheet') {
+        // Alıcı kaydı silemez; yalnız kendisini sharedWith listesinden çıkarır.
+        await worksheetService.removeFromSharedWithMe(id, user.id);
+        setWorksheets(prev => prev.filter(w => w.id !== id));
+        return true;
+      }
+      if (type === 'assessment') {
+        await assessmentService.removeSharedAssessment(id, user.id);
+        setAssessments(prev => prev.filter(assessment => assessment.id !== id));
+        return true;
+      }
+      return false;
+    } catch (e) {
+      logError('Paylaşım kaldırılamadı', { error: e, context: 'useSharedContentHub.removeShare' });
+      return false;
     }
-    return false;
   }, [user?.id]);
 
   return {

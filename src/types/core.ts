@@ -350,6 +350,7 @@ export interface SavedWorksheet {
   sharedBy?: string;
   sharedByName?: string;
   sharedWith?: string | string[];
+  sharedMessage?: string;
   originalWorksheetId?: string;
   isPrivate?: boolean;
   styleSettings?: StyleSettings;
@@ -508,6 +509,7 @@ export interface SavedAssessment {
   sharedBy?: string;
   sharedByName?: string;
   sharedWith?: string | string[];
+  sharedMessage?: string;
   originalAssessmentId?: string;
   isArchived?: boolean;
 }

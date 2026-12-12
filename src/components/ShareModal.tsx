@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import QRCode from 'qrcode';
 import { User } from '../types';
 import { useAuthStore } from '../store/useAuthStore';
 import { authService } from '../services/authService';
@@ -45,6 +46,27 @@ export const ShareModal = ({
     const [shareMessage, setShareMessage] = useState('');
     const [submissionError, setSubmissionError] = useState<string | null>(null);
     const [contactsError, setContactsError] = useState<string | null>(null);
+    const [qrDataUrl, setQrDataUrl] = useState<string>('');
+
+    const shareUrl = worksheetId ? `${window.location.origin}/?share=${worksheetId}` : window.location.origin;
+
+    useEffect(() => {
+        if (!isOpen || activeTab !== 'qr') return;
+        let cancelled = false;
+        setQrDataUrl('');
+        QRCode.toDataURL(shareUrl, {
+            width: 400,
+            margin: 1,
+            color: { dark: '#1e293b', light: '#ffffff' },
+        })
+            .then((url: string) => {
+                if (!cancelled) setQrDataUrl(url);
+            })
+            .catch(() => {
+                if (!cancelled) setQrDataUrl('');
+            });
+        return () => { cancelled = true; };
+    }, [isOpen, activeTab, shareUrl]);
 
     useEffect(() => {
         if (user && isOpen) {
@@ -77,11 +99,25 @@ export const ShareModal = ({
         );
     };
 
-    const handleCopyLink = () => {
-        const shareUrl = worksheetId ? `${window.location.origin}?share=${worksheetId}` : window.location.origin;
-        navigator.clipboard.writeText(shareUrl);
-        setCopySuccess(true);
-        setTimeout(() => setCopySuccess(false), 2000);
+    const handleCopyLink = async () => {
+        try {
+            if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(shareUrl);
+            } else {
+                const helper = document.createElement('textarea');
+                helper.value = shareUrl;
+                helper.style.position = 'fixed';
+                helper.style.opacity = '0';
+                document.body.appendChild(helper);
+                helper.select();
+                document.execCommand('copy');
+                document.body.removeChild(helper);
+            }
+            setCopySuccess(true);
+            setTimeout(() => setCopySuccess(false), 2000);
+        } catch {
+            setCopySuccess(false);
+        }
     };
 
     if (!isOpen) return null;
@@ -184,16 +220,27 @@ export const ShareModal = ({
                                 <div className="mt-auto pt-4 border-t border-zinc-100 dark:border-zinc-700/50 flex flex-col gap-3">
                                     {showPermissionSelector && (
                                         <div className="space-y-2">
-                                            <p className="text-xs text-zinc-500">
-                                                Alıcı, paylaşılan özetleri yalnızca görüntüleyebilir.
-                                            </p>
+                                            {showPermissionSelector && (
+                                                <p className="text-xs text-zinc-500">
+                                                    Alıcı, paylaşılan özetleri yalnızca görüntüleyebilir.
+                                                </p>
+                                            )}
+                                            <label
+                                                htmlFor="share-message"
+                                                className="block text-[11px] font-bold uppercase tracking-wide text-zinc-500"
+                                            >
+                                                Paylaşım Notu (isteğe bağlı)
+                                            </label>
                                             <textarea
+                                                id="share-message"
                                                 value={shareMessage}
+                                                maxLength={280}
                                                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setShareMessage(e.target.value)}
-                                                placeholder="Paylaşıma not ekleyin (isteğe bağlı)..."
+                                                placeholder="Alıcıya kısa bir not yazın..."
                                                 rows={2}
                                                 className="w-full p-2.5 border border-zinc-200 dark:border-zinc-600 rounded-xl bg-zinc-50 dark:bg-zinc-700/50 focus:ring-2 focus:ring-indigo-500 outline-none text-xs resize-none"
                                             />
+                                            <p className="text-right text-[10px] text-zinc-400">{shareMessage.length}/280</p>
                                         </div>
                                     )}
                                     {submissionError && (
@@ -240,11 +287,13 @@ export const ShareModal = ({
                             </div>
                             <div>
                                 <h4 className="font-bold text-zinc-800 dark:text-zinc-100">Güvenli Bağlantı</h4>
-                                <p className="text-sm text-zinc-500 mt-1 max-w-xs mx-auto">Bu bağlantıya sahip olan herkes etkinliği görüntüleyebilir.</p>
+                                <p className="text-sm text-zinc-500 mt-1 max-w-xs mx-auto">
+                                    Bağlantı yalnızca bu etkinliğe erişimi olan kişilerde açılır. Diğer kullanıcılar uyarı görür.
+                                </p>
                             </div>
 
                             <div className="w-full bg-zinc-100 dark:bg-zinc-900/50 p-2 rounded-xl flex items-center gap-2 border border-zinc-200 dark:border-zinc-700">
-                                <span className="flex-1 text-xs text-zinc-500 truncate px-2 font-mono">{worksheetId ? `${window.location.origin}?share=${worksheetId}` : window.location.origin}</span>
+                                <span className="flex-1 text-xs text-zinc-500 truncate px-2 font-mono">{shareUrl}</span>
                                 <button
                                     onClick={handleCopyLink}
                                     className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${copySuccess ? 'bg-green-500 text-white' : 'bg-zinc-800 dark:bg-zinc-700 text-white hover:bg-black'}`}
@@ -258,11 +307,13 @@ export const ShareModal = ({
                     {activeTab === 'qr' && (
                         <div className="flex flex-col items-center justify-center h-full py-4 text-center space-y-5">
                             <div className="p-5 bg-white rounded-3xl shadow-xl border-4 border-zinc-50 relative group">
-                                <img
-                                    src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(worksheetId ? `${window.location.origin}?share=${worksheetId}` : window.location.origin)}`}
-                                    alt="QR Code"
-                                    className="w-44 h-44 mix-blend-multiply"
-                                />
+                                {qrDataUrl ? (
+                                    <img src={qrDataUrl} alt="Paylaşım QR kodu" className="w-44 h-44 rounded-xl" />
+                                ) : (
+                                    <div className="w-44 h-44 flex items-center justify-center rounded-xl bg-zinc-100 text-zinc-400">
+                                        <i className="fa-solid fa-spinner fa-spin" />
+                                    </div>
+                                )}
                                 <div className="absolute inset-0 bg-indigo-600/5 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
                             </div>
                             <div>
@@ -271,18 +322,17 @@ export const ShareModal = ({
                             </div>
                             <button
                                 type="button"
+                                disabled={!qrDataUrl}
                                 onClick={() => {
-                                    const url = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(worksheetId ? `${window.location.origin}?share=${worksheetId}` : window.location.origin)}`;
                                     const a = document.createElement('a');
-                                    a.href = url;
+                                    a.href = qrDataUrl;
                                     a.download = `${(worksheetTitle || 'etkinlik').replace(/\s+/g, '_')}_qr.png`;
-                                    a.target = '_blank';
                                     a.rel = 'noopener noreferrer';
                                     document.body.appendChild(a);
                                     a.click();
                                     document.body.removeChild(a);
                                 }}
-                                className="flex items-center gap-2 px-6 py-2 bg-zinc-100 dark:bg-zinc-700/50 rounded-full text-zinc-600 dark:text-zinc-300 text-sm font-bold hover:bg-zinc-200 dark:hover:bg-zinc-600 transition-all"
+                                className="flex items-center gap-2 px-6 py-2 bg-zinc-100 dark:bg-zinc-700/50 rounded-full text-zinc-600 dark:text-zinc-300 text-sm font-bold hover:bg-zinc-200 dark:hover:bg-zinc-600 transition-all disabled:opacity-50"
                             >
                                 <i className="fa-solid fa-download"></i> Kaydet
                             </button>
