@@ -43,9 +43,8 @@ const LoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#0A0A0B] flex items-center justify-center p-4 relative overflow-hidden font-lexend">
-      {/* Background Orbs */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-600/20 rounded-full blur-[120px] animate-pulse"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-600/20 rounded-full blur-[120px] animate-pulse delay-700"></div>
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-600/10 rounded-full blur-[120px]" aria-hidden="true"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-600/10 rounded-full blur-[120px]" aria-hidden="true"></div>
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -59,7 +58,7 @@ const LoginPage: React.FC = () => {
           <h1 className="text-4xl font-black text-white tracking-tighter uppercase mb-2 italic">
             OOGMATİK <span className="text-indigo-500">PREMIUM</span>
           </h1>
-          <p className="text-zinc-500 text-xs font-black uppercase tracking-[0.3em] opacity-60">
+          <p className="text-zinc-300 text-sm font-bold uppercase tracking-[0.16em]">
             Nöro-Pedagojik Eğitim İşletim Sistemi
           </p>
         </div>
@@ -182,6 +181,12 @@ const LoginPage: React.FC = () => {
           <p className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.4em] text-center">
             Bursa Disleksi Edu-Tech Solutions &middot; EST 2004
           </p>
+          <div className="flex flex-wrap justify-center gap-4 text-xs text-zinc-300">
+            <a href="/gizlilik.html" className="hover:text-white underline-offset-4 hover:underline">Gizlilik</a>
+            <a href="/cerez-politikasi.html" className="hover:text-white underline-offset-4 hover:underline">Çerezler</a>
+            <a href="/kullanim-sartlari.html" className="hover:text-white underline-offset-4 hover:underline">Kullanım Şartları</a>
+            <a href="/kvkk-aydinlatma.html" className="hover:text-white underline-offset-4 hover:underline">KVKK</a>
+          </div>
         </div>
       </motion.div>
     </div>

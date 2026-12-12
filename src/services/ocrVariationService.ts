@@ -40,28 +40,28 @@ const MASTER_MODEL = MODEL_AGENTIC_FLASH; // gemini-3.8-flash
  * analyzeImage (frontend proxy) sunucu tarafında çalışmaz, bu yüzden doğrudan REST API kullanılır.
  */
 const callGeminiDirect = async (prompt: string): Promise<unknown> => {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY;
-  if (!apiKey) throw new InternalServerError('API Key bulunamadı.');
-
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MASTER_MODEL}:generateContent?key=${apiKey}`;
-
-  const response = await fetch(url, {
+  const response = await fetch('/api/generate', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }]
+      prompt,
+      activityType: 'OCR_VARIATION',
     }),
   });
 
   if (!response.ok) {
     const errJson = await response.json().catch(() => ({}));
+    const message = typeof (errJson as Record<string, unknown>)?.error === 'object'
+      ? ((errJson as { error?: { message?: string } }).error?.message)
+      : undefined;
     throw new InternalServerError(
-      `Gemini API Hatası (varyasyon): ${(errJson as any)?.error?.message || response.statusText}`
+      `Gemini API Hatası (varyasyon): ${message || response.statusText}`
     );
   }
 
-  const data = await response.json();
-  const text = (data as any)?.candidates?.[0]?.content?.parts?.[0]?.text;
+  const data = await response.json() as { text?: string };
+  const text = data.text;
   if (!text) throw new InternalServerError('Gemini boş yanıt döndürdü (varyasyon).');
 
   // JSON repair - centralized

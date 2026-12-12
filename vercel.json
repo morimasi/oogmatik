@@ -65,6 +65,14 @@
   ],
   "rewrites": [
     {
+      "source": "/robots.txt",
+      "destination": "/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/sitemap.xml"
+    },
+    {
       "source": "/api/ai/generate-image",
       "destination": "/api/router?route=ai-generate-image"
     },

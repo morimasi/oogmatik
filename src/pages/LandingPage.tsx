@@ -4,6 +4,9 @@ import { ZapOff as Zap, BookOpen, Users, Shield, Sparkles, ArrowRight, CircleChe
 
 const LandingPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'teachers' | 'therapists' | 'parents'>('teachers');
+  const openLogin = () => {
+    window.location.assign('/?login=true');
+  };
 
   const fadeInUp = {
     initial: { opacity: 0, y: 20 },
@@ -35,7 +38,7 @@ const LandingPage: React.FC = () => {
               <a href="#features" className="text-slate-300 hover:text-white transition">Özellikler</a>
               <a href="#how-it-works" className="text-slate-300 hover:text-white transition">Nasıl Çalışır</a>
               <a href="#pricing" className="text-slate-300 hover:text-white transition">Fiyatlandırma</a>
-              <button className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-lg font-medium transition">
+              <button onClick={openLogin} className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-lg font-medium transition">
                 Şimdi Başla
               </button>
             </div>
@@ -73,7 +76,7 @@ const LandingPage: React.FC = () => {
 
               <p className="text-xl text-slate-300 leading-relaxed">
                 Yapay zeka ile 5 saniyede MEB uyumlu, kişiselleştirilmiş eğitim materyalleri oluşturun. 
-                Türkiye'nin ilk ve tek AI destekli özel eğitim platformu.
+                Öğrenme desteği odaklı içerikleri tek platformda inceleyin.
               </p>
             </div>
 
@@ -81,12 +84,13 @@ const LandingPage: React.FC = () => {
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
+                onClick={openLogin}
                 className="px-8 py-4 bg-indigo-600 hover:bg-indigo-700 rounded-lg font-semibold text-lg transition flex items-center justify-center gap-2"
               >
                 Ücretsiz Başla <ArrowRight className="w-5 h-5" />
               </motion.button>
-              <button className="px-8 py-4 border border-slate-600 hover:border-slate-500 rounded-lg font-semibold text-lg transition">
-                Demo Videosu İzle
+              <button onClick={openLogin} className="px-8 py-4 border border-slate-600 hover:border-slate-500 rounded-lg font-semibold text-lg transition">
+                Demo Hesabı ile İncele
               </button>
             </div>
 
@@ -221,6 +225,32 @@ const LandingPage: React.FC = () => {
         </div>
       </section>
 
+      {/* Pricing */}
+      <section id="pricing" className="px-4 sm:px-6 lg:px-8 py-20">
+        <div className="max-w-6xl mx-auto">
+          <motion.div {...fadeInUp} className="text-center mb-12">
+            <h2 className="text-4xl sm:text-5xl font-bold mb-4">Şeffaf Paketler</h2>
+            <p className="text-lg text-slate-300">Kurumsal ihtiyaçlara göre paket seçimi ve teklif alın.</p>
+          </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              { name: 'Freemium', price: '0 ₺', detail: 'Temel materyal üretimi', cta: 'Ücretsiz Başla' },
+              { name: 'Öğretmen', price: '149 ₺ / ay', detail: 'Sınırsız materyal ve öğrenci profilleri', cta: 'Öğretmen Başvurusu' },
+              { name: 'Kurum', price: '999 ₺ / ay', detail: 'Çok kullanıcı, kurumsal destek ve BEP', cta: 'Teklif İste' },
+            ].map((plan) => (
+              <motion.div key={plan.name} {...fadeInUp} className="rounded-2xl border border-slate-700 bg-slate-900 p-7">
+                <h3 className="text-xl font-bold">{plan.name}</h3>
+                <p className="mt-4 text-3xl font-black text-indigo-300">{plan.price}</p>
+                <p className="mt-3 text-slate-300">{plan.detail}</p>
+                <button onClick={openLogin} className="mt-6 w-full rounded-lg bg-indigo-600 px-4 py-3 font-semibold hover:bg-indigo-700 transition">
+                  {plan.cta}
+                </button>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* How It Works */}
       <section id="how-it-works" className="px-4 sm:px-6 lg:px-8 py-20 bg-slate-900/50">
         <div className="max-w-6xl mx-auto">
@@ -268,6 +298,7 @@ const LandingPage: React.FC = () => {
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
+            onClick={openLogin}
             className="px-8 py-4 bg-white text-indigo-600 font-bold rounded-lg hover:bg-slate-100 transition text-lg"
           >
             Ücretsiz Hesap Oluştur
@@ -282,9 +313,9 @@ const LandingPage: React.FC = () => {
             <div>
               <h4 className="font-semibold mb-4">Ürün</h4>
               <ul className="space-y-2 text-slate-400">
-                <li><a href="#" className="hover:text-white transition">Özellikler</a></li>
-                <li><a href="#" className="hover:text-white transition">Fiyatlandırma</a></li>
-                <li><a href="#" className="hover:text-white transition">İçerik</a></li>
+                <li><a href="#features" className="hover:text-white transition">Özellikler</a></li>
+                <li><a href="#pricing" className="hover:text-white transition">Fiyatlandırma</a></li>
+                <li><a href="#how-it-works" className="hover:text-white transition">Nasıl Çalışır</a></li>
               </ul>
             </div>
             <div>
@@ -298,9 +329,10 @@ const LandingPage: React.FC = () => {
             <div>
               <h4 className="font-semibold mb-4">Yasal</h4>
               <ul className="space-y-2 text-slate-400">
-                <li><a href="#" className="hover:text-white transition">Gizlilik</a></li>
-                <li><a href="#" className="hover:text-white transition">Şartlar</a></li>
-                <li><a href="#" className="hover:text-white transition">KVKK</a></li>
+                <li><a href="/gizlilik.html" className="hover:text-white transition">Gizlilik</a></li>
+                <li><a href="/kullanim-sartlari.html" className="hover:text-white transition">Kullanım Şartları</a></li>
+                <li><a href="/kvkk-aydinlatma.html" className="hover:text-white transition">KVKK</a></li>
+                <li><a href="/cerez-politikasi.html" className="hover:text-white transition">Çerezler</a></li>
               </ul>
             </div>
             <div>
@@ -316,7 +348,7 @@ const LandingPage: React.FC = () => {
             <p>&copy; 2026 bdmind. Tüm hakları saklıdır.</p>
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4" />
-              <span>Türkiye'nin #1 AI Özel Eğitim Platformu</span>
+              <span>Özel Eğitim Odaklı AI Materyal Platformu</span>
             </div>
           </div>
         </div>
