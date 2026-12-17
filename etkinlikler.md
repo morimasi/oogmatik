@@ -1,6 +1,6 @@
 # bdmind — Yeni Nesil Premium Etkinlik Tasarım Katalogu
 
-> **Amaç**: 4–8. sınıf disleksi, DEHB, diskalkuli ve özel öğrenme güçlüğü desteği alan öğrenciler için kanıta dayalı, sıfır bilişsel gürültülü, A4 baskı ve etkileşimli stüdyo uyumlu 8 yeni etkinlik mimarisi.
+> **Amaç**: 4–8. sınıf disleksi, DEHB, diskalkuli ve özel öğrenme güçlüğü desteği alan öğrenciler için kanıta dayalı, sıfır bilişsel gürültülü, A4 baskı ve etkileşimli stüdyo uyumlu 12 yeni etkinlik mimarisi.
 > **Standartlar**: `Lexend` font, ZPD (Yakınsal Gelişim Alanı) uyumlu kolaydan zora sarmal akış, her etkinlikte zorunlu `pedagogicalNote`, tanı koyucu dil yasağı.
 
 ---
@@ -136,7 +136,7 @@
 ## 5. A4 Kompakt & Sıfır Boşluklu Baskı Ergonomisi Standardı
 
 Tüm yeni etkinlikler A4 (`210mm × 297mm`) sayfasında **minimum ölü boşluk, maksimum pedagojik yoğunluk** ilkesiyle tasarlanır:
-- **Kenar Boşlukları**: `10mm` üst/alt/sağ/sol (`@page { size: A4; margin: 10mm; }`), `Lexend` font, `10pt–12pt` gövde.
+- **Kenar Boşlukları**: `8mm` üst/alt/sağ/sol (`@page { size: A4 portrait; margin: 8mm; }`), `Lexend` font, `10pt–12pt` gövde.
 - **2 Sütunlu Kompakt Grid**: Tablo ve kartlar tek sütunda dikey uzamak yerine `2` veya `3` sütunlu kompakt ızgaralara yerleşir.
 - **Sayfa Bölünme Koruması**: Her etkinlik bloğunda `break-inside: avoid` uygulanır; tek sayfalık etkinlikler %85–%95 dolulukla tek A4'e sığdırılır.
 - **Mürekkep Tasarrufu**: Arka plan dolguları yerine `1px` net kenarlıklar (`#1E293B` / `#CBD5E1`) ve yüksek kontrastlı siyah-beyaz baskı uyumu.
@@ -184,7 +184,7 @@ Tüm yeni etkinlikler A4 (`210mm × 297mm`) sayfasında **minimum ölü boşluk,
 - **Blok Tabanlı Render (`UnifiedContentRenderer` / `SheetRenderer`)**: Tüm etkinlikler `layoutArchitecture.blocks` (`header`, `table`, `cloze_test`, `grid`, `svg_shape`, `dual_column`) yapısında üretilir; legacy/custom renderer uyuşmazlığı riski sıfırlanır.
 - **Vektörel SVG Motoru**: `MENTAL_ROTATION_BLOCKS`, `COORDINATE_PATHFINDER`, `VISUAL_EQUATION_SCALE` ve `NUMBER_LINE_JUMPER` etkinlikleri için saf, yüksek kontrastlı SVG çizimler (`#1E293B` kontur, WCAG AA/AAA uyumlu pastel vurgular) kullanılır.
 - **Dinamik Ayar Paneli (`Sidebar` / `ActivityConfig`)**: Her etkinliğin `customParams` seçenekleri (ör. `focusSuffixType`, `gridSize`, `range`, `budgetLimit`, `memorySpan`) hem Hızlı (Offline) hem AI modunda doğrudan çıktıyı belirler.
-- **A4 Baskı (`theme-print.css`)**: `@page { size: A4; margin: 10mm; }`, `break-inside: avoid`, glassmorphism/gölge temizliği ve `Lexend` font ön yüklemesi (`preloadFontsForCapture`) zorunludur.
+- **A4 Baskı (`theme-print.css`)**: `@page { size: A4 portrait; margin: 8mm; }`, `break-inside: avoid`, glassmorphism/gölge temizliği ve `Lexend` font ön yüklemesi (`preloadFontsForCapture`) zorunludur.
 
 ### 7.3 Final QA & Doğrulama Matrisi
 - [ ] `src/types/activity.ts` (`ActivityType` enum) + `src/constants.ts` (`ACTIVITY_CATEGORIES`) eksiksiz eşleşmesi
