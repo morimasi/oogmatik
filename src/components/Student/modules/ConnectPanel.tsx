@@ -400,11 +400,25 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                 >
                     {messages.length === 0 ? (
                         <div className="flex-1 h-full flex flex-col items-center justify-center text-center px-6 relative">
-                            <div className="w-16 h-16 rounded-3xl bg-[var(--bg-secondary)] flex items-center justify-center mb-5 opacity-40 border border-[var(--border-color)] rotate-3 shadow-inner">
-                                <i className="fa-solid fa-leaf text-2xl text-[var(--text-muted)]"></i>
+                            <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-indigo-500/15 to-purple-500/15 flex items-center justify-center mb-5 border border-indigo-500/20 rotate-3 shadow-inner">
+                                <i className="fa-solid fa-comments text-2xl text-indigo-400"></i>
                             </div>
-                            <h4 className="text-xs font-black text-[var(--text-primary)] uppercase tracking-widest mb-2 opacity-50">Sayfa Tertemiz</h4>
-                            <p className="text-[9px] font-medium text-[var(--text-muted)] leading-relaxed max-w-[200px]">Bu konuşma alanında henüz başlayan bir sohbet yok.</p>
+                            <h4 className="text-xs font-black text-[var(--text-primary)] uppercase tracking-widest mb-2 opacity-70">Sohbeti Başlatın</h4>
+                            <p className="text-[10px] font-medium text-[var(--text-muted)] leading-relaxed max-w-[220px] mb-5">
+                                Bu alanda henüz mesaj yok. Hızlı bir başlangıç için aşağıdaki şablonlardan birini seçebilirsiniz:
+                            </p>
+                            <div className="flex flex-wrap items-center justify-center gap-2 max-w-xs">
+                                {['Merhaba! 👋', 'Çalışma nasıl gidiyor?', 'Raporu inceledim 📄'].map((chip) => (
+                                    <button
+                                        key={chip}
+                                        type="button"
+                                        onClick={() => setInputText(chip)}
+                                        className="px-3 py-1.5 rounded-full text-[10px] font-bold bg-white/5 hover:bg-indigo-500/20 text-[var(--text-primary)] border border-white/10 hover:border-indigo-500/40 transition-all cursor-pointer"
+                                    >
+                                        {chip}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     ) : (
                         messages.map((msg: any) => (
@@ -413,7 +427,15 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                                     <span className={`text-[8.5px] font-black uppercase tracking-widest ${msg.senderId === currentUser.id ? 'text-[var(--accent-color)]' : 'text-neutral-400'}`}>
                                         {msg.senderName}
                                     </span>
-                                    <span className="text-[7.5px] text-[var(--text-muted)] font-bold opacity-30">{formatMessageDate(msg.createdAt)}</span>
+                                    <span className="text-[7.5px] text-[var(--text-muted)] font-bold opacity-50">{formatMessageDate(msg.createdAt)}</span>
+                                    {msg.senderId === currentUser.id && (
+                                        <i
+                                            className={`fa-solid fa-check-double text-[8px] ${
+                                                (msg.readBy?.length ?? 0) > 1 ? 'text-emerald-400' : 'text-[var(--text-muted)] opacity-40'
+                                            }`}
+                                            title={(msg.readBy?.length ?? 0) > 1 ? 'Okundu' : 'Gönderildi'}
+                                        />
+                                    )}
                                     {msg.senderId === currentUser.id && (
                                          <button 
                                             onClick={() => handleDeleteMessage(msg.id)}
