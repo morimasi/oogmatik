@@ -34,6 +34,21 @@ import { QueueOrderingConfig } from './QueueOrderingConfig';
 import { SymmetryDrawingConfig } from './SymmetryDrawingConfig';
 import { LetterConnectConfig } from '../../modules/activities/letter-connect/ui/ConfigPanel';
 import { HarfBaglamaConfig } from '../../modules/activities/harf-baglama/ui/ConfigPanel';
+import {
+  MorphologicalLabConfig,
+  ProsodyRhythmLabConfig,
+  PhonemeContrastStudioConfig,
+  InferenceDetectiveConfig,
+  PerspectiveSwitcherConfig,
+  NumberLineJumperConfig,
+  BudgetPlannerLabConfig,
+  DualTaskMemoryConfig,
+  ExecutivePlannerLabConfig,
+  MentalRotationBlocksConfig,
+  CoordinatePathfinderConfig,
+  VisualEquationScaleConfig,
+  LogicalDeductionMatrixConfig,
+} from './EtkinliklerPackConfigs';
 
 import { FiveWOneHConfig } from './FiveWOneHConfig';
 import { ColorfulSyllableReadingConfig } from './ColorfulSyllableReadingConfig';
@@ -137,6 +152,19 @@ export const ActivityConfigRegistry: Record<string, unknown> = {
   [ActivityType.PROCEDURAL_MAZE]: ProceduralMazeConfig,
   [ActivityType.INFOGRAPHIC_CONCEPT_MAP]: InfographicConceptMapConfig,
   [ActivityType.INFOGRAPHIC_5W1H_BOARD]: Infographic5W1HBoardConfig,
+  [ActivityType.MORPHOLOGICAL_LAB]: MorphologicalLabConfig,
+  [ActivityType.PROSODY_RHYTHM_LAB]: ProsodyRhythmLabConfig,
+  [ActivityType.PHONEME_CONTRAST_STUDIO]: PhonemeContrastStudioConfig,
+  [ActivityType.INFERENCE_DETECTIVE]: InferenceDetectiveConfig,
+  [ActivityType.PERSPECTIVE_SWITCHER]: PerspectiveSwitcherConfig,
+  [ActivityType.NUMBER_LINE_JUMPER]: NumberLineJumperConfig,
+  [ActivityType.BUDGET_PLANNER_LAB]: BudgetPlannerLabConfig,
+  [ActivityType.DUAL_TASK_MEMORY]: DualTaskMemoryConfig,
+  [ActivityType.EXECUTIVE_PLANNER_LAB]: ExecutivePlannerLabConfig,
+  [ActivityType.MENTAL_ROTATION_BLOCKS]: MentalRotationBlocksConfig,
+  [ActivityType.COORDINATE_PATHFINDER]: CoordinatePathfinderConfig,
+  [ActivityType.VISUAL_EQUATION_SCALE]: VisualEquationScaleConfig,
+  [ActivityType.LOGICAL_DEDUCTION_MATRIX]: LogicalDeductionMatrixConfig,
   // AUTONOM_CONFIG_REGISTRY_START
   // AUTONOM_CONFIG_REGISTRY_END
 };
