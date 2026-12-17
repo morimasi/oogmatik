@@ -143,6 +143,8 @@ import { DeveloperModal } from './components/DeveloperModal';
 import { useStudentStore } from './store/useStudentStore';
 
 import { logInfo, logError, logWarn } from './utils/logger.js';
+import { worksheetService } from './services/worksheetService';
+import { SavedWorksheet } from './types';
 import { ConnectPanel } from './components/Student/modules/ConnectPanel';
 import { LoadingSpinner as LoadingPlaceholder } from './components/shared/LoadingSpinner';
 
@@ -434,6 +436,33 @@ const AppContent = () => {
     navigateTo('generator');
     setIsSidebarExpanded(true);
   };
+
+  // Handle ?share=<worksheetId> deep link
+  useEffect(() => {
+    const shareId = new URLSearchParams(window.location.search).get('share');
+    if (!shareId || !authStore.user?.id) return;
+
+    let cancelled = false;
+    worksheetService
+      .getWorksheetById(shareId, authStore.user.id)
+      .then((ws: SavedWorksheet) => {
+        if (cancelled) return;
+        loadSavedWorksheet(ws);
+        toast.success(`"${ws.name}" paylaşılan etkinliği açıldı.`);
+        const url = new URL(window.location.href);
+        url.searchParams.delete('share');
+        window.history.replaceState({}, '', url.toString());
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        logWarn('Paylaşılan bağlantı açılamadı', { shareId, error: err instanceof Error ? err.message : String(err) });
+        toast.error('Paylaşılan etkinlik açılamadı veya erişim izniniz yok.');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authStore.user?.id]);
 
   // Check if we should show landing page
   const params = new URLSearchParams(window.location.search);
