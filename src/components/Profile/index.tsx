@@ -63,7 +63,18 @@ export const Profile: React.FC<ProfileProps> = ({
   const { setActiveStudent: setActiveStudentInStore } = useStudentStore();
   const { canAccess, role } = useRBAC();
   const { shareModule } = useProfileShare();
-  const { unifiedItems, loading: hubLoading, unreadCount: hubUnreadCount, markAsRead: markHubRead, removeShare: removeHubShare, refresh: refreshHub } = useSharedContentHub();
+  const {
+    unifiedItems,
+    sentItems,
+    loading: hubLoading,
+    unreadCount: hubUnreadCount,
+    markAsRead: markHubRead,
+    markAllAsRead: markAllHubRead,
+    removeShare: removeHubShare,
+    revokeSentShare,
+    archiveWorksheet,
+    refresh: refreshHub,
+  } = useSharedContentHub();
 
   const tabPermissions: Record<ProfileTabId, PermissionModule | null> = {
     overview: null,
@@ -134,14 +145,19 @@ export const Profile: React.FC<ProfileProps> = ({
         return (
           <SharedContentPanel
             items={unifiedItems}
+            sentItems={sentItems}
             loading={hubLoading}
             onOpenModule={(moduleType, contentId) => {
               if (contentId) setTargetAssessmentId(contentId);
               setActiveTab(moduleType as ProfileTabId);
             }}
             onLoadWorksheet={onLoadSaved}
+            onArchiveWorksheet={archiveWorksheet}
             onRemoveShare={removeHubShare}
+            onRevokeSentShare={revokeSentShare}
             onMarkAsRead={markHubRead}
+            onMarkAllAsRead={markAllHubRead}
+            onRefresh={refreshHub}
           />
         );
       case 'settings':

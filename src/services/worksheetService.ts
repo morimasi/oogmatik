@@ -339,6 +339,36 @@ export const worksheetService = {
         );
     },
 
+    unshareWorksheet: async (worksheetId: string, userId: string): Promise<boolean> => {
+        try {
+            const docRef = doc(db, "saved_worksheets", worksheetId);
+            const docSnap = await getDoc(docRef);
+            if (!docSnap.exists()) return false;
+
+            const data = docSnap.data() as firestore.DocumentData;
+            const currentSharedWith = data.sharedWith as string | string[] | undefined;
+
+            let updatedSharedWith: string[] = [];
+            if (Array.isArray(currentSharedWith)) {
+                updatedSharedWith = currentSharedWith.filter((id) => id !== userId);
+            } else if (typeof currentSharedWith === 'string' && currentSharedWith !== userId) {
+                updatedSharedWith = [currentSharedWith];
+            }
+
+            await retryWithBackoff(
+                () => updateDoc(docRef, {
+                    sharedWith: updatedSharedWith,
+                    updatedAt: new Date().toISOString()
+                }),
+                { maxRetries: 3 }
+            );
+            return true;
+        } catch (error) {
+            logError('Paylaşım kaldırılamadı', { error: error instanceof Error ? error.message : String(error), context: 'unshareWorksheet' });
+            return false;
+        }
+    },
+
     /**
      * Get single worksheet by ID with access control
      * @throws {NotFoundError} If worksheet doesn't exist

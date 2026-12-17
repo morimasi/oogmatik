@@ -1,18 +1,25 @@
 import React, { useState, useMemo } from 'react';
 import { UnifiedSharedItem } from '../hooks/useSharedContentHub';
+import { SharedContent } from '../../../services/profileShareService';
 import { SavedWorksheet, SavedAssessment } from '../../../types';
 import { AssessmentReportViewer } from '../../AssessmentReportViewer';
 import { useAuthStore } from '../../../store/useAuthStore';
 
 type SharedCategory = 'all' | 'module' | 'assessment' | 'worksheet' | 'unread';
+type HubViewMode = 'inbox' | 'sent';
 
 interface SharedContentPanelProps {
   items: UnifiedSharedItem[];
+  sentItems?: SharedContent[];
   loading: boolean;
   onOpenModule: (moduleType: string, contentId?: string) => void;
   onLoadWorksheet?: (ws: SavedWorksheet) => void;
+  onArchiveWorksheet?: (ws: SavedWorksheet) => Promise<boolean>;
   onRemoveShare: (id: string, type: UnifiedSharedItem['type']) => Promise<boolean>;
+  onRevokeSentShare?: (id: string) => Promise<boolean>;
   onMarkAsRead?: (id: string, type: UnifiedSharedItem['type']) => Promise<void>;
+  onMarkAllAsRead?: () => Promise<void>;
+  onRefresh?: () => Promise<void>;
 }
 
 const TYPE_CONFIGS: Record<UnifiedSharedItem['type'], { icon: string; color: string; label: string }> = {
@@ -23,16 +30,33 @@ const TYPE_CONFIGS: Record<UnifiedSharedItem['type'], { icon: string; color: str
 
 export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
   items,
+  sentItems = [],
   loading,
   onOpenModule,
   onLoadWorksheet,
+  onArchiveWorksheet,
   onRemoveShare,
+  onRevokeSentShare,
   onMarkAsRead,
+  onMarkAllAsRead,
+  onRefresh,
 }) => {
   const { user } = useAuthStore();
+  const [viewMode, setViewMode] = useState<HubViewMode>('inbox');
   const [activeCategory, setActiveCategory] = useState<SharedCategory>('all');
   const [search, setSearch] = useState('');
   const [viewingAssessment, setViewingAssessment] = useState<SavedAssessment | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    if (!onRefresh || refreshing) return;
+    setRefreshing(true);
+    try {
+      await onRefresh();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   // Filtreleme
   const filteredItems = useMemo(() => {
@@ -119,14 +143,123 @@ export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="px-4 py-2 bg-[var(--bg-secondary)] rounded-2xl border border-[var(--border-color)] text-center">
-              <p className="text-lg font-black text-indigo-600">{items.length}</p>
-              <p className="text-[8px] font-black text-[var(--text-muted)] uppercase tracking-widest">Toplam Gelen</p>
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Gelen / Giden Modu */}
+            <div className="flex bg-[var(--bg-secondary)] p-1 rounded-2xl border border-[var(--border-color)]">
+              <button
+                onClick={() => setViewMode('inbox')}
+                className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${
+                  viewMode === 'inbox'
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                Bana Gelenler ({items.length})
+              </button>
+              <button
+                onClick={() => setViewMode('sent')}
+                className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${
+                  viewMode === 'sent'
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                Paylaştıklarım ({sentItems.length})
+              </button>
             </div>
+
+            {viewMode === 'inbox' && unreadCount > 0 && onMarkAllAsRead && (
+              <button
+                onClick={onMarkAllAsRead}
+                className="px-3 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition-all cursor-pointer flex items-center gap-1.5"
+                title="Tümünü Okundu İşaretle"
+              >
+                <i className="fa-solid fa-check-double text-[10px]" />
+                <span className="hidden sm:inline">Tümünü Oku</span>
+              </button>
+            )}
+
+            {onRefresh && (
+              <button
+                onClick={handleRefresh}
+                disabled={refreshing}
+                className="w-10 h-10 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] hover:text-indigo-600 transition-all cursor-pointer disabled:opacity-50"
+                title="Yenile"
+              >
+                <i className={`fa-solid fa-arrows-rotate text-xs ${refreshing ? 'fa-spin' : ''}`} />
+              </button>
+            )}
           </div>
         </div>
 
+        {/* Giden Paylaşımlar (Paylaştıklarım) */}
+        {viewMode === 'sent' ? (
+          sentItems.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-20 text-center bg-[var(--bg-paper)] rounded-[2.5rem] border border-[var(--border-color)] shadow-sm">
+              <div className="w-20 h-20 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 rounded-3xl flex items-center justify-center mb-4 border border-indigo-500/20">
+                <i className="fa-solid fa-paper-plane text-3xl text-indigo-500 opacity-50" />
+              </div>
+              <h3 className="text-lg font-black text-[var(--text-primary)] mb-1">Henüz Paylaşım Göndermediniz</h3>
+              <p className="text-xs font-bold text-[var(--text-muted)] max-w-sm">
+                Profil modüllerinden veya çalışma kâğıtlarından başkalarıyla paylaştığınız içerikler burada listelenir.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {sentItems.map((s) => (
+                <div
+                  key={s.id}
+                  className="flex flex-col justify-between p-5 rounded-3xl border-2 bg-[var(--bg-paper)] border-[var(--border-color)] hover:border-indigo-500/40 transition-all"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-lg shrink-0">
+                        <i className="fa-solid fa-paper-plane" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="px-2 py-0.5 rounded-lg text-[8px] font-black uppercase tracking-widest bg-[var(--bg-secondary)] text-[var(--text-muted)] border border-[var(--border-color)]">
+                          {s.moduleType.toUpperCase()}
+                        </span>
+                        <h4 className="text-sm font-black text-[var(--text-primary)] truncate mt-1">
+                          Alıcı: {s.recipientId}
+                        </h4>
+                        <p className="text-[10px] font-bold text-[var(--text-muted)]">
+                          {new Date(s.createdAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          {' · '}
+                          {s.permission === 'edit' ? 'Düzenleme İzni' : 'Görüntüleme İzni'}
+                        </p>
+                      </div>
+                    </div>
+                    <span className={`px-2 py-1 rounded-full text-[9px] font-black uppercase tracking-widest shrink-0 ${
+                      s.readAt ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'
+                    }`}>
+                      {s.readAt ? 'Okundu' : 'Bekliyor'}
+                    </span>
+                  </div>
+
+                  {s.message && (
+                    <div className="mt-3 px-3 py-1.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[10px] font-medium text-[var(--text-muted)] italic truncate">
+                      &ldquo;{s.message}&rdquo;
+                    </div>
+                  )}
+
+                  {onRevokeSentShare && s.id && (
+                    <div className="mt-4 pt-3 border-t border-[var(--border-color)]/60 flex justify-end">
+                      <button
+                        onClick={() => onRevokeSentShare(s.id!)}
+                        className="px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest bg-rose-50 dark:bg-rose-900/20 text-rose-500 hover:bg-rose-100 transition-all cursor-pointer flex items-center gap-1.5"
+                      >
+                        <i className="fa-solid fa-ban text-[9px]" />
+                        <span>Paylaşımı İptal Et</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )
+        ) : (
+        <>
         {/* Kontrol Çubuğu: Kategori Sekmeleri & Arama */}
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
           {/* Kategoriler */}
@@ -243,6 +376,19 @@ export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
+                      {item.type === 'worksheet' && onArchiveWorksheet && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onArchiveWorksheet(item.originalItem as SavedWorksheet);
+                          }}
+                          className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 flex items-center justify-center transition-all cursor-pointer"
+                          title="Arşivime Kopyala"
+                        >
+                          <i className="fa-solid fa-box-archive text-xs" />
+                        </button>
+                      )}
+
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -277,6 +423,8 @@ export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
               );
             })}
           </div>
+        )}
+        </>
         )}
       </div>
     </>

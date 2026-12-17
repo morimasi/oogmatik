@@ -25,9 +25,10 @@ export interface UnifiedSharedItem {
 
 export const useSharedContentHub = () => {
   const { user } = useAuthStore();
-  const { info } = useToastStore();
+  const { info, success, error: toastError } = useToastStore();
   
   const [moduleItems, setModuleItems] = useState<SharedContent[]>([]);
+  const [sentItems, setSentItems] = useState<SharedContent[]>([]);
   const [worksheets, setWorksheets] = useState<SavedWorksheet[]>([]);
   const [assessments, setAssessments] = useState<SavedAssessment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,17 +58,19 @@ export const useSharedContentHub = () => {
     return () => unsub();
   }, [user?.id, info]);
 
-  // 2. Materyal & Değerlendirme Paylaşımlarını Yükle
+  // 2. Materyal, Değerlendirme & Giden Paylaşımları Yükle
   const fetchSharedResources = useCallback(async () => {
     if (!user?.id) return;
     setLoading(true);
     try {
-      const [wsRes, assRes] = await Promise.all([
+      const [wsRes, assRes, mySent] = await Promise.all([
         worksheetService.getSharedWithMe(user.id, 0, 100),
-        assessmentService.getSharedAssessments(user.id)
+        assessmentService.getSharedAssessments(user.id),
+        profileShareService.getMySharedContent(user.id),
       ]);
       setWorksheets(wsRes.items || []);
       setAssessments(assRes || []);
+      setSentItems(mySent || []);
     } catch (e) {
       logError('Paylaşılan kaynaklar yüklenemedi', { error: e });
     } finally {
@@ -142,28 +145,94 @@ export const useSharedContentHub = () => {
     }
   }, []);
 
+  const markAllAsRead = useCallback(async () => {
+    const unreadModules = moduleItems.filter(m => !m.readAt && m.id);
+    if (unreadModules.length === 0) return;
+    await Promise.all(unreadModules.map(m => profileShareService.markAsRead(m.id!)));
+    const now = new Date().toISOString();
+    setModuleItems(prev => prev.map(m => m.readAt ? m : { ...m, readAt: now }));
+    success('Tüm okunmamış paylaşımlar okundu olarak işaretlendi.');
+  }, [moduleItems, success]);
+
   const removeShare = useCallback(async (id: string, type: UnifiedSharedItem['type']): Promise<boolean> => {
     if (type === 'module') {
       const ok = await profileShareService.removeShare(id);
-      if (ok) setModuleItems(prev => prev.filter(m => m.id !== id));
+      if (ok) {
+        setModuleItems(prev => prev.filter(m => m.id !== id));
+        success('Paylaşım kaldırıldı.');
+      } else {
+        toastError('Paylaşım kaldırılamadı.');
+      }
       return !!ok;
     } else if (type === 'worksheet' && user?.id) {
-      await worksheetService.deleteWorksheet(id, user.id);
-      setWorksheets(prev => prev.filter(w => w.id !== id));
-      return true;
+      const ok = await worksheetService.unshareWorksheet(id, user.id);
+      if (ok) {
+        setWorksheets(prev => prev.filter(w => w.id !== id));
+        success('Materyal paylaşımı listenizden kaldırıldı.');
+      } else {
+        toastError('Materyal paylaşımı kaldırılamadı.');
+      }
+      return ok;
+    } else if (type === 'assessment' && user?.id) {
+      const ok = await assessmentService.removeSharedAssessment(id, user.id);
+      if (ok) {
+        setAssessments(prev => prev.filter(a => a.id !== id));
+        success('Değerlendirme raporu paylaşımı kaldırıldı.');
+      } else {
+        toastError('Değerlendirme raporu kaldırılamadı.');
+      }
+      return ok;
     }
     return false;
-  }, [user?.id]);
+  }, [user?.id, success, toastError]);
+
+  const revokeSentShare = useCallback(async (id: string): Promise<boolean> => {
+    const ok = await profileShareService.removeShare(id);
+    if (ok) {
+      setSentItems(prev => prev.filter(s => s.id !== id));
+      success('Gönderilen paylaşım iptal edildi.');
+    } else {
+      toastError('Paylaşım iptal edilemedi.');
+    }
+    return ok;
+  }, [success, toastError]);
+
+  const archiveWorksheet = useCallback(async (item: SavedWorksheet): Promise<boolean> => {
+    if (!user?.id) return false;
+    try {
+      await worksheetService.saveWorksheet(
+        user.id,
+        `${item.name} (Arşiv)`,
+        item.activityType,
+        item.worksheetData,
+        item.icon,
+        { id: 'archived', title: 'Arşivlenmiş' },
+        item.styleSettings,
+        item.studentProfile,
+        item.studentId
+      );
+      success('Materyal kişisel arşivinize kopyalandı.');
+      return true;
+    } catch (e) {
+      logError('Materyal arşivlenemedi', { error: e });
+      toastError('Arşivleme sırasında bir hata oluştu.');
+      return false;
+    }
+  }, [user?.id, success, toastError]);
 
   return {
     unifiedItems,
     moduleItems,
+    sentItems,
     worksheets,
     assessments,
     loading,
     unreadCount,
     markAsRead,
+    markAllAsRead,
     removeShare,
+    revokeSentShare,
+    archiveWorksheet,
     refresh: fetchSharedResources,
   };
 };

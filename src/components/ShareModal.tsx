@@ -25,10 +25,14 @@ export const ShareModal = ({ isOpen, onClose, onShare, worksheetId, worksheetTit
     const [copySuccess, setCopySuccess] = useState(false);
     const [permission, setPermission] = useState<SharePermission>('view');
     const [shareMessage, setShareMessage] = useState('');
+    const [loadingContacts, setLoadingContacts] = useState(false);
 
     useEffect(() => {
         if (user && isOpen) {
-            authService.getContacts(user.id).then(setContacts);
+            setLoadingContacts(true);
+            authService.getContacts(user.id)
+                .then(setContacts)
+                .finally(() => setLoadingContacts(false));
             setSelectedIds([]); // Reset on open
         }
     }, [user, isOpen]);
@@ -46,6 +50,25 @@ export const ShareModal = ({ isOpen, onClose, onShare, worksheetId, worksheetTit
         navigator.clipboard.writeText(shareUrl);
         setCopySuccess(true);
         setTimeout(() => setCopySuccess(false), 2000);
+    };
+
+    const handleDownloadQr = async () => {
+        const shareUrl = worksheetId ? `${window.location.origin}?share=${worksheetId}` : window.location.origin;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(shareUrl)}`;
+        try {
+            const response = await fetch(qrUrl);
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `bdmind-paylasim-qr.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        } catch {
+            window.open(qrUrl, '_blank', 'noopener,noreferrer');
+        }
     };
 
     if (!isOpen) return null;
@@ -106,7 +129,12 @@ export const ShareModal = ({ isOpen, onClose, onShare, worksheetId, worksheetTit
                                     />
                                 </div>
 
-                                {filteredContacts.length === 0 ? (
+                                {loadingContacts ? (
+                                    <div className="text-center py-8 text-zinc-400">
+                                        <i className="fa-solid fa-spinner fa-spin text-2xl mb-2"></i>
+                                        <p className="text-xs">Kişiler yükleniyor...</p>
+                                    </div>
+                                ) : filteredContacts.length === 0 ? (
                                     <div className="text-center py-8 text-zinc-400">
                                         <i className="fa-regular fa-user text-3xl mb-2"></i>
                                         <p>Kişi bulunamadı.</p>
@@ -217,7 +245,10 @@ export const ShareModal = ({ isOpen, onClose, onShare, worksheetId, worksheetTit
                                 <h4 className="font-bold text-zinc-800 dark:text-zinc-100">Akıllı QR Kod</h4>
                                 <p className="text-sm text-zinc-500 mt-1">Mobil cihazın kamerasından okutarak doğrudan açın.</p>
                             </div>
-                            <button className="flex items-center gap-2 px-6 py-2 bg-zinc-100 dark:bg-zinc-700/50 rounded-full text-zinc-600 dark:text-zinc-300 text-sm font-bold hover:bg-zinc-200 transition-all">
+                            <button
+                                onClick={handleDownloadQr}
+                                className="flex items-center gap-2 px-6 py-2 bg-zinc-100 dark:bg-zinc-700/50 rounded-full text-zinc-600 dark:text-zinc-300 text-sm font-bold hover:bg-zinc-200 transition-all cursor-pointer"
+                            >
                                 <i className="fa-solid fa-download"></i> Kaydet
                             </button>
                         </div>
