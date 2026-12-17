@@ -1001,7 +1001,7 @@ const AppContent = () => {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: 400, scale: 0.9 }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed right-0 top-[88px] bottom-0 w-[410px] z-[1000] shadow-[-20px_0_50px_rgba(0,0,0,0.5)]"
+            className="fixed right-0 top-[88px] bottom-0 w-full sm:w-[540px] md:w-[620px] z-[1000] shadow-[-20px_0_50px_rgba(0,0,0,0.5)]"
           >
             <ConnectPanel
               student={activeStudent || { id: 'global', name: 'Genel Kanallar' } as any}
