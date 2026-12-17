@@ -122,6 +122,9 @@ const KelimeCumleStudio = lazy(() =>
 const FascicleStudio = lazy(() =>
   import('./components/FascicleStudio').then((module) => ({ default: module.default }))
 );
+const HybridStudioEmbed = lazy(() =>
+  import('./components/hybrid-editor/HybridStudioEmbed').then((module) => ({ default: module.default }))
+);
 
 
 import { LoadingSpinner } from './components/shared/LoadingSpinner';
@@ -556,7 +559,7 @@ const AppContent = () => {
         <div
           style={{
             width:
-              isAdvancedScreeningOpen || ['assessment', 'profile', 'admin', 'favorites', 'savedList', 'shared', 'students', 'curriculum', 'screening', 'reading-studio', 'math-studio', 'super-turkce', 'infographic-studio', 'activity-studio', 'sinav-studyosu', 'mat-sinav-studyosu', 'mat-problem-studyosu', 'sari-kitap-studio', 'kelime-cumle-studio', 'fascicle-studio', 'ocr'].includes(currentView)
+              isAdvancedScreeningOpen || ['assessment', 'profile', 'admin', 'favorites', 'savedList', 'shared', 'students', 'curriculum', 'screening', 'reading-studio', 'math-studio', 'super-turkce', 'infographic-studio', 'activity-studio', 'sinav-studyosu', 'mat-sinav-studyosu', 'mat-problem-studyosu', 'sari-kitap-studio', 'kelime-cumle-studio', 'fascicle-studio', 'hybrid-studio', 'ocr'].includes(currentView)
                 ? 0
                 : (currentView === 'generator' && selectedActivity) ? 296 : 250,
           }}
@@ -589,6 +592,7 @@ const AppContent = () => {
             onOpenKelimeCumleStudio={() => handleOpenStudio('kelime-cumle-studio')}
             onOpenFascicleStudio={() => handleOpenStudio('fascicle-studio')}
             onOpenInfographicStudio={() => handleOpenStudio('infographic-studio')}
+            onOpenHybridStudio={() => handleOpenStudio('hybrid-studio')}
             activeCurriculumSession={activeCurriculumSession}
             isExpanded={isSidebarExpanded}
             width={sidebarWidth}
@@ -645,6 +649,7 @@ const AppContent = () => {
               'kelime-cumle-studio',
               'fascicle-studio',
               'infographic-studio',
+              'hybrid-studio',
             ].includes(currentView) && (
                 <motion.div
                   key={currentView}
@@ -785,6 +790,20 @@ const AppContent = () => {
                       <ProtectedRoute module="infographic-studio" onBack={() => navigateTo('generator')}>
                         <React.Suspense fallback={<LoadingPlaceholder />}>
                           <SuperStudio />
+                        </React.Suspense>
+                      </ProtectedRoute>
+                    )}
+                    {currentView === 'hybrid-studio' && (
+                      <ProtectedRoute module="hybrid-studio" onBack={() => navigateTo('generator')}>
+                        <React.Suspense fallback={<LoadingPlaceholder />}>
+                          <div className="h-full w-full p-2 md:p-4">
+                            <HybridStudioEmbed
+                              activityType={selectedActivity || 'standalone'}
+                              worksheetData={worksheetData}
+                              title="Hibrit Belge & Vektör Stüdyosu"
+                              onClose={() => navigateTo('generator')}
+                            />
+                          </div>
                         </React.Suspense>
                       </ProtectedRoute>
                     )}
