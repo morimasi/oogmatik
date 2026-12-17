@@ -320,7 +320,7 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.PROSODY_RHYTHM_LAB]: {
     offline: offlineGenerators.generateOfflineProsodyRhythmLab,
     ai: offlineGenerators.generateOfflineProsodyRhythmLab,
-    defaultOptions: { difficulty: 'Orta', customParams: { stressMode: 'syllable' } },
+    defaultOptions: { difficulty: 'Orta', customParams: { stressMode: 'syllable', pauseDensity: 'medium' } },
   },
   [ActivityType.PHONEME_CONTRAST_STUDIO]: {
     offline: offlineGenerators.generateOfflinePhonemeContrastStudio,
@@ -335,7 +335,7 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.PERSPECTIVE_SWITCHER]: {
     offline: offlineGenerators.generateOfflinePerspectiveSwitcher,
     ai: offlineGenerators.generateOfflinePerspectiveSwitcher,
-    defaultOptions: { difficulty: 'Orta' },
+    defaultOptions: { difficulty: 'Orta', customParams: { characterCount: 3 } },
   },
   [ActivityType.NUMBER_LINE_JUMPER]: {
     offline: offlineGenerators.generateOfflineNumberLineJumper,
@@ -355,7 +355,7 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.EXECUTIVE_PLANNER_LAB]: {
     offline: offlineGenerators.generateOfflineExecutivePlannerLab,
     ai: offlineGenerators.generateOfflineExecutivePlannerLab,
-    defaultOptions: { difficulty: 'Orta' },
+    defaultOptions: { difficulty: 'Orta', customParams: { errorCount: 1 } },
   },
   [ActivityType.MENTAL_ROTATION_BLOCKS]: {
     offline: offlineGenerators.generateOfflineMentalRotationBlocks,
@@ -375,7 +375,7 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.LOGICAL_DEDUCTION_MATRIX]: {
     offline: offlineGenerators.generateOfflineLogicalDeductionMatrix,
     ai: offlineGenerators.generateOfflineLogicalDeductionMatrix,
-    defaultOptions: { difficulty: 'Orta' },
+    defaultOptions: { difficulty: 'Orta', customParams: { matrixSize: '3x3' } },
   },
   [ActivityType.SEMANTIC_LINKER]: {
     ai: (opt: any) => generateSemanticLinkerAI(opt.prompt || '', opt.itemCount || opt.count || 6),

@@ -4,11 +4,12 @@ import { buildCompactWorksheet, resolveCompactCount } from './compactSheetHelper
 export const generateOfflineInferenceDetective = async (options: GeneratorOptions): Promise<SingleWorksheetData[]> => {
   const difficulty = options.difficulty || 'Orta';
   const count = Math.min(resolveCompactCount(options, 3), 4);
+  const hideClue = difficulty === 'Zor';
   const cases = [
-    ['Kerem şemsiyesini evde unuttu; döndüğünde saçlarından sular damlıyordu.', 'Saçlarından sular damlıyor', '________'],
-    ['Elif montunu giyip atkısını sardı, camdaki buz çiçeklerine baktı.', 'Mont, atkı, buz çiçekleri', '________'],
-    ['Mert boş tabağını mutfağa götürüp ellerini yıkadı.', 'Boş tabak', '________'],
-    ['Zeynep alarmı kurmadan uyudu ve güneş yükseldiğinde telaşla uyandı.', 'Güneş yükseldi, telaşlandı', '________'],
+    ['Kerem şemsiyesini evde unuttu; döndüğünde saçlarından sular damlıyordu.', hideClue ? '________________' : 'Saçlarından sular damlıyor', '________'],
+    ['Elif montunu giyip atkısını sardı, camdaki buz çiçeklerine baktı.', hideClue ? '________________' : 'Mont, atkı, buz çiçekleri', '________'],
+    ['Mert boş tabağını mutfağa götürüp ellerini yıkadı.', hideClue ? '________________' : 'Boş tabak', '________'],
+    ['Zeynep alarmı kurmadan uyudu ve güneş yükseldiğinde telaşla uyandı.', hideClue ? '________________' : 'Güneş yükseldi, telaşlandı', '________'],
   ].slice(0, count);
 
   return buildCompactWorksheet({

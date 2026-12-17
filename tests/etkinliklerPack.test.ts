@@ -66,5 +66,27 @@ describe('etkinliklerPack — 12 new activities suite', () => {
     });
     const perspBlocks = (perspective2[0] as unknown as { layoutArchitecture: { blocks: Array<{ content: { rows?: unknown[] } }> } }).layoutArchitecture.blocks;
     expect(perspBlocks[2].content.rows).toHaveLength(2);
+
+    const phonemeMn = await generateOfflinePhonemeContrastStudio({
+      difficulty: 'Orta',
+      itemCount: 4,
+      customParams: { targetPair: 'm-n' },
+    });
+    const phonemeRows = (phonemeMn[0] as unknown as { layoutArchitecture: { blocks: Array<{ content: { rows?: string[][] } }> } }).layoutArchitecture.blocks[1].content.rows!;
+    expect(phonemeRows).toHaveLength(4);
+    expect(phonemeRows[0][1]).toContain('börek / nörek');
+
+    const numLine20 = await generateOfflineNumberLineJumper({
+      difficulty: 'Kolay',
+      itemCount: 3,
+      customParams: { range: '0-20' },
+    });
+    const numRows = (numLine20[0] as unknown as { layoutArchitecture: { blocks: Array<{ content: { rows?: string[][] } }> } }).layoutArchitecture.blocks[1].content.rows!;
+    expect(numRows).toHaveLength(3);
+    expect(Number(numRows[0][0])).toBeLessThanOrEqual(20);
+
+    const dualTask5 = await generateOfflineDualTaskMemory({ difficulty: 'Orta', itemCount: 5 });
+    const dualText = (dualTask5[0] as unknown as { layoutArchitecture: { blocks: Array<{ content: { text?: string } }> } }).layoutArchitecture.blocks[2].content.text!;
+    expect(dualText.match(/\[\s+\]/g)).toHaveLength(5);
   });
 });

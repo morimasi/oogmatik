@@ -15,6 +15,8 @@ export const generateOfflineDualTaskMemory = async (options: GeneratorOptions): 
     ['3 + 6 = ____', '●'],
   ].slice(0, count);
 
+  const recallBoxes = Array.from({ length: count }, () => '[    ]').join('   ');
+
   return buildCompactWorksheet({
     title: 'Çift Görevli Çalışma Belleği',
     instruction: '1. İşlemleri çözün. 2. Her satırın sonundaki sembolü aklınızda tutup en alttaki kutulara sırayla çizin.',
@@ -24,7 +26,7 @@ export const generateOfflineDualTaskMemory = async (options: GeneratorOptions): 
     blocks: [
       { type: 'header', content: { title: 'Çift Görevli Çalışma Belleği', subtitle: `Zorluk: ${difficulty} · Bellek Yükü: ${count} Öğe` } },
       { type: 'table', content: { headers: ['1. Görev: İşlemi Çöz', '2. Görev: Sembolü Aklında Tut'], rows } },
-      { type: 'text', content: { text: 'Hatırlanan Sembol Sırası:   [    ]   [    ]   [    ]   [    ]' } },
+      { type: 'text', content: { text: `Hatırlanan Sembol Sırası (${count} Öğe):   ${recallBoxes}` } },
     ],
   });
 };
