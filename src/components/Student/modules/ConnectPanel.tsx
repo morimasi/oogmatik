@@ -5,9 +5,20 @@ import { AdvancedStudent } from '../../../types/student-advanced';
 import { logError } from '../../../utils/logger';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUIStore } from '../../../store/useUIStore';
+import { useToastStore } from '../../../store/useToastStore';
 import { useRBAC } from '../../../hooks/useRBAC';
 import { db } from '../../../services/firebaseClient';
 import { collection, query, getDocs, orderBy } from 'firebase/firestore';
+
+interface ConnectContact {
+    id: string;
+    name: string;
+    role: string;
+    avatar: string;
+    isOnline: boolean;
+}
+
+const MAX_ATTACHMENT_BYTES = 700 * 1024; // 700 KB (Firestore 1MB belge sınırı için güvenli)
 
 interface ConnectPanelProps {
     student: AdvancedStudent | null;
@@ -17,6 +28,7 @@ interface ConnectPanelProps {
 
 export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser, onClose }) => {
     const { setUnreadMessageCount } = useUIStore();
+    const { error: toastError, success: toastSuccess } = useToastStore();
     const { canAccess } = useRBAC();
     
     const [allStudents, setAllStudents] = useState<{id: string, name: string}[]>([]);
@@ -34,7 +46,7 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
         student?.id !== 'global' ? student : null
     );
     
-    const [contacts, setContacts] = useState<any[]>([]);
+    const [contacts, setContacts] = useState<ConnectContact[]>([]);
     const [isLoadingContacts, setIsLoadingContacts] = useState(false);
     const [previewFile, setPreviewFile] = useState<string | null>(null);
     // Kişi başına okunmamış mesaj sayaçları { [contactId]: count }
@@ -74,13 +86,15 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
     useEffect(() => {
         const unsub = messagingService.listenToUnreadCountPerContact(currentUser.id, (counts) => {
             setPerContactUnread(counts);
+            const total = Object.values(counts).reduce((sum, c) => sum + c, 0);
+            setUnreadMessageCount(total);
         });
         return () => unsub?.();
-    }, [currentUser.id]);
+    }, [currentUser.id, setUnreadMessageCount]);
 
     // Mesajları Dinle ve Okundu Olarak İşaretle
     useEffect(() => {
-        const params: any = {};
+        const params: { studentId?: string; participantIds?: string[] } = {};
         if (activeChat.type === 'student') params.studentId = activeChat.id;
         else if (activeChat.type === 'user') params.participantIds = [currentUser.id, activeChat.id];
         // global tipinde param boş gönderilir ki genel kanalı dinlesin
@@ -93,15 +107,13 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
 
             // Panel açıkken gelen okunmamış mesajları anında okundu işaretle
             msgs.forEach((msg: Message) => {
-                if (msg.senderId !== currentUser.id) {
-                    const readBy: string[] = (msg as any).readBy || [];
+                if (msg.senderId !== currentUser.id && msg.id) {
+                    const readBy: string[] = (msg as Message & { readBy?: string[] }).readBy || [];
                     if (!readBy.includes(currentUser.id)) {
-                        messagingService.markAsRead(msg.id!, currentUser.id).catch((e) => logError('Mesaj okundu işaretlenemedi', { error: e instanceof Error ? e.message : String(e) }));
+                        messagingService.markAsRead(msg.id, currentUser.id).catch((e) => logError('Mesaj okundu işaretlenemedi', { error: e instanceof Error ? e.message : String(e) }));
                     }
                 }
             });
-            // Sayacı global store'da da hemen sıfırla
-            setUnreadMessageCount(0);
         });
         return () => unsubscribe();
     }, [activeChat.id, activeChat.type, currentUser.id]);
@@ -109,11 +121,15 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
     const handleSend = async (attachmentParam?: Attachment) => {
         if ((!inputText.trim() && !attachmentParam) || isSending) return;
         setIsSending(true);
+        const tempId = 'temp-' + Date.now();
         try {
-            const params: any = {
+            const params: Parameters<typeof messagingService.sendMessage>[0] & {
+                contextStudentId?: string;
+                contextStudentName?: string;
+            } = {
                 senderId: currentUser.id,
                 senderName: currentUser.name,
-                senderRole: currentUser.role as any,
+                senderRole: currentUser.role,
                 text: inputText.trim()
             };
 
@@ -131,18 +147,15 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
             }
 
             // --- OPTIMISTIC UI UPDATE ---
-            // Firestore milisaniyelik gecikmesini ve yerel cache kısıtlamalarını (limit drop) bypass edip
-            // mesajı anında ekranda gösteriyoruz (0ms latency). Gerçek veritabanı yansıması daha sonra snapshot'ı ezecektir.
             const tempMessage: Message = {
-                id: 'temp-' + Date.now(),
+                id: tempId,
                 ...params,
                 createdAt: new Date().toISOString(),
                 isRead: true,
                 readBy: [currentUser.id]
-            };
+            } as Message;
             
             setMessages(prev => {
-                // Eğer daha önce eklendiyse (çakışma önleyici) mükerrer gösterimi engelle
                 if (prev.find(m => m.id === tempMessage.id)) return prev;
                 return [...prev, tempMessage];
             });
@@ -151,10 +164,12 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                 if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
             }, 50);
 
-            setInputText(''); // Yazı alanını UI'da anında temizle
+            setInputText('');
 
             await messagingService.sendMessage(params);
         } catch (error) {
+            setMessages(prev => prev.filter(m => m.id !== tempId));
+            toastError('Mesaj gönderilemedi. Lütfen tekrar deneyin.');
             logError("Mesaj gönderilemedi:", { error });
         } finally {
             setIsSending(false);
@@ -163,7 +178,13 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
 
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
+        e.target.value = '';
         if (!file) return;
+
+        if (file.size > MAX_ATTACHMENT_BYTES) {
+            toastError('Dosya boyutu en fazla 700 KB olabilir.');
+            return;
+        }
 
         const reader = new FileReader();
         reader.onload = async (event) => {
@@ -182,18 +203,18 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
     const handleDeleteMessage = async (id: string) => {
         if (!window.confirm('Bu mesajı silmek istediğinize emin misiniz?')) return;
         try {
-            // --- OPTIMISTIC UI DELETE ---
-            // Sunucu yanıtını beklemeden mesajı ekrandan anında (%100 hız ile) yok et
             setMessages(prev => prev.filter(m => m.id !== id));
             await messagingService.deleteMessage(id);
+            toastSuccess('Mesaj silindi.');
         } catch (error) {
+            toastError('Mesaj silinemedi.');
             logError("Silinemedi:", { error });
         }
     };
 
-    const formatMessageDate = (date: any) => {
+    const formatMessageDate = (date: string | { toDate?: () => Date } | undefined) => {
         if (!date) return '';
-        const d = date?.toDate ? date.toDate() : new Date(date);
+        const d = typeof date === 'object' && date.toDate ? date.toDate() : new Date(date as string);
         return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     };
 
