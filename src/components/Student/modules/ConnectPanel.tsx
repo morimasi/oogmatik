@@ -53,6 +53,13 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
     const [isLoadingContacts, setIsLoadingContacts] = useState(false);
     const [previewFile, setPreviewFile] = useState<string | null>(null);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+    const [hoveredTooltip, setHoveredTooltip] = useState<{
+        name: string;
+        subtitle: string;
+        isOnline?: boolean;
+        top: number;
+        left: number;
+    } | null>(null);
     // Kişi başına okunmamış mesaj sayaçları { [contactId]: count }
     const [perContactUnread, setPerContactUnread] = useState<Record<string, number>>({});
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -240,9 +247,21 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
         <div className="flex h-full bg-[var(--bg-paper)]/95 backdrop-blur-3xl font-['Lexend'] shadow-[-20px_0_50px_rgba(0,0,0,0.5)] border-l border-[var(--border-color)] overflow-hidden rounded-l-[1.5rem]">
             
             {/* SOL SABİT AVATAR LİSTESİ */}
-            <div className="w-[85px] shrink-0 border-r border-[#ffffff0a] bg-black/20 flex flex-col items-center py-5 z-20">
+            <div className="w-[85px] shrink-0 border-r border-[#ffffff0a] bg-black/20 flex flex-col items-center py-5 z-30 relative">
                 {/* Global Chat İkonu */}
-                <div className="group relative w-full flex flex-col items-center justify-center mb-1">
+                <div
+                    className="group relative w-full flex flex-col items-center justify-center mb-1"
+                    onMouseEnter={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        setHoveredTooltip({
+                            name: 'Genel Sohbet Alanı',
+                            subtitle: 'Tüm Uzmanlar',
+                            top: rect.top + rect.height / 2,
+                            left: rect.right + 8,
+                        });
+                    }}
+                    onMouseLeave={() => setHoveredTooltip(null)}
+                >
                     <button 
                         onClick={() => setActiveChat({ id: 'global', name: 'Genel Kanallar', type: 'global' })}
                         className={`w-12 h-12 rounded-[1.2rem] flex items-center justify-center transition-all ${
@@ -254,10 +273,6 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                         <i className={`fa-solid fa-earth-europe text-xl ${activeChat.type === 'global' ? '' : 'opacity-80'}`}></i>
                     </button>
                     <span className={`text-[8.5px] mt-2 font-black uppercase tracking-tight text-center leading-tight truncate w-14 ${activeChat.type === 'global' ? 'text-indigo-400' : 'text-zinc-500'}`}>Genel</span>
-                    {/* Tooltip */}
-                    <div className="absolute left-16 top-6 -translate-y-1/2 px-2 py-1 bg-black text-white text-[10px] font-bold rounded-md opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50 shadow-xl border border-white/10">
-                        Genel Sohbet Alanı
-                    </div>
                 </div>
 
                 <div className="w-8 h-px bg-white/10 my-3 rounded-full" />
@@ -270,7 +285,21 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                         </div>
                     ) : (
                         contacts.map((contact) => (
-                            <div key={contact.id} className="group relative w-full flex flex-col items-center justify-center">
+                            <div
+                                key={contact.id}
+                                className="group relative w-full flex flex-col items-center justify-center"
+                                onMouseEnter={(e) => {
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    setHoveredTooltip({
+                                        name: contact.name,
+                                        subtitle: contact.role === 'admin' ? 'Yönetici' : 'Uzman',
+                                        isOnline: contact.isOnline,
+                                        top: rect.top + rect.height / 2,
+                                        left: rect.right + 8,
+                                    });
+                                }}
+                                onMouseLeave={() => setHoveredTooltip(null)}
+                            >
                                 <button 
                                     onClick={() => {
                                         setActiveChat({ id: contact.id, name: contact.name, type: 'user' });
@@ -304,11 +333,6 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                                 <span className={`text-[8.5px] mt-1.5 font-bold uppercase tracking-tight text-center leading-tight truncate w-14 ${activeChat.id === contact.id ? 'text-emerald-400' : 'text-zinc-500 group-hover:text-zinc-300 transition-colors'}`}>
                                     {contact.name.split(' ')[0]}
                                 </span>
-                                {/* Tooltip */}
-                                <div className="absolute left-16 top-6 -translate-y-1/2 px-2.5 py-1.5 bg-black text-white rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity flex flex-col z-50 shadow-xl border border-white/10 min-w-max">
-                                    <span className="text-[11px] font-black">{contact.name}</span>
-                                    <span className="text-[8px] text-emerald-400 uppercase tracking-wider">{contact.role === 'admin' ? 'Yönetici' : 'Uzman'}</span>
-                                </div>
                             </div>
                         ))
                     )}
