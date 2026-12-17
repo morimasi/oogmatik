@@ -83,7 +83,10 @@ export const generateOfflineMorphologicalLab = async (
         'Morfolojik farkındalık, Türkçe gibi sondan eklemeli dillerde disleksi desteğine ihtiyacı olan öğrencilerin kelime çözümleme hızını ve okuduğunu anlama becerisini doğrudan güçlendirir. İlk maddeler somut ve yüksek frekanslı köklerle güven inşası sağlar.',
       difficultyLevel: difficulty,
       targetSkills: ['Morfolojik Farkındalık', 'Kök-Ek Ayrıştırma', 'Bağlamsal Anlama'],
+      printProfile: 'worksheet',
+      singlePageFit: true,
       layoutArchitecture: {
+        compact: true,
         blocks,
       },
     } as unknown as SingleWorksheetData,

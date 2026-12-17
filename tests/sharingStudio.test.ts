@@ -14,6 +14,7 @@ vi.mock('firebase/firestore', () => ({
   limit: vi.fn((n) => n),
   getDoc: (...args: unknown[]) => mockGetDoc(...args),
   getDocs: (...args: unknown[]) => mockGetDocs(...args),
+  setDoc: vi.fn(),
   updateDoc: (...args: unknown[]) => mockUpdateDoc(...args),
   deleteDoc: (...args: unknown[]) => mockDeleteDoc(...args),
   addDoc: vi.fn(),
@@ -60,21 +61,18 @@ describe('Sharing Studio Services', () => {
     });
     mockDeleteDoc.mockResolvedValueOnce(undefined);
 
-    const result = await assessmentService.removeSharedAssessment('ass-1', 'user-1');
+    await assessmentService.removeSharedAssessment('ass-1', 'user-1');
 
-    expect(result).toBe(true);
     expect(mockDeleteDoc).toHaveBeenCalledWith({ col: 'saved_assessments', id: 'ass-1' });
   });
 
-  it('removeSharedAssessment returns false when user is not authorized', async () => {
+  it('removeSharedAssessment throws AuthorizationError when user is not authorized', async () => {
     mockGetDoc.mockResolvedValueOnce({
       exists: () => true,
       data: () => ({ sharedWith: 'other-user', userId: 'owner-1' }),
     });
 
-    const result = await assessmentService.removeSharedAssessment('ass-1', 'user-1');
-
-    expect(result).toBe(false);
+    await expect(assessmentService.removeSharedAssessment('ass-1', 'user-1')).rejects.toThrow();
     expect(mockDeleteDoc).not.toHaveBeenCalled();
   });
 

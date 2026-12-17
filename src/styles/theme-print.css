@@ -370,6 +370,36 @@
     box-shadow: none !important;
     ring: none !important;
   }
+
+  /* === Tek Sayfa A4 Sığdırma Modu (.bdmind-single-page-fit) === */
+  .bdmind-single-page-fit {
+    min-height: 0 !important;
+    max-height: 279mm !important;
+    height: auto !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  .bdmind-single-page-fit .grid {
+    gap: 0.45rem !important;
+  }
+
+  .bdmind-single-page-fit table th,
+  .bdmind-single-page-fit table td {
+    padding: 2mm 2.5mm !important;
+    font-size: 9.5pt !important;
+    line-height: 1.25 !important;
+  }
+
+  .bdmind-single-page-fit .pedagogical-note {
+    margin-top: 2.5mm !important;
+    padding: 2mm 2.5mm !important;
+    font-size: 8.5pt !important;
+  }
 }
 
 /* === PDF Export Mode (Preserve Theme) === */

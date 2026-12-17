@@ -15,7 +15,10 @@ describe('MORPHOLOGICAL_LAB offline generator', () => {
     expect(typeof page.pedagogicalNote).toBe('string');
     expect((page.pedagogicalNote as string).length).toBeGreaterThan(20);
 
-    const layout = page.layoutArchitecture as { blocks: Array<{ type: string }> };
+    const layout = page.layoutArchitecture as { compact?: boolean; blocks: Array<{ type: string }> };
+    expect(page.printProfile).toBe('worksheet');
+    expect(page.singlePageFit).toBe(true);
+    expect(layout.compact).toBe(true);
     expect(layout.blocks).toHaveLength(3);
     expect(layout.blocks.map((b) => b.type)).toEqual(['header', 'table', 'cloze_test']);
   });

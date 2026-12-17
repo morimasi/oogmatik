@@ -257,24 +257,5 @@ export const assessmentService = {
             logError('Değerlendirme paylaşılamadı', { error: error instanceof Error ? error.message : String(error), context: 'shareAssessment' });
             throw error;
         }
-    },
-
-    removeSharedAssessment: async (assessmentId: string, userId: string): Promise<boolean> => {
-        try {
-            const docRef = doc(db, "saved_assessments", assessmentId);
-            const docSnap = await getDoc(docRef);
-            if (!docSnap.exists()) return false;
-
-            const data = docSnap.data() as Record<string, unknown>;
-            if (data.sharedWith !== userId && data.userId !== userId) {
-                return false;
-            }
-
-            await deleteDoc(docRef);
-            return true;
-        } catch (error) {
-            logError('Paylaşılan değerlendirme kaldırılamadı', { error: error instanceof Error ? error.message : String(error), context: 'removeSharedAssessment' });
-            return false;
-        }
     }
 };

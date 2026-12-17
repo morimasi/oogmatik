@@ -97,10 +97,16 @@ export function maskKvkkSensitiveElements(selector: string): () => void {
  */
 export function applySinglePageFit(selector: string, enabled?: boolean): () => void {
   if (!enabled || typeof document === 'undefined') return () => {};
-  const els = Array.from(document.querySelectorAll(selector)) as HTMLElement[];
-  els.forEach((el) => el.classList.add('bdmind-single-page-fit'));
+  const roots = Array.from(document.querySelectorAll(selector)) as HTMLElement[];
+  const targets = new Set<HTMLElement>(roots);
+  roots.forEach((root) => {
+    root.querySelectorAll('.worksheet-page, .print-page').forEach((child) => {
+      targets.add(child as HTMLElement);
+    });
+  });
+  targets.forEach((el) => el.classList.add('bdmind-single-page-fit'));
   return () => {
-    els.forEach((el) => el.classList.remove('bdmind-single-page-fit'));
+    targets.forEach((el) => el.classList.remove('bdmind-single-page-fit'));
   };
 }
 

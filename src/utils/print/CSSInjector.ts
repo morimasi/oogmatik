@@ -121,14 +121,24 @@ export const ensurePrintStyle = (paperSize: PaperSize): void => {
       /* Tek Sayfa A4 Sığdırma Modu (padding: 0, yalnızca iç boşluklar sıkılaşır) */
       .bdmind-single-page-fit {
         min-height: 0 !important;
+        max-height: 279mm !important;
         height: auto !important;
         padding: 0 !important;
+        overflow: hidden !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
       .bdmind-single-page-fit .grid {
-        gap: 0.5rem !important;
+        gap: 0.45rem !important;
       }
       .bdmind-single-page-fit > * + * {
-        margin-top: 0.4rem !important;
+        margin-top: 0.35rem !important;
+      }
+      .bdmind-single-page-fit table th,
+      .bdmind-single-page-fit table td {
+        padding: 2mm 2.5mm !important;
+        font-size: 9.5pt !important;
+        line-height: 1.25 !important;
       }
 
       /* Gerçek Eko-Baskı (Toner Tasarrufu) Modu */
