@@ -317,6 +317,66 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
       },
     },
   },
+  [ActivityType.PROSODY_RHYTHM_LAB]: {
+    offline: offlineGenerators.generateOfflineProsodyRhythmLab,
+    ai: offlineGenerators.generateOfflineProsodyRhythmLab,
+    defaultOptions: { difficulty: 'Orta', customParams: { stressMode: 'syllable' } },
+  },
+  [ActivityType.PHONEME_CONTRAST_STUDIO]: {
+    offline: offlineGenerators.generateOfflinePhonemeContrastStudio,
+    ai: offlineGenerators.generateOfflinePhonemeContrastStudio,
+    defaultOptions: { difficulty: 'Orta', itemCount: 6, customParams: { targetPair: 'b-d' } },
+  },
+  [ActivityType.INFERENCE_DETECTIVE]: {
+    offline: offlineGenerators.generateOfflineInferenceDetective,
+    ai: offlineGenerators.generateOfflineInferenceDetective,
+    defaultOptions: { difficulty: 'Orta', itemCount: 3 },
+  },
+  [ActivityType.PERSPECTIVE_SWITCHER]: {
+    offline: offlineGenerators.generateOfflinePerspectiveSwitcher,
+    ai: offlineGenerators.generateOfflinePerspectiveSwitcher,
+    defaultOptions: { difficulty: 'Orta' },
+  },
+  [ActivityType.NUMBER_LINE_JUMPER]: {
+    offline: offlineGenerators.generateOfflineNumberLineJumper,
+    ai: offlineGenerators.generateOfflineNumberLineJumper,
+    defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { range: '0-100' } },
+  },
+  [ActivityType.BUDGET_PLANNER_LAB]: {
+    offline: offlineGenerators.generateOfflineBudgetPlannerLab,
+    ai: offlineGenerators.generateOfflineBudgetPlannerLab,
+    defaultOptions: { difficulty: 'Orta', customParams: { budgetLimit: 100 } },
+  },
+  [ActivityType.DUAL_TASK_MEMORY]: {
+    offline: offlineGenerators.generateOfflineDualTaskMemory,
+    ai: offlineGenerators.generateOfflineDualTaskMemory,
+    defaultOptions: { difficulty: 'Orta', itemCount: 4 },
+  },
+  [ActivityType.EXECUTIVE_PLANNER_LAB]: {
+    offline: offlineGenerators.generateOfflineExecutivePlannerLab,
+    ai: offlineGenerators.generateOfflineExecutivePlannerLab,
+    defaultOptions: { difficulty: 'Orta' },
+  },
+  [ActivityType.MENTAL_ROTATION_BLOCKS]: {
+    offline: offlineGenerators.generateOfflineMentalRotationBlocks,
+    ai: offlineGenerators.generateOfflineMentalRotationBlocks,
+    defaultOptions: { difficulty: 'Orta', itemCount: 6 },
+  },
+  [ActivityType.COORDINATE_PATHFINDER]: {
+    offline: offlineGenerators.generateOfflineCoordinatePathfinder,
+    ai: offlineGenerators.generateOfflineCoordinatePathfinder,
+    defaultOptions: { difficulty: 'Orta', customParams: { gridSize: 6 } },
+  },
+  [ActivityType.VISUAL_EQUATION_SCALE]: {
+    offline: offlineGenerators.generateOfflineVisualEquationScale,
+    ai: offlineGenerators.generateOfflineVisualEquationScale,
+    defaultOptions: { difficulty: 'Orta', itemCount: 6 },
+  },
+  [ActivityType.LOGICAL_DEDUCTION_MATRIX]: {
+    offline: offlineGenerators.generateOfflineLogicalDeductionMatrix,
+    ai: offlineGenerators.generateOfflineLogicalDeductionMatrix,
+    defaultOptions: { difficulty: 'Orta' },
+  },
   [ActivityType.SEMANTIC_LINKER]: {
     ai: (opt: any) => generateSemanticLinkerAI(opt.prompt || '', opt.itemCount || opt.count || 6),
     offline: (opt: any) => Promise.resolve(generateSemanticLinkerOffline(opt.itemCount || opt.count || 6)),

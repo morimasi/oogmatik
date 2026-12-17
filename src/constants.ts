@@ -35,6 +35,10 @@ export const ACTIVITY_CATEGORIES: ActivityCategory[] = [
       ActivityType.INFOGRAPHIC_COMPARE,
       ActivityType.INFOGRAPHIC_VENN_DIAGRAM,
       ActivityType.INFOGRAPHIC_MIND_MAP,
+      ActivityType.DUAL_TASK_MEMORY,
+      ActivityType.EXECUTIVE_PLANNER_LAB,
+      ActivityType.MENTAL_ROTATION_BLOCKS,
+      ActivityType.COORDINATE_PATHFINDER,
     ],
   },
   {
@@ -57,6 +61,8 @@ export const ACTIVITY_CATEGORIES: ActivityCategory[] = [
       ActivityType.INFOGRAPHIC_STORY_MAP,
       ActivityType.INFOGRAPHIC_CHARACTER_ANALYSIS,
       ActivityType.PREMIUM_STUDIO, // Süper Türkçe Stüdyosu
+      ActivityType.INFERENCE_DETECTIVE,
+      ActivityType.PERSPECTIVE_SWITCHER,
     ],
   },
   {
@@ -91,6 +97,8 @@ export const ACTIVITY_CATEGORIES: ActivityCategory[] = [
       ActivityType.HARF_BAGLAMA,
       ActivityType.SEMANTIC_LINKER,
       ActivityType.MORPHOLOGICAL_LAB,
+      ActivityType.PROSODY_RHYTHM_LAB,
+      ActivityType.PHONEME_CONTRAST_STUDIO,
       ActivityType.LETTER_MAZE_TEST,
       ActivityType.KELIME_CUMLE,
       ActivityType.SINAV,
@@ -128,6 +136,10 @@ export const ACTIVITY_CATEGORIES: ActivityCategory[] = [
       ActivityType.MAT_SINAV,
       // İnfografik Eklentileri
       ActivityType.INFOGRAPHIC_MATH_STEPS,
+      ActivityType.NUMBER_LINE_JUMPER,
+      ActivityType.BUDGET_PLANNER_LAB,
+      ActivityType.VISUAL_EQUATION_SCALE,
+      ActivityType.LOGICAL_DEDUCTION_MATRIX,
       ActivityType.INFOGRAPHIC_NUMBER_LINE,
       ActivityType.INFOGRAPHIC_MULTIPLICATION_MAP,
     ],

@@ -46,6 +46,7 @@ export * from './esAnlamliKelimeler';
 export * from './sentenceFiveWOneH';
 export * from './missingParts';
 export * from './morphologicalLab';
+export * from './etkinliklerPack';
 export * from './shortAnswer';
 export * from './math/queueOrdering';
 export { generateOfflineLETTER_CONNECT } from '../../modules/activities/letter-connect/offlineGenerators';
