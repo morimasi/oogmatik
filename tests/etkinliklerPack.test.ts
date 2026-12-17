@@ -43,4 +43,28 @@ describe('etkinliklerPack — 12 new activities suite', () => {
     expect(layout.compact).toBe(true);
     expect(layout.blocks.length).toBeGreaterThanOrEqual(2);
   });
+
+  it('respects customParams and difficulty across configurable activities', async () => {
+    const prosodyHigh = await generateOfflineProsodyRhythmLab({
+      difficulty: 'Zor',
+      customParams: { pauseDensity: 'high', stressMode: 'word' },
+    });
+    const prosodyBlocks = (prosodyHigh[0] as unknown as { layoutArchitecture: { blocks: Array<{ content: { rows?: unknown[]; text?: string } }> } }).layoutArchitecture.blocks;
+    expect(prosodyBlocks[1].content.text).toContain('Sa-bah');
+    expect(prosodyBlocks[2].content.rows).toHaveLength(4);
+
+    const matrix4x4 = await generateOfflineLogicalDeductionMatrix({
+      difficulty: 'Zor',
+      customParams: { matrixSize: '4x4' },
+    });
+    const matrixBlocks = (matrix4x4[0] as unknown as { layoutArchitecture: { blocks: Array<{ content: { rows?: unknown[] } }> } }).layoutArchitecture.blocks;
+    expect(matrixBlocks[2].content.rows).toHaveLength(4);
+
+    const perspective2 = await generateOfflinePerspectiveSwitcher({
+      difficulty: 'Kolay',
+      customParams: { characterCount: 2 },
+    });
+    const perspBlocks = (perspective2[0] as unknown as { layoutArchitecture: { blocks: Array<{ content: { rows?: unknown[] } }> } }).layoutArchitecture.blocks;
+    expect(perspBlocks[2].content.rows).toHaveLength(2);
+  });
 });
