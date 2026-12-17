@@ -12,7 +12,7 @@ import {
   generateOfflineCoordinatePathfinder,
   generateOfflineVisualEquationScale,
   generateOfflineLogicalDeductionMatrix,
-} from '../src/services/offlineGenerators/etkinliklerPack';
+} from '../src/services/offlineGenerators/index';
 
 const generators = [
   { name: 'PROSODY_RHYTHM_LAB', fn: generateOfflineProsodyRhythmLab },
