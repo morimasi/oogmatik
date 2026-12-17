@@ -9,6 +9,9 @@ import { useToastStore } from '../../../store/useToastStore';
 import { useRBAC } from '../../../hooks/useRBAC';
 import { db } from '../../../services/firebaseClient';
 import { collection, query, getDocs, orderBy } from 'firebase/firestore';
+import imageCompression from 'browser-image-compression';
+import data from '@emoji-mart/data';
+import Picker from '@emoji-mart/react';
 
 interface ConnectContact {
     id: string;
@@ -49,6 +52,7 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
     const [contacts, setContacts] = useState<ConnectContact[]>([]);
     const [isLoadingContacts, setIsLoadingContacts] = useState(false);
     const [previewFile, setPreviewFile] = useState<string | null>(null);
+    const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     // Kişi başına okunmamış mesaj sayaçları { [contactId]: count }
     const [perContactUnread, setPerContactUnread] = useState<Record<string, number>>({});
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -177,9 +181,23 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
     };
 
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
+        const rawFile = e.target.files?.[0];
         e.target.value = '';
-        if (!file) return;
+        if (!rawFile) return;
+
+        let file: File = rawFile;
+        if (rawFile.type.startsWith('image/') && rawFile.size > MAX_ATTACHMENT_BYTES) {
+            try {
+                file = await imageCompression(rawFile, {
+                    maxSizeMB: 0.55,
+                    maxWidthOrHeight: 1600,
+                    useWebWorker: true,
+                });
+            } catch {
+                toastError('Görsel sıkıştırılamadı. Lütfen daha küçük bir dosya seçin.');
+                return;
+            }
+        }
 
         if (file.size > MAX_ATTACHMENT_BYTES) {
             toastError('Dosya boyutu en fazla 700 KB olabilir.');
@@ -444,6 +462,29 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                         >
                             <i className="fa-solid fa-paperclip text-xs"></i>
                         </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setShowEmojiPicker(prev => !prev)}
+                            className="w-10 h-10 shrink-0 rounded-[1.5rem] bg-white/5 hover:bg-[var(--accent-color)]/20 flex items-center justify-center text-[var(--accent-color)] transition-all border border-transparent hover:border-[var(--accent-color)]/30 active:scale-95"
+                            title="Emoji Ekle"
+                        >
+                            <i className="fa-regular fa-face-smile text-xs"></i>
+                        </button>
+
+                        {showEmojiPicker && (
+                            <div className="absolute bottom-14 left-0 z-50 shadow-2xl rounded-2xl overflow-hidden border border-[var(--border-color)]">
+                                <Picker
+                                    data={data}
+                                    onEmojiSelect={(emoji: { native?: string }) => {
+                                        if (emoji.native) setInputText(prev => prev + emoji.native);
+                                        setShowEmojiPicker(false);
+                                    }}
+                                    theme="auto"
+                                    previewPosition="none"
+                                />
+                            </div>
+                        )}
                         
                         <textarea 
                             value={inputText}
