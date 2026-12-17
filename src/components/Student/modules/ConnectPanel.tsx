@@ -540,6 +540,24 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
 
             </div>
 
+            {/* Floating Fixed Tooltip (Never clipped by overflow-y-auto) */}
+            {hoveredTooltip && (
+                <div
+                    style={{ top: hoveredTooltip.top, left: hoveredTooltip.left }}
+                    className="fixed -translate-y-1/2 px-3 py-2 bg-zinc-950/95 backdrop-blur-xl text-white rounded-xl pointer-events-none flex flex-col z-[120] shadow-2xl border border-white/15 min-w-max animate-in fade-in duration-150"
+                >
+                    <div className="flex items-center gap-2">
+                        {hoveredTooltip.isOnline && (
+                            <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" />
+                        )}
+                        <span className="text-[11px] font-black tracking-tight">{hoveredTooltip.name}</span>
+                    </div>
+                    <span className="text-[8.5px] text-emerald-400 font-bold uppercase tracking-wider mt-0.5">
+                        {hoveredTooltip.subtitle}
+                    </span>
+                </div>
+            )}
+
             {/* Önizleme Modalı */}
             <AnimatePresence>
                 {previewFile && (
