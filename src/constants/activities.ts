@@ -438,6 +438,97 @@ export const ACTIVITIES: Activity[] = [
     difficulty: 'Kolay',
     color: 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20'
   },
+  {
+    id: ActivityType.MORPHOLOGICAL_LAB,
+    title: 'Morfolojik Kök & Ek Laboratuvarı',
+    description: 'Türkçe sondan eklemeli kelimeleri kök ve eklerine ayırarak bağlam içinde kullanma.',
+    icon: 'fa-solid fa-puzzle-piece',
+    defaultStyle: { columns: 1 }
+  },
+  {
+    id: ActivityType.PROSODY_RHYTHM_LAB,
+    title: 'Vurgulu Prozodi & Ritim Okuma',
+    description: 'Durak işaretleri ve hece vurgusuyla akıcı ve tonlamalı okuma pratiği.',
+    icon: 'fa-solid fa-music',
+    defaultStyle: { columns: 1 }
+  },
+  {
+    id: ActivityType.PHONEME_CONTRAST_STUDIO,
+    title: 'Karıştırılan Harf & Ses Çiftleri',
+    description: 'b-d, m-n, f-v gibi sık karıştırılan harf çiftlerini minimal çiftlerle ayırt etme.',
+    icon: 'fa-solid fa-ear-listen',
+    defaultStyle: { columns: 1 }
+  },
+  {
+    id: ActivityType.INFERENCE_DETECTIVE,
+    title: 'Çıkarım & İpucu Dedektifi',
+    description: 'Metindeki ipuçlarından ön bilgiyle birleştirerek mantıksal çıkarım yapma.',
+    icon: 'fa-solid fa-magnifying-glass',
+    defaultStyle: { columns: 1 }
+  },
+  {
+    id: ActivityType.PERSPECTIVE_SWITCHER,
+    title: 'Bakış Açısı Değiştirme',
+    description: 'Aynı olayı farklı karakterlerin gözünden kurgulayarak empati ve üst-biliş geliştirme.',
+    icon: 'fa-solid fa-people-arrows',
+    defaultStyle: { columns: 1 }
+  },
+  {
+    id: ActivityType.NUMBER_LINE_JUMPER,
+    title: 'Sayı Doğrusu Zıplama & Tahmin',
+    description: 'Sayı doğrusu üzerinde onluk ve birlik zıplamalarla sayı hissini somutlaştırma.',
+    icon: 'fa-solid fa-ruler-horizontal',
+    defaultStyle: { columns: 1 }
+  },
+  {
+    id: ActivityType.BUDGET_PLANNER_LAB,
+    title: 'Gerçek Hayat Bütçe Simülasyonu',
+    description: 'Günlük yaşam alışveriş listesiyle bütçe hesaplama ve para üstü bulma.',
+    icon: 'fa-solid fa-wallet',
+    defaultStyle: { columns: 1 }
+  },
+  {
+    id: ActivityType.DUAL_TASK_MEMORY,
+    title: 'Çift Görevli Çalışma Belleği',
+    description: 'İşlem çözerken sembol sırasını akılda tutarak bölünmüş dikkat geliştirme.',
+    icon: 'fa-solid fa-brain',
+    defaultStyle: { columns: 1 }
+  },
+  {
+    id: ActivityType.EXECUTIVE_PLANNER_LAB,
+    title: 'Adım Adım Planlama & Hata Ayıklama',
+    description: 'Karışık adımları doğru sıraya koyma ve mantık hatasını tespit etme.',
+    icon: 'fa-solid fa-list-check',
+    defaultStyle: { columns: 1 }
+  },
+  {
+    id: ActivityType.MENTAL_ROTATION_BLOCKS,
+    title: 'Zihinsel Döndürme & Blok Perspektifi',
+    description: 'Blok şekillerinin 90°, 180° ve 270° döndürülmüş hallerini görsel eşleştirme.',
+    icon: 'fa-solid fa-cubes',
+    defaultStyle: { columns: 1 }
+  },
+  {
+    id: ActivityType.COORDINATE_PATHFINDER,
+    title: 'Koordinat & Yönlü Yol Bulucu',
+    description: 'Koordinat düzleminde yön oklarını takip ederek hedef konumu bulma.',
+    icon: 'fa-solid fa-compass',
+    defaultStyle: { columns: 1 }
+  },
+  {
+    id: ActivityType.VISUAL_EQUATION_SCALE,
+    title: 'Görsel Terazi & Denklem Dengesi',
+    description: 'Geometrik sembollerle denge kurarak bilinmeyen değeri bulma.',
+    icon: 'fa-solid fa-scale-balanced',
+    defaultStyle: { columns: 1 }
+  },
+  {
+    id: ActivityType.LOGICAL_DEDUCTION_MATRIX,
+    title: 'Çoklu İpucu Mantık Matrisi',
+    description: 'Eleme tablosu ve ipuçlarıyla mantıksal eşleştirme yapma.',
+    icon: 'fa-solid fa-table-cells',
+    defaultStyle: { columns: 1 }
+  },
   // AUTONOM_ACTIVITIES_START
   // AUTONOM_ACTIVITIES_END
 ];
