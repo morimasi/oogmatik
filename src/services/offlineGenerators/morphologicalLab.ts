@@ -28,6 +28,8 @@ export const generateOfflineMorphologicalLab = async (
   const count = Math.min(Math.max(Number(options.itemCount) || 6, 4), 10);
   const difficulty = options.difficulty || 'Orta';
   const focusSuffixType = (options.customParams?.focusSuffixType as string) || 'karma';
+  const showSyllableColoring = options.customParams?.showSyllableColoring !== false;
+  const includeSentenceContext = options.customParams?.includeSentenceContext !== false;
 
   const filtered =
     focusSuffixType === 'yapim' || focusSuffixType === 'cekim'
@@ -35,6 +37,42 @@ export const generateOfflineMorphologicalLab = async (
       : MORPH_POOL;
 
   const selected = (filtered.length >= count ? filtered : MORPH_POOL).slice(0, count);
+
+  const blocks: Array<Record<string, unknown>> = [
+    {
+      type: 'header',
+      content: {
+        title: 'Morfolojik Kök & Ek Laboratuvarı',
+        subtitle: `Zorluk: ${difficulty} · Odak: ${focusSuffixType.toUpperCase()}`,
+      },
+    },
+    {
+      type: 'table',
+      content: {
+        headers: ['Kelime', 'Kök', 'Ek(ler)', 'Anlam İpucu'],
+        rows: selected.map((item) => [
+          showSyllableColoring ? `${item.root} · ${item.suffix.replace(/^-/, '')}` : item.word,
+          '________',
+          '________',
+          item.meaningHint,
+        ]),
+      },
+    },
+  ];
+
+  if (includeSentenceContext) {
+    blocks.push({
+      type: 'cloze_test',
+      content: {
+        title: 'Bağlam İçinde Kullanım',
+        items: selected.map((item, idx) => ({
+          id: `morph_${idx + 1}`,
+          text: `${idx + 1}. ${item.sentence}`,
+          answer: item.word,
+        })),
+      },
+    });
+  }
 
   return [
     {
@@ -46,33 +84,7 @@ export const generateOfflineMorphologicalLab = async (
       difficultyLevel: difficulty,
       targetSkills: ['Morfolojik Farkındalık', 'Kök-Ek Ayrıştırma', 'Bağlamsal Anlama'],
       layoutArchitecture: {
-        blocks: [
-          {
-            type: 'header',
-            content: {
-              title: 'Morfolojik Kök & Ek Laboratuvarı',
-              subtitle: `Zorluk: ${difficulty} · Odak: ${focusSuffixType.toUpperCase()}`,
-            },
-          },
-          {
-            type: 'table',
-            content: {
-              headers: ['Kelime', 'Kök', 'Ek(ler)', 'Anlam İpucu'],
-              rows: selected.map((item) => [item.word, '________', '________', item.meaningHint]),
-            },
-          },
-          {
-            type: 'cloze_test',
-            content: {
-              title: 'Bağlam İçinde Kullanım',
-              items: selected.map((item, idx) => ({
-                id: `morph_${idx + 1}`,
-                text: `${idx + 1}. ${item.sentence}`,
-                answer: item.word,
-              })),
-            },
-          },
-        ],
+        blocks,
       },
     } as unknown as SingleWorksheetData,
   ];
