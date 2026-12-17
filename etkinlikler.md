@@ -207,3 +207,29 @@ Tüm etkinliklerin ekranda göründüğü gibi **tek bir A4 sayfasına (`210mm �
    - `pedagogicalNote` bloğu `2.5mm` kompakt kenarlıkla tek sayfa içine sığdırılır.
 3. **Etkinlik Çıktı Bağlantısı (`morphologicalLab.ts`)**:
    - Üretilen her sayfa nesnesi `printProfile: 'worksheet'`, `singlePageFit: true` ve `layoutArchitecture.compact: true` alanlarını taşır; `ActionModule`, `PrintPreviewModal` ve `UniversalPreviewFrame` doğrudan `printService.generatePdf(...)` üzerinden `executeUnifiedPrint` motorunu tetikler.
+
+
+---
+
+## 9. Kategori Eşleşmesi, Zorluk Matrisi & Öğrenci Profili (Otomatik ZPD)
+
+### 9.1 Menü Kategorisi (`ACTIVITY_CATEGORIES`) Eşleşmeleri
+Her etkinlik `src/constants.ts` içindeki `ACTIVITY_CATEGORIES` dizisinde kendi pedagojik kategorisine atanır:
+
+| Kategori ID | Kategori Başlığı | Etkinlikler |
+|---|---|---|
+| `reading-verbal` | Okuma & Dil | `PROSODY_RHYTHM_LAB`, `PHONEME_CONTRAST_STUDIO`, `MORPHOLOGICAL_LAB` |
+| `reading-comprehension` | Okuduğunu Anlama | `INFERENCE_DETECTIVE`, `PERSPECTIVE_SWITCHER` |
+| `math-logic` | Matematik & Mantık | `NUMBER_LINE_JUMPER`, `BUDGET_PLANNER_LAB`, `VISUAL_EQUATION_SCALE`, `LOGICAL_DEDUCTION_MATRIX` |
+| `visual-spatial` | Görsel & Mekansal | `DUAL_TASK_MEMORY`, `EXECUTIVE_PLANNER_LAB`, `MENTAL_ROTATION_BLOCKS`, `COORDINATE_PATHFINDER` |
+
+### 9.2 Gerçekçi Zorluk Seviyeleri (ZPD Matrisi)
+Tüm generator'ler (`offlineGenerators` ve AI `withAI`) `options.difficulty` (`'Kolay' | 'Orta' | 'Zor'`) değerini yalnızca başlıkta göstermekle kalmaz, doğrudan içerik karmaşıklığını ölçekler:
+- **Kolay**: 4–6 madde, yüksek frekanslı somut kökler/sayılar, görsel yön/ipucu desteği açık, tek bilinmeyenli/tek adımlı yapı.
+- **Orta**: 6–8 madde, karma ek/işlem türleri, kısmi ipucu, 2 adımlı bağlam soruları.
+- **Zor**: 8–10 madde, çoklu ek/bilinmeyen, ayna yansıması/çeldirici tuzakları aktif, ipucu desteği kapalı.
+
+### 9.3 Öğrenci Ataması & Otomatik Zorluk / Profil Aktarımı
+- `useStudentStore` üzerinden seçili olan `activeStudent` (`StudentProfile`: `ageGroup`, `learningDisabilityProfile`, `grade`, `targetSkills`) bilgisi `ActivityService.generate(activityType, options)` çağrısında `options.studentProfile` ve `options.difficulty` alanlarına otomatik enjekte edilir.
+- Öğrencinin ZPD seviyesi veya yaş grubu (`5-7`, `8-10`, `11-13`, `14+`) doğrultusunda başlangıç zorluğu otomatik seçilir; öğretmen isterse ayar panelinden manuel olarak geçersiz kılabilir.
+- `MORPHOLOGICAL_LAB` dahil tüm yeni etkinliklerde `customParams` (`focusSuffixType`, `showSyllableColoring`, `includeSentenceContext`) hem Hızlı (Offline) hem AI modunda doğrudan çıktı bloklarını belirler.
