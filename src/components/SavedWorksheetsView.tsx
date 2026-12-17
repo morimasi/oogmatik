@@ -638,6 +638,12 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
     const [visionActivities, setVisionActivities] = useState<GeneratedActivity[]>([]);
     const [selectedVisionActivity, setSelectedVisionActivity] = useState<GeneratedActivity | null>(null);
     const [materialsTotal, setMaterialsTotal] = useState(0);
+    const [tabCounts, setTabCounts] = useState({
+        materials: 0,
+        reports: 0,
+        plans: 0,
+        vision: 0,
+    });
 
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
@@ -664,12 +670,31 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
         return () => clearTimeout(timer);
     }, [searchQuery]);
 
+    // Tüm sekmelerin gerçek sayılarını ilk yüklemede paralel çek
+    useEffect(() => {
+        if (!effectiveUserId) return;
+        let cancelled = false;
+        Promise.allSettled([
+            worksheetService.getUserWorksheets(effectiveUserId, 0, 1, 'all'),
+            assessmentService.getUserAssessments(effectiveUserId),
+            curriculumService.getUserCurriculums(effectiveUserId),
+            getApprovedActivities(),
+        ]).then(([wsRes, asRes, plRes, visRes]) => {
+            if (cancelled) return;
+            setTabCounts({
+                materials: wsRes.status === 'fulfilled' ? wsRes.value.total : 0,
+                reports: asRes.status === 'fulfilled' ? asRes.value.length : 0,
+                plans: plRes.status === 'fulfilled' ? plRes.value.length : 0,
+                vision: visRes.status === 'fulfilled' ? visRes.value.length : 0,
+            });
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [effectiveUserId]);
+
     useEffect(() => {
         if (effectiveUserId) {
-            setWorksheets([]);
-            setAssessments([]);
-            setPlans([]);
-            setVisionActivities([]);
             setPage(0);
             loadData(0);
         }
@@ -689,22 +714,30 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
                 if (pageNum === 0) {
                     setWorksheets(wsData.items);
                     setMaterialsTotal(wsData.total);
+                    if (activeCategory === 'all') {
+                        setTabCounts(prev => ({ ...prev, materials: wsData.total }));
+                    }
                 }
                 else setWorksheets(prev => [...prev, ...wsData.items]);
                 setHasMore((pageNum + 1) * PAGE_SIZE < wsData.total);
             } else if (activeTab === 'reports') {
                 const asData = await assessmentService.getUserAssessments(effectiveUserId!);
                 setAssessments(asData);
+                setTabCounts(prev => ({ ...prev, reports: asData.length }));
                 setHasMore(false);
             } else if (activeTab === 'plans') {
                 const plData = await curriculumService.getUserCurriculums(effectiveUserId!);
                 setPlans(plData);
+                setTabCounts(prev => ({ ...prev, plans: plData.length }));
                 setHasMore(false);
             } else if (activeTab === 'vision') {
                 const visionData = await getApprovedActivities(
                     activeCategory === 'all' ? undefined : activeCategory
                 );
                 setVisionActivities(visionData);
+                if (activeCategory === 'all') {
+                    setTabCounts(prev => ({ ...prev, vision: visionData.length }));
+                }
                 setHasMore(false);
             }
         } catch (e: unknown) {
@@ -816,10 +849,10 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
     }, [activeTab, debouncedSearchQuery, worksheets, assessments, plans, visionActivities, sortBy, sortDir]);
 
     const tabs = [
-        { id: 'materials' as const, label: 'Materyaller', icon: Layers, count: materialsTotal },
-        { id: 'reports' as const, label: 'Raporlar', icon: FileText, count: assessments.length },
-        { id: 'plans' as const, label: 'Eğitim Planları', icon: Grid3X3, count: plans.length },
-        { id: 'vision' as const, label: 'Vision Etkinlikleri', icon: Sparkles, count: visionActivities.length },
+        { id: 'materials' as const, label: 'Materyaller', icon: Layers, count: tabCounts.materials || materialsTotal },
+        { id: 'reports' as const, label: 'Raporlar', icon: FileText, count: tabCounts.reports || assessments.length },
+        { id: 'plans' as const, label: 'Eğitim Planları', icon: Grid3X3, count: tabCounts.plans || plans.length },
+        { id: 'vision' as const, label: 'Vision Etkinlikleri', icon: Sparkles, count: tabCounts.vision || visionActivities.length },
     ];
 
     if (!effectiveUserId && !loading) {
