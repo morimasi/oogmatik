@@ -90,6 +90,7 @@ export const ACTIVITY_CATEGORIES: ActivityCategory[] = [
       ActivityType.LETTER_CONNECT,
       ActivityType.HARF_BAGLAMA,
       ActivityType.SEMANTIC_LINKER,
+      ActivityType.MORPHOLOGICAL_LAB,
       ActivityType.LETTER_MAZE_TEST,
       ActivityType.KELIME_CUMLE,
       ActivityType.SINAV,

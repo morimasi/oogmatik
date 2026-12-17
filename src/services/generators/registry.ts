@@ -306,6 +306,17 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     ai: offlineGenerators.generateOfflineGridDrawing,
     offline: offlineGenerators.generateOfflineGridDrawing,
   },
+  [ActivityType.MORPHOLOGICAL_LAB]: {
+    offline: offlineGenerators.generateOfflineMorphologicalLab,
+    ai: offlineGenerators.generateOfflineMorphologicalLab,
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 6,
+      customParams: {
+        focusSuffixType: 'karma',
+      },
+    },
+  },
   [ActivityType.SEMANTIC_LINKER]: {
     ai: (opt: any) => generateSemanticLinkerAI(opt.prompt || '', opt.itemCount || opt.count || 6),
     offline: (opt: any) => Promise.resolve(generateSemanticLinkerOffline(opt.itemCount || opt.count || 6)),
