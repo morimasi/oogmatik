@@ -144,7 +144,6 @@ import { useStudentStore } from './store/useStudentStore';
 
 import { logInfo, logError, logWarn } from './utils/logger.js';
 import { worksheetService } from './services/worksheetService';
-import { SavedWorksheet } from './types';
 import { ConnectPanel } from './components/Student/modules/ConnectPanel';
 import { LoadingSpinner as LoadingPlaceholder } from './components/shared/LoadingSpinner';
 
