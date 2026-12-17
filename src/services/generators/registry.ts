@@ -2,17 +2,16 @@ import { ActivityType } from '../../types/activity';
 import { GeneratorOptions } from '../../types/core';
 import * as aiGenerators from './index';
 import * as offlineGenerators from '../offlineGenerators/index';
-import { generateMatProblemFromAI } from './mathProblemGenerator';
-import { generateMatProblemSeti } from '../matProblemService';
-import type { MatProblemSeti } from '../../types/matProblem';
+import { generateOfflineMatProblemSeti } from '../offlineGenerators/mathProblemOffline';
+import type { MatProblemAyarlari } from '../../types/matProblem';
 
 
-import * as sariKitapGenerators from './sariKitap/index';
 import { generateSemanticLinkerAI, generateSemanticLinkerOffline } from '../../modules/activities/semantic-linker/generators';
 import { generateLETTER_CONNECTFromAI } from '../../modules/activities/letter-connect/generators';
 import { generateOfflineLETTER_CONNECT } from '../../modules/activities/letter-connect/offlineGenerators';
 import { generateHARF_BAGLAMAFromAI } from '../../modules/activities/harf-baglama/generators';
 import { generateOfflineHARF_BAGLAMA } from '../../modules/activities/harf-baglama/offlineGenerators';
+import { generateOfflineProceduralMaze } from '../offlineGenerators/proceduralMaze';
 
 // AUTONOM_IMPORTS_START
 // AUTONOM_IMPORTS_END
@@ -130,6 +129,10 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.LETTER_MAZE_TEST]: {
     ai: offlineGenerators.generateOfflineLetterMazeTest,
     offline: offlineGenerators.generateOfflineLetterMazeTest,
+  },
+  [ActivityType.PROCEDURAL_MAZE]: {
+    ai: generateOfflineProceduralMaze,
+    offline: generateOfflineProceduralMaze,
   },
   [ActivityType.MIRROR_LETTERS]: {
     ai: offlineGenerators.generateOfflineMirrorLetters,
@@ -482,7 +485,7 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   },
   [ActivityType.MAT_PROBLEM]: {
     ai: aiGenerators.generateMatProblemFromAI,
-    offline: generateMatProblemSeti as unknown as (options: GeneratorOptions) => Promise<MatProblemSeti>,
+    offline: async (options: GeneratorOptions) => generateOfflineMatProblemSeti(options as unknown as MatProblemAyarlari),
   },
   [ActivityType.REAL_LIFE_MATH_PROBLEMS]: {
     ai: aiGenerators.generateRealLifeMathProblemsFromAI,
@@ -587,3 +590,5 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   // AUTONOM_REGISTRY_END
 };
 
+
+export { applySinglePageBudget, SINGLE_PAGE_ITEM_BUDGET } from './singlePageBudget';

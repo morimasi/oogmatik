@@ -259,6 +259,7 @@ const TURKISH_ACTIVITY_NAMES: Record<string, string> = {
   [ActivityType.INFOGRAPHIC_STUDIO]: 'İnfografik Stüdyosu',
   [ActivityType.SARI_KITAP_STUDIO]: 'Sarı Kitap Stüdyosu',
   [ActivityType.LETTER_MAZE_TEST]: 'Harf Labirenti Testi',
+  [ActivityType.PROCEDURAL_MAZE]: 'Prosedürel Labirent',
   [ActivityType.LETTER_CONNECT]: 'Harf Bağlama',
   [ActivityType.HARF_BAGLAMA]: 'Harf Bağlama Etkinliği',
 };

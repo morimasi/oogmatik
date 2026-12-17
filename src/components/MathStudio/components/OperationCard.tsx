@@ -1,8 +1,8 @@
-// Math Studio — Operation Cards (Vertical + Horizontal)
+// Math Studio — Operation Cards (Vertical + Horizontal) with Regrouping Boxes & Guides
 
 import React from 'react';
 import { MathOperation } from '../../../types/math';
-import { numberToTurkish } from '../utils';
+import { numberToTurkish, getDivisionCardLayout } from '../utils';
 
 import { ThemeConfig, BORDER_STYLES, NUMBERING_STYLES, PAPER_THEMES, BorderStyle } from '../constants';
 
@@ -14,6 +14,8 @@ interface OperationCardProps {
   themeConfig: ThemeConfig;
   index: number;
   showAnswer?: boolean;
+  showCarryBoxes?: boolean;
+  showGridGuides?: boolean;
 }
 
 const getCardStyle = (themeConfig: ThemeConfig, borderStyle: BorderStyle) => {
@@ -37,67 +39,120 @@ export const OperationCardVertical: React.FC<OperationCardProps> = ({
   themeConfig,
   index,
   showAnswer = false,
+  showCarryBoxes = false,
+  showGridGuides = false,
 }) => {
   const paper = PAPER_THEMES[themeConfig.paperTheme];
   const numStr = NUMBERING_STYLES[themeConfig.numberingStyle].format(index + 1);
 
   if (op.symbol === '÷' || op.symbol === '/') {
+    // ── Türk klasik bölme algoritması — taşmayan + BASKI DOSTU yerleşim ──
+    const { leftCh, rightCh, effFontSize, leftWidthEm, rightWidthEm } =
+      getDivisionCardLayout(op.num1, op.num2, op.answer, fontSize);
+
     return (
       <div
-        className="flex font-mono font-bold leading-none break-inside-avoid relative group"
+        className="math-division-card flex font-mono font-bold break-inside-avoid relative items-start hover:scale-[1.01] transition-transform"
         style={{
-          fontSize: `${fontSize}px`,
+          fontSize: `${effFontSize}px`,
           fontWeight: fontWeight,
-          ...getCardStyle(themeConfig, themeConfig.borderStyle)
+          lineHeight: 1.2,
+          maxWidth: '100%',
+          minWidth: 0,
+          overflow: 'hidden',
+          boxSizing: 'border-box',
+          whiteSpace: 'nowrap',
+          fontVariantNumeric: 'tabular-nums',
+          ...getCardStyle(themeConfig, themeConfig.borderStyle),
         }}
       >
         {themeConfig.numberingStyle !== 'none' && (
           <div
-            className="absolute -left-9 -top-4 flex items-center justify-center w-7 h-7 rounded-full text-[0.35em] font-sans font-black shadow-sm transition-all duration-300 group-hover:scale-110"
+            className="absolute -left-2 -top-3 flex items-center justify-center w-7 h-7 rounded-full text-[0.35em] font-sans font-black shadow-sm"
             style={{
               backgroundColor: paper.secondary,
               color: paper.text,
-              border: `1.5px solid ${paper.accent}40`,
-              boxShadow: `0 3px 6px ${paper.accent}15`
+              border: `1.5px solid ${paper.accent}`,
+              boxShadow: `0 3px 6px ${paper.accent}15`,
             }}
           >
             {numStr}
           </div>
         )}
 
-        <div className="flex flex-col items-end pr-3 pt-1 border-r-4 min-h-[5.5em] min-w-[3em] pb-8" style={{ borderColor: paper.border }}>
+        {/* SOL: bölünen + kısa işlem alanı */}
+        <div
+          className="flex flex-col items-end pr-2 pt-1 shrink-0 min-w-0"
+          style={{ width: `${leftWidthEm}em`, maxWidth: '55%' }}
+        >
           <div style={{ color: paper.text }}>{op.num1}</div>
+          <div
+            className="border-b-2 border-dashed mt-1 opacity-40"
+            style={{ borderColor: paper.text, width: `${leftCh * 0.62}em`, maxWidth: '100%' }}
+          />
         </div>
-        <div className="flex flex-col pl-3 pt-1 min-w-[3em]">
-          <div className="text-center" style={{ color: paper.text }}>{op.num2}</div>
-          <div className="w-full border-b-4 my-2" style={{ borderColor: paper.border }}></div>
-          {/* Answer box (stylized) */}
-          <div className="w-full h-[1.3em] border-2 border-dashed rounded-lg bg-white/50 flex items-center justify-center shadow-inner" style={{ borderColor: `${paper.accent}40` }}>
-            {showAnswer && <span className="text-zinc-900">{op.answer}</span>}
+
+        {/* SAĞ: bölen / bölüm — DİKEY AYRAÇ = border-left */}
+        <div
+          className="flex flex-col pl-2 pt-1 min-w-0 shrink-0"
+          style={{ maxWidth: '45%', borderLeft: `2px solid ${paper.border}` }}
+        >
+          <div
+            className="div-divisor text-center"
+            style={{
+              color: paper.text,
+              width: `${rightWidthEm}em`,
+              maxWidth: '100%',
+              borderBottom: `2px solid ${paper.border}`,
+              paddingBottom: '0.15em',
+              marginBottom: '0.25em',
+            }}
+          >
+            {op.num2}
+          </div>
+          <div
+            className="div-answer-box min-h-[1.3em] flex items-center justify-center"
+            style={{
+              width: `${rightWidthEm}em`,
+              maxWidth: '100%',
+            }}
+          >
+            {showAnswer ? <span className="text-zinc-900">{op.answer}</span> : '\u00A0'}
           </div>
         </div>
       </div>
     );
   }
 
-  const isMultiplication = op.symbol === '×' || op.symbol === 'x';
+  const isMultiplication = op.symbol === '×' || op.symbol === 'x' || op.symbol === '*';
   const isMultiDigitMultiplication = isMultiplication && op.num2 >= 10;
+  const isAddOrSub = op.symbol === '+' || op.symbol === '-';
+
+  // Elde kutusu hesaplama (en uzun basamak sayısı kadar kutucuk)
+  const maxDigits = Math.max(
+    String(op.num1).length,
+    String(op.num2).length,
+    op.num3 !== undefined ? String(op.num3).length : 0
+  );
 
   return (
     <div
-      className="flex flex-col items-end font-mono font-bold leading-none break-inside-avoid relative group"
+      className={`flex flex-col items-end font-mono font-bold leading-none break-inside-avoid relative min-w-0 hover:scale-[1.01] transition-transform ${showGridGuides ? 'px-2' : ''}`}
       style={{
         fontSize: `${fontSize}px`,
+        maxWidth: '100%',
+        overflow: 'hidden',
+        boxSizing: 'border-box',
         ...getCardStyle(themeConfig, themeConfig.borderStyle)
       }}
     >
       {themeConfig.numberingStyle !== 'none' && (
         <div
-          className="absolute -left-9 -top-4 flex items-center justify-center w-7 h-7 rounded-full text-[0.35em] font-sans font-black shadow-sm transition-all duration-300 group-hover:scale-110"
+          className="absolute -left-2 -top-3 flex items-center justify-center w-7 h-7 rounded-full text-[0.35em] font-sans font-black shadow-sm"
           style={{
             backgroundColor: paper.secondary,
             color: paper.text,
-            border: `1.5px solid ${paper.accent}40`,
+            border: `1.5px solid ${paper.accent}`,
             boxShadow: `0 3px 6px ${paper.accent}15`
           }}
         >
@@ -105,6 +160,23 @@ export const OperationCardVertical: React.FC<OperationCardProps> = ({
         </div>
       )}
 
+      {/* REGROUPING / CARRY BOXES (Elde / Onluk Bozma Kutucukları) */}
+      {showCarryBoxes && isAddOrSub && (
+        <div className="flex gap-1.5 justify-end mb-1.5 opacity-80 animate-in fade-in">
+          {Array.from({ length: maxDigits }).map((_, i) => (
+            <div
+              key={i}
+              className="w-4 h-4 rounded border border-dashed flex items-center justify-center text-[0.35em] font-sans font-normal"
+              style={{ borderColor: paper.accent, color: paper.accent }}
+              title="Elde / Onluk Kutusu"
+            >
+              {'\u00A0'}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* 1. Sayı */}
       <div className="flex items-center gap-2">
         <span style={{ color: paper.text }}>{op.num1}</span>
         {showText && (
@@ -114,10 +186,13 @@ export const OperationCardVertical: React.FC<OperationCardProps> = ({
         )}
       </div>
 
+      {/* 2. Sayı + İşlem Sembolü */}
       <div className="flex items-center gap-2 w-full justify-end relative">
-        <span className="absolute left-0 transform -translate-x-1/2" style={{ color: paper.accent }}>
-          {op.symbol === '*' ? '×' : op.symbol}
-        </span>
+        {op.num3 === undefined && (
+          <span className="absolute left-0 transform -translate-x-1/2" style={{ color: paper.accent }}>
+            {op.symbol === '*' ? '×' : op.symbol}
+          </span>
+        )}
         <span style={{ color: paper.text }}>{op.num2}</span>
         {showText && (
           <span className="text-[0.4em] opacity-40 font-sans font-normal" style={{ color: paper.text }}>
@@ -126,29 +201,37 @@ export const OperationCardVertical: React.FC<OperationCardProps> = ({
         )}
       </div>
 
+      {/* 3. Sayı (Zincir İşlem) */}
       {op.num3 !== undefined && (
         <div className="flex items-center gap-2 w-full justify-end relative">
           <span className="absolute left-0 transform -translate-x-1/2" style={{ color: paper.accent }}>
-            {op.symbol2 || op.symbol}
+            {(op.symbol2 || op.symbol) === '*' ? '×' : (op.symbol2 || op.symbol)}
           </span>
           <span style={{ color: paper.text }}>{op.num3}</span>
         </div>
       )}
 
+      {/* Çizgi */}
       <div className="w-full border-b-4 mb-2 mt-1" style={{ borderColor: paper.border }}></div>
 
+      {/* Çok basamaklı çarpma ara çizgileri */}
       {isMultiDigitMultiplication && (
         <div className="w-full flex flex-col items-end gap-2 mb-2">
-          <div className="h-[1.1em] w-3/4 border-b-2 border-dashed" style={{ borderColor: `${paper.text}20` }}></div>
-          <div className="h-[1.1em] w-full border-b-2 border-dashed" style={{ borderColor: `${paper.text}20` }}></div>
+          <div className="h-[1.1em] w-3/4 border-b-2 border-dashed" style={{ borderColor: paper.text }}></div>
+          <div className="h-[1.1em] w-full border-b-2 border-dashed" style={{ borderColor: paper.text }}></div>
           <div className="w-full border-b-4 my-1" style={{ borderColor: paper.border }}></div>
         </div>
       )}
 
-      <div className="w-full h-[1.3em] border-2 border-dashed rounded-lg bg-white/50 flex items-center justify-end px-2 shadow-inner" style={{ borderColor: `${paper.accent}40` }}>
-        {showAnswer && <span className="text-zinc-900">{op.answer}</span>}
+      {/* Cevap Kutusu */}
+      <div
+        className="div-answer-box w-full min-h-[1.3em] border-2 border-dashed rounded-lg flex items-center justify-end px-2"
+        style={{ borderColor: paper.accent, backgroundColor: paper.secondary }}
+      >
+        {showAnswer ? <span className="text-zinc-900">{op.answer}</span> : '\u00A0'}
       </div>
 
+      {/* Kalan (Bölme durumunda) */}
       {op.remainder !== undefined && op.remainder > 0 && (
         <span className="text-[0.4em] opacity-50 mt-1 font-sans font-bold" style={{ color: paper.accent }}>
           Kalan: {op.remainder}
@@ -173,7 +256,7 @@ export const OperationCardHorizontal: React.FC<OperationCardProps> = ({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-3 font-mono font-bold break-inside-avoid relative group"
+      className="flex flex-wrap items-center gap-3 font-mono font-bold break-inside-avoid relative hover:scale-[1.01] transition-transform"
       style={{
         fontSize: `${fontSize}px`,
         fontWeight: fontWeight,
@@ -182,11 +265,11 @@ export const OperationCardHorizontal: React.FC<OperationCardProps> = ({
     >
       {themeConfig.numberingStyle !== 'none' && (
         <div
-          className="absolute -left-8 -top-3 flex items-center justify-center w-6 h-6 rounded-full text-[0.35em] font-sans font-black shadow-sm transition-all duration-300 group-hover:scale-110"
+          className="absolute -left-2 -top-3 flex items-center justify-center w-6 h-6 rounded-full text-[0.35em] font-sans font-black shadow-sm"
           style={{
             backgroundColor: paper.secondary,
             color: paper.text,
-            border: `1px solid ${paper.accent}40`,
+            border: `1px solid ${paper.accent}`,
             boxShadow: `0 2px 4px ${paper.accent}10`
           }}
         >
@@ -219,14 +302,9 @@ export const OperationCardHorizontal: React.FC<OperationCardProps> = ({
       )}
 
       <span style={{ color: paper.accent }}>=</span>
-      <span className="min-w-[60px] border-b-4 border-dashed h-[1.1em] inline-flex items-center justify-center shadow-inner" style={{ borderColor: `${paper.accent}40` }}>
-        {showAnswer && <span style={{ color: paper.text }}>{op.answer}</span>}
+      <span className="min-w-[60px] border-b-4 border-dashed min-h-[1.1em] inline-flex items-center justify-center px-2" style={{ borderColor: paper.accent }}>
+        {showAnswer ? <span style={{ color: paper.text }}>{op.answer}</span> : '\u00A0'}
       </span>
-      {op.remainder !== undefined && op.remainder > 0 && (
-        <span className="text-[0.5em] ml-1 opacity-60 font-sans font-bold" style={{ color: paper.accent }}>
-          (K:{op.remainder})
-        </span>
-      )}
     </div>
   );
 };

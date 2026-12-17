@@ -1,5 +1,5 @@
 import React from 'react';
-import { Curriculum } from '../../types';
+import { Curriculum, CurriculumActivity } from '../../types';
 import { ACTIVITIES } from '../../constants';
 
 interface CurriculumGoalsEditorProps {
@@ -17,46 +17,85 @@ interface CurriculumGoalsEditorProps {
     handleStartEditingGoal: (idx: number, goal: string) => void;
     handleAddGoal: () => Promise<void>;
     handleDeleteGoal: (idx: number) => Promise<void>;
+    canEdit?: boolean;
 }
 
-export const CurriculumGoalsEditor: React.FC<CurriculumGoalsEditorProps> = ({ curriculum, isSaved, editingGoal, tempGoal, isAddingGoal, newGoalText, setEditingGoal, setTempGoal, setIsAddingGoal, setNewGoalText, handleSaveGoal, handleStartEditingGoal, handleAddGoal, handleDeleteGoal }) => {
+export const CurriculumGoalsEditor: React.FC<CurriculumGoalsEditorProps> = ({
+    curriculum,
+    isSaved,
+    editingGoal,
+    tempGoal,
+    isAddingGoal,
+    newGoalText,
+    setEditingGoal,
+    setTempGoal,
+    setIsAddingGoal,
+    setNewGoalText,
+    handleSaveGoal,
+    handleStartEditingGoal,
+    handleAddGoal,
+    handleDeleteGoal,
+    canEdit = true
+}) => {
     return (
         <div className="space-y-3">
-            <div className="flex justify-between items-center border-b border-zinc-100 dark:border-zinc-700 pb-2">
-                <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Plan Hedefleri</h4>
-                {isSaved && !isAddingGoal && (
+            <div className="flex justify-between items-center border-b border-[var(--border-color)] pb-2">
+                <h4 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2">
+                    <i className="fa-solid fa-bullseye text-[var(--accent-color)]"></i> Bireysel Plan Hedefleri (BEP & SMART)
+                </h4>
+                {isSaved && canEdit && !isAddingGoal && (
                     <button
                         onClick={() => { setIsAddingGoal(true); setNewGoalText(''); }}
-                        className="text-[8px] font-black text-indigo-500 uppercase hover:underline flex items-center gap-1"
+                        className="text-[9px] font-black text-[var(--accent-color)] uppercase tracking-wider hover:underline flex items-center gap-1.5 transition-colors"
                     >
-                        <i className="fa-solid fa-plus-circle"></i> Ekle
+                        <i className="fa-solid fa-plus-circle"></i> Yeni Hedef Ekle
                     </button>
                 )}
             </div>
 
-            {isAddingGoal && (
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-700 space-y-2">
-                    <div className="flex gap-1.5">
+            {isAddingGoal && canEdit && (
+                <div className="p-3.5 bg-[var(--bg-secondary)] rounded-2xl border border-[var(--border-color)] space-y-2.5 animate-in fade-in duration-200">
+                    <div className="flex gap-2">
                         <input
                             type="text"
-                            placeholder="Yeni hedef..."
+                            placeholder="Yeni SMART hedef girin..."
                             value={newGoalText}
                             onChange={e => setNewGoalText(e.target.value)}
                             onKeyDown={e => { if (e.key === 'Enter') handleAddGoal(); }}
-                            className="flex-1 px-3 py-1.5 text-[11px] bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-600 rounded-lg outline-none focus:border-indigo-500"
+                            className="flex-1 px-3 py-2 text-xs bg-[var(--bg-inset)] border border-[var(--border-color)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--accent-color)]/30 font-bold text-[var(--text-primary)]"
                             autoFocus
                         />
-                        <button onClick={handleAddGoal} className="px-3 py-1.5 bg-indigo-600 text-white text-[9px] font-black uppercase rounded-lg hover:bg-indigo-700">Kaydet</button>
-                        <button onClick={() => setIsAddingGoal(false)} className="px-2 py-1.5 bg-zinc-200 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400 text-[9px] font-black uppercase rounded-lg">İptal</button>
-                    </div>
-                    <div className="pt-2 border-t border-zinc-100 dark:border-zinc-700">
-                        <label className="text-[7px] font-black text-zinc-400 uppercase tracking-wider block mb-1">Aktivite Havuzundan Hedef Ekle</label>
-                        <select
-                            onChange={(e) => { if (e.target.value) { const goalText = `"${ACTIVITIES.find(a => a.id === e.target.value)?.title}" eğitimi ile bilişsel becerilerin desteklenmesi`; setNewGoalText(goalText); } }}
-                            defaultValue=""
-                            className="w-full px-2 py-1.5 text-[9px] bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-600 rounded-lg outline-none focus:border-indigo-500"
+                        <button
+                            onClick={handleAddGoal}
+                            disabled={!newGoalText.trim()}
+                            className="px-4 py-2 bg-[var(--accent-color)] disabled:opacity-50 text-white text-[10px] font-black uppercase rounded-xl hover:bg-[var(--accent-hover)] transition-all shadow-md shadow-[var(--accent-color)]/20"
                         >
-                            <option value="">-- Aktivite Seçin --</option>
+                            Kaydet
+                        </button>
+                        <button
+                            onClick={() => setIsAddingGoal(false)}
+                            className="px-3 py-2 bg-[var(--bg-paper)] text-[var(--text-secondary)] text-[10px] font-black uppercase rounded-xl hover:text-[var(--text-primary)] border border-[var(--border-color)] transition-all"
+                        >
+                            İptal
+                        </button>
+                    </div>
+                    <div className="pt-2 border-t border-[var(--border-color)]">
+                        <label className="text-[8px] font-black text-[var(--text-muted)] uppercase tracking-wider block mb-1">
+                            Aktivite Havuzundan Hızlı Hedef Şablonu Seç
+                        </label>
+                        <select
+                            onChange={(e) => {
+                                if (e.target.value) {
+                                    const act = ACTIVITIES.find(a => a.id === e.target.value);
+                                    if (act) {
+                                        setNewGoalText(`"${act.title}" ile bilişsel becerilerini geliştirecek ve bağımsız tamamlama eşiğine ulaşacak.`);
+                                    }
+                                }
+                            }}
+                            defaultValue=""
+                            className="w-full px-3 py-1.5 text-xs bg-[var(--bg-inset)] border border-[var(--border-color)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--accent-color)]/30 text-[var(--text-primary)] font-medium"
+                        >
+                            <option value="">-- Aktivite Seçerek Hedef Üret --</option>
                             {ACTIVITIES.map(a => (
                                 <option key={a.id} value={a.id}>{a.title}</option>
                             ))}
@@ -65,33 +104,66 @@ export const CurriculumGoalsEditor: React.FC<CurriculumGoalsEditorProps> = ({ cu
                 </div>
             )}
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
                 {curriculum.goals.map((g, i) => {
-                    const completedDays = curriculum.schedule.filter(d => d.isCompleted || d.activities?.every((a: any) => a.status === 'completed')).length;
+                    const completedDays = curriculum.schedule.filter(d =>
+                        d.isCompleted || (d.activities && d.activities.length > 0 && d.activities.every((a: CurriculumActivity) => a.status === 'completed'))
+                    ).length;
                     const isAchieved = i < completedDays;
                     const isEditingThis = editingGoal === i;
                     return (
-                        <div key={i} className={`flex items-center justify-between p-3 rounded-xl border ${isAchieved ? 'bg-emerald-50/50 dark:bg-emerald-900/10 border-emerald-200/50 dark:border-emerald-800/30' : 'bg-zinc-50/50 dark:bg-zinc-900/30 border-zinc-100 dark:border-zinc-800'} hover:border-indigo-200 dark:hover:border-indigo-800 transition-all group`}>
-                            <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                                <i className={`fa-solid ${isAchieved ? 'fa-circle-check text-emerald-500' : 'fa-circle text-zinc-300 dark:text-zinc-600'} text-[10px] shrink-0`}></i>
-                                {isEditingThis ? (
+                        <div
+                            key={i}
+                            className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${
+                                isAchieved
+                                    ? 'bg-emerald-500/10 border-emerald-500/30'
+                                    : 'bg-[var(--bg-secondary)] border-[var(--border-color)]'
+                            } hover:border-[var(--accent-color)]/50 group`}
+                        >
+                            <div className="flex items-center gap-3 flex-1 min-w-0 pr-2">
+                                <span className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                                    isAchieved
+                                        ? 'bg-emerald-500 text-white'
+                                        : 'bg-[var(--bg-inset)] text-[var(--text-muted)] border border-[var(--border-color)]'
+                                } text-[10px]`}>
+                                    <i className={`fa-solid ${isAchieved ? 'fa-check' : 'fa-crosshairs'}`}></i>
+                                </span>
+                                {isEditingThis && canEdit ? (
                                     <input
                                         type="text"
                                         value={tempGoal}
                                         onChange={e => setTempGoal(e.target.value)}
                                         onBlur={() => handleSaveGoal(i)}
                                         onKeyDown={e => { if (e.key === 'Enter') handleSaveGoal(i); }}
-                                        className="flex-1 px-2 py-1 text-[11px] bg-white dark:bg-zinc-800 border border-indigo-400 rounded-lg outline-none"
+                                        className="flex-1 px-3 py-1.5 text-xs font-bold bg-[var(--bg-inset)] border-2 border-[var(--accent-color)] rounded-xl outline-none text-[var(--text-primary)]"
                                         autoFocus
                                     />
                                 ) : (
-                                    <span className={`text-sm font-bold ${isAchieved ? 'text-emerald-700 dark:text-emerald-300 line-through' : 'text-zinc-700 dark:text-zinc-300'}`}>{g}</span>
+                                    <span className={`text-xs font-bold leading-relaxed ${
+                                        isAchieved
+                                            ? 'text-emerald-400 line-through'
+                                            : 'text-[var(--text-primary)]'
+                                    }`}>
+                                        {g}
+                                    </span>
                                 )}
                             </div>
-                            {!isEditingThis && isSaved && (
-                                <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity ml-2 shrink-0">
-                                    <button onClick={() => handleStartEditingGoal(i, g)} className="text-zinc-400 hover:text-indigo-500"><i className="fa-solid fa-pen text-[9px]"></i></button>
-                                    <button onClick={() => handleDeleteGoal(i)} className="text-zinc-400 hover:text-rose-500"><i className="fa-solid fa-trash text-[9px]"></i></button>
+                            {!isEditingThis && isSaved && canEdit && (
+                                <div className="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity ml-2 shrink-0">
+                                    <button
+                                        onClick={() => handleStartEditingGoal(i, g)}
+                                        className="w-7 h-7 rounded-lg bg-[var(--bg-paper)] text-[var(--text-muted)] hover:text-[var(--accent-color)] border border-[var(--border-color)] flex items-center justify-center transition-colors"
+                                        title="Hedefi Düzenle"
+                                    >
+                                        <i className="fa-solid fa-pen text-[9px]"></i>
+                                    </button>
+                                    <button
+                                        onClick={() => handleDeleteGoal(i)}
+                                        className="w-7 h-7 rounded-lg bg-[var(--bg-paper)] text-[var(--text-muted)] hover:text-rose-400 border border-[var(--border-color)] flex items-center justify-center transition-colors"
+                                        title="Hedefi Sil"
+                                    >
+                                        <i className="fa-solid fa-trash text-[9px]"></i>
+                                    </button>
                                 </div>
                             )}
                         </div>

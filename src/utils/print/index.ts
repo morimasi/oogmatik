@@ -5,15 +5,38 @@
  */
 
 // Tip exportları
-export type { PaperSize, PdfQuality, PrintOptions, PaperMargins, PaperDimensions } from './types';
+export type {
+  PaperSize,
+  PdfQuality,
+  PrintOptions,
+  PaperMargins,
+  PaperDimensions,
+  PrintEngineMode,
+  PrintProfile,
+  PrintRequest,
+} from './types';
+
+export {
+  executeUnifiedPrint,
+  WORKSHEET_PRINT_PROFILE,
+  EXAM_PRINT_PROFILE,
+  FASCICLE_PRINT_PROFILE,
+  STUDIO_PRINT_PROFILE,
+} from './UnifiedPrintEngine';
+
+export { mergePdfBlobs, type MergePdfOptions } from './PdfMergeEngine';
+export { capturePageAsPngWithHtmlToImage } from './CaptureEngine';
 
 // Modülleri import et
 import type { PaperSize, PrintOptions } from './types';
-import { PAPER_DIMENSIONS } from './constants';
+import { executeUnifiedPrint } from './UnifiedPrintEngine';
 import { print, captureAndPrint } from './OverlayPrinter';
 import { generateRealPdf } from './PDFGenerator';
+import { paginateDomContent } from './SmartGridPaginator';
+import { buildExportPages, releaseExportStage } from './SmartLayout';
 
-import { logInfo, logError, logWarn } from '../../utils/logger.js';
+import { logError } from '../../utils/logger.js';
+import { useToastStore } from '../../store/useToastStore.js';
 import { activityLogService } from '../../services/activityLogService';
 import { auth } from '../../services/firebaseClient';
 /**
@@ -38,88 +61,18 @@ export const printService = {
   generateRealPdf,
 
   /**
-   * Premium Pagination Engine — Uzun içerikleri A4 sayfalarına böler.
-   * Her root elementi alır, A4 yüksekliğini (297mm ≈ 1123px) aşan içeriği
-   * birden çok sayfaya bölerek döndürür.
+   * Akıllı DOM & Izgara Sayfalama Motoru
    */
-  paginateContent: async (roots: HTMLElement[], paperSize: PaperSize = 'A4'): Promise<HTMLElement[]> => {
-    const dims = PAPER_DIMENSIONS[paperSize] || PAPER_DIMENSIONS.A4;
-    const pxPerMm = 96 / 25.4;
-    const heightMm = parseFloat(dims.height);
-    const widthMm = parseFloat(dims.width);
-    const pageHeightPx = heightMm * pxPerMm;
-    const marginPx = 8 * pxPerMm;
-    const contentHeightPx = pageHeightPx - marginPx * 2;
+  paginateContent: paginateDomContent,
 
-    const result: HTMLElement[] = [];
+  /**
+   * Akıllı mizanpaj: kaynak DOM sayfalarını kağıda tam oturan sayfalara böler.
+   * Yazdırma ve PDF ile aynı motoru kullanır.
+   */
+  buildExportPages,
 
-    for (const root of roots) {
-      const clone = root.cloneNode(true) as HTMLElement;
-      clone.style.position = 'fixed';
-      clone.style.left = '-9999px';
-      clone.style.top = '0';
-      clone.style.width = `${widthMm * pxPerMm}px`;
-      clone.style.height = 'auto';
-      clone.style.overflow = 'visible';
-      clone.style.visibility = 'hidden';
-      clone.style.display = 'block';
-      clone.style.padding = `${marginPx}px`;
-      document.body.appendChild(clone);
-
-      const totalHeight = clone.scrollHeight;
-
-      if (totalHeight <= contentHeightPx) {
-        document.body.removeChild(clone);
-        result.push(root);
-        continue;
-      }
-
-      const children = Array.from(clone.children);
-      let currentPage = document.createElement('div');
-      currentPage.className = root.className;
-      currentPage.style.cssText = root.style.cssText;
-      currentPage.style.width = `${widthMm * pxPerMm}px`;
-      currentPage.style.height = `${pageHeightPx}px`;
-      currentPage.style.overflow = 'hidden';
-      currentPage.style.padding = `${marginPx}px`;
-      currentPage.style.boxSizing = 'border-box';
-
-      let currentHeight = 0;
-
-      for (const child of children) {
-        const childClone = child.cloneNode(true) as HTMLElement;
-        currentPage.appendChild(childClone);
-        document.body.appendChild(currentPage);
-        const pageRealHeight = currentPage.scrollHeight;
-        document.body.removeChild(currentPage);
-
-        if (pageRealHeight > contentHeightPx && currentHeight > 0) {
-          currentPage.removeChild(childClone);
-          result.push(currentPage);
-
-          currentPage = document.createElement('div');
-          currentPage.className = root.className;
-          currentPage.style.cssText = root.style.cssText;
-          currentPage.style.width = `${widthMm * pxPerMm}px`;
-          currentPage.style.height = `${pageHeightPx}px`;
-          currentPage.style.overflow = 'hidden';
-          currentPage.style.padding = `${marginPx}px`;
-          currentPage.style.boxSizing = 'border-box';
-          currentPage.appendChild(childClone);
-          currentHeight = 0;
-        }
-        currentHeight = pageRealHeight;
-      }
-
-      if (currentPage.children.length > 0) {
-        result.push(currentPage);
-      }
-
-      document.body.removeChild(clone);
-    }
-
-    return result;
-  },
+  /** Export ölçüm sahnesini serbest bırakır. */
+  releaseExportStage,
 
   /**
    * Backward compatibility — mevcut bileşenler bu metodu çağırıyor.
@@ -133,31 +86,61 @@ export const printService = {
     try {
       const paperSize: PaperSize = options?.paperSize ?? 'A4';
       const action = options?.action ?? 'print';
+      const grayscale = options?.grayscale ?? false;
+
+      let blob: Blob | null = null;
 
       if (action === 'download') {
-        return await generateRealPdf(elementSelector, title, {
-          paperSize,
-          quality: options?.quality ?? 'high',
-          onProgress: options?.onProgress,
-        });
+        blob = await executeUnifiedPrint(
+          {
+            selector: elementSelector,
+            title,
+            action: 'download',
+            selectedPages: options?.selectedPages,
+          },
+          {
+            paperSize,
+            quality: options?.quality ?? 'high',
+            grayscale,
+            footerNote: options?.footerNote,
+            bookmarks: options?.bookmarks,
+            onProgress: options?.onProgress,
+          }
+        );
       } else {
-        const originalTitle = document.title;
-        if (title) document.title = title.replace(/[^a-z0-9ğüşıöç]/gi, '_');
-        await print(elementSelector, paperSize);
-        if (title)
-          setTimeout(() => {
-            document.title = originalTitle;
-          }, 1000);
+        await executeUnifiedPrint(
+          {
+            selector: elementSelector,
+            title,
+            action: 'print',
+            selectedPages: options?.selectedPages,
+          },
+          {
+            paperSize,
+            grayscale,
+            showPageNumbers: options?.showPageNumbers,
+          }
+        );
       }
 
-      const currentUser = auth.currentUser;
+      // Dışa aktarma kaydı (indirme ve yazdırma için ortak)
+      const currentUser = auth?.currentUser;
       if (currentUser) {
-        activityLogService.logActivity(currentUser.uid, 'export', 'PDF Dışa Aktarma', title, elementSelector);
+        activityLogService.logActivity(
+          currentUser.uid,
+          'export',
+          action === 'download' ? 'PDF Dışa Aktarma' : 'Yazdırma',
+          title,
+          elementSelector
+        );
       }
-      return null;
+      return blob;
     } catch (error) {
       logError('PDF Generation Error:', typeof error === 'object' && error !== null && !Array.isArray(error) ? error as Record<string, unknown> : undefined);
-      document.body.classList.remove('printing-mode');
+      document.body.classList.remove('printing-mode', 'print-ink-saver');
+      useToastStore
+        .getState()
+        .error('Dışa aktarma tamamlanamadı. Lütfen tekrar deneyin.', 5000, 'Dışa Aktarma Hatası');
       return null;
     }
   },
@@ -167,3 +150,33 @@ export const printService = {
 export { ensurePrintStyle, forceRenderAllPages, clearRenderAllPagesFlag } from './CSSInjector';
 export { preloadFontsForCapture, onCloneForCapture, captureAllPages, collectPages, hasRenderableContent } from './CaptureEngine';
 export { renderPagePreview, renderAllPagesPreview } from './PreviewRenderer';
+export {
+  pdfSafeText,
+  buildSafePdfMetadata,
+  applySafePdfMetadata,
+  stampPdfChrome,
+  addPdfOutlines,
+  fitImageInBox,
+  resolveImageEncoding,
+  clampCaptureScale,
+  footerReservePx,
+  formatPdfDate,
+  BDMIND_PDF_AUTHOR,
+  PDF_FOOTER_BAND_MM,
+  type SafePdfMetadata,
+  type PdfChromeOptions,
+} from './pdfChrome';
+export { renderPaginatedPreview } from './PaginatedPreview';
+export {
+  buildExportPages,
+  releaseExportStage,
+  resolvePageBox,
+  chunkByHeights,
+  rebalanceChunks,
+  planBreakOffsets,
+  DEFAULT_PRINT_MARGIN_MM,
+  type ExportPage,
+  type PageBox,
+  type BlockMeasure,
+  type PaginateOptions,
+} from './SmartLayout';

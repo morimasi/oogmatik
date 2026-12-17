@@ -22,10 +22,79 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    function validProfileNotes() {
+      return request.resource.data.keys().hasAll(['notes'])
+        && request.resource.data.keys().hasOnly(['notes'])
+        && request.resource.data.notes is list
+        && request.resource.data.notes.size() <= 100;
+    }
+
+    function validSharedProfileMetrics(metrics) {
+      return metrics is map
+        && metrics.keys().hasOnly([
+          'totalStudents', 'totalMaterials', 'totalAssessments', 'totalPlans', 'totalGoals', 'averageAttention'
+        ])
+        && (!('totalStudents' in metrics) || (metrics.totalStudents is int && metrics.totalStudents >= 0))
+        && (!('totalMaterials' in metrics) || (metrics.totalMaterials is int && metrics.totalMaterials >= 0))
+        && (!('totalAssessments' in metrics) || (metrics.totalAssessments is int && metrics.totalAssessments >= 0))
+        && (!('totalPlans' in metrics) || (metrics.totalPlans is int && metrics.totalPlans >= 0))
+        && (!('totalGoals' in metrics) || (metrics.totalGoals is int && metrics.totalGoals >= 0))
+        && (!('averageAttention' in metrics)
+          || (metrics.averageAttention is number
+            && metrics.averageAttention >= 0
+            && metrics.averageAttention <= 100));
+    }
+
+    function validSharedProfileSnapshot(snapshot) {
+      return snapshot is map
+        && snapshot.keys().hasAll(['title', 'summary', 'metrics'])
+        && snapshot.keys().hasOnly(['title', 'summary', 'metrics'])
+        && snapshot.title is string
+        && snapshot.title.size() > 0
+        && snapshot.title.size() <= 100
+        && snapshot.summary is string
+        && snapshot.summary.size() <= 500
+        && validSharedProfileMetrics(snapshot.metrics);
+    }
+
+    function validSharedProfileContent(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerName', 'recipientId', 'moduleType', 'permission', 'createdAt', 'snapshot'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerName', 'recipientId', 'moduleType', 'contentId',
+          'permission', 'message', 'createdAt', 'readAt', 'snapshot'
+        ])
+        && data.ownerId is string
+        && data.recipientId is string
+        && data.ownerName is string
+        && data.ownerName.size() > 0
+        && data.ownerName.size() <= 120
+        && data.recipientId.size() > 0
+        && data.recipientId.size() <= 128
+        && data.moduleType in ['overview', 'reports', 'analysis', 'plans']
+        && data.permission == 'view'
+        && data.createdAt is string
+        && (!('contentId' in data) || (data.contentId is string && data.contentId.size() <= 256))
+        && (!('message' in data) || (data.message is string && data.message.size() <= 500))
+        && (!('readAt' in data) || data.readAt is string)
+        && validSharedProfileSnapshot(data.snapshot);
+    }
+
     // Kullanıcı Profilleri
     match /users/{userId} {
       allow read: if isAuthenticated();
       allow write: if isAdmin() || isOwner(userId);
+
+      match /profile_notes/{scope} {
+        function validScope() {
+          return scope in ['overview', 'analysis', 'reports'];
+        }
+
+        allow read: if isOwner(userId) && validScope();
+        allow create, update: if isOwner(userId) && validScope() && validProfileNotes();
+        allow delete: if isOwner(userId) && validScope();
+      }
     }
 
     // Öğrenci Verileri (KVKK Hassasiyeti)
@@ -39,8 +108,9 @@ service cloud.firestore {
 
       match /{allSubcollections=**} {
         allow read: if isAdmin() || 
-          (isTeacher() && (request.auth.uid in resource.data.assignedTeachers || resource.data.teacherId == request.auth.uid));
-        allow write: if isAdmin() || isTeacher();
+          (isTeacher() && (request.auth.uid in get(/databases/$(database)/documents/students/$(studentId)).data.assignedTeachers || get(/databases/$(database)/documents/students/$(studentId)).data.teacherId == request.auth.uid));
+        allow write: if isAdmin() || 
+          (isTeacher() && (request.auth.uid in get(/databases/$(database)/documents/students/$(studentId)).data.assignedTeachers || get(/databases/$(database)/documents/students/$(studentId)).data.teacherId == request.auth.uid));
       }
     }
 
@@ -51,19 +121,73 @@ service cloud.firestore {
     }
 
     match /saved_worksheets/{worksheetId} {
+      function isSharedRecipient() {
+        return isAuthenticated()
+          && 'sharedWith' in resource.data
+          && ((resource.data.sharedWith is string && resource.data.sharedWith == request.auth.uid)
+            || (resource.data.sharedWith is list && request.auth.uid in resource.data.sharedWith));
+      }
+
+      // Alıcı yalnız kendisini sharedWith listesinden çıkarabilir.
+      function removesOnlySelfFromShare() {
+        return request.resource.data.sharedWith is list
+          && !(request.auth.uid in request.resource.data.sharedWith)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sharedWith', 'updatedAt']);
+      }
+
       allow read: if isAuthenticated() && 
         (resource.data.userId == request.auth.uid || 
-         request.auth.uid in resource.data.sharedWith ||
+         isSharedRecipient() ||
          resource.data.studentId == request.auth.uid);
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && 
+        (resource.data.userId == request.auth.uid
+         || (isSharedRecipient() && removesOnlySelfFromShare()));
       allow delete: if isAdmin() || resource.data.userId == request.auth.uid;
     }
 
     match /saved_assessments/{assessmentId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update, delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      function isSharedRecipient() {
+        return isAuthenticated()
+          && 'sharedWith' in resource.data
+          && ((resource.data.sharedWith is string && resource.data.sharedWith == request.auth.uid)
+            || (resource.data.sharedWith is list && request.auth.uid in resource.data.sharedWith));
+      }
+
+      function isAssignedTeacher() {
+        return isTeacher()
+          && 'studentId' in resource.data
+          && resource.data.studentId is string
+          && exists(/databases/$(database)/documents/students/$(resource.data.studentId))
+          && ((('assignedTeachers' in get(/databases/$(database)/documents/students/$(resource.data.studentId)).data)
+              && request.auth.uid in get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.assignedTeachers)
+            || get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.teacherId == request.auth.uid);
+      }
+
+      allow read: if isAuthenticated()
+        && (isAdmin()
+          || resource.data.userId == request.auth.uid
+          || isSharedRecipient()
+          || isAssignedTeacher());
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid
+        && (!('sharedBy' in request.resource.data) || request.resource.data.sharedBy == request.auth.uid);
+      function removesOnlySelfFromShare() {
+        return request.resource.data.sharedWith is list
+          && !(request.auth.uid in request.resource.data.sharedWith)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sharedWith', 'updatedAt']);
+      }
+
+      allow update: if isAdmin()
+        || (isAuthenticated()
+          && resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId)
+        || (isSharedRecipient() && removesOnlySelfFromShare());
+      allow delete: if isAdmin()
+        || (isAuthenticated() && resource.data.userId == request.auth.uid)
+        || isSharedRecipient();
     }
 
     match /saved_curriculums/{curriculumId} {
@@ -135,9 +259,19 @@ service cloud.firestore {
 
     // Profil paylaşımı
     match /shared_profile_content/{shareId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update, delete: if isAdmin()
+      allow get, list: if isAuthenticated()
+        && (resource.data.ownerId == request.auth.uid
+          || resource.data.recipientId == request.auth.uid);
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.recipientId != request.auth.uid
+        && validSharedProfileContent(request.resource.data);
+      allow update: if isAuthenticated()
+        && (resource.data.ownerId == request.auth.uid
+          || resource.data.recipientId == request.auth.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
+        && request.resource.data.readAt is string;
+      allow delete: if isAdmin()
         || (isAuthenticated() && resource.data.ownerId == request.auth.uid)
         || (isAuthenticated() && resource.data.recipientId == request.auth.uid);
     }
@@ -147,6 +281,12 @@ service cloud.firestore {
       allow read: if isAdmin() || isTeacher();
       allow create: if isAuthenticated();
       allow update, delete: if isAdmin();
+    }
+
+    // User Rate Limit Quotas (Persistent Rate Limiting)
+    match /user_quotas/{quotaId} {
+      allow read: if isAuthenticated() && (quotaId.matches(request.auth.uid + '.*') || isAdmin());
+      allow write: if isAdmin();
     }
 
     // Global Ayarlar
@@ -196,6 +336,68 @@ service cloud.firestore {
     match /fascicleInteractionLogs/{logId} {
       allow read: if isAdmin();
       allow create: if isAuthenticated();
+    }
+
+    // Hibrit Stüdyo — Gerçek Zamanlı Ortak Çalışma Odaları
+    // Oda belgesi giriş yapmış kullanıcılarca okunur/yazılır; katılımcı durumu
+    // yalnızca kendi kimliği adına yazılabilir, böylece başkasının imleci
+    // taklit edilemez.
+    match /hybrid_rooms/{roomId} {
+      allow read, create, update: if isAuthenticated();
+      allow delete: if isAdmin();
+
+      match /presence/{clientId} {
+        allow read: if isAuthenticated();
+        allow create, update: if isAuthenticated()
+          && request.resource.data.userId == request.auth.uid;
+        allow delete: if isAuthenticated()
+          && (resource.data.userId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // VisionStudio — Yüklenen Dosyalar
+    match /visionStudioUploads/{uploadId} {
+      allow read: if isAuthenticated() && (resource.data.uploadedBy == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && (request.resource.data.uploadedBy == request.auth.uid || isAdmin());
+      allow update: if isAuthenticated() && (resource.data.uploadedBy == request.auth.uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // VisionStudio — Üretilen Etkinlikler ve Denetim Kayıtları
+    // Öğretmen yalnızca kendi taslağını düzenleyip onaya gönderebilir;
+    // 'approved' durumunu SADECE yönetici atayabilir.
+    match /visionStudioActivities/{activityId} {
+      allow read: if isAuthenticated() && (
+        isAdmin()
+        || resource.data.ownerId == request.auth.uid
+        || resource.data.status == 'approved'
+      );
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'ready';
+      allow update: if isAuthenticated() && (
+        isAdmin()
+        || (
+          resource.data.ownerId == request.auth.uid
+          && resource.data.status in ['ready', 'rejected']
+          && (request.resource.data.status == resource.data.status
+              || request.resource.data.status == 'pending')
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'title', 'instructions', 'sections', 'pedagogicalNote',
+               'teacherNotes', 'answerKey', 'objectives', 'difficulty',
+               'status', 'status', 'updatedAt', 'version'
+             ])
+        )
+      );
+      allow delete: if isAdmin();
+
+      match /auditLog/{logId} {
+        allow read: if isAdmin() || (isAuthenticated() && get(
+          /databases/$(database)/documents/visionStudioActivities/$(activityId)
+        ).data.ownerId == request.auth.uid);
+        allow create: if isAuthenticated() && request.resource.data.actorId == request.auth.uid;
+      }
     }
   }
 }

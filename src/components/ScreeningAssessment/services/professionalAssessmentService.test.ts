@@ -7,7 +7,7 @@ import {
 } from './professionalAssessmentService';
 
 describe('professionalAssessmentService', () => {
-  it('builds a rich student profile context for AI analysis', () => {
+  it('AI analizi için zengin öğrenci profili bağlamı oluşturur', () => {
     const context = buildStudentProfileContext({
       studentName: 'Ela',
       age: 8,
@@ -16,12 +16,13 @@ describe('professionalAssessmentService', () => {
       concerns: ['okuma akıcılığı', 'süreç hızı'],
     });
 
-    expect(context).toContain('Ela');
+    expect(context).toContain('OGR-ANONIM');
+    expect(context).not.toContain('Ela');
     expect(context).toContain('3. Sınıf');
     expect(context).toContain('okuma akıcılığı');
   });
 
-  it('creates a student-aware prompt for the final professional report', () => {
+  it('nihai profesyonel rapor için öğrenci odaklı istem oluşturur', () => {
     const prompt = buildProfessionalAssessmentPrompt({
       studentName: 'Ela',
       age: 8,
@@ -47,7 +48,8 @@ describe('professionalAssessmentService', () => {
     });
 
     expect(prompt).toContain('Profesyonel değerlendirme');
-    expect(prompt).toContain('Ela');
+    expect(prompt).toContain('OGR-ANONIM');
+    expect(prompt).not.toContain('Ela');
     expect(prompt).toContain('BEP');
   });
 

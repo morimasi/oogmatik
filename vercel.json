@@ -5,11 +5,29 @@
   "installCommand": "npm install",
   "devCommand": "npm run dev",
   "functions": {
-    "api/generate.ts": {
+    "api/**/*.ts": {
       "maxDuration": 60
     }
   },
   "headers": [
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
     {
       "source": "/assets/(.*)",
       "headers": [
@@ -24,7 +42,7 @@
       "headers": [
         {
           "key": "Cross-Origin-Opener-Policy",
-          "value": "unsafe-none"
+          "value": "same-origin-allow-popups"
         },
         {
           "key": "X-Content-Type-Options",
@@ -40,12 +58,40 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=()"
+          "value": "camera=(), microphone=(self), geolocation=()"
         }
       ]
     }
   ],
   "rewrites": [
+    {
+      "source": "/robots.txt",
+      "destination": "/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/sitemap.xml"
+    },
+    {
+      "source": "/api/ai/generate-image",
+      "destination": "/api/router?route=ai-generate-image"
+    },
+    {
+      "source": "/api/nlp/analyze",
+      "destination": "/api/router?route=nlp-analyze"
+    },
+    {
+      "source": "/api/ocr/generate-variations",
+      "destination": "/api/router?route=ocr-generate-variations"
+    },
+    {
+      "source": "/api/sari-kitap/generate",
+      "destination": "/api/router?route=sari-kitap-generate"
+    },
+    {
+      "source": "/api/vision-studio/analyze",
+      "destination": "/api/router?route=vision-studio-analyze"
+    },
     {
       "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"

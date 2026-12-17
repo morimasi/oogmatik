@@ -13,10 +13,9 @@ import {
   useShareWorksheet,
 } from '../hooks/useWorksheets';
 import { ErrorDisplay } from './ErrorDisplay';
-import { AppError } from '../utils/AppError';
 import { staggerContainer, staggerChild, buttonHover } from '../utils/motionPresets';
 
-import { logInfo, logError, logWarn } from '../utils/logger.js';
+import { logError } from '../utils/logger.js';
 interface WorksheetsListProps {
   userId: string;
   userRole: 'admin' | 'teacher' | 'parent' | 'student';
@@ -77,7 +76,7 @@ export const WorksheetsList: React.FC<WorksheetsListProps> = ({ userId, userRole
         setSelectedWorksheets((prev) => prev.filter((id) => id !== worksheetId));
         // Refetch worksheets
       } catch (error) {
-        logError('Delete error:', error);
+        logError('Silme hatası:', error);
       }
     }
   };
@@ -88,7 +87,7 @@ export const WorksheetsList: React.FC<WorksheetsListProps> = ({ userId, userRole
       await shareWorksheet(worksheetId, recipientId, userName);
       window.alert('Çalışma başarıyla paylaşıldı!');
     } catch (error) {
-      logError('Share error:', error);
+      logError('Paylaşma hatası:', error);
     }
   };
 

@@ -365,6 +365,16 @@ export const AppHeader = ({
                             <i className="fa-solid fa-stethoscope text-[15px] leading-none group-hover/nav:scale-105 transition-transform"></i>
                         </button>
 
+                        {canAccess('hybrid-studio') && (
+                            <button
+                                onClick={() => handleOpenStudio('hybrid-studio')}
+                                className="flex shrink-0 items-center justify-center w-9 h-9 bg-sky-600 hover:bg-sky-500 text-white rounded-lg transition-all shadow-md hover:shadow-lg active:scale-[0.96] border border-white/10 group/nav"
+                                title="Hibrit Belge & Vektör Stüdyosu"
+                            >
+                                <i className="fa-solid fa-object-group text-[15px] leading-none group-hover/nav:scale-105 transition-transform"></i>
+                            </button>
+                        )}
+
                         <button
                             onClick={() => {
                                 if (typeof setIsSidebarOpen === 'function') setIsSidebarOpen(false);
@@ -403,10 +413,18 @@ export const AppHeader = ({
                         <div className="w-px self-stretch min-h-[1rem] max-h-[1.5rem] bg-[var(--border-color)] mx-1 opacity-45" aria-hidden />
 
                         <HeaderDropdown label="KİTAPLIK" icon="fa-shapes" colorClass="text-[var(--accent-color)]">
-                            <DropdownItem icon="fa-star" label="Favori Etkinliklerim" onClick={() => { setIsSidebarOpen(false); navigateTo('favorites'); }} />
-                            <DropdownItem icon="fa-box-archive" label="Dijital Arşiv" onClick={() => { setIsSidebarOpen(false); navigateTo('savedList'); }} />
-                            <DropdownItem icon="fa-share-nodes" label="Paylaşılan Materyaller" onClick={() => { setIsSidebarOpen(false); navigateTo('shared'); }} />
-                            <DropdownItem icon="fa-clock-rotate-left" label="İşlem Geçmişi" onClick={() => { setIsSidebarOpen(false); onOpenModal('history'); }} />
+                            {canAccess('favorites') && (
+                                <DropdownItem icon="fa-star" label="Favori Etkinliklerim" onClick={() => { setIsSidebarOpen(false); navigateTo('favorites'); }} />
+                            )}
+                            {canAccess('archive') && (
+                                <DropdownItem icon="fa-box-archive" label="Dijital Arşiv" onClick={() => { setIsSidebarOpen(false); navigateTo('savedList'); }} />
+                            )}
+                            {canAccess('shared-materials') && (
+                                <DropdownItem icon="fa-share-nodes" label="Paylaşılan Materyaller" onClick={() => { setIsSidebarOpen(false); navigateTo('shared'); }} />
+                            )}
+                            {canAccess('activity-history') && (
+                                <DropdownItem icon="fa-clock-rotate-left" label="İşlem Geçmişi" onClick={() => { setIsSidebarOpen(false); onOpenModal('history'); }} />
+                            )}
                         </HeaderDropdown>
 
                         <HeaderDropdown label="DESTEK" icon="fa-headset" menuVariant="supportCompact">

@@ -9,7 +9,6 @@ import { useFirestoreNotes } from '../hooks/useFirestoreNotes';
 interface OverviewModuleProps {
   data: ProfileData;
   activeStudent: Student | null;
-  onSelectActivity: (id: string) => void;
   onLoadSaved: (ws: SavedWorksheet) => void;
   onTabChange: (tab: string) => void;
   onShare?: () => void;

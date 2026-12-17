@@ -99,7 +99,7 @@ const schema = {
     return results.filter(item => item && typeof item === 'object').map((item: any) => ({
         ...item,
         settings: {
-            ...item.settings,
+            ...((item.settings || {}) as any),
             difficulty: item.settings?.difficulty || difficulty,
             itemCount: item.settings?.itemCount || itemCount,
             targetShape: targetShape, // ALWAYS use input parameter value
@@ -107,5 +107,5 @@ const schema = {
             overlapping: item.settings?.overlapping !== undefined ? item.settings.overlapping : overlapping,
             aestheticMode: item.settings?.aestheticMode || aestheticMode
         }
-    }));
+    })) as any[];
 };

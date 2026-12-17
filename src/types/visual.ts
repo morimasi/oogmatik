@@ -1,5 +1,4 @@
 import { BaseActivityData, ShapeType } from './common';
-import { ActivityType } from './core';
 
 // GeneratorOptions core.ts'den taşındı.
 
@@ -246,8 +245,14 @@ export interface MapInstructionData extends BaseActivityData {
         mapType?: 'turkey' | 'world' | 'treasure';
         includeCompass?: boolean;
         useGridSystem?: boolean;
+        showRegionLabels?: boolean;
+        mapColorMode?: 'renkli' | 'siyahbeyaz' | 'pastel';
+        ageGroup?: string;
+        profile?: string;
+        mapInstructionTypes?: ('spatial_logic' | 'linguistic_geo' | 'attribute_search' | 'neighbor_path' | 'route_planning')[];
     };
     gridConfig?: { rows: number; cols: number };
+    pedagogicalNote?: string;
 }
 
 export interface SymbolCipherData extends BaseActivityData {

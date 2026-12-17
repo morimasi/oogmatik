@@ -149,9 +149,9 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
           </h4>
           {latestAssessment ? (
             <div className="space-y-2.5">
-              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">{latestAssessment.report.overallSummary.slice(0, 120)}...</p>
+              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">{(latestAssessment.report?.overallSummary || '').slice(0, 120)}...</p>
               <div className="grid grid-cols-3 gap-2">
-                {latestAssessment.report.chartData.slice(0, 6).map((d: any, i: number) => (
+                {(latestAssessment.report?.chartData || []).slice(0, 6).map((d: any, i: number) => (
                   <div key={i} className="text-center">
                     <div className="relative w-11 h-11 mx-auto mb-1">
                       <svg className="w-full h-full -rotate-90">
@@ -186,7 +186,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
                 <div className="bg-gradient-to-r from-[var(--accent-color)] to-emerald-500 h-full rounded-full transition-all" style={{ width: `${planProgress}%` }}></div>
               </div>
               <div className="space-y-1.5">
-                {activePlan.goals.slice(0, 3).map((g: string, i: number) => (
+                {(activePlan.goals || []).slice(0, 3).map((g: string, i: number) => (
                   <div key={i} className="flex items-start gap-2">
                     <i className={`fa-solid ${i < activePlan.schedule.filter((d: CurriculumDay) => d.isCompleted).length ? 'fa-check text-emerald-500' : 'fa-circle text-[var(--text-muted)]'} text-[7px] mt-0.5`}></i>
                     <span className="text-[10px] text-[var(--text-secondary)]">{g}</span>
@@ -202,7 +202,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
             <div className="mt-4 pt-4 border-t border-[var(--border-color)]">
               <h5 className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-2">BEP Hedefleri</h5>
               <div className="space-y-3">
-                {iepGoals.slice(0, 2).map((goal: any) => (
+                {(iepGoals || []).slice(0, 2).map((goal: any) => (
                   <div key={goal.id}>
                     <div className="flex justify-between items-center mb-1">
                       <span className="text-[10px] font-bold text-[var(--text-primary)] truncate">{goal.title}</span>
@@ -260,7 +260,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <div className={`w-2 h-2 rounded-full shrink-0 ${a.status === 'in_progress' ? 'bg-amber-500 animate-pulse' : 'bg-blue-500'}`}></div>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold text-[var(--text-primary)] uppercase truncate">#{a.worksheetId.slice(0, 6)}</p>
+                  <p className="text-[10px] font-bold text-[var(--text-primary)] uppercase truncate">#{(a.worksheetId || a.id || '').slice(0, 6)}</p>
                 </div>
               </div>
               {a.dueDate && (

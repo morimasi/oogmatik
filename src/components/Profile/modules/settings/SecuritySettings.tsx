@@ -1,6 +1,5 @@
 import React, { ChangeEvent, useState } from 'react';
 import { SectionHeader } from '../../components/shared/SectionHeader';
-import { ToggleSwitch } from '../../components/shared/ToggleSwitch';
 import { useProfileSettings } from '../../hooks/useProfileSettings';
 import { useAuthStore } from '../../../../store/useAuthStore';
 import { useToastStore } from '../../../../store/useToastStore';
@@ -8,6 +7,10 @@ import { authService } from '../../../../services/authService';
 import { AppError } from '../../../../utils/AppError';
 import { logError } from '../../../../utils/errorHandler';
 import type { SecuritySettingsProps } from '../../types';
+import { assessmentService } from '../../../../services/assessmentService';
+import { worksheetService } from '../../../../services/worksheetService';
+import { curriculumService } from '../../../../services/curriculumService';
+import { buildProfileExport, downloadJsonFile } from '../../utils/profileUtils';
 
 export const SecuritySettings: React.FC<SecuritySettingsProps> = () => {
     const { user } = useProfileSettings();
@@ -19,6 +22,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = () => {
     const [delStep, setDelStep] = useState<0 | 1>(0);
     const [delText, setDelText] = useState('');
     const [deleting, setDeleting] = useState(false);
+    const [exportingData, setExportingData] = useState(false);
 
     const pwStrength = (() => {
         const p = pwForm.next;
@@ -56,8 +60,38 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = () => {
         } catch (e: unknown) {
             const err = e instanceof AppError ? e : new AppError(String(e), 'DELETE_ACCOUNT_ERROR', 500);
             logError(err, { context: 'SecuritySettings.handleDelete' });
-            useToastStore.getState().error('Hesap silinirken hata oluştu.');
+            useToastStore.getState().error(err.userMessage);
         } finally { setDeleting(false); }
+    };
+
+    const handleExportData = async () => {
+        if (!user) return;
+        setExportingData(true);
+        try {
+            const [assessments, worksheetsResult, curriculums] = await Promise.all([
+                assessmentService.getUserAssessments(user.id),
+                worksheetService.getUserWorksheets(user.id, 0, 1000),
+                curriculumService.getUserCurriculums(user.id),
+            ]);
+            const payload = buildProfileExport({
+                user: user as unknown as Record<string, unknown>,
+                assessments,
+                worksheets: worksheetsResult.items,
+                curriculums,
+            });
+            const ok = downloadJsonFile(
+                `bdmind_verilerim_${new Date().toISOString().slice(0, 10)}.json`,
+                payload
+            );
+            if (ok) useToastStore.getState().success('Verileriniz JSON olarak indirildi.');
+            else useToastStore.getState().error('İndirme bu ortamda desteklenmiyor.');
+        } catch (e: unknown) {
+            const err = e instanceof AppError ? e : new AppError(String(e), 'DATA_EXPORT_ERROR', 500);
+            logError(err, { context: 'SecuritySettings.handleExportData' });
+            useToastStore.getState().error('Veriler indirilirken hata oluştu.');
+        } finally {
+            setExportingData(false);
+        }
     };
 
     return (
@@ -107,8 +141,15 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = () => {
             {/* Veri Dışa Aktarma */}
             <div className="p-5 bg-[var(--bg-secondary)]/50 rounded-2xl border border-[var(--border-color)]">
                 <SectionHeader title="Veri Yönetimi (KVKK)" icon="fa-database" description="Tüm verilerinizi dışa aktarabilirsiniz" />
-                <button className="px-5 py-3 bg-[var(--bg-paper)] text-[var(--text-primary)] rounded-xl font-black text-[10px] uppercase tracking-widest border border-[var(--border-color)] hover:border-indigo-500 transition-all shadow-sm">
-                    <i className="fa-solid fa-download mr-2" /> Verilerimi İndir (JSON)
+                <button
+                    onClick={handleExportData}
+                    disabled={exportingData || !user}
+                    className="px-5 py-3 bg-[var(--bg-paper)] text-[var(--text-primary)] rounded-xl font-black text-[10px] uppercase tracking-widest border border-[var(--border-color)] hover:border-indigo-500 transition-all shadow-sm disabled:opacity-50"
+                >
+                    {exportingData
+                        ? <i className="fa-solid fa-circle-notch fa-spin mr-2" />
+                        : <i className="fa-solid fa-download mr-2" />}
+                    {exportingData ? 'Hazırlanıyor...' : 'Verilerimi İndir (JSON)'}
                 </button>
             </div>
 
@@ -116,7 +157,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = () => {
             <div className="p-5 bg-rose-50 dark:bg-rose-900/10 rounded-2xl border border-rose-100 dark:border-rose-900/30">
                 <SectionHeader title="Risk Alanı" icon="fa-triangle-exclamation" />
                 <p className="text-[10px] font-bold text-rose-600/70 uppercase tracking-wider mb-4">
-                    Hesabınızı sildiğinizde tüm verileriniz kalıcı olarak yok edilir.
+                    Hesap verileri silinir. Öğrenci kayıtları silinmez; hesabı kapatmadan önce bu öğrencileri başka bir öğretmene devretmeniz gerekir.
                 </p>
                 {delStep === 0 && (
                     <button onClick={() => setDelStep(1)} className="px-5 py-3 bg-rose-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-rose-600/20 hover:scale-105 active:scale-95 transition-all">

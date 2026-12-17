@@ -1,3 +1,4 @@
+import { MODEL_PRO_REASONING } from '../geminiClient.js';
 /**
  * Super Türkçe Sınav Stüdyosu - AI Generator
  * MEB kazanım entegreli sınav üretimi
@@ -6,13 +7,13 @@
  * Gemini REST API doğrudan çağrılır.
  */
 
-import type { SinavAyarlari, Soru, Sinav, CevapAnahtari } from '../../types/sinav.js';
+import type { SinavAyarlari, Sinav, CevapAnahtari } from '../../types/sinav.js';
 import { getKazanimByCode } from '../../data/meb-turkce-kazanim.js';
 import { AppError } from '../../utils/AppError.js';
 import { PEDAGOGICAL_BASE, CLINICAL_DIAGNOSTIC_GUIDE } from './prompts.js';
 
-import { logInfo, logError, logWarn } from '../../utils/logger.js';
-const MASTER_MODEL = 'gemini-2.5-flash';
+import { logError } from '../../utils/logger.js';
+const MASTER_MODEL = MODEL_PRO_REASONING; // gemini-2.5-pro Sınav zekası
 
 // ─── Doğrudan Gemini REST API çağrısı (Vercel serverless uyumlu) ────────────
 export const callGeminiDirect = async (prompt: string, schema: object): Promise<unknown> => {
@@ -74,32 +75,16 @@ export const callGeminiDirect = async (prompt: string, schema: object): Promise<
     };
   }
 
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY;
-  if (!apiKey) {
-    throw new AppError(
-      'API anahtarı bulunamadı. Lütfen yönetici ile iletişime geçin.',
-      'CONFIG_ERROR',
-      500,
-      undefined,
-      false
-    );
-  }
-
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MASTER_MODEL}:generateContent?key=${apiKey}`;
-
-  const body = {
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: {
-      responseMimeType: 'application/json',
-      responseSchema: schema,
-      temperature: 0.4
-    }
-  };
-
-  const response = await fetch(url, {
+  const response = await fetch('/api/generate', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    body: JSON.stringify({
+      prompt,
+      schema,
+      model: MASTER_MODEL,
+      activityType: 'SINAV',
+    }),
   });
 
   if (!response.ok) {
@@ -114,11 +99,8 @@ export const callGeminiDirect = async (prompt: string, schema: object): Promise<
     );
   }
 
-  const data = await response.json();
-  const text = (data as unknown as Record<string, unknown>)?.candidates as unknown as Array<Record<string, unknown>> | undefined;
-  const responseText = text?.[0]?.content as unknown as Record<string, unknown> | undefined;
-  const parts = responseText?.parts as unknown as Array<Record<string, string>> | undefined;
-  const responseValue = parts?.[0]?.text;
+  const data = await response.json() as { text?: string };
+  const responseValue = data.text;
 
   if (!responseValue) {
     throw new AppError(
@@ -308,6 +290,12 @@ export const generateExam = async (settings: SinavAyarlari): Promise<Sinav> => {
     const toplamPuan = aiResponse.sorular.reduce((sum: number, s: any) => sum + (s.puan || 5), 0);
     const tahminiSure = aiResponse.sorular.reduce((sum: number, s: any) => sum + (s.tahminiSure || 90), 0);
 
+    // pedagogicalNote: AI yanıtında varsa kullan, yoksa kazanımlardan üret (min 100 karakter).
+    const aiNote = typeof aiResponse.pedagogicalNote === 'string' ? aiResponse.pedagogicalNote.trim() : '';
+    const pedagogicalNote = aiNote.length >= 100
+      ? aiNote
+      : `Bu sınav ${settings.secilenKazanimlar.join(', ')} kazanımlarını ölçmektedir. İlk sorular kolay seviyede tutularak öğrencinin güven kazanması amaçlanmıştır. Disleksi desteğine ihtiyacı olan öğrenciler için sade dil ve geniş satır aralığı kullanılmıştır.`;
+
     const sinav: Sinav = {
       id: `exam-${Date.now()}`,
       baslik: aiResponse.baslik || `${settings.sinif}. Sınıf Türkçe Değerlendirme Sınavı`,
@@ -318,7 +306,8 @@ export const generateExam = async (settings: SinavAyarlari): Promise<Sinav> => {
       tahminiSure,
       olusturmaTarihi: new Date().toISOString(),
       olusturanKullanici: 'system',
-      cevapAnahtari
+      cevapAnahtari,
+      pedagogicalNote
     };
 
     return sinav;

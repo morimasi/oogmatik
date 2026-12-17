@@ -13,7 +13,7 @@ import { ArchivePanel } from './Editor/ArchivePanel';
 import { LayoutItem } from '../../types';
 import { StylePanel } from './Editor/StylePanel';
 
-import { logInfo, logError, logWarn } from '../../utils/logger.js';
+import { logError } from '../../utils/logger.js';
 import { worksheetService } from '../../services/worksheetService';
 import { toast } from 'react-hot-toast';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -378,7 +378,7 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
           </button>
           <div className="flex flex-col">
             <h2 className="text-sm font-black flex items-center gap-2 tracking-tight uppercase italic" style={{ color: 'var(--text-primary)' }}>
-              bdmind <span className="not-italic" style={{ color: 'var(--accent-color)' }}>Reading Studio Pro</span>
+              bdmind <span className="not-italic" style={{ color: 'var(--accent-color)' }}>Okuma Stüdyosu Pro</span>
             </h2>
             {storyData && (
               <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
@@ -564,10 +564,10 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
             <button
               onClick={handleGenerate}
               disabled={isLoading}
-              className="w-full py-4 bg-[var(--accent-color)] text-white font-black rounded-xl text-[10px] uppercase tracking-[0.2em] shadow-xl shadow-[var(--accent-muted)] hover:opacity-90 hover:scale-105 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full py-4 bg-[var(--accent-color)] text-white font-black rounded-xl text-[10px] uppercase tracking-[0.2em] shadow-xl shadow-[var(--accent-muted)] hover:opacity-95 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {isLoading ? <i className="fa-solid fa-circle-notch fa-spin"></i> : <i className="fa-solid fa-wand-magic-sparkles"></i>}
-              {isLoading ? 'BEKLEYİN...' : 'SINAVI OLUŞTUR'}
+              {isLoading ? 'BEKLEYİN...' : 'HİKAYEYİ OLUŞTUR'}
             </button>
           </div>
         </aside>

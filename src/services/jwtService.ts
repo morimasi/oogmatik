@@ -6,7 +6,7 @@ import { AppError } from '../utils/AppError.js';
 
 import jwt from 'jsonwebtoken';
 
-import { logInfo, logError, logWarn } from '../utils/logger.js';
+import { logError, logWarn } from '../utils/logger.js';
 import { db, collection, query, where, getDocs } from './firebaseClient.js';
 export interface TokenPayload {
     userId: string;
@@ -90,7 +90,7 @@ export class JWTService {
                 throw new AppError('Token has expired', 'INTERNAL_ERROR', 500);
             }
             if (error instanceof Error && error.name === 'JsonWebTokenError') {
-                throw new AppError('Invalid token', 'INTERNAL_ERROR', 500);
+                throw new AppError('Geçersiz oturum belirteci', 'INTERNAL_ERROR', 500);
             }
             throw new AppError('Token verification failed', 'INTERNAL_ERROR', 500);
         }
@@ -234,7 +234,7 @@ export const loginHandler = async (req: any, res: any) => {
         if (!email || !password) {
             return res.status(400).json({
                 error: {
-                    message: 'Email and password required',
+                    message: 'E-posta ve şifre gerekli',
                     code: 'VALIDATION_ERROR',
                 },
             });
@@ -297,7 +297,7 @@ export const refreshTokenHandler = async (req: any, res: any) => {
         if (!refreshToken) {
             return res.status(400).json({
                 error: {
-                    message: 'Refresh token required',
+                    message: 'Yenileme belirteci gerekli',
                     code: 'VALIDATION_ERROR',
                 },
             });
@@ -363,7 +363,7 @@ export const validateTokenHandler = async (req: any, res: any) => {
             },
         });
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : 'Invalid token';
+            const message = error instanceof Error ? error.message : 'Geçersiz oturum belirteci';
             return res.status(401).json({
                 success: false,
                 message,

@@ -14,7 +14,7 @@ AI destekli kişiselleştirilmiş eğitim materyalleri üreten bir EdTech platfo
 - **Hedef Kitle**: 4–8. sınıf öğrencileri, özel eğitim öğretmenleri, veliler
 - **Kritik Kısıt**: Her üretilen içerik gerçek bir çocuğa ulaşır. Hata toleransı = sıfır.
 - **Müfredat**: MEB 2024-2025, LGS/PISA standartları
-- **AI Altyapısı**: Google Gemini 2.5 Flash (`gemini-2.5-flash`)
+- **AI Altyapısı**: En Yeni Nesil Elit Hibrit Google Modelleri (`gemini-3.8-flash` + `gemini-2.5-flash-lite` + `gemini-2.5-pro`)
 
 ---
 
@@ -28,8 +28,9 @@ Bu projede AI ajanları, Google Antigravity ve Gemini CLI ile **tam senkronize**
 - **Ultra-Premium Standartlar**: Her çıktı; görsel, pedagojik ve teknik açıdan projenin "Hata Toleransı Sıfır" kuralına göre denetlenir.
 - **Sistem Bilinci**: Ajanlar, [MODULE_KNOWLEDGE.md](file:///c:/Users/Administrator/Desktop/bdmind/.claude/MODULE_KNOWLEDGE.md) belgesini kullanarak uygulamanın her dosyasını, fonksiyonunu ve modülünü derinlemesine tanır.
 
-### 👥 Ordinaryüs Sürü Kadrosu & Görev Dağılımı v4
+### 👥 Ordinaryüs Sürü Kadrosu & Görev Dağılımı v5 (13 Otonom Ajan Swarm)
 - **Core AGI Coder (Prof. Dr. Arda Yılmaz)**: AGI seviyesi otonom yazılım, tüm kod dilleri, refactoring ve kusursuz mimari.
+- **Chief Graphic Architect (Prof. Dr. Görkem Çetin)**: Ordinaryüs Baş Grafiker, Vektör/SVG Mimarı & Bilişsel Görsel Sanatlar Direktörü (Uygulama içi 33 tip HD grafik, saf SVG ikon/şemaları, sıfır bilişsel yük ve A4 görsel estetik otoritesi).
 - **Ideation (Prof. Dr. Selen Uçar)**: Stratejik nöro-pedagoji, sinaptik bağ ve sarmal öğrenme.
 - **Content (Dr. Deniz Yılmaz)**: Disleksi dostu, ZPD uyumlu yüksek kaliteli metin üretimi.
 - **Visual (Emre Tan)**: Bilişsel yükü sıfırlayan Glassmorphism UI/UX mimarisi.
@@ -40,6 +41,7 @@ Bu projede AI ajanları, Google Antigravity ve Gemini CLI ile **tam senkronize**
 - **Cognitive UX (Emre Tan)**: A4 layout, kâğıt baskı ve görsel okunabilirlik denetçisi.
 - **Security & Privacy (Doç. Dr. Leyla Korkmaz)**: KVKK, MEB yasal sınırları ve prompt injection kalkanı.
 - **Quality Engine (Kaan Arslan)**: %100 derleme güvencesi, AppError standartları ve Zod validation.
+- **Multimodal Vision Lead (Dr. Metehan Öz)**: Gemini Vision OCR ve taranan materyallerden mimari DNA/vektör çıkarımı.
 
 ---
 
@@ -61,18 +63,22 @@ Bu belge, platformun TÜM modüllerini kapsamlı olarak açıklar:
 
 ---
 
-## 👑 EKİP LİDERLİĞİ YAPISI
+## 👑 10 Ordinaryüs Lider Uzman (Yüksek Bilim & İcra Konseyi)
 
-Bu projede 4 uzman lider ajan görev yapar. **Her geliştirme isteğinde** bu liderler önce değerlendirme yapar, sonra uygulama başlar.
-
-### Lider Ajanlar (İç Çekirdek)
+Bu projede 10 Ordinaryüs lider uzman görev yapar. **Her geliştirme isteğinde** bu heyet tam koordinasyonla değerlendirme yapar:
 
 | # | Lider | Alan | Kritik Sorumluluk |
 |---|-------|------|-------------------|
-| 1 | **Elif Yıldız** — Özel Öğrenme Uzmanı | Pedagoji | "Bu aktivite ZPD içinde mi? Başarı anı var mı?" |
-| 2 | **Dr. Ahmet Kaya** — Özel Eğitim Uzmanı | Klinik/MEB | "Klinik olarak doğru mu? KVKK uyumlu mu?" |
-| 3 | **Bora Demir** — Yazılım Mühendisi | Mühendislik | "TypeScript standartları, güvenlik, test tamam mı?" |
-| 4 | **Selin Arslan** — AI Mühendisi | AI Mimarisi | "Prompt kalitesi, token maliyeti, hallucination riski?" |
+| 1 | **Prof. Dr. Görkem Çetin** | Baş Grafiker & Vektör Mimarı | "Grafikler, şemalar, 33 tip HD motor ve SVG'ler sıfır bilişsel yükte mi?" |
+| 2 | **Prof. Dr. Zafer Aydın** | PDF & Baskı Başmühendisi | "A4 milimetrik yerleşim, jsPDF, html2canvas ve @react-pdf baskısı hatasız mı?" |
+| 3 | **Elif Yıldız** | Pedagoji Direktörü | "Bu aktivite ZPD içinde mi? Güven inşası ve pedagogicalNote tamam mı?" |
+| 4 | **Dr. Ahmet Kaya** | Klinik & MEB Direktörü | "Klinik açıdan doğru mu? Tanı koyucu dil var mı? 573 KHK uyumlu mu?" |
+| 5 | **Bora Demir** | Sistem Mimarı & Güvenlik | "TypeScript strict, any yasağı, AppError ve RateLimiter tamam mı?" |
+| 6 | **Selin Arslan** | AI Mimarisi & Orkestrasyon | "Gemini 2.5 Flash prompt kalitesi, token optimizasyonu ve JSON onarımı tam mı?" |
+| 7 | **Emre Tan** | UI/UX & Bilişsel Ergonomi | "Glassmorphism, 2.5rem radius, A4 görsel hiyerarşisi ve 0 bilişsel yük sağlandı mı?" |
+| 8 | **Dr. Canan Kaya** | Psikometri & Ölçme-Değerlendirme | "SMART metrikleri, bilişsel tarama bataryaları ve radar grafikleri doğru mu?" |
+| 9 | **Doç. Dr. Leyla Korkmaz** | KVKK & Yasal Mevzuat | "Öğrenci adı+tanı+skor ayrımı, PDF metadata gizliliği ve prompt injection engeli tam mı?" |
+| 10 | **Kaan Arslan** | Sıfır Hata & QA Lead | "%100 tsc derleme onayı, Zod doğrulaması ve Vitest testleri geçti mi?" |
 
 ### Koordinasyon Protokolü
 
@@ -225,7 +231,7 @@ bdmind/
 | State | Zustand (10 store) |
 | UI | Radix UI, @dnd-kit (drag-and-drop), lucide-react |
 | Backend | Node.js, Vercel Serverless Functions |
-| AI | Google Gemini 2.5 Flash — `gemini-2.5-flash` (sabit — değiştirme) |
+| AI | Google En Yeni Nesil Elit Hibrit (`gemini-3.8-flash` + `gemini-2.5-flash-lite` + `gemini-2.5-pro`) |
 | DB | Firebase/Firestore + IndexedDB (önbellek) |
 | Validation | Zod |
 | Test | Vitest + Playwright (E2E) |
@@ -312,8 +318,10 @@ interface BEPGoal {
   progress: 'not_started' | 'in_progress' | 'achieved';
 }
 
-// Sabit model — değiştirme
-const MASTER_MODEL = 'gemini-2.5-flash';
+// En Yeni Nesil Elit Hibrit Mimari
+const MASTER_MODEL = 'gemini-3.8-flash'; // Katman 2: Ajan Orkestratörü
+const MODEL_FLASH_LITE = 'gemini-2.5-flash-lite'; // Katman 1: Hızlı
+const MODEL_PRO_REASONING = 'gemini-2.5-pro'; // Katman 3: Ağır Akıl Yürütme
 ```
 
 ---

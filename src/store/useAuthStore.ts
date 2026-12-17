@@ -1,12 +1,11 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { User } from '../types';
+import type { User } from '../types/user';
 import { authService } from '../services/authService';
 import { auth } from '../services/firebaseClient';
 // @ts-ignore
-import { onAuthStateChanged, getRedirectResult, User as FirebaseUser } from "firebase/auth";
+import { onAuthStateChanged, User as FirebaseUser } from "firebase/auth";
 
-import { AppError, toAppError } from '../utils/AppError.js';
 import { logError } from '../utils/logger.js';
 
 interface AuthState {
@@ -52,7 +51,7 @@ export const useAuthStore = create<AuthState>()(
                             (error) => {
                                 // Hata durumunda isLoading kilidini kaldırıp logluyoruz
                                 set({ isLoading: false });
-                                logError("Firestore onSnapshot subscription failed:", { error });
+                                logError("Firestore onSnapshot aboneliği başarısız:", { error });
                             }
                         );
                     } else {

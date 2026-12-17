@@ -275,3 +275,12 @@ GÜVENLİK: [hangi güvenlik kontrolleri yapılacak]
 Her değişiklik öncesi: dosyayı oku.
 Her değişiklik sonrası: testleri çalıştır.
 Her PR'da: güvenlik listesini işaretle.
+
+
+---
+
+## 🆕 2026-12-06 Güncellemesi: Yeni Mimari & Beceriler
+
+- **Tiptap Becerisi (`.agents/skills/tiptap/SKILL.md`)**: Zengin metin editörü, extension, collaboration, yorumlar ve doküman dönüşümü görevlerinde önce bu beceriyi oku.
+- **UnifiedPrintEngine & A4 Baskı**: `printService.generatePdf` artık `UnifiedPrintEngine` üzerinden çalışır (`api/export-pdf`, `fitToSinglePage`, `SINGLE_PAGE_ITEM_BUDGET`, A4 MediaBox normalizasyonu, KVKK DOM maskeleme, vektör QR).
+- **Render Bütünlüğü**: `SheetRenderer.tsx` içinde `INFOGRAPHIC_*` türleri `InfographicRenderer` (`INFOGRAPHIC_CONCEPT_MAP` → `ConceptMapSheet`) ile korunur; 65/65 aktivite `src/constants.ts` içinde kategorizedir.

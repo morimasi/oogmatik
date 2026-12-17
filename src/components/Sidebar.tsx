@@ -1,5 +1,4 @@
-import { AppError } from '../utils/AppError';
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -54,12 +53,15 @@ interface SidebarProps {
   onOpenInfographicStudio?: () => void;
   onOpenActivityStudio?: () => void;
   onOpenScreening?: () => void;
+  onOpenAssessment?: () => void;
   onOpenSinavStudyosu?: () => void;
   onOpenMatSinavStudyosu?: () => void;
   onOpenMatProblemStudyosu?: () => void;
+  onOpenAiOkumaStudio?: () => void;
   onOpenSariKitapStudio?: () => void;
   onOpenKelimeCumleStudio?: () => void;
   onOpenFascicleStudio?: () => void;
+  onOpenHybridStudio?: () => void;
   activeCurriculumSession?: ActiveCurriculumSession | null;
   width?: number;
   onWidthChange?: (width: number) => void;
@@ -82,15 +84,18 @@ const Sidebar = ({
   onOpenReadingStudio,
   onOpenMathStudio,
   onOpenScreening,
+  onOpenAssessment,
   onOpenSuperTurkce,
   onOpenInfographicStudio,
   onOpenActivityStudio,
   onOpenSinavStudyosu,
   onOpenMatSinavStudyosu,
   onOpenMatProblemStudyosu,
+  onOpenAiOkumaStudio,
   onOpenSariKitapStudio,
   onOpenKelimeCumleStudio,
   onOpenFascicleStudio,
+  onOpenHybridStudio,
   activeCurriculumSession,
   onSaveWorksheet,
 }: SidebarProps) => {
@@ -108,8 +113,10 @@ const Sidebar = ({
 
   const studioGroups = useMemo(() => {
     const callbackMap: Record<string, () => void> = {
+      'assessment': () => typeof onOpenAssessment === 'function' && onOpenAssessment(),
       'screening': () => typeof onOpenScreening === 'function' && onOpenScreening(),
       'curriculum': () => typeof onOpenCurriculum === 'function' && onOpenCurriculum(),
+      'ai-okuma-studio': () => typeof onOpenAiOkumaStudio === 'function' && onOpenAiOkumaStudio(),
       'reading': () => typeof onOpenReadingStudio === 'function' && onOpenReadingStudio(),
       'math': () => typeof onOpenMathStudio === 'function' && onOpenMathStudio(),
       'super-turkce': () => typeof onOpenSuperTurkce === 'function' && onOpenSuperTurkce(),
@@ -121,11 +128,14 @@ const Sidebar = ({
       'fascicle-studio': () => typeof onOpenFascicleStudio === 'function' && onOpenFascicleStudio(),
       'activity-studio': () => typeof onOpenActivityStudio === 'function' && onOpenActivityStudio(),
       'infographic-studio': () => typeof onOpenInfographicStudio === 'function' && onOpenInfographicStudio(),
+      'hybrid-studio': () => typeof onOpenHybridStudio === 'function' && onOpenHybridStudio(),
     };
 
     const idToModuleMap: Record<string, PermissionModule> = {
+      'assessment': 'evaluation',
       'screening': 'screening',
       'curriculum': 'curriculum',
+      'ai-okuma-studio': 'ai-okuma',
       'reading': 'reading-studio',
       'math': 'math-studio',
       'sinav-studyosu': 'sinav-studyosu',
@@ -137,6 +147,7 @@ const Sidebar = ({
       'sari-kitap-studio': 'sari-kitap',
       'kelime-cumle-studio': 'kelime-cumle',
       'fascicle-studio': 'fascicle-studio',
+      'hybrid-studio': 'hybrid-studio',
     };
 
     return STUDIO_GROUPS.map(group => ({
@@ -161,10 +172,10 @@ const Sidebar = ({
         } as StudioItem))
     })).filter(group => group.items.length > 0);
   }, [
-    onOpenScreening, onOpenCurriculum, onOpenReadingStudio, onOpenMathStudio,
+    onOpenAssessment, onOpenScreening, onOpenCurriculum, onOpenReadingStudio, onOpenMathStudio,
     onOpenSuperTurkce, onOpenSinavStudyosu, onOpenMatSinavStudyosu,
     onOpenActivityStudio, onOpenInfographicStudio, onOpenSariKitapStudio,
-    onOpenKelimeCumleStudio, onOpenFascicleStudio
+    onOpenKelimeCumleStudio, onOpenFascicleStudio, onOpenHybridStudio
   ]);
 
   const handleCategoryMouseEnter = (categoryId: string, event: React.MouseEvent<HTMLButtonElement>) => {

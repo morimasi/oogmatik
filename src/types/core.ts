@@ -35,8 +35,6 @@ import type {
   StyleSettings,
   BaseActivityData,
   CognitiveDomain,
-  ShapeType,
-  VisualMathType,
   Difficulty
 } from './common';
 
@@ -47,6 +45,11 @@ export interface SingleWorksheetData extends BaseActivityData {
     cols?: number;
     gap?: number;
     blocks: WorksheetBlock[];
+    /**
+     * Ayna katman: bloklar özel şablonun ham alanlarından türetilir ve sayfa
+     * yine şablonla çizilir. Tasarımcı düzenlemeleri ham alanlara yazılır.
+     */
+    legacyMirror?: boolean;
   };
   metadata?: Record<string, unknown>;
   id?: string;
@@ -92,10 +95,13 @@ export interface GeneratorOptions {
   showNumbers?: boolean;
   showImage?: boolean;
   targetPair?: string;
-  mapInstructionTypes?: string[];
+  mapInstructionTypes?: ('spatial_logic' | 'linguistic_geo' | 'attribute_search' | 'neighbor_path' | 'route_planning')[];
+  showRegionLabels?: boolean;
+  mapColorMode?: 'renkli' | 'siyahbeyaz' | 'pastel';
   showCityNames?: boolean;
-  markerStyle?: string;
+  markerStyle?: 'circle' | 'star' | 'target' | 'dot' | 'none';
   emphasizedRegion?: string;
+  includeCompass?: boolean;
   customInput?: string;
   operationType?: string;
   distractionLevel?: 'low' | 'medium' | 'high' | 'extreme';
@@ -150,7 +156,6 @@ export interface GeneratorOptions {
   useGridSystem?: boolean;
   targetShape?: string;
   mapType?: 'turkey' | 'world' | 'treasure';
-  includeCompass?: boolean;
   cognitiveLoad?: number;
   includeClinicalNotes?: boolean;
   generateImage?: boolean;
@@ -345,6 +350,7 @@ export interface SavedWorksheet {
   sharedBy?: string;
   sharedByName?: string;
   sharedWith?: string | string[];
+  sharedMessage?: string;
   originalWorksheetId?: string;
   isPrivate?: boolean;
   styleSettings?: StyleSettings;
@@ -405,6 +411,8 @@ export type View =
   | 'messages'
   | 'infographic-studio'
   | 'fascicle-studio'
+  | 'hybrid-studio'
+  | 'ai-okuma-studio'
   | 'students';
 
 export interface UiSettings {
@@ -501,6 +509,7 @@ export interface SavedAssessment {
   sharedBy?: string;
   sharedByName?: string;
   sharedWith?: string | string[];
+  sharedMessage?: string;
   originalAssessmentId?: string;
   isArchived?: boolean;
 }
@@ -595,6 +604,10 @@ export interface CurriculumDay {
   focus: string;
   activities: CurriculumActivity[];
   isCompleted: boolean;
+  notes?: string;
+  kazanimKod?: string;
+  theme?: string;
+  date?: string;
 }
 
 export type CurriculumActivityStatus = 'pending' | 'completed' | 'skipped';
@@ -607,6 +620,9 @@ export interface CurriculumActivity {
   goal: string;
   difficultyLevel: Difficulty;
   status: CurriculumActivityStatus;
+  domain?: 'reading' | 'math' | 'visual' | 'attention' | 'general';
+  kazanimKod?: string;
+  kazanimDesc?: string;
 }
 
 export interface Curriculum {
@@ -625,7 +641,19 @@ export interface Curriculum {
   createdAt?: string;
   progress?: number;
   status?: 'draft' | 'active' | 'completed' | 'archived';
-  bepGoals?: string[];
+  bepGoals?: Array<string | CurriculumBepGoal>;
+  planType?: 'clinical' | 'meb' | 'hybrid';
+  selectedKazanimlar?: string[];
+  subject?: string;
+}
+
+export interface CurriculumBepGoal {
+  objective: string;
+  measurableIndicator: string;
+  supportStrategies: string[];
+  relevance: string;
+  targetDate: string;
+  progress: 'not_started' | 'in_progress' | 'achieved';
 }
 
 export type OCRDetectedType =

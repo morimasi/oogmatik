@@ -4,7 +4,7 @@ import { GeneratorOptions, NumberLogicRiddleData } from '../../types.js';
 import { getMathPrompt } from './prompts.js';
 
 export const generateNumberLogicRiddlesFromAI = async (options: GeneratorOptions): Promise<NumberLogicRiddleData[]> => {
-    const customSettings = (options as any).numberLogicRiddles || {};
+    const customSettings = options.customSettings || {};
     const difficulty = options.difficulty || 'Orta';
     const itemCount = customSettings.itemCount || options.itemCount || 6;
     const gridSize = customSettings.gridSize || options.gridSize || 3;
@@ -73,15 +73,15 @@ export const generateNumberLogicRiddlesFromAI = async (options: GeneratorOptions
     const rawResult = await generateWithSchema(prompt, schema);
     
     // Güvenli dizi dönüşümü
-    let result: any[] = [];
+    let result: Record<string, unknown>[] = [];
     if (Array.isArray(rawResult)) {
         result = rawResult;
     } else if (rawResult && typeof rawResult === 'object') {
-        const potential = (rawResult as any).items || (rawResult as any).puzzles || (rawResult as any).data;
+        const potential = (rawResult as Record<string, unknown>).items || (rawResult as Record<string, unknown>).puzzles || (rawResult as Record<string, unknown>).data;
         result = Array.isArray(potential) ? potential : [rawResult];
     }
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return result.filter(p => p && typeof p === 'object').map((p: Record<string, unknown>) => ({
         ...p,
         title: p.title || 'Sayısal Dedektiflik Lab',
         instruction: p.instruction || 'İpuçlarını takip et ve doğru sayıyı bul.',

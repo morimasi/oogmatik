@@ -1,5 +1,6 @@
 import type { SubTestResult } from '../../../types';
 import type { ScreeningResult, EvaluationCategory } from '../../../types/screening';
+import { calculateNormativeScore } from './normativeScoring';
 
 const DOMAIN_CATEGORY_MAPPING: Record<string, { category: EvaluationCategory; weight: number }[]> = {
   visual_spatial_memory: [
@@ -59,14 +60,15 @@ const CATEGORY_NAMES: Record<EvaluationCategory, string> = {
   math: 'Matematik & Mantıksal Akıl Yürütme',
 };
 
-function calculateRiskLevel(scorePercent: number): { riskLevel: 'low' | 'moderate' | 'high'; riskLabel: string } {
-  if (scorePercent >= 75) {
-    return { riskLevel: 'low', riskLabel: 'Düşük Risk' };
+function calculateRiskLevel(scorePercent: number, age = 9): { riskLevel: 'low' | 'moderate' | 'high'; riskLabel: string } {
+  const norm = calculateNormativeScore(scorePercent, age);
+  if (norm.clinicalBand === 'above_average' || norm.clinicalBand === 'average') {
+    return { riskLevel: 'low', riskLabel: `Düşük Risk (%${norm.percentile})` };
   }
-  if (scorePercent >= 50) {
-    return { riskLevel: 'moderate', riskLabel: 'Orta Risk' };
+  if (norm.clinicalBand === 'borderline') {
+    return { riskLevel: 'moderate', riskLabel: `Orta Risk (%${norm.percentile})` };
   }
-  return { riskLevel: 'high', riskLabel: 'Yüksek Risk' };
+  return { riskLevel: 'high', riskLabel: `Yüksek Risk (%${norm.percentile})` };
 }
 
 export function convertSubTestsToScreeningResult(
@@ -125,7 +127,7 @@ export function convertSubTestsToScreeningResult(
     const finalScore =
       acc.totalWeight > 0 ? Math.round(acc.totalWeightedScore / acc.totalWeight) : 70;
 
-    const { riskLevel, riskLabel } = calculateRiskLevel(finalScore);
+    const { riskLevel, riskLabel } = calculateRiskLevel(finalScore, studentMeta.age);
 
     categoryScores[cat] = {
       score: finalScore,

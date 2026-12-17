@@ -13,7 +13,6 @@ const config: UserConfig & { test?: any } = {
     },
   },
   define: {
-    'process.env.API_KEY': JSON.stringify(process.env.API_KEY),
     'process.env.FIREBASE_API_KEY': JSON.stringify(process.env.FIREBASE_API_KEY),
     'process.env.FIREBASE_AUTH_DOMAIN': JSON.stringify(process.env.FIREBASE_AUTH_DOMAIN),
     'process.env.FIREBASE_PROJECT_ID': JSON.stringify(process.env.FIREBASE_PROJECT_ID),
@@ -24,17 +23,52 @@ const config: UserConfig & { test?: any } = {
     'process.env.FIREBASE_APP_ID': JSON.stringify(process.env.FIREBASE_APP_ID),
   },
   build: {
-    // Bundle boyutu bütçesi
-    chunkSizeWarningLimit: 3000,
+    chunkSizeWarningLimit: 1500,
     rollupOptions: {
       output: {
-        // Manuel chunking kaldırıldı — Dairesel bağımlılık ve TDZ hatalarını önlemek için
-        // Vite'ın varsayılan akıllı paketleme stratejisine dönüldü.
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('firebase')) {
+              return 'vendor-firebase';
+            }
+            if (
+              id.includes('jspdf') ||
+              id.includes('html2canvas') ||
+              id.includes('@react-pdf') ||
+              id.includes('pdfjs-dist') ||
+              id.includes('react-pdf')
+            ) {
+              return 'vendor-pdf';
+            }
+            if (id.includes('katex')) {
+              return 'vendor-katex';
+            }
+            if (id.includes('three') || id.includes('@react-three')) {
+              return 'vendor-three';
+            }
+            if (id.includes('@tiptap')) {
+              return 'vendor-tiptap';
+            }
+            if (id.includes('@excalidraw')) {
+              return 'vendor-excalidraw';
+            }
+            if (id.includes('framer-motion')) {
+              return 'vendor-framer';
+            }
+            if (id.includes('lucide-react')) {
+              return 'vendor-icons';
+            }
+            if (id.includes('@dnd-kit') || id.includes('@radix-ui')) {
+              return 'vendor-ui-kit';
+            }
+          }
+        },
       },
     },
   },
   test: {
-    exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],
+    setupFiles: ['./vitest.setup.ts'],
+    exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**', '**/.freebuff/**'],
   },
 };
 

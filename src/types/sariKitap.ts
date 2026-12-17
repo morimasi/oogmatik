@@ -249,7 +249,8 @@ export interface MemoryPhaseData {
 export interface SariKitapGeneratedContent {
   title: string;
   instructions: string;
-  instruction?: string; // Bazı generatörler tekil kullanıyor
+  instruction?: string;
+  pedagogicalNote?: string; // Bazı generatörler tekil kullanıyor
   targetSkills: string[];
   rawText: string;
   text?: string;        // Bazı generatörler 'text' kullanıyor
@@ -268,7 +269,7 @@ export interface SariKitapGeneratedContent {
   wordBlocks?: string[][];
   memoryData?: MemoryPhaseData;
   generatedAt: string;
-  model: 'gemini-2.5-flash';
+  model: 'gemini-2.5-flash-lite' | 'gemini-3.8-flash' | 'gemini-2.5-flash' | string;
   tokenUsage?: { input: number; output: number };
 }
 

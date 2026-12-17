@@ -20,7 +20,12 @@ import { AdminStaticContent } from './AdminStaticContent';
 import { AdminUserManagement } from './AdminUserManagement';
 import { AdminDraftReview } from './AdminDraftReview';
 import { AdminActivityApproval } from './AdminActivityApproval';
+import VisionStudioAdminPanel from '../VisionStudio/approval/AdminApprovalPanel';
 import { AdminPermissionsIDE } from './PermissionsIDE';
+import { PermissionManager } from './PermissionManager';
+import { UserManagement } from './UserManagement';
+import { WorksheetAnalytics } from './WorksheetAnalytics';
+import { SystemHealth } from './SystemHealth';
 import { AdminContentEngine } from './AdminContentEngine';
 import { AdStudio } from '../AdStudio';
 import TeacherManagement from './TeacherManagement';
@@ -83,6 +88,9 @@ export const AdminDashboard = ({ onBack }: AdminDashboardProps) => {
       'drafts',
       'approvals',
       'permissions',
+      'user_ops',
+      'analytics',
+      'system_health',
       'ad_studio',
       'audit_log',
       'recycle_bin',
@@ -96,10 +104,13 @@ export const AdminDashboard = ({ onBack }: AdminDashboardProps) => {
 
   const [stats, setStats] = useState<ActivityStats[]>([]);
   const [_loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [usersCount, setUsersCount] = useState(0);
   const [feedbackCount, setFeedbackCount] = useState(0);
   const [inspectingUser, setInspectingUser] = useState<User | null>(null);
   const [inspectView, setInspectView] = useState<'profile' | 'archive' | 'favorites'>('profile');
+  const [permissionView, setPermissionView] = useState<'ide' | 'matrix'>('ide');
+  const [promptTargetActivityId, setPromptTargetActivityId] = useState<string | null>(null);
 
   useEffect(() => {
     loadBaseData();
@@ -117,7 +128,8 @@ export const AdminDashboard = ({ onBack }: AdminDashboardProps) => {
       setStats(statsData);
       setFeedbackCount(feedbackData.feedbacks.filter(f => f.status === 'new').length);
     } catch (e: unknown) {
-      logError('Admin load error', e as Record<string, unknown>);
+      logError('Yönetici yükleme hatası', e as Record<string, unknown>);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -192,7 +204,10 @@ export const AdminDashboard = ({ onBack }: AdminDashboardProps) => {
           <NavButton active={activeTab === 'users'} label="Kullanıcılar" icon="fa-users" onClick={() => setActiveTab('users')} />
           <NavButton active={activeTab === 'teachers'} label="Öğretmenler" icon="fa-chalkboard-user" onClick={() => setActiveTab('teachers')} />
           <NavButton active={activeTab === 'students'} label="Öğrenciler" icon="fa-user-graduate" onClick={() => setActiveTab('students')} />
-          <NavButton active={activeTab === 'permissions'} label="Yetki Matrisi" icon="fa-lock" onClick={() => setActiveTab('permissions')} />
+          <NavButton active={activeTab === 'permissions'} label="Yetki Yönetimi" icon="fa-lock" onClick={() => setActiveTab('permissions')} />
+          <NavButton active={activeTab === 'user_ops'} label="Toplu Kullanıcı İşlemleri" icon="fa-user-gear" onClick={() => setActiveTab('user_ops')} />
+          <NavButton active={activeTab === 'analytics'} label="Üretim Analitiği" icon="fa-chart-column" onClick={() => setActiveTab('analytics')} />
+          <NavButton active={activeTab === 'system_health'} label="Sistem Durumu" icon="fa-server" onClick={() => setActiveTab('system_health')} />
           <NavButton active={activeTab === 'recycle_bin'} label="Geri Dönüşüm Kutusu" icon="fa-trash-arrow-up" onClick={() => setActiveTab('recycle_bin')} />
           <NavButton active={activeTab === 'audit_log'} label="Denetim Kaydı" icon="fa-clipboard-list" onClick={() => setActiveTab('audit_log')} />
 
@@ -202,6 +217,7 @@ export const AdminDashboard = ({ onBack }: AdminDashboardProps) => {
           <NavButton active={activeTab === 'prompts'} label="Prompt Stüdyosu" icon="fa-terminal" onClick={() => setActiveTab('prompts')} />
           <NavButton active={activeTab === 'drafts'} label="OCR Taslakları" icon="fa-camera-rotate" onClick={() => setActiveTab('drafts')} />
           <NavButton active={activeTab === 'approvals'} label="İçerik Onayları" icon="fa-check-double" onClick={() => setActiveTab('approvals')} />
+          <NavButton active={activeTab === 'vision_approvals'} label="Vision Onay Kuyruğu" icon="fa-wand-magic-sparkles" onClick={() => setActiveTab('vision_approvals')} />
           <NavButton active={activeTab === 'static_content'} label="Veri Kaynakları" icon="fa-database" onClick={() => setActiveTab('static_content')} />
 
           <p className="px-4 mt-6 mb-2 text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">Destek</p>
@@ -233,7 +249,11 @@ export const AdminDashboard = ({ onBack }: AdminDashboardProps) => {
               {activeTab === 'feedbacks' && 'Geri Bildirimler'}
               {activeTab === 'drafts' && 'Taslak Havuzu (OCR)'}
               {activeTab === 'approvals' && 'İçerik Onay Merkezi'}
+              {activeTab === 'vision_approvals' && 'Vision Etkinlik Onay Merkezi'}
               {activeTab === 'permissions' && 'Yetkilendirme (RBAC)'}
+              {activeTab === 'user_ops' && 'Toplu Kullanıcı İşlemleri'}
+              {activeTab === 'analytics' && 'Üretim Analitiği'}
+              {activeTab === 'system_health' && 'Sistem Durumu'}
               {activeTab === 'audit_log' && 'Denetim Kaydı'}
               {activeTab === 'ad_studio' && 'Reklam Stüdyosu'}
               {activeTab === 'recycle_bin' && 'Geri Dönüşüm Kutusu & Arşiv'}
@@ -241,8 +261,16 @@ export const AdminDashboard = ({ onBack }: AdminDashboardProps) => {
             <span className="px-2 py-0.5 rounded bg-[var(--bg-secondary)] text-[10px] font-mono text-[var(--text-muted)] border border-[var(--border-color)]">v1.3.0</span>
           </div>
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 text-emerald-500 rounded-full text-[10px] font-black uppercase tracking-widest border border-emerald-500/20">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Sistem Aktif
+            <div
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border ${
+                loadError
+                  ? 'bg-amber-500/10 text-amber-500 border-amber-500/20'
+                  : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+              }`}
+              title={loadError ? 'Yönetici verileri yüklenemedi; sayılar eksik olabilir.' : 'Yönetici verileri yüklendi.'}
+            >
+              <span className={`w-2 h-2 rounded-full ${loadError ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'}`}></span>
+              {loadError ? 'Veri Kısıtlı' : 'Sistem Aktif'}
             </div>
             <img src={user?.avatar} alt="" className="w-8 h-8 rounded-full border border-[var(--border-color)]" />
           </div>
@@ -252,17 +280,59 @@ export const AdminDashboard = ({ onBack }: AdminDashboardProps) => {
           <div className="w-full mx-auto pb-20">
             <React.Suspense fallback={<div className="flex items-center justify-center p-20"><i className="fa-solid fa-spinner fa-spin text-3xl text-indigo-500"></i></div>}>
               {activeTab === 'dashboard' && <AdminAnalytics stats={stats} totalUsers={usersCount} />}
-              {activeTab === 'content_engine' && <AdminContentEngine />}
-              {activeTab === 'activities' && <AdminActivityManager />}
-              {activeTab === 'prompts' && <AdminPromptStudio />}
+              {activeTab === 'content_engine' && <AdminContentEngine onNavigateTab={setActiveTab} />}
+              {activeTab === 'activities' && (
+                <AdminActivityManager
+                  onOpenPrompt={(actId) => {
+                    setPromptTargetActivityId(actId);
+                    setActiveTab('prompts');
+                  }}
+                />
+              )}
+              {activeTab === 'prompts' && (
+                <AdminPromptStudio
+                  initialActivityId={promptTargetActivityId}
+                  onClearInitialActivity={() => setPromptTargetActivityId(null)}
+                />
+              )}
               {activeTab === 'static_content' && <AdminStaticContent />}
-              {activeTab === 'feedbacks' && <AdminFeedback />}
+              {activeTab === 'feedbacks' && (
+                <AdminFeedback
+                  onOpenPrompt={(actId) => {
+                    setPromptTargetActivityId(actId);
+                    setActiveTab('prompts');
+                  }}
+                  onOpenActivities={() => setActiveTab('activities')}
+                />
+              )}
               {activeTab === 'users' && <AdminUserManagement />}
               {activeTab === 'teachers' && <TeacherManagement />}
               {activeTab === 'students' && <AdminStudentManagement />}
               {activeTab === 'drafts' && <AdminDraftReview />}
               {activeTab === 'approvals' && <AdminActivityApproval />}
-              {activeTab === 'permissions' && <AdminPermissionsIDE />}
+              {activeTab === 'vision_approvals' && <VisionStudioAdminPanel />}
+              {activeTab === 'permissions' && (
+                <div className="space-y-4">
+                  <div className="flex gap-2 bg-[var(--bg-secondary)] p-1 rounded-xl w-fit border border-[var(--border-color)]">
+                    <button
+                      onClick={() => setPermissionView('ide')}
+                      className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${permissionView === 'ide' ? 'bg-[var(--bg-paper)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}
+                    >
+                      Yetki IDE
+                    </button>
+                    <button
+                      onClick={() => setPermissionView('matrix')}
+                      className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${permissionView === 'matrix' ? 'bg-[var(--bg-paper)] text-[var(--text-primary)] shadow-sm' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}
+                    >
+                      İzin Matrisi
+                    </button>
+                  </div>
+                  {permissionView === 'ide' ? <AdminPermissionsIDE /> : <PermissionManager />}
+                </div>
+              )}
+              {activeTab === 'user_ops' && <UserManagement />}
+              {activeTab === 'analytics' && <WorksheetAnalytics />}
+              {activeTab === 'system_health' && <SystemHealth />}
               {activeTab === 'audit_log' && <AuditLog />}
               {activeTab === 'ad_studio' && <AdStudio />}
               {activeTab === 'recycle_bin' && <AdminRecycleBin />}

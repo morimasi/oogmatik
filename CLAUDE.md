@@ -21,7 +21,7 @@ AI destekli kişiselleştirilmiş eğitim materyalleri üreten bir EdTech platfo
 - **Hedef Kitle**: 4–8. sınıf öğrencileri, özel eğitim öğretmenleri, veliler
 - **Kritik Kısıt**: Her üretilen içerik gerçek bir çocuğa ulaşır. Hata toleransı = sıfır.
 - **Müfredat**: MEB 2024-2025, LGS/PISA standartları
-- **AI Altyapısı**: Google Gemini 2.5 Flash (`MASTER_MODEL`), Anthropic Claude (BEP/analiz)
+- **AI Altyapısı**: En Yeni Nesil Elit Hibrit (`gemini-3.8-flash`, `gemini-2.5-flash-lite`, `gemini-2.5-pro`), Anthropic Claude (BEP/analiz)
 
 ---
 
@@ -35,13 +35,17 @@ Claude Code ile çalışırken, projenin **v2 Professional** AI mimarisi otomati
 3. **Premium Kalite**: Her kod değişikliği ve içerik üretimi, projenin yüksek görsel ve pedagojik standartlarına uygun olmak zorundadır.
 4. Evrensel Bilgi Hakimiyeti: Ajanlar, [MODULE_KNOWLEDGE.md](file:///c:/Users/Administrator/Desktop/bdmind/.claude/MODULE_KNOWLEDGE.md) üzerinden uygulamanın tüm dosya, işlev ve modül haritasına %100 hakimdir.
 
-### 👥 Ajan Rolleri
-- **IdeationAgent**: Strateji ve nöro-pedagojik konsept.
-- **ContentAgent**: Özel eğitim odaklı içerik üretimi.
-- **VisualAgent**: UI/UX ve görsel tasarım sistemi.
-- **FlowAgent**: LXD ve dinamik seans planlama.
-- **EvaluationAgent**: Veri analizi ve SMART ölçme sistemi.
-- **IntegrationAgent**: Sistem sentezi ve final blueprint.
+### 👥 10 Ordinaryüs Lider Uzman Konseyi
+- **Prof. Dr. Görkem Çetin**: Baş Grafiker & Vektör Mimarı (33 tip HD GraphicRenderer, saf SVG, renk kontrastı).
+- **Prof. Dr. Zafer Aydın**: PDF & Baskı Sistemleri Başmühendisi (PDFGenerator, jsPDF, html2canvas, @react-pdf, A4 milimetrik yerleşim).
+- **Elif Yıldız**: Pedagoji Direktörü (ZPD, ilk soru kolay, pedagogicalNote, Sarı Kitap 6 teknik).
+- **Dr. Ahmet Kaya**: Klinik Direktör (Tanı koyucu dil yasağı, BEP SMART, MEB 573 KHK).
+- **Bora Demir**: Baş Sistem Mimarı (TypeScript strict, any yasağı, AppError, RateLimiter).
+- **Selin Arslan**: AI Mimarisi & LXD (Gemini 2.5 Flash, 3 katmanlı JSON repair, DEHB mikro-döngüleri).
+- **Emre Tan**: UI/UX Direktörü (Glassmorphism, 2.5rem radius, 0 bilişsel yük).
+- **Dr. Canan Kaya**: Psikometri & Ölçme-Değerlendirme (Screening testleri, SMART gelişim radarları).
+- **Doç. Dr. Leyla Korkmaz**: KVKK & Mevzuat (Ad-tanı-skor ayrımı, PDF metadata gizliliği, prompt injection kalkanı).
+- **Kaan Arslan**: QA & Sıfır Hata Lead (%100 tsc derleme, Zod şemaları, Vitest testleri).
 
 ---
 

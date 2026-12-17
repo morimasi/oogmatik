@@ -195,3 +195,12 @@ DOĞRULAMA: [nasıl test edilir]
 Her kod incelemesinde sor: **"Bu çıktıyı bir RAM uzmanı, bir aile toplantısında veliye güvenle sunabilir mi?"**
 
 Eğer cevap "hayır" ise, kodu geri gönder.
+
+
+---
+
+## 🆕 2026-12-06 Güncellemesi: Yeni Modüller & Pedagojik Standartlar
+
+- **Sıfır Boş Sayfa & Okuma/Anlama Bütünlüğü**: `SemanticLinkerSheet`, `ConceptMapSheet` ve tüm `INFOGRAPHIC_*` türleri `SheetRenderer` ile tam uyumludur; öğrenci sayfasında cevap sızdırma engellenmiştir.
+- **Tek Sayfa A4 Baskı**: `fitToSinglePage` ve `SINGLE_PAGE_ITEM_BUDGET` ile çalışma kâğıtları A4'e taşmadan oturur.
+- **Tiptap Becerisi (`.agents/skills/tiptap/SKILL.md`)**: Zengin metin editörü içeriklerinde disleksi dostu yapı korunur.

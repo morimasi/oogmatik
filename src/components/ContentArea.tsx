@@ -1,4 +1,4 @@
-import React, { memo, useState, useRef, useEffect } from 'react';
+﻿import React, { memo, useState, useRef, useEffect } from 'react';
 import {
   ActivityType,
   WorksheetData,
@@ -7,25 +7,20 @@ import {
   SingleWorksheetData,
   StyleSettings,
   View,
-  CollectionItem,
   StudentProfile,
-  AssessmentReport,
   Curriculum,
-  WorksheetBlock,
 } from '../types';
 import { Toolbar } from './Toolbar';
 import { SavedWorksheetsView } from './SavedWorksheetsView';
 import { SharedWorksheetsView } from './SharedWorksheetsView';
 import { useAuthStore } from '../store/useAuthStore';
 import { ACTIVITIES } from '../constants';
-import { SkeletonLoader } from './SkeletonLoader';
 import { BrandedLoadingAnimation } from './shared/BrandedLoadingAnimation';
 import { FavoritesSection } from './FavoritesSection';
 import { ShareModal } from './ShareModal';
 import { ProtectedRoute } from './ProtectedRoute';
 import { useAppStore } from '../store/useAppStore';
 import { useWorksheetStore } from '../store/useWorksheetStore';
-import { usePaperSizeStore } from '../store/usePaperSizeStore';
 import { useAssignmentStore } from '../store/useAssignmentStore';
 import { paginationService } from '../services/paginationService';
 import { worksheetService } from '../services/worksheetService';
@@ -33,7 +28,10 @@ import { useToastStore } from '../store/useToastStore';
 
 import { UniversalWorksheetWrapper } from './UniversalStudio/UniversalWorksheetWrapper';
 import { A4EditorPanel } from './A4Editor/A4EditorPanel';
+import { useA4EditorStore } from '../store/useA4EditorStore';
 import { UniversalPreviewFrame } from './shared/UniversalPreviewFrame';
+import { HybridStudioEmbed } from './hybrid-editor/HybridStudioEmbed';
+import { useHybridStudioStore } from '../store/useHybridStudioStore';
 
 import { logError } from '../utils/logger.js';
 interface ContentAreaProps {
@@ -113,6 +111,29 @@ const ContentArea: React.FC<ContentAreaProps> = ({
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isShareSending, setIsShareSending] = useState(false);
 
+  // A4 Tasarımcısı veri köprüsü: panel ve araç çubuğu (geri al/yinele) aynı
+  // canlı veri üzerinde çalışır. Güncel veri ref üzerinden okunur, böylece
+  // köprü her render'da yeniden kurulmaz.
+  const worksheetDataRef = useRef<WorksheetData>(worksheetData);
+  worksheetDataRef.current = worksheetData;
+
+  useEffect(() => {
+    const store = useA4EditorStore.getState();
+    if (!setWorksheetData) {
+      store.registerBridge(null);
+      return;
+    }
+    store.registerBridge({
+      get: () => worksheetDataRef.current,
+      set: (data) => setWorksheetData(data),
+    });
+    return () => useA4EditorStore.getState().registerBridge(null);
+  }, [setWorksheetData]);
+
+  useEffect(() => {
+    useA4EditorStore.getState().resetSession();
+  }, [activityType]);
+
   // Sharing logic
   const handleShare = async (receiverIds: string[]) => {
     if (!user) {
@@ -145,7 +166,7 @@ const ContentArea: React.FC<ContentAreaProps> = ({
       }
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Bilinmeyen hata';
-      logError('Share error:', { error });
+      logError('Paylaşma hatası:', { error });
       useToastStore.getState().error(`Paylaşım başarısız: ${message}`);
     } finally {
       setIsShareSending(false);
@@ -181,11 +202,24 @@ const ContentArea: React.FC<ContentAreaProps> = ({
       }
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Bilinmeyen hata';
-      logError('Assign error:', { error });
+      logError('Atama hatası:', { error });
       useToastStore.getState().error(`Atama başlatılamadı: ${message}`);
     }
   };
   const { zoomScale, setZoomScale } = useAppStore();
+
+  // Gömülü Hibrit Düzenleme Modu — sol ayarlar paneli açık kalır.
+  const hybridStudioOpen = useHybridStudioStore((state) => state.isOpen);
+  const openHybridStudio = useHybridStudioStore((state) => state.open);
+  const closeHybridStudio = useHybridStudioStore((state) => state.close);
+  const a4EditorOpen = useA4EditorStore((state) => state.isEditorOpen);
+
+  useEffect(() => {
+    // Tek panel kuralı: A4 tasarımcısı açıldığında hibrit stüdyo kapanır.
+    if (a4EditorOpen && useHybridStudioStore.getState().isOpen) {
+      useHybridStudioStore.getState().close();
+    }
+  }, [a4EditorOpen]);
 
 
   // Scroller container ref
@@ -200,22 +234,28 @@ const ContentArea: React.FC<ContentAreaProps> = ({
         ? [worksheetData]
         : [];
 
-    // Assign IDs to blocks if they don't have one, to allow editor selection
-    safeData.forEach((ws) => {
-      if (ws && typeof ws === 'object') {
-        const blocks: WorksheetBlock[] = ws.layoutArchitecture?.blocks || ws.blocks || [];
-        if (Array.isArray(blocks)) {
-          blocks.forEach((block, idx) => {
-            if (block && typeof block === 'object' && !block.id)
-              block.id = `block_${Date.now()}_${idx}_${Math.random().toString(36).substr(2, 5)}`;
-          });
-        }
-      }
+    // Blok kimlikleri render sırasında DEĞİL, tasarımcı açıldığında
+    // `useA4EditorStore.adoptBlockIds()` ile verilir; render saf kalır.
+    const isModernArchitecture = safeData.some((d) => {
+      if (!d || typeof d !== 'object') return false;
+      const record = d as Record<string, unknown>;
+      const architecture = record.layoutArchitecture as
+        | { legacyMirror?: boolean; blocks?: unknown[] }
+        | undefined;
+      // Ayna katman (legacyMirror) yalnızca tasarımcı verisidir; sayfa hâlâ
+      // kendi şablonuyla çizilir ve normal sayfalamaya tabidir.
+      if (architecture && architecture.legacyMirror !== true) return true;
+      if (architecture?.legacyMirror === true) return false;
+      return (
+        Array.isArray(record.blocks) &&
+        (record.blocks as unknown[]).some((b: unknown) => !!(b as Record<string, unknown>)?.type)
+      );
     });
 
     const isRichContent =
       activityType === ActivityType.AI_WORKSHEET_CONVERTER ||
       activityType === ActivityType.OCR_CONTENT ||
+      isModernArchitecture ||
       safeData.some((d) => d && typeof d === 'object' && Array.isArray(d.sections));
 
     if (activityType && !isRichContent) {
@@ -224,7 +264,21 @@ const ContentArea: React.FC<ContentAreaProps> = ({
     }
 
     return safeData;
-  }, [worksheetData, activityType, styleSettings.smartPagination, styleSettings.columns]);
+  }, [
+    worksheetData,
+    activityType,
+    styleSettings.smartPagination,
+    styleSettings.columns,
+    styleSettings.orientation,
+    styleSettings.margin,
+    styleSettings.compact,
+    styleSettings.contentScale,
+  ]);
+
+  // Hibrit stüdyo yeniden üretim sırasında boş veriyle beslenmemeli: son geçerli
+  // veri korunur, aksi halde jeneratör katmanı geçici olarak boşalırdı.
+  const hybridDataRef = useRef<unknown>(processedData);
+  if (processedData.length > 0) hybridDataRef.current = processedData;
 
   // Native Wheel Listener to prevent default scroll and strictly zoom
   useEffect(() => {
@@ -262,7 +316,7 @@ const ContentArea: React.FC<ContentAreaProps> = ({
     // passive: false is critical to allow preventDefault()
     scroller.addEventListener('wheel', handleWheel, { passive: false });
     return () => scroller.removeEventListener('wheel', handleWheel);
-  }, [currentView, processedData.length, isLoading]);
+  }, [currentView, processedData.length, isLoading, zoomScale, setZoomScale]);
 
   const breadcrumbs =
     currentView === 'savedList'
@@ -295,8 +349,36 @@ const ContentArea: React.FC<ContentAreaProps> = ({
       <div
         className="shrink-0 bg-[var(--bg-paper)] border-b border-[var(--border-color)] p-4 z-40 shadow-sm relative transition-all duration-300"
       >
-        <div className="flex justify-between items-center">
-          {/* Breadcrumb kaldırıldı */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {currentView === 'generator' && activityType && processedData.length > 0 && !isLoading ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  // A4 tasarımcısı ile aynı anda açık kalmasın (tek panel kuralı).
+                  useA4EditorStore.setState({ isEditorOpen: false });
+                  if (hybridStudioOpen) closeHybridStudio();
+                  else openHybridStudio(activityType);
+                }}
+                title="Bu etkinliği Hibrit Belge & Vektör Stüdyosu'nda canlı düzenle"
+                className={`flex h-8 items-center gap-1.5 rounded-xl border px-3 text-[9px] font-black uppercase tracking-wider transition-colors ${
+                  hybridStudioOpen
+                    ? 'border-[var(--accent-color)] bg-[var(--accent-muted)] text-[var(--accent-color)]'
+                    : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--accent-color)] hover:text-[var(--accent-color)]'
+                }`}
+              >
+                <i className="fa-solid fa-object-group" />
+                {hybridStudioOpen ? 'Hibrit Stüdyoyu Kapat' : 'Hibrit Düzenleme Modu'}
+              </button>
+              {hybridStudioOpen && (
+                <span className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                  Yalnız jeneratör katmanı tazelenir • kendi eklemelerin korunur
+                </span>
+              )}
+            </div>
+          ) : (
+            <span />
+          )}
         </div>
 
         {currentView === 'generator' && activityType && (processedData.length > 0 || isLoading) && (
@@ -360,7 +442,7 @@ const ContentArea: React.FC<ContentAreaProps> = ({
 
                 {/* FIXED TOP CENTERING SCALING */}
                 {processedData.length > 0 && !isLoading && (
-                  <div className="w-full h-full flex-1 min-h-0 bg-transparent overflow-hidden">
+                  <div className="relative w-full h-full flex-1 min-h-0 bg-transparent overflow-hidden">
                     <UniversalPreviewFrame
                       mode="html"
                       title={
@@ -380,6 +462,26 @@ const ContentArea: React.FC<ContentAreaProps> = ({
                         styleSettings={styleSettings}
                       />
                     </UniversalPreviewFrame>
+                  </div>
+                )}
+
+                {/* Gömülü hibrit stüdyo: yükleme sırasında da açık kalır,
+                    böylece yeniden üretim kullanıcı katmanını sıfırlamaz. */}
+                {hybridStudioOpen && activityType && (
+                  <div className="no-print absolute inset-0 z-40 bg-[var(--bg-primary)] p-2">
+                    <HybridStudioEmbed
+                      activityType={activityType}
+                      worksheetData={
+                        processedData.length > 0 ? processedData : hybridDataRef.current
+                      }
+                      title={
+                        activeWorksheetTitle ||
+                        ACTIVITIES.find((a) => a.id === activityType)?.title ||
+                        'Hibrit Çalışma'
+                      }
+                      settings={{ compact: styleSettings.compact === true }}
+                      onClose={closeHybridStudio}
+                    />
                   </div>
                 )}
               </>
@@ -413,7 +515,30 @@ const ContentArea: React.FC<ContentAreaProps> = ({
           )}
         </div>
 
-        <A4EditorPanel worksheetData={worksheetData} setWorksheetData={setWorksheetData} />
+        <A4EditorPanel
+          worksheetData={worksheetData}
+          styleSettings={styleSettings}
+          onStyleChange={onStyleChange}
+          onSave={
+            activityType
+              ? async () => {
+                  // Kaynak veri saklanır: sayfalanmış türev (_pageIndex/_totalPages)
+                  // arşive yazılırsa içerik her açılışta yeniden bölünür.
+                  const rawPages: SingleWorksheetData[] = Array.isArray(worksheetData)
+                    ? worksheetData
+                    : worksheetData
+                      ? [worksheetData as unknown as SingleWorksheetData]
+                      : [];
+                  await onSave(
+                    activeWorksheetTitle || 'Etkinlik',
+                    activityType,
+                    rawPages.length ? rawPages : processedData
+                  );
+                }
+              : undefined
+          }
+          activityType={activityType ?? undefined}
+        />
       </div>
 
       {currentView === 'assessment' && (

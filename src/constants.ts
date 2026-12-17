@@ -29,6 +29,7 @@ export const ACTIVITY_CATEGORIES: ActivityCategory[] = [
       ActivityType.SYMMETRY_DRAWING,
       ActivityType.SHAPE_COUNTING,
       ActivityType.WORD_SEARCH,
+      ActivityType.PROCEDURAL_MAZE,
       // İnfografik Eklentileri
       ActivityType.INFOGRAPHIC_CONCEPT_MAP,
       ActivityType.INFOGRAPHIC_COMPARE,

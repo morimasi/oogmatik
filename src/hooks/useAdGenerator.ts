@@ -3,7 +3,6 @@ import {
   AdStudioSettings,
   AdOutput,
   AdTone,
-  AdFormat,
   DEFAULT_SETTINGS,
 } from '../types/adStudio';
 import { generateAd as generateAdService } from '../services/adGeneratorService';
@@ -42,7 +41,7 @@ export function useAdGenerator() {
       addToHistory(result);
     } catch (err: unknown) {
       if (!mountedRef.current) return;
-      const msg = err instanceof Error ? err.message : 'Reklam uretilemedi';
+      const msg = err instanceof Error ? err.message : 'Reklam üretilemedi';
       setError(msg);
     } finally {
       if (mountedRef.current) setIsGenerating(false);
@@ -93,15 +92,27 @@ export function useAdGenerator() {
     });
   }, []);
 
+  const setAllSettings = useCallback((newSettings: AdStudioSettings) => {
+    setSettings(newSettings);
+  }, []);
+
+  const updateOutput = useCallback((updated: AdOutput) => {
+    setOutput(updated);
+    addToHistory(updated);
+  }, [addToHistory]);
+
   return {
     step,
     setStep,
     nextStep,
     prevStep,
     settings,
+    setAllSettings,
     updateSettings,
     updateToneMix,
     output,
+    setOutput,
+    updateOutput,
     isGenerating,
     error,
     setError,

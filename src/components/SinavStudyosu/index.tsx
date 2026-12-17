@@ -6,7 +6,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSinavStore } from '../../store/useSinavStore';
 import { printService } from '../../utils/printService';
 import { generateExamViaAPI } from '../../services/sinavService';
-import { PrintConfig, DEFAULT_PRINT_CONFIG } from '../../types/sinav';
+import { PrintConfig, DEFAULT_PRINT_CONFIG, normalizePrintConfig, isSinav } from '../../types/sinav';
 import { KazanimPicker } from './KazanimPicker';
 import { SoruAyarlari } from './SoruAyarlari';
 import { SinavOnizleme } from './SinavOnizleme';
@@ -18,9 +18,9 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { useStudentStore } from '../../store/useStudentStore';
 import { useFascicleStore } from '../../store/useFascicleStore';
 import { ActivityType } from '../../types';
-import type { Soru, CevapAnahtari } from '../../types/sinav';
+import type { Student } from '../../types/student';
 
-import { logInfo, logError, logWarn } from '../../utils/logger.js';
+import { logError } from '../../utils/logger.js';
 type TabType = 'onizleme' | 'cevap-anahtari';
 
 const SectionHeader: React.FC<{ icon: string; title: string; badge?: string; isOpen: boolean; onToggle: () => void; }> = ({ icon, title, badge, isOpen, onToggle }) => (
@@ -72,10 +72,17 @@ const FmtBtn: React.FC<{
 );
 
 interface SinavStudyosuProps {
-  initialData?: any;
+  initialData?: unknown;
+  onBack?: () => void;
 }
 
-export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData }) => {
+/** unknown hydration girdisinden güvenli kayıt çıkarır (any yasak). */
+const asRecord = (value: unknown): Record<string, unknown> | null =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+
+export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData, onBack }) => {
   const {
     ayarlar,
     setSinif,
@@ -104,16 +111,23 @@ export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData }) => 
 
   // --- INITIAL DATA LOAD (HYDRATION) ---
   useEffect(() => {
-    if (initialData) {
-      const dataObj = initialData.content || initialData;
-      // In exams, the actual exam object is usually in data[0] or content.data[0]
-      const exam = dataObj.data?.[0] || dataObj.content?.[0] || (Array.isArray(dataObj) ? dataObj[0] : null);
+    if (!initialData) return;
+    const root = asRecord(initialData);
+    const dataObj = asRecord(root?.content) ?? root ?? asRecord(initialData);
+    // Sınav nesnesi genelde data[0], content[0] veya dizi kökündedir
+    const candidates: unknown[] = [];
+    if (dataObj) {
+      if (Array.isArray(dataObj.data)) candidates.push(...(dataObj.data as unknown[]));
+      if (Array.isArray(dataObj.content)) candidates.push(...(dataObj.content as unknown[]));
+    }
+    if (Array.isArray(initialData)) candidates.push(...(initialData as unknown[]));
 
-      if (exam) {
-        setAktifSinav(exam);
-        if (dataObj.printConfig) setPrintConfig(dataObj.printConfig);
-        setActiveTab('onizleme');
-      }
+    const exam = candidates.find(isSinav) ?? null;
+
+    if (exam) {
+      setAktifSinav(exam);
+      if (dataObj && 'printConfig' in dataObj) setPrintConfig(normalizePrintConfig(dataObj.printConfig));
+      setActiveTab('onizleme');
     }
   }, [initialData]);
 
@@ -191,8 +205,8 @@ export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData }) => 
         quality: 'high'
       });
       showSuccess('PDF indirildi!');
-    } catch (error: any) {
-      logError('İndirme hatası:', error);
+    } catch (error: unknown) {
+      logError('İndirme hatası:', { hata: error instanceof Error ? error.message : 'Bilinmeyen hata' });
       setError('PDF oluşturulurken bir hata oluştu.');
     } finally {
       setIsDownloading(false);
@@ -204,8 +218,8 @@ export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData }) => 
     setIsDownloading(true);
     try {
       await printService.generatePdf('#sinav-print-target', aktifSinav.baslik, { action: 'print' });
-    } catch (error: any) {
-      logError('Yazdırma hatası:', error);
+    } catch (error: unknown) {
+      logError('Yazdırma hatası:', { hata: error instanceof Error ? error.message : 'Bilinmeyen hata' });
       setError('Yazdırma başlatılamadı.');
     } finally {
       setIsDownloading(false);
@@ -274,7 +288,11 @@ export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData }) => 
     setIsSharing(true);
     try {
       const user = useAuthStore.getState().user;
-      await worksheetService.shareWorksheet(savedExamDocId, user?.id || '', (user as any)?.displayName || '', shareUserId.trim());
+      const displayName =
+        user && typeof user === 'object' && 'displayName' in user && typeof user.displayName === 'string'
+          ? user.displayName
+          : '';
+      await worksheetService.shareWorksheet(savedExamDocId, user?.id || '', displayName, shareUserId.trim());
       showSuccess('Sınav paylaşıldı!');
       setShowShareModal(false);
       setShareUserId('');
@@ -330,7 +348,7 @@ export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData }) => 
     ayarlar.soruDagilimi['acik-uclu'];
 
   return (
-    <div className="h-screen flex flex-col bg-[var(--bg-secondary)] font-sans overflow-hidden selection:bg-accent/20 selection:text-accent">
+    <div className="h-screen flex flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] font-lexend overflow-hidden selection:bg-accent/20 selection:text-accent">
 
       {/* Background Decor */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
@@ -339,16 +357,25 @@ export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData }) => 
       </div>
 
       {/* Header */}
-      <div className="flex-none px-6 py-3 border-b border-[var(--border-color)] bg-[var(--bg-paper)]/70 backdrop-blur-2xl flex items-center justify-between gap-4 z-50">
-        <div className="flex items-center gap-4">
-          <div className="w-10 h-10 bg-accent rounded-2xl flex items-center justify-center shadow-lg shadow-accent/20">
+      <div className="flex-none px-6 py-3 border-b border-[var(--border-color)] bg-[var(--bg-paper)]/85 backdrop-blur-2xl flex items-center justify-between gap-4 z-50 shadow-sm">
+        <div className="flex items-center gap-3">
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="w-10 h-10 rounded-xl flex items-center justify-center transition-all border border-[var(--border-color)] bg-[var(--bg-secondary)] hover:bg-[var(--bg-paper)] text-[var(--text-muted)] hover:text-accent shadow-sm"
+              title="Geri Dön"
+            >
+              <i className="fa-solid fa-arrow-left text-sm"></i>
+            </button>
+          )}
+          <div className="w-10 h-10 bg-accent rounded-2xl flex items-center justify-center shadow-lg shadow-accent/20 text-white font-bold">
             <span className="text-xl">📝</span>
           </div>
           <div>
             <h1 className="text-lg font-black text-[var(--text-primary)] tracking-tight leading-none">
-              Sınav Stüdyosu
+              Türkçe Sınav Stüdyosu
             </h1>
-            <p className="text-[10px] text-accent/80 font-bold uppercase tracking-widest mt-1 opacity-80">MEB 2024-2025 · AI Destekli</p>
+            <p className="text-[10px] text-accent/80 font-bold uppercase tracking-widest mt-1 opacity-80">MEB 2024-2025 · AI Destekli Sınav Mimarisi</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -359,9 +386,9 @@ export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData }) => 
             </div>
           )}
           {kazanimCount > 0 && (
-            <div className="px-3 py-1.5 rounded-xl bg-purple-50 border border-purple-100/50 flex items-center gap-2">
+            <div className="px-3 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-pulse" />
-              <span className="text-[11px] font-bold text-purple-700">{kazanimCount} Kazanım</span>
+              <span className="text-[11px] font-bold text-purple-400">{kazanimCount} Kazanım</span>
             </div>
           )}
           <div className="px-3 py-1.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)]/50 flex items-center gap-2">
@@ -441,7 +468,7 @@ export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData }) => 
               <div className={`transition-all duration-500 ease-in-out ${openSections.ayarlar ? 'max-h-none opacity-100' : 'max-h-0 opacity-0 overflow-hidden'}`}>
                 <div className="px-5 pb-5 pt-1">
                   {ayarlar.secilenKazanimlar.length > 0 ? (
-                    <SoruAyarlari ayarlar={ayarlar} onSoruDagilimiChange={setSoruDagilimi} onOzelKonuChange={(k) => setAyarlar({ ozelKonu: k })} />
+                    <SoruAyarlari ayarlar={ayarlar} onSoruDagilimiChange={setSoruDagilimi} onOzelKonuChange={(k) => setAyarlar({ ozelKonu: k })} printConfig={printConfig} onPrintConfigChange={updateConfig} />
                   ) : (
                     <div className="flex flex-col items-center justify-center py-8 border-2 border-dashed border-[var(--border-color)]/50 rounded-2xl bg-[var(--bg-primary)]">
                       <div className="w-12 h-12 rounded-full bg-[var(--bg-secondary)] flex items-center justify-center mb-3 text-2xl opacity-40">🎯</div>
@@ -467,9 +494,10 @@ export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData }) => 
             </div>
 
             {error && (
-              <div className="m-5 p-4 bg-red-50 border border-red-100 rounded-2xl text-[13px] text-red-600 font-medium flex items-start gap-3">
+              <div className="m-5 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl text-[13px] text-red-400 font-medium flex items-start gap-3">
                 <span className="text-lg leading-none">⚠️</span>
                 <span>{error}</span>
+                <button onClick={() => setError(null)} className="ml-auto text-red-400 hover:text-red-300">✕</button>
               </div>
             )}
 
@@ -533,7 +561,7 @@ export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData }) => 
             <div className="flex-none bg-accent/5 backdrop-blur-3xl border-b border-accent/10 px-6 py-2.5 flex flex-wrap items-center gap-x-8 gap-y-3 z-0 anim-slide-in shadow-[inset_0_8px_16px_-8px_rgba(0,0,0,0.05)]">
               <div className="flex items-center gap-2 bg-[var(--bg-paper)]/50 p-1 rounded-2xl border border-[var(--border-color)] shadow-sm backdrop-blur-md">
                 <span className="text-[9px] text-accent/70 font-black uppercase tracking-widest pl-2 pr-1">Tasarım</span>
-                <FmtBtn active={printConfig.fontFamily === 'helvetica'} onClick={() => updateConfig('fontFamily', 'helvetica')} title="Inter Fontu">Inter</FmtBtn>
+                <FmtBtn active={printConfig.fontFamily === 'helvetica'} onClick={() => updateConfig('fontFamily', 'helvetica')} title="Inter Yazı Tipi">Inter</FmtBtn>
                 <FmtBtn active={printConfig.fontFamily === 'times'} onClick={() => updateConfig('fontFamily', 'times')} title="Times New Roman">Times</FmtBtn>
                 <div className="w-px h-5 bg-accent/20 mx-1"></div>
                 {([9, 10, 11, 12] as const).map((s) => (
@@ -590,7 +618,7 @@ export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData }) => 
                     </div>
                   ) : (
                     <div className="bg-[var(--bg-paper)]/90 backdrop-blur-xl rounded-3xl p-8 shadow-xl border border-[var(--border-color)]">
-                      <CevapAnahtariComponent cevapAnahtari={aktifSinav.cevapAnahtari} sinavBaslik={aktifSinav.baslik} />
+                      <CevapAnahtariComponent cevapAnahtari={aktifSinav.cevapAnahtari} sinavBaslik={aktifSinav.baslik} config={printConfig} />
                     </div>
                   )}
                 </div>
@@ -621,7 +649,7 @@ export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData }) => 
               <p className="text-sm text-[var(--text-muted)]">Henüz öğrenci eklenmemiş. Lütfen önce öğrenci ekleyin.</p>
             ) : (
               <div className="space-y-2 max-h-80 overflow-y-auto">
-                {useStudentStore.getState().students.map((s: any) => (
+                {useStudentStore.getState().students.map((s: Student) => (
                   <button
                     key={s.id}
                     onClick={() => handleAssignToStudent(s.id, s.name)}

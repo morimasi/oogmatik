@@ -1,6 +1,7 @@
 import React from 'react';
 import { CoverPageSettings, WatermarkSettings } from '../../types/fascicle';
 import { Student } from '../../types';
+import { sanitizeSvgMarkup } from '../../utils/fascicleSecurity';
 
 
 interface FascicleCoverPageProps {
@@ -317,8 +318,8 @@ export const FascicleCoverPage: React.FC<FascicleCoverPageProps> = ({ settings, 
         )
       )}
 
-      {/* Theme Decorations */}
-      {themeConfig.getDecorations(palette, settings.customSvgDecorations)}
+      {/* Theme Decorations — AI SVG'si sanitize edilmeden basılmaz (XSS koruması) */}
+      {themeConfig.getDecorations(palette, sanitizeSvgMarkup(settings.customSvgDecorations))}
 
       {/* Curved top accent line */}
       <div className="absolute top-0 left-0 right-0 z-[1] pointer-events-none">
@@ -526,7 +527,19 @@ export const FascicleCoverPage: React.FC<FascicleCoverPageProps> = ({ settings, 
                   boxShadow: `0 4px 12px ${palette.glow}`,
                 }}
               >
-                <i className="fa-solid fa-qrcode text-2xl" style={{ color: palette.dark, opacity: 0.7 }} />
+                <img
+                  src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=https%3A%2F%2Fbdmind.com"
+                  alt="QR Kod"
+                  className="w-12 h-12 object-contain opacity-85"
+                  crossOrigin="anonymous"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    target.style.display = 'none';
+                    const fallback = target.nextElementSibling as HTMLElement | null;
+                    if (fallback) fallback.style.display = 'block';
+                  }}
+                />
+                <i className="fa-solid fa-qrcode text-2xl" style={{ color: palette.dark, opacity: 0.7, display: 'none' }} />
               </div>
               <div className="text-[8px] font-bold tracking-[0.18em]" style={{ color: palette.text, opacity: 0.4 }}>
                 Düzenlenme Tarihi

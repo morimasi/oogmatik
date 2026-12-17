@@ -17,7 +17,7 @@ import {
 import {
     generateHizliOkumaOffline,
 } from '../../src/services/offlineGenerators/sariKitap/hizliOkuma.offline';
-import { generateOffline } from '../../src/services/offlineGenerators/sariKitap';
+import { generateOffline } from '../../src/services/offlineGenerators/sariKitap/index';
 import { createDefaultConfig } from '../../src/store/useSariKitapStore';
 import type { SariKitapGeneratedContent, PencereConfig, NoktaConfig, KopruConfig, CiftMetinConfig, BellekConfig, HizliOkumaConfig } from '../../src/types/sariKitap';
 
@@ -30,7 +30,7 @@ function expectValidContent(content: SariKitapGeneratedContent) {
     expect(content.heceRows).toBeDefined();
     expect(Array.isArray(content.heceRows)).toBe(true);
     expect(content.generatedAt).toBeTruthy();
-    expect(content.model).toBe('gemini-2.5-flash');
+    expect(['gemini-2.5-flash', 'gemini-2.5-flash-lite']).toContain(content.model);
 }
 
 describe('Pencere Offline Üretici', () => {

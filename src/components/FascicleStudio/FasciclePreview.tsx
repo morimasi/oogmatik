@@ -1,11 +1,9 @@
-import React, { Suspense, useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useFascicleStore } from '../../store/useFascicleStore';
 import { useFascicleTemplateStore, SavedFascicleTemplate } from '../../store/useFascicleTemplateStore';
-import { Eye, Smartphone, Monitor, Info, LayoutTemplate, BookTemplate, Save, Trash2, Check, Loader2, X, Droplets, Sparkles } from 'lucide-react';
+import { Eye, Smartphone, Monitor, LayoutTemplate, BookTemplate, Save, Trash2, Droplets, Sparkles } from 'lucide-react';
 import { fascicleAIEngine } from '../../services/fascicleAIEngine';
 import toast from 'react-hot-toast';
-import { SheetRenderer } from '../SheetRenderer';
-import { ActivityType, SingleWorksheetData, StyleSettings } from '../../types';
 import { WatermarkSettings } from '../../types/fascicle';
 import { FascicleCoverPage } from './FascicleCoverPage';
 import { FascicleTableOfContentsPage } from './FascicleTableOfContentsPage';
@@ -14,8 +12,8 @@ import { FasciclePageStyleToolbar } from './FasciclePageStyleToolbar';
 import { FascicleMultiPageRenderer } from './FascicleMultiPageRenderer';
 import { FascicleWatermarkSettingsModal } from './FascicleWatermarkSettingsModal';
 import { useStudentStore } from '../../store/useStudentStore';
+import { getFasciclePageCount } from '../../utils/fascicleContentNormalizer';
 import { v4 as uuidv4 } from 'uuid';
-import { normalizeFascicleContent, getFasciclePageCount } from '../../utils/fascicleContentNormalizer';
 
 const renderWatermark = (ws: WatermarkSettings) => {
   const opacityVal = Math.max(0.01, (ws.opacity || 5) / 100);
@@ -74,7 +72,7 @@ const renderWatermark = (ws: WatermarkSettings) => {
 };
 
 export const FasciclePreview: React.FC = () => {
-  const { items, metadata, setFascicle } = useFascicleStore();
+  const { items, metadata, setFascicle, executiveSummary, setExecutiveSummary } = useFascicleStore();
   const { templates, saveTemplate, deleteTemplate } = useFascicleTemplateStore();
   const { activeStudent } = useStudentStore();
   const [viewState, setViewState] = useState<'desktop' | 'mobile'>('desktop');
@@ -84,6 +82,7 @@ export const FasciclePreview: React.FC = () => {
   const [templateName, setTemplateName] = useState('');
   const [showWatermarkSettings, setShowWatermarkSettings] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
+  const [summaryLoading, setSummaryLoading] = useState(false);
 
   // Dinamik Toplam Sayfa ve Numaralandırma Hesabı
   const coverSettings = metadata.coverPageSettings || {
@@ -102,8 +101,10 @@ export const FasciclePreview: React.FC = () => {
   const isTocActive = isCoverActive && coverSettings.showTableOfContents !== false;
   const isSummaryActive = isCoverActive && coverSettings.showSummaryPage !== false;
 
-  let totalContentPages = items.reduce((sum, item) => sum + (item.pageCount || 1), 0);
-  let grandTotalPages = (isCoverActive ? 1 : 0) + (isTocActive ? 1 : 0) + totalContentPages + (isSummaryActive ? 1 : 0);
+  // Etkinliklerin ÜRETTİĞİ tüm sayfalar sayılır (çok sayfalı etkinlikler eksiksiz basılır)
+  const contentPageCounts = items.map(item => getFasciclePageCount(item));
+  const totalContentPages = contentPageCounts.reduce((sum, count) => sum + count, 0);
+  const grandTotalPages = (isCoverActive ? 1 : 0) + (isTocActive ? 1 : 0) + totalContentPages + (isSummaryActive ? 1 : 0);
 
   // Akıllı Başlangıç Numarası Hesabı
   let runningPageCounter = (isCoverActive ? 1 : 0) + (isTocActive ? 1 : 0);
@@ -146,6 +147,25 @@ export const FasciclePreview: React.FC = () => {
     toast.success(`"${tpl.title}" yüklendi!`);
   }, [setFascicle]);
 
+  // Faz 2 / FEA-4: AI Yönetici Özeti — dinamik üretim ve kalıcı saklama
+  const handleGenerateSummary = useCallback(async () => {
+    if (items.length === 0) {
+      toast.error('Özet oluşturmak için fasikülde en az bir etkinlik olmalı.');
+      return;
+    }
+    setSummaryLoading(true);
+    const toastId = toast.loading('AI pedagojik özet yazıyor...');
+    try {
+      const summary = await fascicleAIEngine.generateExecutiveSummary(metadata, items);
+      setExecutiveSummary(summary);
+      toast.success('AI yönetici özeti güncellendi.', { id: toastId });
+    } catch {
+      toast.error('AI özeti üretilemedi; mevcut not korunuyor.', { id: toastId });
+    } finally {
+      setSummaryLoading(false);
+    }
+  }, [items, metadata, setExecutiveSummary]);
+
   const handleDeleteTemplate = useCallback((e: React.MouseEvent, id: string) => {
     e.stopPropagation();
     deleteTemplate(id);
@@ -170,6 +190,7 @@ export const FasciclePreview: React.FC = () => {
                 onClick={() => setShowSaveConfirm(true)}
                 className="studio-icon-btn p-1.5 rounded-lg text-[var(--text-muted)] hover:text-emerald-400"
                 title="Fasikülü Şablon Olarak Kaydet"
+                aria-label="Fasikülü şablon olarak kaydet"
               >
                 <Save size={16} />
               </button>
@@ -181,6 +202,7 @@ export const FasciclePreview: React.FC = () => {
                 onClick={() => setShowTemplates(!showTemplates)}
                 className={`studio-icon-btn p-1.5 rounded-lg ${showTemplates ? 'text-[var(--accent-color)] border border-[var(--accent-muted)]' : ''}`}
                 title="Kayıtlı Fasikül Şablonları"
+                aria-label="Kayıtlı fasikül şablonlarını aç"
               >
                 <BookTemplate size={16} />
               </button>
@@ -273,6 +295,7 @@ export const FasciclePreview: React.FC = () => {
                 cursor: aiLoading || items.length === 0 ? 'not-allowed' : 'pointer',
               }}
               title={items.length === 0 ? 'Önce fasiküle aktivite ekleyin' : 'AI ile Kapak Oluştur (içeriğe göre)'}
+              aria-label={items.length === 0 ? 'AI kapak: önce aktivite ekleyin' : 'AI ile kapak tasarımı oluştur'}
             >
               <Sparkles size={16} className={aiLoading ? 'animate-spin' : ''} />
             </button>
@@ -282,6 +305,7 @@ export const FasciclePreview: React.FC = () => {
               onClick={() => setShowWatermarkSettings(true)}
               className={`studio-icon-btn p-1.5 rounded-lg ${metadata.watermarkSettings?.enabled ? 'text-[var(--accent-color)] border border-[var(--accent-muted)]' : ''}`}
               title="Filigran Ayarları"
+              aria-label="Filigran ayarlarını aç"
             >
               <Droplets size={16} />
             </button>
@@ -290,13 +314,19 @@ export const FasciclePreview: React.FC = () => {
             <button 
                onClick={() => setViewState('mobile')}
                className={`studio-icon-btn p-1.5 rounded-lg ${viewState === 'mobile' ? 'text-[var(--accent-color)] border border-[var(--accent-muted)]' : ''}`}
-               title="Mobil/Tablet Küçültülmüş Görünüm">
+               title="Mobil/Tablet Küçültülmüş Görünüm"
+               aria-label="Mobil görünüme geç"
+               aria-pressed={viewState === 'mobile'}>
+            
               <Smartphone size={16} />
             </button>
             <button 
                onClick={() => setViewState('desktop')}
                className={`studio-icon-btn p-1.5 rounded-lg ${viewState === 'desktop' ? 'text-[var(--accent-color)] border border-[var(--accent-muted)]' : ''}`}
-               title="Gerçek Baskı Görünümü">
+               title="Gerçek Baskı Görünümü"
+               aria-label="Baskı (masaüstü) görünümüne geç"
+               aria-pressed={viewState === 'desktop'}>
+            
               <Monitor size={16} />
             </button>
          </div>
@@ -357,13 +387,16 @@ export const FasciclePreview: React.FC = () => {
                   items={items} 
                   metadata={metadata} 
                   student={activeStudent} 
+                  pageNumber={isCoverActive ? 2 : 1}
+                  firstContentPageNumber={(isCoverActive ? 1 : 0) + 1 + 1}
+                  totalPages={grandTotalPages}
                 />
               )}
 
               {/* İÇERİK SAYFALARI (Items) - FascicleMultiPageRenderer ile Esnek Kırılım */}
               {items.length > 0 ? items.map((item, index) => {
-                runningPageCounter += 1;
                 const currentPageNumber = runningPageCounter;
+                runningPageCounter += contentPageCounts[index];
 
                 return (
                   <FascicleMultiPageRenderer
@@ -395,6 +428,9 @@ export const FasciclePreview: React.FC = () => {
                   metadata={metadata}
                   student={activeStudent}
                   totalPages={grandTotalPages}
+                  executiveSummary={executiveSummary}
+                  onGenerateSummary={handleGenerateSummary}
+                  isGeneratingSummary={summaryLoading}
                 />
               )}
           </div>

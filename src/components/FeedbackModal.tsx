@@ -5,7 +5,7 @@ import { feedbackService } from '../services/feedbackService';
 import { useAuthStore } from '../store/useAuthStore';
 import { motion, AnimatePresence } from 'framer-motion';
 
-import { logInfo, logError, logWarn } from '../utils/logger.js';
+import { logError } from '../utils/logger.js';
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -55,7 +55,7 @@ export const FeedbackModal = ({ isOpen, onClose, activityType, activityTitle }: 
       }, 3000);
 
     } catch (err) {
-      logError("Feedback send error:", err);
+      logError("Geri bildirim gönderileme hatası:", err);
       alert("Bir hata oluştu. Lütfen daha sonra tekrar deneyin.");
       setIsSending(false);
     }

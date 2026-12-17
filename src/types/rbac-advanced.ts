@@ -25,6 +25,7 @@ export type PermissionAction =
 export type PermissionModule =
   | 'activity-studio'
   | 'reading-studio'
+  | 'ai-okuma'
   | 'math-studio'
   | 'sinav-studyosu'
   | 'mat-sinav-studyosu'
@@ -55,11 +56,13 @@ export type PermissionModule =
   | 'premium-support'
   | 'about-us'
   | 'fascicle-studio'
+  | 'hybrid-studio'
   | 'developer-tools';
 
 export const MODULE_LABELS: Record<PermissionModule, string> = {
   'activity-studio': 'Etkinlik Havuzu',
   'reading-studio': 'Okuma Stüdyosu',
+  'ai-okuma': 'Canlı AI Okuma Koçu',
   'math-studio': 'Matematik Stüdyosu',
   'sinav-studyosu': 'Sınav Stüdyosu',
   'mat-sinav-studyosu': 'Matematik Sınav Stüdyosu',
@@ -90,7 +93,8 @@ export const MODULE_LABELS: Record<PermissionModule, string> = {
   'reports': 'Raporlar ve Çıktılar',
   'settings': 'Sistem Ayarları',
   'bep': 'BEP Yönetimi',
-  'fascicle-studio': 'Fasikül & Kitapçık Stüdyosu'
+  'fascicle-studio': 'Fasikül & Kitapçık Stüdyosu',
+  'hybrid-studio': 'Hibrit Belge & Vektör Stüdyosu'
 };
 
 // ─── Modül Kategorileri (RBAC IDE gruplama) ────────────────────────
@@ -99,7 +103,7 @@ export const MODULE_CATEGORIES: { id: string; label: string; modules: Permission
   {
     id: 'central-studios',
     label: 'Merkezi & Alan Stüdyoları',
-    modules: ['activity-studio', 'reading-studio', 'math-studio', 'sinav-studyosu', 'mat-sinav-studyosu', 'mat-problem-studyosu', 'super-turkce']
+    modules: ['activity-studio', 'reading-studio', 'ai-okuma', 'math-studio', 'sinav-studyosu', 'mat-sinav-studyosu', 'mat-problem-studyosu', 'super-turkce']
   },
   {
     id: 'assessment-studios',
@@ -109,7 +113,7 @@ export const MODULE_CATEGORIES: { id: string; label: string; modules: Permission
   {
     id: 'creative-studios',
     label: 'Yaratıcı Atölye Stüdyoları',
-    modules: ['super-studio', 'infographic-studio', 'sari-kitap', 'kelime-cumle', 'fascicle-studio']
+    modules: ['super-studio', 'infographic-studio', 'sari-kitap', 'kelime-cumle', 'fascicle-studio', 'hybrid-studio']
   },
   {
     id: 'tools-portals',
@@ -196,7 +200,7 @@ export const buildDefaultRBAC = (): RBACSettings => {
   ];
 
   const creativeStudios: PermissionModule[] = [
-    'super-studio', 'infographic-studio', 'sari-kitap', 'kelime-cumle', 'fascicle-studio'
+    'super-studio', 'infographic-studio', 'sari-kitap', 'kelime-cumle', 'fascicle-studio', 'hybrid-studio'
   ];
 
   const toolsPortals: PermissionModule[] = [
@@ -271,6 +275,64 @@ export const buildDefaultRBAC = (): RBACSettings => {
           canViewAnalytics: true,
           canExportData: true,
           maxDailyGenerations: 200
+        }
+      },
+      {
+        role: 'editor',
+        modules: allTeacherModules.map(m => buildModulePerm(m, ['view', 'create', 'edit', 'export'] as PermissionAction[], true)),
+        globalSettings: {
+          canAccessAdmin: false,
+          canManageUsers: false,
+          canViewAnalytics: true,
+          canExportData: true,
+          maxDailyGenerations: 200
+        }
+      },
+      {
+        role: 'parent',
+        modules: [
+          buildModulePerm('curriculum', ['view', 'export'] as PermissionAction[]),
+          buildModulePerm('students', ['view'] as PermissionAction[]),
+          buildModulePerm('shared-materials', ['view'] as PermissionAction[]),
+          buildModulePerm('activity-history', ['view'] as PermissionAction[]),
+          buildModulePerm('reports', ['view', 'export'] as PermissionAction[])
+        ],
+        globalSettings: {
+          canAccessAdmin: false,
+          canManageUsers: false,
+          canViewAnalytics: false,
+          canExportData: true,
+          maxDailyGenerations: 50
+        }
+      },
+      {
+        role: 'student',
+        modules: [
+          buildModulePerm('curriculum', ['view'] as PermissionAction[]),
+          buildModulePerm('shared-materials', ['view'] as PermissionAction[]),
+          buildModulePerm('activity-history', ['view'] as PermissionAction[])
+        ],
+        globalSettings: {
+          canAccessAdmin: false,
+          canManageUsers: false,
+          canViewAnalytics: false,
+          canExportData: false,
+          maxDailyGenerations: 20
+        }
+      },
+      {
+        role: 'user',
+        modules: [
+          buildModulePerm('curriculum', ['view'] as PermissionAction[]),
+          buildModulePerm('shared-materials', ['view'] as PermissionAction[]),
+          buildModulePerm('activity-history', ['view'] as PermissionAction[])
+        ],
+        globalSettings: {
+          canAccessAdmin: false,
+          canManageUsers: false,
+          canViewAnalytics: false,
+          canExportData: false,
+          maxDailyGenerations: 20
         }
       }
     ],

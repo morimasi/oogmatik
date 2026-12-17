@@ -1,17 +1,24 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search, ArrowLeft, Layers, Trash2, Eye, ChevronDown, Filter, FileText,
-  Share2, Printer, Download, AlertTriangle, CheckCircle, XCircle, ArrowUpDown,
-  Calendar, Type, Sparkles, ExternalLink, Loader2, Grid3X3
+  Share2, AlertTriangle, ArrowUpDown,
+  Calendar, Type, ExternalLink, Grid3X3, Sparkles, Printer, X, Download, Copy, BookPlus
 } from 'lucide-react';
 import { SavedWorksheet, SavedAssessment, Curriculum } from '../types';
+import type { GeneratedActivity } from '../types/visionStudio';
+import { getApprovedActivities } from '../services/visionStudio/activityRepository';
+import { A4Page } from './VisionStudio/preview/PreviewStep';
+import { useReactToPrint } from 'react-to-print';
 import { ACTIVITIES, ACTIVITY_CATEGORIES } from '../constants';
 import { useAuthStore } from '../store/useAuthStore';
 import { useToastStore } from '../store/useToastStore';
+import { useFascicleStore } from '../store/useFascicleStore';
+import { useRBAC } from '../hooks/useRBAC';
 import { worksheetService } from '../services/worksheetService';
 import { assessmentService } from '../services/assessmentService';
 import { curriculumService } from '../services/curriculumService';
+import { printService } from '../utils/printService';
 import { ShareModal } from './ShareModal';
 import { FeedbackModal } from './FeedbackModal';
 import { cn } from '../utils/tailwindUtils';
@@ -98,7 +105,37 @@ const GlassCard = ({
     </motion.div>
 );
 
-const MaterialCard = ({ item, onLoad, onDelete, onShare, onReport, onPrint, isReadOnly }: any) => {
+interface MaterialCardProps {
+    item: SavedWorksheet;
+    onLoad: (item: SavedWorksheet) => void;
+    onDelete?: (id: string) => void;
+    onShare?: (item: SavedWorksheet) => void;
+    onReport?: (item: SavedWorksheet) => void;
+    onPrint?: (item: SavedWorksheet) => void;
+    onDownloadPdf?: (item: SavedWorksheet) => void;
+    onDuplicate?: (item: SavedWorksheet) => void;
+    onAddToFascicle?: (item: SavedWorksheet) => void;
+    isReadOnly: boolean;
+    canDelete: boolean;
+    canExport: boolean;
+    canCreate: boolean;
+}
+
+const MaterialCard: React.FC<MaterialCardProps> = ({
+    item,
+    onLoad,
+    onDelete,
+    onShare,
+    onReport,
+    onPrint,
+    onDownloadPdf,
+    onDuplicate,
+    onAddToFascicle,
+    isReadOnly,
+    canDelete,
+    canExport,
+    canCreate,
+}) => {
     const [showActions, setShowActions] = useState(false);
     if (!item || !item.id) return null;
     
@@ -108,6 +145,7 @@ const MaterialCard = ({ item, onLoad, onDelete, onShare, onReport, onPrint, isRe
 
     const getGlowColor = () => categoryGlowGradient(cid);
     const iconFa = activityDef?.icon || item.icon || 'fa-solid fa-file-lines';
+    const pageCount = Array.isArray(item.worksheetData) ? item.worksheetData.length : 1;
 
     const handleActionClick = (e: React.MouseEvent, action: () => void) => {
         e.stopPropagation();
@@ -125,16 +163,22 @@ const MaterialCard = ({ item, onLoad, onDelete, onShare, onReport, onPrint, isRe
                 <motion.div 
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
-                    onClick={() => onLoad?.(item)}
+                    onClick={() => onLoad(item)}
                     className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] text-[var(--accent-color)] shadow-inner transition-all group-hover:border-[var(--accent-color)]/40 group-hover:shadow-[0_0_15px_rgba(var(--accent-rgb),0.2)]"
                 >
                     <i className={cn(iconFa, 'text-xl leading-none')} aria-hidden />
                 </motion.div>
                 
-                <div className="relative">
+                <div className="relative flex items-center gap-1.5">
+                    {item.studentProfile?.grade && (
+                        <span className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2 py-0.5 text-[9px] font-bold text-[var(--text-secondary)]">
+                            {item.studentProfile.grade}
+                        </span>
+                    )}
                     <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setShowActions(!showActions); }}
+                        aria-label="Materyal İşlemleri"
                         className={cn(
                             "flex h-9 w-9 items-center justify-center rounded-xl border border-transparent text-[var(--text-muted)] transition-all hover:bg-[var(--bg-secondary)] hover:border-[var(--border-color)] hover:text-[var(--text-primary)]",
                             showActions && "bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-primary)] shadow-sm"
@@ -157,38 +201,68 @@ const MaterialCard = ({ item, onLoad, onDelete, onShare, onReport, onPrint, isRe
                                     initial={{ opacity: 0, scale: 0.95, y: -10, x: 10 }}
                                     animate={{ opacity: 1, scale: 1, y: 0, x: 0 }}
                                     exit={{ opacity: 0, scale: 0.95, y: -10, x: 10 }}
-                                    className="absolute right-0 top-11 z-50 w-52 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-paper)]/95 p-1.5 shadow-2xl backdrop-blur-2xl ring-1 ring-black/[0.05]"
+                                    className="absolute right-0 top-11 z-50 w-56 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-paper)]/95 p-1.5 shadow-2xl backdrop-blur-2xl ring-1 ring-black/[0.05]"
                                 >
                                     <div className="px-3 py-2 mb-1 border-b border-[var(--border-color)]/50">
                                         <p className="text-[9px] font-black uppercase tracking-[0.15em] text-[var(--text-muted)]">Materyal İşlemleri</p>
                                     </div>
-                                    <button onClick={(e) => handleActionClick(e, () => onLoad?.(item))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[11px] font-bold text-[var(--text-primary)] hover:bg-[var(--accent-muted)] hover:text-[var(--accent-color)] transition-all group/btn">
+                                    <button type="button" onClick={(e) => handleActionClick(e, () => onLoad(item))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[11px] font-bold text-[var(--text-primary)] hover:bg-[var(--accent-muted)] hover:text-[var(--accent-color)] transition-all group/btn">
                                         <div className="w-6 h-6 rounded-lg bg-indigo-500/10 flex items-center justify-center group-hover/btn:bg-[var(--accent-color)] group-hover/btn:text-white transition-colors">
                                             <ExternalLink className="w-3.5 h-3.5" />
                                         </div>
-                                        Modülde Aç
+                                        Stüdyoda Aç & Düzenle
                                     </button>
-                                    <button onClick={(e) => handleActionClick(e, () => onLoad?.(item))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[11px] font-bold text-[var(--text-primary)] hover:bg-[var(--accent-muted)] hover:text-[var(--accent-color)] transition-all group/btn">
-                                        <div className="w-6 h-6 rounded-lg bg-zinc-500/10 flex items-center justify-center group-hover/btn:bg-[var(--accent-color)] group-hover/btn:text-white transition-colors">
-                                            <Eye className="w-3.5 h-3.5" />
-                                        </div>
-                                        İncele & Düzenle
-                                    </button>
-                                    <button onClick={(e) => handleActionClick(e, () => onShare?.(item))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[11px] font-bold text-[var(--text-primary)] hover:bg-sky-500/10 hover:text-sky-600 transition-all group/btn">
-                                        <div className="w-6 h-6 rounded-lg bg-sky-500/10 flex items-center justify-center group-hover/btn:bg-sky-500 group-hover/btn:text-white transition-colors">
-                                            <Share2 className="w-3.5 h-3.5" />
-                                        </div>
-                                        Paylaş (Link/Öğrenci)
-                                    </button>
-                                    <div className="my-1.5 h-px bg-[var(--border-color)]/60" />
-                                    <button onClick={(e) => handleActionClick(e, () => onReport?.(item))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[11px] font-bold text-amber-600 hover:bg-amber-500/10 transition-all group/btn">
-                                        <div className="w-6 h-6 rounded-lg bg-amber-500/10 flex items-center justify-center group-hover/btn:bg-amber-500 group-hover/btn:text-white transition-colors">
-                                            <AlertTriangle className="w-3.5 h-3.5" />
-                                        </div>
-                                        Sorun Bildir
-                                    </button>
-                                    {!isReadOnly && (
-                                        <button onClick={(e) => handleActionClick(e, () => onDelete?.(item.id))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[11px] font-bold text-rose-600 hover:bg-rose-500/10 transition-all group/btn">
+                                    {canExport && onPrint && (
+                                        <button type="button" onClick={(e) => handleActionClick(e, () => onPrint(item))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[11px] font-bold text-[var(--text-primary)] hover:bg-emerald-500/10 hover:text-emerald-600 transition-all group/btn">
+                                            <div className="w-6 h-6 rounded-lg bg-emerald-500/10 flex items-center justify-center group-hover/btn:bg-emerald-500 group-hover/btn:text-white transition-colors">
+                                                <Printer className="w-3.5 h-3.5" />
+                                            </div>
+                                            Yazdır
+                                        </button>
+                                    )}
+                                    {canExport && onDownloadPdf && (
+                                        <button type="button" onClick={(e) => handleActionClick(e, () => onDownloadPdf(item))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[11px] font-bold text-[var(--text-primary)] hover:bg-teal-500/10 hover:text-teal-600 transition-all group/btn">
+                                            <div className="w-6 h-6 rounded-lg bg-teal-500/10 flex items-center justify-center group-hover/btn:bg-teal-500 group-hover/btn:text-white transition-colors">
+                                                <Download className="w-3.5 h-3.5" />
+                                            </div>
+                                            PDF İndir
+                                        </button>
+                                    )}
+                                    {!isReadOnly && canCreate && onAddToFascicle && (
+                                        <button type="button" onClick={(e) => handleActionClick(e, () => onAddToFascicle(item))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[11px] font-bold text-[var(--text-primary)] hover:bg-purple-500/10 hover:text-purple-600 transition-all group/btn">
+                                            <div className="w-6 h-6 rounded-lg bg-purple-500/10 flex items-center justify-center group-hover/btn:bg-purple-500 group-hover/btn:text-white transition-colors">
+                                                <BookPlus className="w-3.5 h-3.5" />
+                                            </div>
+                                            Fasiküle Ekle
+                                        </button>
+                                    )}
+                                    {!isReadOnly && canCreate && onDuplicate && (
+                                        <button type="button" onClick={(e) => handleActionClick(e, () => onDuplicate(item))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[11px] font-bold text-[var(--text-primary)] hover:bg-amber-500/10 hover:text-amber-600 transition-all group/btn">
+                                            <div className="w-6 h-6 rounded-lg bg-amber-500/10 flex items-center justify-center group-hover/btn:bg-amber-500 group-hover/btn:text-white transition-colors">
+                                                <Copy className="w-3.5 h-3.5" />
+                                            </div>
+                                            Çoğalt (Kopyala)
+                                        </button>
+                                    )}
+                                    {!isReadOnly && onShare && (
+                                        <button type="button" onClick={(e) => handleActionClick(e, () => onShare(item))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[11px] font-bold text-[var(--text-primary)] hover:bg-sky-500/10 hover:text-sky-600 transition-all group/btn">
+                                            <div className="w-6 h-6 rounded-lg bg-sky-500/10 flex items-center justify-center group-hover/btn:bg-sky-500 group-hover/btn:text-white transition-colors">
+                                                <Share2 className="w-3.5 h-3.5" />
+                                            </div>
+                                            Paylaş (Link/Kişi)
+                                        </button>
+                                    )}
+                                    <div className="my-1 h-px bg-[var(--border-color)]/60" />
+                                    {onReport && (
+                                        <button type="button" onClick={(e) => handleActionClick(e, () => onReport(item))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[11px] font-bold text-amber-600 hover:bg-amber-500/10 transition-all group/btn">
+                                            <div className="w-6 h-6 rounded-lg bg-amber-500/10 flex items-center justify-center group-hover/btn:bg-amber-500 group-hover/btn:text-white transition-colors">
+                                                <AlertTriangle className="w-3.5 h-3.5" />
+                                            </div>
+                                            Sorun Bildir
+                                        </button>
+                                    )}
+                                    {!isReadOnly && canDelete && onDelete && (
+                                        <button type="button" onClick={(e) => handleActionClick(e, () => onDelete(item.id))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[11px] font-bold text-rose-600 hover:bg-rose-500/10 transition-all group/btn">
                                             <div className="w-6 h-6 rounded-lg bg-rose-500/10 flex items-center justify-center group-hover/btn:bg-rose-500 group-hover/btn:text-white transition-colors">
                                                 <Trash2 className="w-3.5 h-3.5" />
                                             </div>
@@ -203,39 +277,42 @@ const MaterialCard = ({ item, onLoad, onDelete, onShare, onReport, onPrint, isRe
             </div>
 
             <div 
-                onClick={() => onLoad?.(item)}
+                onClick={() => onLoad(item)}
                 className="relative z-10 flex flex-1 flex-col cursor-pointer"
             >
                 <div className="flex items-center gap-2 mb-1.5">
                     <span className={cn('h-1.5 w-1.5 rounded-full', categoryDotClass(cid))}></span>
-                    <span className="font-lexend text-[9px] font-black uppercase tracking-[0.18em] text-[var(--accent-color)] opacity-85">
+                    <span className="font-lexend text-[9px] font-black uppercase tracking-[0.18em] text-[var(--accent-color)] opacity-85 truncate">
                         {item.category?.id === 'workbook' || item.activityType === 'WORKBOOK'
                         ? 'Çalışma Kitapçığı'
                         : categoryDef?.title || item.category?.title || 'Genel materyal'}
                     </span>
                     {item.activityType && (
-                      <span className="ml-auto flex items-center gap-1 rounded-lg border border-[var(--accent-color)]/15 bg-[var(--accent-muted)] px-2 py-0.5 text-[8px] font-bold text-[var(--accent-color)] opacity-0 group-hover:opacity-100 transition-opacity">
+                      <span className="ml-auto flex items-center gap-1 rounded-lg border border-[var(--accent-color)]/15 bg-[var(--accent-muted)] px-2 py-0.5 text-[8px] font-bold text-[var(--accent-color)] opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                         <ExternalLink className="h-2.5 w-2.5" />
                         Aç
                       </span>
                     )}
                 </div>
-                <h3 className="font-lexend mb-2 line-clamp-2 text-[15px] font-black leading-snug text-[var(--text-primary)] group-hover:text-[var(--accent-color)] transition-colors">
+                <h3 className="font-lexend mb-1.5 line-clamp-2 text-[15px] font-black leading-snug text-[var(--text-primary)] group-hover:text-[var(--accent-color)] transition-colors">
                     {item.name}
                 </h3>
+                {activityDef?.title && (
+                    <p className="text-[10px] font-semibold text-[var(--text-muted)] truncate mb-1">
+                        {activityDef.title}
+                    </p>
+                )}
                 
-                <div className="font-lexend mt-auto pt-4 border-t border-[var(--border-color)]/40 flex items-center justify-between text-[10px] font-bold text-[var(--text-muted)]">
+                <div className="font-lexend mt-auto pt-3 border-t border-[var(--border-color)]/40 flex items-center justify-between text-[10px] font-bold text-[var(--text-muted)]">
                     <div className="flex items-center gap-1.5 bg-[var(--bg-secondary)]/50 px-2.5 py-1 rounded-full border border-[var(--border-color)]/30">
                         <i className="fa-regular fa-calendar-check opacity-70"></i>
                         {item.createdAt ? new Date(item.createdAt).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' }) : '—'}
                     </div>
                     
-                    {item.pageCount && (
-                         <div className="flex items-center gap-1.5">
-                            <i className="fa-solid fa-file-invoice opacity-50"></i>
-                            <span>{item.pageCount} Sayfa</span>
-                         </div>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                        <i className="fa-solid fa-file-invoice opacity-50"></i>
+                        <span>{pageCount} Sayfa</span>
+                    </div>
 
                     <div className="flex items-center gap-1 text-emerald-500">
                         <i className="fa-solid fa-cloud-arrow-up opacity-70"></i>
@@ -247,7 +324,15 @@ const MaterialCard = ({ item, onLoad, onDelete, onShare, onReport, onPrint, isRe
     );
 };
 
-const ReportCard = ({ item, onLoad, onDelete, isReadOnly }: any) => {
+interface ReportCardProps {
+    item: SavedAssessment;
+    onLoad: (item: SavedAssessment) => void;
+    onDelete?: (id: string) => void;
+    isReadOnly: boolean;
+    canDelete: boolean;
+}
+
+const ReportCard: React.FC<ReportCardProps> = ({ item, onLoad, onDelete, isReadOnly, canDelete }) => {
     if (!item || !item.id) return null;
     return (
         <GlassCard className="flex h-72 cursor-default flex-col p-6 hover:translate-y-0">
@@ -258,10 +343,10 @@ const ReportCard = ({ item, onLoad, onDelete, isReadOnly }: any) => {
                     <i className="fa-solid fa-clipboard-list text-xl text-[var(--accent-color)] mb-0.5"></i>
                     <span className="text-[9px] font-black uppercase tracking-tighter text-[var(--text-muted)]">Rapor</span>
                 </div>
-                {!isReadOnly && (
+                {!isReadOnly && canDelete && onDelete && (
                     <button
                       type="button"
-                      onClick={(e) => { e.stopPropagation(); onDelete?.(item.id); }}
+                      onClick={(e) => { e.stopPropagation(); onDelete(item.id); }}
                       className="rounded-lg p-2 text-[var(--text-muted)] transition-colors hover:bg-red-500/10 hover:text-red-500"
                       aria-label="Sil"
                     >
@@ -291,7 +376,7 @@ const ReportCard = ({ item, onLoad, onDelete, isReadOnly }: any) => {
 
             <button
                 type="button"
-                onClick={() => onLoad?.(item)}
+                onClick={() => onLoad(item)}
                 className="font-lexend mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] py-2.5 text-xs font-bold text-[var(--text-primary)] transition-all hover:border-[var(--accent-color)]/35 hover:bg-[var(--accent-muted)]"
             >
                 <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden /> Raporu aç
@@ -300,10 +385,18 @@ const ReportCard = ({ item, onLoad, onDelete, isReadOnly }: any) => {
     );
 };
 
-const PlanCard = ({ item, onLoad, onDelete, isReadOnly }: any) => {
+interface PlanCardProps {
+    item: Curriculum;
+    onLoad: (item: Curriculum) => void;
+    onDelete?: (id: string) => void;
+    isReadOnly: boolean;
+    canDelete: boolean;
+}
+
+const PlanCard: React.FC<PlanCardProps> = ({ item, onLoad, onDelete, isReadOnly, canDelete }) => {
     if (!item || !item.id) return null;
     return (
-        <GlassCard onClick={() => onLoad?.(item)} className="relative flex h-64 flex-col overflow-hidden p-6">
+        <GlassCard onClick={() => onLoad(item)} className="relative flex h-64 flex-col overflow-hidden p-6">
             <div className="absolute -right-4 -top-4 p-8 text-[var(--accent-color)] opacity-[0.07]">
                 <i className="fa-solid fa-user-graduate text-[120px]"></i>
             </div>
@@ -313,10 +406,10 @@ const PlanCard = ({ item, onLoad, onDelete, isReadOnly }: any) => {
                     <div className="rounded-lg border border-[var(--accent-color)]/25 bg-[var(--accent-muted)] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[var(--accent-color)]">
                         {item.durationDays} günlük plan
                     </div>
-                    {!isReadOnly && (
+                    {!isReadOnly && canDelete && onDelete && (
                          <button
                             type="button"
-                            onClick={(e) => { e.stopPropagation(); onDelete?.(item.id); }}
+                            onClick={(e) => { e.stopPropagation(); onDelete(item.id); }}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-red-500/10 hover:text-red-500"
                             aria-label="Sil"
                         >
@@ -340,6 +433,157 @@ const PlanCard = ({ item, onLoad, onDelete, isReadOnly }: any) => {
             </div>
         </GlassCard>
     );
+};
+
+const VISION_CATEGORIES = [
+  { id: 'all', title: 'Tüm Vision Etkinlikleri' },
+  { id: 'matematik', title: 'Matematik' },
+  { id: 'turkce', title: 'Türkçe' },
+  { id: 'fen', title: 'Fen Bilimleri' },
+  { id: 'sosyal', title: 'Sosyal Bilgiler' },
+  { id: 'ingilizce', title: 'İngilizce' },
+  { id: 'diger', title: 'Diğer' },
+];
+
+const VisionModalViewer: React.FC<{
+  activity: GeneratedActivity | null;
+  isOpen: boolean;
+  onClose: () => void;
+}> = ({ activity, isOpen, onClose }) => {
+  const [showAnswerKey, setShowAnswerKey] = useState(false);
+  const printRef = useRef<HTMLDivElement>(null);
+
+  const handlePrint = useReactToPrint({
+    contentRef: printRef,
+    documentTitle: activity?.title || 'Vision_Etkinlik',
+  });
+
+  if (!isOpen || !activity) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={onClose}>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        onClick={(e) => e.stopPropagation()}
+        className="relative max-h-[92vh] w-full max-w-4xl overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-paper)] shadow-2xl flex flex-col"
+      >
+        <div className="flex items-center justify-between border-b border-[var(--border-color)] px-6 py-4 bg-[var(--bg-secondary)]/60">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-lg bg-indigo-500/15 px-2 py-0.5 text-[10px] font-black uppercase text-indigo-500">Vision Etkinliği</span>
+              <span className="text-xs text-[var(--text-muted)] font-medium">· {activity.grade} · {activity.subject}</span>
+            </div>
+            <h3 className="font-lexend text-base font-bold text-[var(--text-primary)] mt-0.5">{activity.title}</h3>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowAnswerKey(!showAnswerKey)}
+              className={cn(
+                "rounded-xl border px-3 py-1.5 text-xs font-bold transition-all",
+                showAnswerKey ? "border-amber-400 bg-amber-500/10 text-amber-500" : "border-[var(--border-color)] text-[var(--text-muted)] hover:bg-[var(--bg-secondary)]"
+              )}
+            >
+              {showAnswerKey ? '🔑 Cevaplar Açık' : '🔑 Cevap Anahtarı'}
+            </button>
+            <button
+              onClick={() => handlePrint()}
+              className="flex items-center gap-1.5 rounded-xl bg-[var(--accent-color)] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:opacity-90"
+            >
+              <Printer className="h-3.5 w-3.5" /> Yazdır / PDF
+            </button>
+            <button
+              onClick={onClose}
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="custom-scrollbar flex-1 overflow-y-auto p-6 bg-slate-100 dark:bg-slate-900/60 flex justify-center">
+          <div className="shadow-xl rounded-sm">
+            <A4Page
+              ref={printRef}
+              activity={activity}
+              showAnswerKey={showAnswerKey}
+              isEditMode={false}
+            />
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
+const VisionMaterialCard: React.FC<{
+  item: GeneratedActivity;
+  onPreview: (item: GeneratedActivity) => void;
+}> = ({ item, onPreview }) => {
+  if (!item || !item.id) return null;
+
+  return (
+    <GlassCard className="h-64 flex flex-col p-5 group relative overflow-hidden transition-all duration-500 hover:shadow-2xl">
+      <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 via-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+
+      <div className="relative z-10 flex justify-between items-start mb-3">
+        <motion.div
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={() => onPreview(item)}
+          className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-500 shadow-inner"
+        >
+          <Sparkles className="h-6 w-6" />
+        </motion.div>
+
+        <div className="flex items-center gap-1.5">
+          <span className={cn(
+            "rounded-lg px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider",
+            item.difficulty === 'kolay' ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/20' :
+            item.difficulty === 'orta' ? 'bg-amber-500/15 text-amber-500 border border-amber-500/20' :
+            'bg-rose-500/15 text-rose-500 border border-rose-500/20'
+          )}>
+            {item.difficulty}
+          </span>
+          <span className="rounded-lg bg-[var(--bg-secondary)] px-2 py-0.5 text-[9px] font-bold text-[var(--text-secondary)] border border-[var(--border-color)]">
+            {item.grade}
+          </span>
+        </div>
+      </div>
+
+      <div onClick={() => onPreview(item)} className="relative z-10 flex flex-1 flex-col cursor-pointer">
+        <div className="flex items-center gap-2 mb-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.5)]"></span>
+          <span className="font-lexend text-[9px] font-black uppercase tracking-[0.18em] text-indigo-500">
+            {item.subject} · {item.category}
+          </span>
+        </div>
+
+        <h3 className="font-lexend mb-1 line-clamp-2 text-[14px] font-black leading-snug text-[var(--text-primary)] group-hover:text-indigo-500 transition-colors">
+          {item.title}
+        </h3>
+
+        {item.pedagogicalNote && (
+          <p className="line-clamp-2 text-[11px] text-[var(--text-muted)] italic leading-relaxed">
+            {item.pedagogicalNote}
+          </p>
+        )}
+
+        <div className="font-lexend mt-auto pt-3 border-t border-[var(--border-color)]/40 flex items-center justify-between text-[10px] font-bold text-[var(--text-muted)]">
+          <div className="flex items-center gap-1.5 bg-[var(--bg-secondary)]/50 px-2.5 py-1 rounded-full border border-[var(--border-color)]/30">
+            <Calendar className="h-3 w-3 opacity-70" />
+            {item.createdAt ? new Date(item.createdAt).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' }) : '—'}
+          </div>
+
+          <div className="flex items-center gap-1 text-indigo-500 font-semibold group-hover:translate-x-0.5 transition-transform">
+            <Eye className="h-3.5 w-3.5" />
+            <span>İncele / Yazdır</span>
+          </div>
+        </div>
+      </div>
+    </GlassCard>
+  );
 };
 
 // --- Main View ---
@@ -381,12 +625,18 @@ const ConfirmDialog = ({ isOpen, title, message, onConfirm, onCancel, confirmLab
 export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad, onBack, targetUserId }) => {
     const toast = useToastStore();
     const { user } = useAuthStore();
-    const [activeTab, setActiveTab] = useState<'materials' | 'reports' | 'plans'>('materials');
+    const { hasPermission } = useRBAC();
+    const canDelete = hasPermission('archive', 'delete');
+    const canExport = hasPermission('archive', 'export');
+    const canCreate = hasPermission('archive', 'create');
+    const [activeTab, setActiveTab] = useState<'materials' | 'reports' | 'plans' | 'vision'>('materials');
     const [activeCategory, setActiveCategory] = useState<string>('all');
 
     const [worksheets, setWorksheets] = useState<SavedWorksheet[]>([]);
     const [assessments, setAssessments] = useState<SavedAssessment[]>([]);
     const [plans, setPlans] = useState<Curriculum[]>([]);
+    const [visionActivities, setVisionActivities] = useState<GeneratedActivity[]>([]);
+    const [selectedVisionActivity, setSelectedVisionActivity] = useState<GeneratedActivity | null>(null);
     const [materialsTotal, setMaterialsTotal] = useState(0);
 
     const [loading, setLoading] = useState(true);
@@ -419,6 +669,7 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
             setWorksheets([]);
             setAssessments([]);
             setPlans([]);
+            setVisionActivities([]);
             setPage(0);
             loadData(0);
         }
@@ -449,6 +700,12 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
                 const plData = await curriculumService.getUserCurriculums(effectiveUserId!);
                 setPlans(plData);
                 setHasMore(false);
+            } else if (activeTab === 'vision') {
+                const visionData = await getApprovedActivities(
+                    activeCategory === 'all' ? undefined : activeCategory
+                );
+                setVisionActivities(visionData);
+                setHasMore(false);
             }
         } catch (e: unknown) {
             logError(e instanceof Error ? e : String(e));
@@ -474,6 +731,7 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
                 if (!effectiveUserId) return;
                 await worksheetService.deleteWorksheet(id, effectiveUserId);
                 setWorksheets(prev => prev.filter(i => i.id !== id));
+                setMaterialsTotal(prev => Math.max(0, prev - 1));
             } else if (type === 'plans') {
                 await curriculumService.deleteCurriculum(id);
                 setPlans(prev => prev.filter(i => i.id !== id));
@@ -492,33 +750,76 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
         }
     };
 
+    const handlePrintOrDownload = (item: SavedWorksheet, action: 'print' | 'download') => {
+        onLoad(item);
+        toast.info(action === 'download' ? 'PDF hazırlanıyor...' : 'Yazdırma önizlemesi hazırlanıyor...');
+        setTimeout(() => {
+            const targetSelector = '#print-container, #print-target, #worksheet-preview-root, .worksheet-page, #math-canvas-container .math-canvas-page, #sinav-print-target, #mat-sinav-print-inner';
+            printService.generatePdf(targetSelector, item.name || 'bdmind_Materyal', { action }).catch((err) => {
+                logError(err instanceof Error ? err : String(err));
+            });
+        }, 900);
+    };
+
+    const handleDuplicateWorksheet = async (item: SavedWorksheet) => {
+        if (!user || isReadOnly) return;
+        try {
+            const cloned = await worksheetService.duplicateWorksheet(item.id, user.id);
+            setWorksheets(prev => [cloned, ...prev]);
+            setMaterialsTotal(prev => prev + 1);
+            toast.success(`"${cloned.name}" arşivinize kopyalandı.`);
+        } catch (err) {
+            logError(err instanceof Error ? err : String(err));
+            toast.error('Materyal kopyalanırken bir hata oluştu.');
+        }
+    };
+
+    const handleAddToFascicle = (item: SavedWorksheet) => {
+        const { addItem, items } = useFascicleStore.getState();
+        addItem({
+            id: crypto.randomUUID(),
+            type: item.activityType,
+            difficulty: 'Orta',
+            pageCount: Array.isArray(item.worksheetData) ? item.worksheetData.length : 1,
+            order: items.length,
+            content: item.worksheetData,
+        });
+        toast.success(`"${item.name}" Fasikül & Kitapçık stüdyosuna eklendi!`);
+    };
+
     const filteredItems = useMemo(() => {
         const query = debouncedSearchQuery.toLowerCase();
-        let items: any[];
+        const dir = sortDir === 'desc' ? -1 : 1;
+        type SortableItem = { createdAt?: string; name?: string; studentName?: string; title?: string };
+        const sortFn = <T extends SortableItem>(arr: T[]): T[] =>
+            [...arr].sort((a, b) => {
+                const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                const nameA = (a.name || a.studentName || a.title || '').toLowerCase();
+                const nameB = (b.name || b.studentName || b.title || '').toLowerCase();
+                if (sortBy === 'date') return (dateA - dateB) * dir;
+                return nameA.localeCompare(nameB) * dir;
+            });
+
         if (activeTab === 'materials') {
-            items = worksheets.filter(item => item && (item.name || '').toLowerCase().includes(query));
-        } else if (activeTab === 'reports') {
-            items = assessments.filter(item => item && (item.studentName || '').toLowerCase().includes(query));
-        } else if (activeTab === 'plans') {
-            items = plans.filter(item => item && (item.studentName || '').toLowerCase().includes(query));
-        } else {
-            items = [];
+            return sortFn(worksheets.filter(item => item && (item.name || '').toLowerCase().includes(query)));
         }
-        return items.sort((a, b) => {
-            const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-            const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-            const nameA = (a.name || a.studentName || '').toLowerCase();
-            const nameB = (b.name || b.studentName || '').toLowerCase();
-            const dir = sortDir === 'desc' ? -1 : 1;
-            if (sortBy === 'date') return (dateA - dateB) * dir;
-            return nameA.localeCompare(nameB) * dir;
-        });
-    }, [activeTab, debouncedSearchQuery, worksheets, assessments, plans, sortBy, sortDir]);
+        if (activeTab === 'reports') {
+            return sortFn(assessments.filter(item => item && (item.studentName || '').toLowerCase().includes(query)));
+        }
+        if (activeTab === 'plans') {
+            return sortFn(plans.filter(item => item && (item.studentName || '').toLowerCase().includes(query)));
+        }
+        return sortFn(
+            visionActivities.filter(item => item && `${item.title || ''} ${item.subject || ''}`.toLowerCase().includes(query))
+        );
+    }, [activeTab, debouncedSearchQuery, worksheets, assessments, plans, visionActivities, sortBy, sortDir]);
 
     const tabs = [
         { id: 'materials' as const, label: 'Materyaller', icon: Layers, count: materialsTotal },
         { id: 'reports' as const, label: 'Raporlar', icon: FileText, count: assessments.length },
         { id: 'plans' as const, label: 'Eğitim Planları', icon: Grid3X3, count: plans.length },
+        { id: 'vision' as const, label: 'Vision Etkinlikleri', icon: Sparkles, count: visionActivities.length },
     ];
 
     if (!effectiveUserId && !loading) {
@@ -648,6 +949,35 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
                         </div>
                     </div>
                 )}
+
+                {activeTab === 'vision' && (
+                    <div className="mt-2 flex min-h-0 flex-1 flex-col border-t border-[var(--border-color)] pt-6">
+                        <div className="mb-4 flex items-center justify-between px-2">
+                            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)]">Vision kategorileri</h4>
+                            <Sparkles className="h-3.5 w-3.5 text-indigo-500 opacity-80" aria-hidden />
+                        </div>
+                        <div className="custom-scrollbar flex flex-1 flex-col space-y-1 overflow-y-auto pb-6 pr-1">
+                            {VISION_CATEGORIES.map((cat) => (
+                                <button
+                                    type="button"
+                                    key={cat.id}
+                                    onClick={() => setActiveCategory(cat.id)}
+                                    className={cn(
+                                        'w-full rounded-xl border px-4 py-2.5 text-left text-xs transition-all',
+                                        activeCategory === cat.id
+                                            ? 'border-indigo-500/40 bg-indigo-500/10 font-bold text-indigo-500 shadow-sm'
+                                            : 'border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-paper)] hover:text-[var(--text-secondary)]',
+                                    )}
+                                >
+                                    {cat.title}
+                                </button>
+                            ))}
+                        </div>
+                        <p className="px-3 pb-2 text-[10px] leading-relaxed text-[var(--text-muted)] opacity-80">
+                            Yalnızca yönetici onayından geçmiş etkinlikler listelenir.
+                        </p>
+                    </div>
+                )}
             </div>
 
             <div className="relative z-10 flex min-w-0 flex-1 flex-col bg-[var(--bg-primary)]">
@@ -662,7 +992,7 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
                         </p>
                         <div className="flex flex-wrap items-baseline gap-3">
                             <h1 className="font-lexend text-3xl font-black tracking-tight text-[var(--text-primary)] md:text-4xl">
-                                {activeTab === 'materials' ? 'Materyaller' : activeTab === 'reports' ? 'Raporlar' : 'Eğitim planları'}
+                                {activeTab === 'materials' ? 'Materyaller' : activeTab === 'vision' ? 'Vision Etkinlikleri' : activeTab === 'reports' ? 'Raporlar' : 'Eğitim planları'}
                             </h1>
                             <span className="text-lg font-bold tabular-nums text-[var(--accent-color)] opacity-80">
                                 {filteredItems.length}
@@ -679,7 +1009,7 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
                             <Search className="ml-4 h-5 w-5 shrink-0 text-[var(--text-muted)] transition-colors group-focus-within:text-[var(--accent-color)]" aria-hidden />
                             <input
                                 type="search"
-                                placeholder={`${activeTab === 'materials' ? 'Materyal adı' : 'Öğrenci'} ara…`}
+                                placeholder={`${activeTab === 'materials' ? 'Materyal adı' : activeTab === 'vision' ? 'Etkinlik veya ders' : 'Öğrenci'} ara…`}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="font-lexend w-full border-none bg-transparent py-3.5 pl-3 pr-4 text-sm font-medium text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
@@ -740,7 +1070,9 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
                             <div className="max-w-sm px-4">
                                 <h3 className="font-lexend mb-2 text-xl font-bold text-[var(--text-primary)]">Kayıt yok</h3>
                                 <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                                    Arama veya seçtiğin kategoride sonuç çıkmadı. Farklı bir filtre deneyebilir veya yeni materyal üreterek arşive ekleyebilirsin.
+                                    {activeTab === 'vision'
+                                        ? 'Bu kategoride onaylanmış Vision etkinliği bulunmuyor. Öğretmenlerin gönderdiği etkinlikler yönetici onayından sonra burada görünür.'
+                                        : 'Arama veya seçtiğin kategoride sonuç çıkmadı. Farklı bir filtre deneyebilir veya yeni materyal üreterek arşive ekleyebilirsin.'}
                                 </p>
                             </div>
                         </motion.div>
@@ -751,34 +1083,49 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
                                 className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
                             >
                                 <AnimatePresence mode='popLayout'>
-                                    {activeTab === 'materials' && filteredItems.map((item: any) => (
+                                    {activeTab === 'materials' && (filteredItems as SavedWorksheet[]).map((item) => (
                                         <MaterialCard 
                                             key={item.id} 
                                             item={item} 
                                             onLoad={onLoad} 
                                             onDelete={(id: string) => setConfirmDelete({ id, type: 'materials' })} 
-                                            onShare={(item: any) => setShareModal({ isOpen: true, item })}
-                                            onReport={(item: any) => setFeedbackModal({ isOpen: true, item })}
-                                            onPrint={(item: any) => window.open(`/api/print/${item.id}`, '_blank') || onLoad(item)}
-                                            isReadOnly={isReadOnly} 
+                                            onShare={(ws) => setShareModal({ isOpen: true, item: ws })}
+                                            onReport={(ws) => setFeedbackModal({ isOpen: true, item: ws })}
+                                            onPrint={(ws) => handlePrintOrDownload(ws, 'print')}
+                                            onDownloadPdf={(ws) => handlePrintOrDownload(ws, 'download')}
+                                            onDuplicate={handleDuplicateWorksheet}
+                                            onAddToFascicle={handleAddToFascicle}
+                                            isReadOnly={isReadOnly}
+                                            canDelete={canDelete}
+                                            canExport={canExport}
+                                            canCreate={canCreate}
                                         />
                                     ))}
-                                    {activeTab === 'reports' && filteredItems.map((item: any) => (
+                                    {activeTab === 'reports' && (filteredItems as SavedAssessment[]).map((item) => (
                                         <ReportCard 
                                             key={item.id} 
                                             item={item} 
                                             onLoad={onLoad} 
                                             onDelete={(id: string) => setConfirmDelete({ id, type: 'reports' })} 
-                                            isReadOnly={isReadOnly} 
+                                            isReadOnly={isReadOnly}
+                                            canDelete={canDelete}
                                         />
                                     ))}
-                                    {activeTab === 'plans' && filteredItems.map((item: any) => (
+                                    {activeTab === 'plans' && (filteredItems as Curriculum[]).map((item) => (
                                         <PlanCard 
                                             key={item.id} 
                                             item={item} 
                                             onLoad={onLoad} 
                                             onDelete={(id: string) => setConfirmDelete({ id, type: 'plans' })} 
-                                            isReadOnly={isReadOnly} 
+                                            isReadOnly={isReadOnly}
+                                            canDelete={canDelete}
+                                        />
+                                    ))}
+                                    {activeTab === 'vision' && (filteredItems as GeneratedActivity[]).map((item) => (
+                                        <VisionMaterialCard
+                                            key={item.id}
+                                            item={item}
+                                            onPreview={(activity) => setSelectedVisionActivity(activity)}
                                         />
                                     ))}
                                 </AnimatePresence>
@@ -790,16 +1137,22 @@ export const SavedWorksheetsView: React.FC<SavedWorksheetsViewProps> = ({ onLoad
                                 onClose={() => setShareModal({ isOpen: false, item: null })}
                                 worksheetId={shareModal.item?.id}
                                 worksheetTitle={shareModal.item?.name}
-                                onShare={async (receiverIds) => {
+                                onShare={async (receiverIds, _permission, message) => {
                                     if (shareModal.item?.id && user) {
-                                        await worksheetService.shareWorksheet(shareModal.item.id, user.id, user.name, receiverIds);
+                                        await worksheetService.shareWorksheet(shareModal.item.id, user.id, user.name, receiverIds, message);
                                         toast.success("Paylaşım başarıyla gönderildi.");
                                         setShareModal({ isOpen: false, item: null });
                                     }
                                 }}
                             />
 
-                            {/* Feedback Modal Integration */}
+                            <VisionModalViewer
+    isOpen={!!selectedVisionActivity}
+    activity={selectedVisionActivity}
+    onClose={() => setSelectedVisionActivity(null)}
+/>
+
+{/* Feedback Modal Integration */}
                             <FeedbackModal 
                                 isOpen={feedbackModal.isOpen}
                                 onClose={() => setFeedbackModal({ isOpen: false, item: null })}

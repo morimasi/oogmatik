@@ -5,21 +5,10 @@
 
 import jsPDF from 'jspdf';
 import type { MatProblemSeti, ProblemDizgiAyarlari } from '../types/matProblem';
+import { pdfSafeText, stampPdfChrome } from './print/pdfChrome';
 
-const tr = (s: string): string =>
-    s
-        .replace(/İ/g, 'I')
-        .replace(/ı/g, 'i')
-        .replace(/Ğ/g, 'G')
-        .replace(/ğ/g, 'g')
-        .replace(/Ş/g, 'S')
-        .replace(/ş/g, 's')
-        .replace(/Ö/g, 'O')
-        .replace(/ö/g, 'o')
-        .replace(/Ü/g, 'U')
-        .replace(/ü/g, 'u')
-        .replace(/Ç/g, 'C')
-        .replace(/ç/g, 'c');
+/** Paylaşılan WinAnsi güvenli dönüşüm (Ç/Ö/Ü korunur). */
+const tr = pdfSafeText;
 
 export const generateProblemPDF = (problemSeti: MatProblemSeti, dizgiAyarlari?: ProblemDizgiAyarlari): void => {
     if (!problemSeti || !problemSeti.problemler || !Array.isArray(problemSeti.problemler)) {
@@ -53,11 +42,6 @@ export const generateProblemPDF = (problemSeti: MatProblemSeti, dizgiAyarlari?: 
     const getX = (offset = 0) => M + currentCol * (colW + colGap) + offset;
 
     const newPage = () => {
-        doc.setFontSize(8);
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(160);
-        doc.text(`Sayfa ${pageNum} — bdmind Matematik Problem Stüdyosu`, PAGE_W / 2, PAGE_H - 6, { align: 'center' });
-        doc.setTextColor(0);
         doc.addPage();
         pageNum++;
         y = M;
@@ -180,12 +164,6 @@ export const generateProblemPDF = (problemSeti: MatProblemSeti, dizgiAyarlari?: 
         y += 4;
     });
 
-    // Footer
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(160);
-    doc.text(`Sayfa ${pageNum} — bdmind Matematik Problem Stüdyosu`, PAGE_W / 2, PAGE_H - 6, { align: 'center' });
-
     // ── CEVAP ANAHTARI SAYFASI ──────────────────────────────────
     doc.addPage();
     pageNum++;
@@ -224,10 +202,14 @@ export const generateProblemPDF = (problemSeti: MatProblemSeti, dizgiAyarlari?: 
         y += 4;
     });
 
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(160);
-    doc.text(`Sayfa ${pageNum} — bdmind Matematik Problem Stüdyosu`, PAGE_W / 2, PAGE_H - 6, { align: 'center' });
+    // Tek biçimli marka alt bilgisi + doğru "Sayfa x / y" (tüm cevap sayfaları dahil)
+    stampPdfChrome(doc, {
+        title: problemSeti.baslik,
+        footerNote: 'bdmind Matematik Problem Studyosu',
+        pageNumbers: true,
+        marginMm: M,
+        footerBandMm: 0,
+    });
 
     const safeFileName = problemSeti.baslik.replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
     doc.save(`${safeFileName || 'matematik-problemleri'}.pdf`);

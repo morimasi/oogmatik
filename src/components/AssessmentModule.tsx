@@ -1,24 +1,25 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { ActivityType, SavedAssessment, ProfessionalAssessmentReport, SubTestResult, CognitiveDomain, ClinicalObservation, AssessmentRoadmapItem } from '../types';
+import { ActivityType, SavedAssessment, AssessmentReport, ProfessionalAssessmentReport, SubTestResult, CognitiveDomain, ClinicalObservation, AssessmentRoadmapItem } from '../types';
 import { useAuthStore } from '../store/useAuthStore';
 import { useStudentStore } from '../store/useStudentStore';
+import type { Student } from '../types/student';
 import { AssessmentEngine } from './assessment/AssessmentEngine';
 import { AssessmentReportViewer } from './AssessmentReportViewer';
 import { assessmentService } from '../services/assessmentService';
 import { generateAssessmentReport } from '../services/assessmentGenerator';
 import { ACTIVITIES } from '../constants';
-import { logInfo, logError, logWarn } from '../utils/logger.js';
+import { logError, logWarn } from '../utils/logger.js';
 import { useToastStore } from '../store/useToastStore';
 import { BrandedLoadingAnimation } from './shared/BrandedLoadingAnimation';
 
 interface AssessmentModuleProps {
     onBack: () => void;
     onSelectActivity: (id: ActivityType) => void;
-    onAutoGenerateWorkbook?: (report: any) => void;
+    onAutoGenerateWorkbook?: (report: AssessmentReport) => void;
 }
 
-import { DOMAINS, DOMAIN_COLORS, DOMAIN_ICON_COLORS, DOMAIN_ACTIVITY_MAP } from '../constants/assessmentConstants';
+import { DOMAINS, DOMAIN_COLORS, DOMAIN_ICON_COLORS, DOMAIN_ACTIVITY_MAP, ASSESSMENT_BATTERY_PRESETS } from '../constants/assessmentConstants';
 
 export const AssessmentModule = ({ onBack, onSelectActivity, onAutoGenerateWorkbook }: AssessmentModuleProps) => {
     const { user } = useAuthStore();
@@ -63,7 +64,7 @@ export const AssessmentModule = ({ onBack, onSelectActivity, onAutoGenerateWorkb
     }, [activeStudent, view]);
 
     const handleSelectExisting = (sid: string) => {
-        const s = students.find((x: any) => x.id === sid);
+        const s = students.find((x: Student) => x.id === sid);
         if (s) {
             setStudentId(s.id);
             setStudentName(s.name);
@@ -192,7 +193,7 @@ export const AssessmentModule = ({ onBack, onSelectActivity, onAutoGenerateWorkb
             aiReport = null;
         }
 
-        const fullReport: any = {
+        const fullReport: AssessmentReport = {
             professionalData,
             overallSummary: aiReport?.overallSummary || professionalData.overallRiskAnalysis.summary,
             scores: {
@@ -231,7 +232,8 @@ export const AssessmentModule = ({ onBack, onSelectActivity, onAutoGenerateWorkb
             try {
                 await assessmentService.saveAssessment(
                     user.id, studentName, studentGender, studentAge,
-                    activeStudent?.grade || '1. Sınıf', fullReport, studentId
+                    activeStudent?.grade || '1. Sınıf', fullReport, studentId,
+                    completedResults
                 );
             } catch (e) {
                 logError('Değerlendirme kaydedilemedi', { error: e as unknown as Error });
@@ -276,7 +278,7 @@ export const AssessmentModule = ({ onBack, onSelectActivity, onAutoGenerateWorkb
                                         className="w-full p-3 bg-white dark:bg-zinc-800 border border-indigo-200 dark:border-indigo-700 rounded-xl text-sm font-bold outline-none cursor-pointer"
                                     >
                                         <option value="">Yeni / Misafir Öğrenci</option>
-                                        {students.map((s: any) => <option key={s.id} value={s.id}>{s.name} ({s.grade})</option>)}
+                                        {students.map((s: Student) => <option key={s.id} value={s.id}>{s.name} ({s.grade})</option>)}
                                     </select>
                                 </div>
                             )}
@@ -319,10 +321,48 @@ export const AssessmentModule = ({ onBack, onSelectActivity, onAutoGenerateWorkb
                         </div>
 
                         <div className="bg-white dark:bg-zinc-800 p-6 rounded-2xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-                            <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-                                <i className="fa-solid fa-layer-group text-purple-500"></i> Uygulanacak Testler
-                                <span className="ml-auto text-xs font-bold text-zinc-400">{selectedDomains.length}/11 seçili</span>
-                            </h3>
+                            <div className="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 className="text-lg font-bold flex items-center gap-2">
+                                        <i className="fa-solid fa-layer-group text-purple-500"></i> Uygulanacak Testler
+                                    </h3>
+                                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                                        Hedefe uygun akıllı bataryayı seçin veya alanları özelleştirin.
+                                    </p>
+                                </div>
+                                <span className="text-xs font-bold px-3 py-1 bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-300 rounded-full border border-purple-200 dark:border-purple-800">
+                                    {selectedDomains.length}/11 alan seçili
+                                </span>
+                            </div>
+
+                            {/* Akıllı Paket Presets */}
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 mb-6">
+                                {ASSESSMENT_BATTERY_PRESETS.map((preset) => {
+                                    const isPresetActive = preset.domains.length === selectedDomains.length &&
+                                        preset.domains.every(d => selectedDomains.includes(d));
+                                    return (
+                                        <button
+                                            key={preset.id}
+                                            type="button"
+                                            onClick={() => setSelectedDomains(preset.domains)}
+                                            className={`p-2.5 rounded-xl border text-left transition-all duration-200 flex flex-col justify-between ${
+                                                isPresetActive
+                                                    ? 'border-indigo-500 bg-indigo-50/80 dark:bg-indigo-900/30 shadow-sm ring-1 ring-indigo-500'
+                                                    : 'border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600 bg-zinc-50/50 dark:bg-zinc-900/50'
+                                            }`}
+                                        >
+                                            <div className="flex items-center gap-2 mb-1.5">
+                                                <i className={`fa-solid ${preset.icon} text-xs ${isPresetActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-500'}`} />
+                                                <span className="text-xs font-black truncate">{preset.title}</span>
+                                            </div>
+                                            <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500">
+                                                {preset.badge}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
                             <div className="space-y-2">
                                 {DOMAINS.map(domain => {
                                     const isSelected = selectedDomains.includes(domain.id);

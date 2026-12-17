@@ -4,6 +4,7 @@ import { db } from '../../../services/firebaseClient';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { ClinicalNote } from './studentDashboardData';
 import { logError } from '../../../utils/logger';
+import { useCollaborativeNotes } from '../hooks/useCollaborativeNotes';
 
 interface ClinicalNotesModuleProps {
   studentId: string;
@@ -14,6 +15,7 @@ type NoteCategory = 'all' | 'baseline' | 'progress' | 'goal';
 
 export const ClinicalNotesModule = ({ studentId, studentName }: { studentId: string; studentName: string }) => {
   const { user } = useAuthStore();
+  const { isSynced: isCollabSynced } = useCollaborativeNotes(studentId ? `notes-${studentId}` : null);
   const [allNotes, setAllNotes] = useState<ClinicalNote[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<NoteCategory>('all');
@@ -222,7 +224,7 @@ export const ClinicalNotesModule = ({ studentId, studentName }: { studentId: str
                         {note.author}
                       </span>
                       <div className="flex gap-1">
-                        {note.tags.slice(0, 2).map((tag, i) => (
+                        {(note.tags || []).slice(0, 2).map((tag, i) => (
                           <span key={i} className="text-[8px] font-medium text-[var(--accent-color)] bg-[var(--accent-muted)] px-1.5 py-0.5 rounded">{tag}</span>
                         ))}
                         {note.tags.length > 2 && (

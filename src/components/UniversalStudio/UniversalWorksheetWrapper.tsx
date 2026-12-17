@@ -1,18 +1,16 @@
-// @ts-nocheck
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useCreativeStore } from '../../store/useCreativeStore';
 import { convertToLayoutItems } from './UniversalAdapter';
 import { UniversalCanvas } from './UniversalCanvas';
 import { UniversalPropertiesPanel } from './UniversalPropertiesPanel';
-import { SingleWorksheetData, ActivityType } from '../../types';
+import { SingleWorksheetData, ActivityType, StyleSettings } from '../../types';
 import { SheetRenderer } from '../SheetRenderer';
-import { useAppStore } from '../../store/useAppStore';
 
 interface UniversalWorksheetWrapperProps {
   worksheetData: SingleWorksheetData[];
   activityType: ActivityType | null;
   scale: number;
-  styleSettings: any;
+  styleSettings: StyleSettings;
 }
 
 const DesignModeToolbar = () => {
@@ -112,7 +110,7 @@ const DesignModeToolbar = () => {
         onClick={deleteSelected}
         disabled={!hasSelection}
         className="px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider bg-red-100 text-red-600 hover:bg-red-200 disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
-        title="Sil (Delete)"
+        title="Sil"
       >
         <i className="fa-solid fa-trash"></i>
         Sil
@@ -127,7 +125,7 @@ const UniversalWorksheetInner = ({
   scale,
   styleSettings,
 }: UniversalWorksheetWrapperProps) => {
-  const { setLayout, designMode, _setDesignMode } = useCreativeStore();
+  const { setLayout, designMode } = useCreativeStore();
   const [isAdapterRunning, setIsAdapterRunning] = useState(true);
 
   useEffect(() => {

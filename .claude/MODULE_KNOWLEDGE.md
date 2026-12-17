@@ -24,6 +24,8 @@
 11. [İnfografik Stüdyosu v3](#infografik-stüdyosu-v3)
 12. [Phase 4: Generative Engine (Otonom)](#phase-4-generative-engine)
 13. [Profesyonel Mesajlaşma Modülü](#mesajlaşma-modülü)
+14. [Grafik ve Vektörel Görsel Motoru (GraphicRenderer & Görsel Mimari)](#grafik-ve-vektörel-görsel-motoru)
+15. [PDF, Baskı ve Çıktı Motoru (PDFGenerator, jsPDF, @react-pdf & A4 Mimarisi)](#pdf-baskı-ve-çıktı-motoru)
 
 ---
 
@@ -134,16 +136,42 @@
 **Ana Bileşen**: `A4EditorPanel.tsx`
 
 **Alt Modüller**:
-- `ComponentLibrary.tsx` — Sürüklenebilir bileşen kütüphanesi
-- `ContentPanel.tsx` — İçerik paneli
-- `StylePanel.tsx` — Stil düzenleme paneli
+- `ComponentLibrary.tsx` — Bileşen kütüphanesi + 5 hazır sayfa şablonu + kişisel blok kütüphanesi (blok desteklemeyen legacy şablonlarda kapalı)
+- `LayersPanel.tsx` — Katman listesi: seçim, sıralama, gizle/kilitle/çoğalt/sil
+- `ContentPanel.tsx` — Türe özel içerik formları + JSON yedek editör + öğretmen katmanı (cevap anahtarı, inceleme yorumu)
+- `StylePanel.tsx` — Tipografi, aralık, kutu, renk, hızlı stil ön ayarları
+- `PagePanel.tsx` — A4 yönü, kenar boşluğu, kolon, tipografi, baskı, nüsha/kağıt ekonomisi, görüntüleme yardımcıları
+- `InsightsPanel.tsx` — Üretim denetimi (WCAG/disleksi), taşma-bölünme, cevap anahtarı, sürümler, yorumlar, dışa aktarma, performans
+- `CommandPalette.tsx` — Ctrl+K komut paleti (bileşen, şablon, sekme, çıktı komutları)
+- `controls.tsx` — Tema token'lı ortak panel kontrolleri
+- `services/a4StudioService.ts` — Denetim, cevap anahtarı türetme, şablonlar, metin bölme, Word/HTML çıktısı (saf)
+- `services/a4DraftService.ts` — Adlandırılmış sürümler + kişisel blok kütüphanesi (localStorage, JSON içe/dışa aktarma)
 
 **İşlevler**:
-1. **Sürükle-Bırak Bileşenler**: Metin kutusu, resim, şekiller, tablolar
-2. **Stil Özelleştirme**: Font, boyut, renk, hizalama
-3. **Katman Yönetimi**: Z-index ile öğeleri öne/arkaya alma
-4. **Kâğıt Boyutu Seçimi**: A4, Letter, B5 (DIN standartları)
-5. **Export**: PDF olarak kaydetme
+1. **Blok Düzenleme**: Akış (flow) düzeninde blok ekleme, sıralama (dnd-kit, kalıcı), çoğaltma, silme
+2. **Bileşen Bazlı Stil**: Punto, ağırlık, italik, süsleme (altı/üstü çizili), harf biçimi (BÜYÜK/küçük/başlık), hizalama, satır/harf/paragraf aralığı, iç-dış boşluk, kenarlık, köşe, arka plan, yazı rengi, saydamlık
+3. **Katman Yönetimi**: Gizleme (baskıda da gizli), kilitleme, çoklu seçim (Ctrl/Shift), stil kopyala-yapıştır
+4. **Sayfa Ayarları**: A4 dikey/yatay, kenar boşluğu (mm), kolon sayısı, içerik ölçeği, Lexend punto ölçeği, kağıt dokusu, alt bilgi
+5. **Düzenleme Konforu**: Geri al/yinele (40 adım), otomatik taslak (localStorage), Ctrl+Z/S/D/A/Esc/Del, cetvel, ızgara, güvenli baskı alanı, baskı önizleme modu
+6. **Export**: PDF, PNG, panoya kopyalama, V2 yazdırma (mevcut printService), vektörel PDF (tarayıcı baskı motoru), Word (.doc), seçili blokları panoya kopyalama
+7. **Satır İçi Düzenleme**: Sayfadaki metne çift tıkla → yerinde textarea; Ctrl+Enter uygula, Esc vazgeç (store: `editingBlockId`). Metin taşımayan bileşenlerde çift tıklama denetçiyi açar.
+7.1. **Sayfadan Tıkla-Düzenle**: Tasarımcı kapalıyken bile sayfadaki herhangi bir bileşene tıklamak `openBlockInspector(id)` ile paneli açar, bileşeni seçer ve İçerik araçlarını öne getirir. Kimliksiz üretilmiş bloklara kimlik, veri değişiminde bir kez ve geçmişi kirletmeden (`adoptBlockIds`) verilir; böylece ilk tıklama da çalışır.
+8. **Üretim Denetimi**: Punto < 14, satır yüksekliği < 1.4, WCAG kontrast < 4.5, alt metinsiz görsel, uzun paragraf, eksik cevap; her bulgu tek tık düzeltme önerir (`auditWorksheet`)
+9. **Cevap Anahtarı**: `off | overlay | appendix`; overlay yalnız düzenlemede rozet, appendix öğretmen nüshasında ayrı A4 sayfası (öğrenci çıktısına girmez)
+10. **Taşma/Bölünme Tanısı**: Renderer `ResizeObserver`/`offsetHeight` ile gerçek yükseklik ölçer, `diagnostics` store'una yazar; bölünen bloklar tüm parçalarıyla vurgulanır
+11. **Kağıt Ekonomisi**: N-up (yaprak başına 2 sayfa, print CSS `zoom`), kesme çizgileri, güvenli kenar boşluğu (mm) uyarısı
+12. **Sürümler**: Etkinlik başına 20 adlandırılmış anlık görüntü, geri yükleme, JSON dışa/içe aktarma (cihazlar arası taşıma); bulut kopyası arşive kaydetme ile
+13. **İnceleme Yorumları**: Blok bazlı `reviewComment` / `reviewResolved`; denetim panelinde açık yorum listesi ve "çözüldü" akışı
+14. **Performans Bütçesi**: Geçmiş 40 adımla sınırlı, ayrıca 4 MB bayt bütçesi aşılırsa en eski anlık görüntü düşer (`HISTORY_BYTE_BUDGET`)
+15. **Tablet/Dokunmatik**: `max-lg` alt sayfa (bottom sheet) paneli, 28 px dokunma hedefleri, araç çubuğu her zaman görünür
+16. **Evrensel Blok Dönüşümü**: Blok üretmeyen (legacy/domain) etkinliklerde `materializeWorksheetBlocks` sayfa başlığı, yönergesi ve içerik öğelerini (`items`, `questions`, `puzzles`, `rows`, `pairs`, `cells`...) düzenlenebilir bloklara çevirir. Ham alanlar korunur; böylece katman/stil/denetim/cevap anahtarı araçları **her etkinlikte** çalışır. Panelde Ekle/Katman/Stil/Sayfa/Denetim sekmelerinden ve komut paletinden tetiklenebilir.
+17. **Bileşen Bazlı Derin Araçlar**: Tablo hücreleri tek tek düzenlenir (satır/sütun ekle-sil, başlık, zebra, başlık dolgusu, hücre hizalaması/puntosu, kenarlık rengi, tablo altı notu). Görselde kaynak (URL/base64/SVG), üretim ipucu, alternatif metin, alt yazı, sığdırma, hizalama, yükseklik, köşe, kenarlık ve genişlik ayarları vardır. Sembolde hazır şekil ön ayarları, SVG yolu, dolgu/çizgi, çizgi kalınlığı, boyut ve renk; gridde hücre hücre metin, hücre biçimi, aralık ve renkler düzenlenir. `dual_column` bloğunda her kolon ayrı düzenlenir (başlık, liste/ızgara tipi, satır satır öğe veya hücreler, sütun sayısı, ara boşluk, numaralandırma 1-2-3/A-B-C/yok, kesikli-düz-yok ayırıcı, hizalama; liste↔ızgara geçişi içeriği dönüştürerek korur). `neuro_marker` bloğunda nöro teknik (takip/sıçrama/odak), konum (sol/orta/sağ), nokta sayısı (3-9) ve öğrenci etiketi düzenlenir. Tüm alanlar `BlockRenderer` tarafından baskıya ve ekrana aynı anda uygulanır; `dual_column` daha önce render edilmediği için "Bilinmeyen Blok" kutusuna düşüyordu, artık iki kolon + ızgara olarak basılır ve `UnifiedContentRenderer` yükseklik ağırlığı hesaplanır. Böylece 15 blok tipinin tamamı hem render hem derin editör kapsamındadır.
+18. **Blok Katmanı Tek Doğruluk Kaynağı**: Üreticiler blokları `layoutArchitecture.blocks` altında tutar; `UnifiedContentRenderer` önce bu katmanı okur (kök `blocks` yalnızca eski şemalar için yedektir). Tasarımcı düzenlemeleri bu katmana yazıldığı için sayfaya anında yansır. Blok kimlikleri panel açılışında `adoptBlockIds()` ile verilir (geçmişi kirletmeden); tek sayfa **nesnesi** döndüren jeneratörler de tek sayfa olarak normalize edilir.
+19. **Tıkla → Düzenle Köprüsü ve Araç Kapsamı**: Sayfadaki blok tıklaması `openBlockInspector` ile paneli yan tarafta açar (İçerik sekmesi, en üstten başlar). Özel şablonlu (legacy) sayfalarda `A4PageShell` tıklaması da tasarımcıyı içerik araçlarıyla açar; böylece kullanıcı paneli aramaz. `ComponentLibrary` 15 bileşen türünün tamamını 5 grupta sunar (`svg_shape`, `image`, `match_columns`, `categorical_sorting`, `dual_column`, `footer_validation`, `neuro_marker` önceden kütüphanede yoktu). Tablo araçları gerçekten etki eder: hücre puntosu/dolgu, başlık dolgu rengi, zebra rengi ve blok stili (punto/ağırlık/eğik/satır yüksekliği) hücrelere satır içi uygulanır; hücrelerdeki `text-xs`/`font-black` sınıfları artık aracı ezmez. Mantık kartı `detail` metnini, doğrulama şeridi özel `title` + `options` alanlarını basar; nöro işaret `dotCount` odak modunda da geçerlidir. Gruplamada öğe düzenlemesi `category` atfını korur (önceki form cevap verisini siliyordu). Kütüphane/stil/tablo/şekil araçlarının tamamı `tests/a4BlockTools.test.tsx` ile render karşılığı üzerinden doğrulanır.
+20. **Tipografi & Hizalama Motoru (ölü araç yok)**: Paneldeki punto/ağırlık/eğik/süsleme/harf biçimi/renk araçları yalnızca üst düzey metin bloklarına değil, **liste ve ızgara öğelerine** de uygulanır. `match_columns`, `categorical_sorting`, `dual_column` ve `visual_clue_card` öğeleri kendi Tailwind sınıflarında punto/rengi sabitlediği için `BlockRenderer.itemTypography()` bu değerleri **satır içi** yazar; böylece `text-xs`/`text-zinc-800` gibi sınıflar aracı ezmez. `footer_validation` başlığı ve açıklaması da blok tipografisini (punto, ağırlık, harf biçimi, renk) izler; koyu zemin üzerinde seçilen renk geçerlidir. Hizalama artık ayrı bir bölümdedir: yalnızca metin bloklarında görünmez, `image` ve `svg_shape` gibi metinsiz bloklarda da çalışır (görsel `content.align` yoksa `style.textAlign`'i, sembol kutusu `justify-start/center/end` sınıfını kullanır) — önceki sürümde bu araç görsel/sembolde hiç görünmüyordu. Doğrulama: `tests/a4BlockTools.test.tsx` (eşleştirme/iki kolon/gruplama tipografisi, görsel-sembol hizalaması) → 23 test.
+21. **Özel Şablon (Legacy) Tıkla → Bileşen Eşleme Köprüsü**: Etkinliklerin çoğu kendi React şablonuyla (kelime avı, labirent, kod okuma...) çizilir ve bu sayfalarda `layoutArchitecture` yoktur; önce "dönüştür" adımı gerekiyordu ve dönüşüm şablonu görsel olarak değiştiriyordu. Artık `services/a4LegacyBridge.ts` sayfanın ham alanlarından (`title`, `instruction`, `items`, `questions`, `puzzles`, `rows`, `cells`...) **kaynağını bilen** ayna bloklar üretir (`legacySource: {field, index}`) ve `layoutArchitecture.legacyMirror = true` ile işaretler. `SheetRenderer` bu işareti görünce şablonu çizmeye devam eder (modern blok katmanına geçmez), yani şablon bozulmaz. `A4PageShell` tıklaması `openLegacyInspector(pageData, text)` çağırır: tıklanan öğenin metni en yakın bileşene eşlenir (tam eşleşme > başlangıç > içerme, daha uzun aday tercih edilir), panel İçerik sekmesiyle açılır ve bileşen seçilir. Panel düzenlemeleri `applyMutation` içinde `syncLegacyMirror(next, previous)` ile **ham alanlara** yazılır: metin/şablon alanları güncellenir (diğer öğe alanları korunur), panelde silinen bileşen ham listeden çıkar ve indeksler kaydırılır, sıralama ham listeye kayıpsız permütasyon olarak yansır, çoğaltma ham içerikte gerçek kopya oluşturur. Tümü tek mutasyondur; Ctrl+Z katman kurulumunu ve düzenlemeyi birlikte geri alır. `paginationService` ayna katmanı kopyalara taşımaz (yalnızca tasarımcı verisidir), böylece bölünmüş legacy sayfalarda tıklama doğru ham sayfaya çözülür. Sayfa düzeyi alanlar (başlık/yönerge) ve liste öğeleri şablon çizdiği için gizle/kilitle ve blok stili bu bileşenlerde **gösterilmez**; panel onları şablon bileşeni olarak etiketleyip İçerik/Sayfa sekmelerine yönlendirir (ölü araç yok). Doğrulama: `tests/a4LegacyBridge.test.ts` (12 test: eşleme, geri yazma, silme+indeks kaydırma, sıralama, çoğaltma, sayfalama, geri alma).
+
+22. **Her Kategoride Katman + Tek Tıkla Araçlar**: A4 Tasarımcısı açıldığında sayfada blok katmanı yoksa `attachLegacyMirrorLayers` şablonu koruyan ayna katmanı **otomatik** kurar; Katman/İçerik/Stil/Denetim sekmeleri ilk açılışta dolu gelir (`attachLegacyLayers` mağaza eylemi, tek geri alınabilir mutasyon). `A4PageShell` artık tasarımcı AÇIKKEN de sayfadaki öğeye tıklamayı yutar: tıklanan metin en yakın bileşene eşlenir; metni olmayan öğelerde (sayı/ikon) liste sırası (`ordinal`) yedeği seçim yapar, böylece her öğe tıklanabilir. `setSelectedBlockId` her zaman İçerik sekmesini öne getirir (Sayfa/Denetim sekmesindeyken de). `ContentArea.isModernArchitecture` ayna katmanı modern saymaz, normal sayfalama korunur. Denetim, ayna katman bileşenlerinde (şablon çizdiği için) etkisiz punto/kontrast düzeltmesi önermez. `LETTER_CONNECT` ve `HARF_BAGLAMA` sayfaları da A4 kabuğuna alındı (kendi 210mm çerçeveleri kaldırıldı) — bu iki kategoride de tıklama/katman çalışır. Doğrulama: `tests/a4EveryCategoryLayers.test.ts` (6 test) + 1405 testlik tam paket ve `npm run build`.
 
 **Use Cases**:
 - BEP hedeflerine özel çalışma kâğıdı tasarlama
@@ -152,7 +180,99 @@
 
 **State Management**: `store/useA4EditorStore.ts`
 
-**Yazılım Mühendisi Notu**: HTML5 Drag-and-Drop API kullanır. Canvas state Zustand ile yönetiliyor.
+**Yazılım Mühendisi Notu**: `@dnd-kit` ile A4 akışı içinde sıralama yapılır; serbest x/y konumlandırma, döndürme ve z-index baskı bütünlüğü nedeniyle bilinçli olarak desteklenmez. Panel ve araç çubuğu aynı Zustand store'u (`useA4EditorStore`) ve `services/a4EditorService.ts` içindeki immutable mutasyonları kullanır; `ContentArea` bir veri köprüsü (`registerBridge`) kaydeder.
+
+---
+
+### 1.4.1 Hibrit Belge & Vektör Stüdyosu
+
+**Dosya Konumu**: `components/hybrid-editor/` · **Sayfa**: `pages/HybridEditorPage.tsx` · **Görünüm**: `hybrid-studio`
+
+**Amaç**: Word benzeri akan A4 belge, Fabric.js vektör/FreeHand katmanı ve sınırsız tahtayı tek belge şemasında birleştiren üretim editörü. Serbest yerleşimli çalışma kâğıtları, zihin haritaları ve el çizimi destekli materyaller için kullanılır.
+
+**Alt Modüller**:
+- `HybridEditor.tsx` — Kapsayıcı: mod geçişi, sayfa yönetimi, taslak/otomatik kayıt köprüsü, PDF/PNG/DOCX/JSON çıktıları, klavye kısayolları, `HybridEditorExample`
+- `components/TopToolbar.tsx` — Mod, sayfa, zoom, Word biçimlendirme, tablo işlemleri, vektör araçları, görsel ekleme, dışa aktarma menüsü
+- `components/RichTextBlock.tsx` — Tiptap akış metni (başlık, tablo, görsel, hizalama, renk, listeler)
+- `components/VectorCanvas.tsx` — Fabric v6 tuvali: kalem (opaklık destekli), fosforlu vurgu, lazer işaretçi, tüm geometrik/akış şekilleri (dikdörtgen, elips, üçgen, eşkenar dörtgen, paralelkenar, altıgen, silindir, bulut, yıldız, çizgi, tek/çift ok), çift tıklanabilir yapışkan not, metin kutuları, görsel/SVG, akıllı hizalama, pan/zoom, `hxId`/`hxKind` kalıcı serileştirme, imperatif katman API'si
+- `components/LayersAndPropertiesPanel.tsx` — Katman ağacı (kilit/görünürlük satır bazlı ID kontrollü) + X/Y/W/H/açı/opaklık/dolgu/çizgi/punto/görsel kontrast & baskı filtresi denetimi
+- `components/WhiteboardMinimap.tsx` — Sınırsız tahta canlı mini haritası (görünüm çerçevesi + tıklama/sürükleme ile konuma atlama)
+- `components/modals/` — `MathFormulaModal` (KaTeX + `katex.min.css` + 3× PNG/SVG ekleme), `ChartDiagramModal` (33 tip HD matematik/veri grafiği + canlı veri düzenleyici), `AIVectorModal` (Gemini SVG + `data.text` ayrıştırma), `QRCodeModal` (ISO/IEC 18004 Reed-Solomon taranabilir saf SVG QR)
+- `hooks/useEditorHistory.ts` — 50 adımlık birleşik undo/redo ve kısayol kancaları
+- `hooks/useHybridCollaboration.ts` — gerçek zamanlı oda kancası: 450 ms belge debounce, 120 ms imleç bütçesi, uzak değişikliği erteleme/uygulama kararı
+- `collaboration/collabModel.ts` — oda kodu, katılımcı/imleç ayrıştırma, ortak belge birleştirme (`mergeRemoteDocument`) ve `shouldApplyRemote` kararı (saf, test edilebilir)
+- `components/CollaborationBar.tsx` — oda kodu, bağlantı durumu, katılımcı avatarları, davet/ayrıl düğmeleri
+- `components/LiveCursorsOverlay.tsx` — canlı imleçler ve uzak seçim çerçeveleri (React overlay, tuvale nesne eklemez)
+- `types/editor.types.ts` — `HybridDocumentSchema`, A4/tahta sabitleri, fabrikalar, `VectorCanvasHandle`
+- `utils/exportEngine.ts` — 300 DPI PDF (`PRINT_CAPTURE_MULTIPLIER`), PNG, `.docx`, JSON içe/dışa aktarma
+- `services/hybridEditorCollabService.ts` — Firestore oda taşıması (`hybrid_rooms/{roomId}` + `presence/{clientId}`), 15 sn kalp atışı, ayrılırken durum temizliği
+
+**İşlevler**:
+1. **Üç Yüzey**: A4 belge (794×1123, çok sayfa, kenar boşluğu) + sayfa üstü vektör katmanı; sınırsız tahta (Space+sürükle pan, Ctrl+tekerlek %25–400); her ikisinde FreeHand ve katman paneli
+2. **Word Araçları**: H1–H3, Lexend varsayılan yazı tipi/punto, kalın-italik-altı/üstü çizili, metin ve vurgu rengi, 4 hizalama, listeler, dinamik tablo satır/sütun, görsel
+3. **Vektör Araçları**: Kalem (renk/kalınlık/opaklık), dikdörtgen/elips/üçgen/yıldız/çizgi/tek-çift ok, sürüklenebilir metin kutuları, yapışkan not, görsel; merkez ve nesne kenarlarına mıknatıslı kılavuzlar
+4. **Katman Yönetimi**: Gizle/kilitle, öne/ileri/geri/arkaya, grup/çöz, çoğalt, sil, koordinat-boyut-döndürme-stil düzenleme
+5. **Geçmiş**: Tek `HybridDocumentSchema` anlık görüntü yığını; `Ctrl+Z/Y`, `Ctrl+D`, `Delete`, `Esc`, ok tuşlarıyla 1 px / Shift+10 px kaydırma
+6. **Çıktı**: 300 DPI çok sayfalı PDF, yüksek çözünürlüklü PNG, metin+tablo+görsel içeren gerçek `.docx`, birleşik JSON içe/dışa aktarma
+7. **Taslak**: `services/hybridEditorDraftService.ts` — kullanıcı bazlı localStorage yuvası, 900 ms debounce, 4 MB boyut ve kota koruması, açılışta geri yükleme, "Taslağı sil"
+8. **Gerçek Zamanlı Ortak Çalışma**: Sayfa başlığından oda açılır/katılınır (`#ortak=KOD` bağlantısı). Oda belgesi Firestore `hybrid_rooms/{roomId}` üzerinden canlı senkronlanır; katılımcı imleci, seçimi ve etkin sayfası `presence/{clientId}` altında tutulur. Editörde canlı imleçler ve uzak seçim çerçeveleri görünür. Yerel düzenleme sırasında uzak değişiklik 600 ms ertelenir (sürükleme/yazma kesilmez), uzak belge uygulanırken mod ve etkin sayfa yerelde korunur. Bağlantı kurulamazsa düzenleme yerel olarak sürer ve şeritte "Bağlantı yok" görünür.
+
+**Erişim**: RBAC `hybrid-studio` modülü (Yaratıcı Atölye Stüdyoları); öğretmen/admin varsayılan olarak yetkili, `ProtectedRoute` ile korunur. Ortak çalışma odaları Firestore kurallarında yalnızca kimliği doğrulanmış kullanıcılara açıktır; katılımcı durumu yalnızca kendi `userId` adına yazılabilir (`firestore.rules` → `hybrid_rooms`).
+
+**Kabuk Entegrasyonu**: Stüdyo tam ekran görünümlerden biridir. `App.tsx`'te stüdyo paneli `absolute inset-0` ile içerik sütununa yerleşir; bu nedenle içerik sütunu `relative` olmak zorundadır (yoksa panel sol menünün üzerine biner). `hybrid-studio` ayrıca sidebar genişliğini 0'a indiren tam ekran görünüm listesinde yer alır. Keşif noktaları: Sidebar → `STUDIO_GROUPS` (`constants/studios.ts`, Yaratıcı Atölye), AppHeader hızlı erişim şeridi (sky `fa-object-group`, `canAccess('hybrid-studio')` ile korunur), RBAC `hybrid-studio` (Yaratıcı Atölye Stüdyoları), `VIEWS.HYBRID_STUDIO` ve `View` birleşimi. Yeni bir tam ekran stüdyo eklenirken bu üç liste (sidebar genişliği, overlay listesi, RBAC kategorisi) birlikte güncellenmelidir.
+
+**Test**: `tests/hybridStudioWiring.test.ts` — stüdyo kaydı, görünüm kaydı, RBAC etiketi/kategorisi ve öğretmen-yönetici varsayılan erişimi. `tests/hybridEditor.test.ts` — belge fabrikaları, taslak yazma/okuma/temizleme, kullanıcı izolasyonu, boyut sınırı, bozuk kayıt ve depolama yokluğu. `tests/hybridCollaboration.test.ts` — oda kodu normalleştirme/üretme, bağlantı ayrıştırma, katılımcı durumu doğrulama, bayat katılımcı eleme, uzak değişiklik kararı ve belge birleştirme.
+
+**Yazılım Mühendisi Notu**: Metin akışı ile vektör katmanı aynı sayfada üst üste durur; "Metin / Çizim" düğmesi tıklama hedefini belirler. Vektör katmanı yalnızca çizim modunda işaretçi alır, böylece akan metin düzenlenebilir kalır. Dışa aktarma etkin sayfanın DOM düğümünden yapılır; ekrandaki zoom baskı kalitesini etkilemez.
+
+Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) modeliyle çalışır: aynı anda iki kişi aynı sayfayı düzenlerse son yayın geçerlidir, ancak kendi yazımızın yankısı `clientId` ile ayıklandığı için yayın döngüsü oluşmaz. Uzak belge geri alma yığınına yazılmaz (`history.replace`), böylece Ctrl+Z yalnızca yerel çalışmayı geri alır. Belge JSON'u 700 KB'ı aşarsa (gömülü görseller) oda yayını durur ve şeritte uyarı görünür; imleç/katılımcı bilgisi ayrı küçük belgelerde olduğu için çalışmaya devam eder. Canlı imleç katmanı React overlay'dir; Fabric tuvaline nesne eklemediği için PDF/PNG çıktısı ve katman listesi etkilenmez.
+
+---
+
+### 1.4.2 Gömülü Hibrit Düzenleme Modu — Global Etkinlik ↔ Stüdyo Köprüsü
+
+**Dosya Konumu**: `services/hybridStudio/` · **Bileşen**: `components/hybrid-editor/HybridStudioEmbed.tsx` · **Store**: `store/useHybridStudioStore.ts`
+
+**Amaç**: AI/offline jeneratörle üretilen her çalışma kâğıdını, statik çıktı yerine Hibrit Belge & Vektör Stüdyosu içinde **canlı düzenlenebilir** hale getirmek. Sol taraftaki etkinlik ayarları paneli (`GeneratorView`) açık kalır; ayar/veri değiştiğinde yalnız jeneratör katmanı tazelenir.
+
+**Alt Modüller**:
+- `layout.ts` — A4 (794×1123, marj 64/56) akış motoru `PageFlow`: otomatik sayfa bölme, metin sarma, `createTextSpec/RectSpec/LineSpec/CircleSpec/ImageSpec`, disleksi paleti
+- `normalizeWorksheet.ts` — 61+ etkinlik şekli + 15 modern blok tipi → ortak `NormalizedSheet` (başlık, yönerge, paragraf, madde, ızgara, tablo, grafik, kes-yapıştır parçaları, SVG/görsel, pedagogicalNote). `answer/correctAnswer/solution` **okunmaz**
+- `strategyRegistry.ts` — veri odaklı strateji seçimi: `tracing` → `math-visual` → `svg` → `grid` → `cards` → `text` → `cards` (asla boş sayfa)
+- `vectorAssetRegistry.ts` — Lexend TTF (opentype.js) + Phosphor ikon senkron önbelleği; `preloadVectorAssets()` açılışta yükler, font yoksa tracing güvenli fallback'e düşer
+- `strategies/buildSketchPrimitives.ts` — roughjs el çizimi çerçeve/ayırıcı; lokal (0,0) orijin, `strokeUniform: true`, deterministik `seed`
+- `strategies/buildTracingLayer.ts` — opentype.js + Lexend ile 4 çizgili kılavuz üzerinde gerçek glif yolu; font yoksa soluk `Textbox` + kesikli taban
+- `strategies/buildMathVisuals.ts` — kesir, simetri, örüntü, açı, çubuk model ve normalize edilmiş görsel matris için düzenlenebilir Fabric nesneleri
+- `strategies/buildMathCharts.ts` — aktif SVG stratejisinde sütun grafiklerini ayrı Fabric nesnelerine çizer; yinelenen etiketleri, sıfır/negatif değerleri ve geçersiz verileri ele alır
+- `specs/buildCutoutSpecs.ts` — normalize edilen açık `cutouts` girdisini kesikli çerçeveli düzenlenebilir parçalar olarak paketler; sığmayan parçalar aktarım notlarında görünür
+- `strategies/buildSvgLayer.ts` — ayrıca DiceBear avatar (`createAvatarSvg`), Phosphor ikon (`buildIconSpecs`) ve çok `<path>`'li SVG'yi ayrı nesnelere bölen `buildInlineSvgSplitSpecs`
+- `vectorExportPlan.ts` / `vectorPdfExport.ts` — sayfa başına vektör/raster kararı ve `svg2pdf.js` ile vektörel PDF (Lexend gömülü, hata halinde raster fallback)
+- `hybridImportService.ts` — `WorksheetData` → `HybridDocumentSchema` (schemaVersion 2), `toPageList`, `attachBackgroundSpecs`; `MAT_SINAV` kayıtlarını gerçek sorulara göre sayfalara ayırır, cevap/çözüm alanlarını dahil etmez
+- `matSinavToHybridBridge.ts` — `MatSoru` verisini öğrenciye gösterilecek soru metni, seçenekler ve desteklenen sayısal grafiklere dönüştürür; geçersiz sorular atlanır ve desteklenmeyen grafikler aktarım notuyla bildirilir
+- `hybridSyncService.ts` — `mergeGeneratorLayer` (z sırası: arka plan → jeneratör → kullanıcı); üretim imzası değişince eski raster arka planı atar, aynı imzada korur; `clampUserObjects`, `shouldRefreshGenerator`, `countObjectsByOrigin`
+- `settingsSignature.ts` — `stableStringify` + FNV-1a `buildWorksheetSignature`
+- `strategies/buildFabricGrid.ts` — hücre hücre `Rect` + `Textbox` ızgara, `buildTableSpecs` (hücre hücre düzenlenir)
+- `strategies/buildHybridCards.ts` — numaralı kart, şıklar, cevap satırları; cevap basılmaz
+- `strategies/buildSvgLayer.ts` — SVG → taşınabilir görsel katman; `grafik` verisinden saf Fabric sütun/çizgi/pasta grafik
+- `strategies/buildRasterPage.ts` — `html2canvas` 2.4× yakalama → `hxOrigin: 'generator-bg'` arka plan (legacy şablon sadakati)
+
+**Kaynak etiketleri** (`types/editor.types.ts`): `hxOrigin: 'generator' | 'user' | 'generator-bg'`, `hxGenerator { activityType, signature, strategy, itemIndex, blockType, sourceField }`, belge düzeyi `generatorSource`. Serileştirme: `CUSTOM_SERIALIZE_PROPS` (`hxId, hxKind, hxOrigin, hxGenerator, hxLayer`). Etiketsiz nesne **kullanıcı** sayılır (v1 belgeler güvenle açılır).
+
+**Imperatif API** (`VectorCanvasHandle`): `addObjectsFromJson`, `replaceLayerByOrigin`, `removeByOrigin`, `getObjectsByOrigin`, `selectByOrigin`, `groupByOrigin`, `getGeneratorSignature`, `getSnapshotObjects`.
+
+**Görünüm modu**: Varsayılan `renderMode: 'fidelity'` — etkinliğin gerçek React bileşenleriyle çizilmiş sayfaları `generator-bg` raster arka plan olarak basılır (saat/harita/grafik gibi alan adına özgü bileşenler eksik görünmez); üzerine vurgu, not ve şekil eklenebilir. `vector` modunda arka plan kaldırılır, jeneratör katmanı yeniden üretilir (her öğe tek tek düzenlenebilir). Gömülü modda sayfa panele otomatik sığdırılır; CSS `transform: scale()` altında Fabric işaretçi koordinatları ölçek oranına bölünür.
+
+**Ayar ve raster tutarlılığı**: `renderMode` birebir görünüm (`fidelity`) ile düzenlenebilir vektör görünümü (`vector`) için tek state kaynağıdır; ayrı `rasterBackground` bayrağı yoktur. Etkinlik üretim bütçesi yalnız varsayılan soru sayısını belirler; kullanıcının açıkça seçtiği adet korunur. A4 sınırını aşan liste içerikleri devam sayfalarına bölünür. Gömülü zoom, ölçeklenen scroll alanı yerine sabit dış görünüm alanını izler; yeni üretim imzasında eski birebir raster temizlenip güncel A4 sayfasından yeniden yakalanır.
+
+**Raster geometrisi**: Fabric'te görselin `width`/`height` değeri hedef boyut değil **kaynak kırpma penceresidir**. Bu yüzden `buildRasterPage` rasterı doğal piksel boyutuyla (`canvas.width/height`) yazar ve A4'e sığdırmayı `scaleX/scaleY` ile yapar; `VectorCanvas.normalizeLoadedImages` eski taslaklardaki hatalı spec'leri de aynı biçime çeker (`utils/imageGeometry.ts`). Aksi halde 2.4× yakalanan sayfa yalnız sol üst dilimiyle, büyük ve kesik görünür.
+
+**Kabuk Entegrasyonu**: `ContentArea` üst çubuğundaki "Hibrit Düzenleme Modu" düğmesi stüdyoyu önizlemenin üzerine `absolute inset-0 z-40` açar. Tek panel kuralı: A4 tasarımcısı açılınca hibrit stüdyo kapanır ve tersi. `HybridEditor` `embedded` prop'u kompakt başlangıç sağlar (katman paneli + mini harita kapalı, yükseklik %100).
+
+**Kalıcılık**: `hybridEditorDraftService` `scopeKey` ile etkinlik başına ayrı taslak yuvası (`…:activity:<ActivityType>`).
+
+**Test**: PowerShell'de `$tests = Get-ChildItem .\tests -Filter 'hybrid*.test.ts' | ForEach-Object { $_.FullName }; npx vitest run $tests`. `hybridHelperIntegration.test.ts`, sütun grafik, kes-yapıştır ve MAT_SINAV veri akışlarını cevap sızıntısı denetimiyle kapsar; görsel matris normalizasyonu ve matematik görseli üretimi `hybridMathVisuals.test.ts` üzerinden uçtan uca doğrulanır.
+
+**Yazılım Mühendisi Notu**: Dönüştürücüler canvas'a dokunmaz; saf `HybridObjectSpec[]` üretir (jsdom'da test edilebilir). Yeniden üretimde sayfa sayısı korunuyorsa belge mount edilmez: `generatorSync` her sayfada `replaceLayerByOrigin('generator', …)` çağırır ve commit'ler `generator-sync` anahtarında birleşir → **tek Ctrl+Z**; sayfa sayısı değişirse belge yeniden mount edilir. Raster arka plan metni düzenlenemez; varsayılan değildir. `svg2pdf.js` UMD'si jsPDF global'i istediği için tembel yüklenir; gerçek PDF/undo/roughjs görsel doğrulaması tarayıcıda yapılmalıdır. Ayrıntılı sözleşme: kök dizindeki `donusum.md` §15.
 
 ---
 
@@ -344,6 +464,96 @@
 4. **Son Aktiviteler**: Yapılan son çalışmalar
 
 **State Management**: `store/useStudentStore.ts`
+
+---
+
+### 3.3 BEPModule — BEP Hedef, Gösterge ve Rapor Paneli
+
+**Dosya Konumu**: `components/Student/modules/BEPModule.tsx`
+
+**Amaç**: Öğrencinin gerçek okul verilerinden SMART hedef yönetimi, bilişsel gözlem
+göstergeleri, akademik rapor ve KVKK uyumlu dışa aktarma sunar.
+
+**Sekmeler**:
+1. **SMART Hedefler** — hedef ekleme, ilerleme güncelleme, eksik SMART alanlarını tamamlama
+2. **Bilişsel Göstergeler** — not/devamsızlık/ödev/davranış verisinden türetilen gözlemsel göstergeler
+3. **Akademik Rapor** — ders ortalamaları, eğilim, BEP ilerlemesi, öneriler
+4. **Uyum & Dışa Aktar** — mevzuat/dil denetimi, JSON/HTML indirme, yazdırma
+
+**Bağlı Servisler**:
+- `services/smartGoalGenerator.ts` — `evaluateSmartGoal`, `createSmartGoal`,
+  `completeSmartGoal`, `withGoalProgress`, `validateBEPCompliance`, `scorePlanSmartness`
+- `services/cognitiveProfileService.ts` — `buildCognitiveProfile`, `summarizeCognitiveProfile`
+- `services/academicReportService.ts` — `generateAcademicReport`, `exportReportToHtml`,
+  `exportReportToJson`, `downloadReport`, `createStudentRef`
+
+**Erişim**: `StudentDashboard` → `BEP Raporu` sekmesi (`StudentTabNavigation`, `bep`).
+
+**Klinik/KVKK Notu**: `cognitiveProfileService` çıktısı klinik değerlendirme değildir;
+tanı amacı taşımaz. `academicReportService` öğrenci adı yerine deterministik anonim
+referans (`Öğrenci #XXXXXX`) üretir; ad, iletişim, aile, sağlık ve tanı alanları dışa aktarılmaz.
+BEP metinleri tanı koyucu dil açısından taranır (MEB 573 KHK, KVKK Madde 6).
+
+**Test**: `tests/bepServices.smoke.test.ts`
+
+---
+
+### 3.4 Profile — Profil, Ayarlar ve Paylaşım Stüdyosu
+
+**Dosya Konumu**: `components/Profile/`
+
+**Amaç**: Öğretmenin kendi profilini, öğrencilerini, analiz/plan/rapor özetlerini ve
+ayarlarını tek yerde yönetmesini sağlar. Profil dışa aktarma, hesap silme ve paylaşım
+KVKK Madde 6 sınırları içinde çalışır.
+
+**Yapı**:
+- `index.tsx` — orkestratör: 7 sekme (Özet, Öğrenciler, Analiz, Planlar, Raporlar,
+  Benimle Paylaşılanlar, Ayarlar), RBAC sekme filtresi, paylaşım modalı. `data.isReadOnly`
+  doğruysa yalnızca salt-okunur bilgi ekranı render edilir; hiçbir modül yazma yüzeyi açılmaz.
+- `hooks/useProfileData.ts` — öğrenci/çalışma/değerlendirme/müfredat verisini toplar.
+- `hooks/useProfileSettings.ts` + `modules/settings/ProfileSettingsProvider.tsx` — ayar
+  state'inin TEK sahibi. Sağlayıcı `SettingsModule` düzeyinde kurulur; kategori değişimi
+  state'i sıfırlamaz. 2 saniyelik debounce, unmount sırasında `flushPendingSave` ile kaydedilir.
+- `modules/settings/` — `UserProfileSettings` (kimlik), `AppearanceSettings` (tema için tek
+  kaynak: genel `SettingsModal`), `SecuritySettings` (şifre, KVKK JSON dışa aktarma, hesap silme).
+- `components/sharedStudio/` — Paylaşım Stüdyosu yardımcıları: `sharedStudioUtils.ts` (birleşik
+  liste, filtre, sıralama, istatistik) ve `sharedReadState.ts` (kullanıcı bazlı okundu durumu).
+  Profil paneli ile stüdyo aynı `bdmind_shared_read_{uid}` anahtarını paylaşır.
+- `hooks/useSharedContentHub.ts` — gelen paylaşımların TEK gerçek zamanlı aboneliği
+  (`shared_profile_content`) + materyal/değerlendirme paylaşımları; okundu ve kaldırma işlemleri.
+  Okundu durumu: modül paylaşımında Firestore `readAt`; materyal/değerlendirmede kullanıcı
+  bazlı localStorage anahtarı (`bdmind_shared_read_{uid}`). Kaldırma başarısızsa `false` döner.
+- `utils/profileUtils.ts` — filtreler, dışa aktarma izin listesi (`buildProfileExport`),
+  HTML kaçışlı PDF üreticisi (`buildAssessmentPdfHtml`), JSON indirme,
+  rapor notu için tek yazımlı `upsertPrefixedNote`.
+- Silme işlemleri onay ister: değerlendirme kaydı, plan hedefi ve paylaşım kaldırma.
+  Rapor notu `savePrefixedNote` ile tek Firestore yazımında güncellenir.
+
+**Paylaşım Stüdyosu** (`components/SharedWorksheetsView.tsx`): `shared` görünümünde açılır.
+Materyal ve anonim değerlendirme raporlarını tek listede toplar (`worksheetService.subscribeToSharedWithMe`
++ `assessmentService.getSharedAssessments`), sekmeli filtre, arama, gönderen filtresi, sıralama,
+KPI kartları ve liste/detay paneli sunar. Materyalde stüdyoda açma, yazdırma, PDF, arşive kopyalama
+ve fasiküle ekleme; her iki türde listeden kaldırma (alıcı yalnız kendini `sharedWith` listesinden
+çıkarır). `?share=<id>` bağlantıları `hooks/useSharedLinkLoader.ts` ile yalnız erişimi olan kullanıcıda açılır.
+
+**Paylaşım sözleşmesi** (`services/profileShareService.ts`):
+- Kayıt yalnızca `ownerId, ownerName, recipientId, moduleType, contentId, permission,
+  message, createdAt, readAt, snapshot` alanlarını taşır.
+- `snapshot` yalnızca toplu metrik özetidir (`title`, `summary`, `metrics`); öğrenci adı,
+  tanı veya skor kopyalanmaz. `permission` yalnızca `view` olabilir.
+- `firestore.rules`: okuma yalnız sahip ve alıcı; oluşturmada `ownerId == request.auth.uid` ve
+  alan doğrulaması; güncellemede yalnız `readAt`; silme sahip, alıcı veya yönetici.
+- Paylaşım başarısızsa modal kapanmaz; başarısız alıcılar seçili kalır (yeniden deneme).
+
+**Hesap silme**: `authService.deleteUser` öğrenci bağı varsa 409 ile durur; sahip olunan
+koleksiyonları, paylaşım kayıtlarını ve notları temizler, ardından Auth hesabını siler.
+Hata aşaması (`stage: 'data' | 'auth'`) hata bağlamında raporlanır.
+
+**Test**: `tests/profileModules.smoke.test.ts`, `tests/profileShareUtils.test.ts`,
+`tests/profileSmartGoals.test.ts`, `tests/ProfileAppearanceSettings.test.tsx`,
+`tests/useProfileData.test.tsx`, `tests/useProfileSettings.test.tsx`,
+`tests/useProfileShare.test.tsx`, `tests/profileFirestoreRules.test.ts` (emülatör varsa çalışır,
+yoksa atlanır).
 
 ---
 
@@ -556,19 +766,28 @@ ScreeningAssessment/
 
 ---
 
-### 5.7 CurriculumView — Müfredat Görünümü
+### 5.7 CurriculumView — Akıllı Müfredat Stüdyosu (Ultra-Premium v2.0)
 
 **Dosya Konumu**: `components/CurriculumView.tsx`
 
-**Amaç**: MEB müfredatına göre aktiviteleri listeleme.
+**Amaç**: MEB 2024-2025 müfredatı ve özel eğitim BEP hedeflerini sarmal öğrenme (Spiral Learning) ve Yakınsal Gelişim Alanı (ZPD) prensipleriyle birleştiren AI destekli kişiselleştirilmiş eğitim planlama stüdyosu.
 
 **İşlevler**:
-1. **Sınıf Seçimi**: 1-8. sınıflar
-2. **Ders Seçimi**: Matematik, Türkçe, Fen, Sosyal
-3. **Kazanım Listesi**: MEB kazanımlarına göre aktiviteler
-4. **Hızlı Üretim**: Kazanıma göre aktivite üretme
+1. **Sınıf & Model Seçimi**: 1-8. sınıflar, Okul Öncesi; Hibrit (MEB + BEP), MEB Kazanım Odaklı veya Klinik Destek modelleri.
+2. **MEB 2024-2025 Kazanım Matrisi**: Ünite ve kazanım bazında doğrudan müfredat kodları (`M.1.1.1.1` vb.) ile aktivite eşleme.
+3. **4 Çoklu Görünüm Modu**:
+   - **Kartlar Görünümü**: Bilişsel alan rozetleri, zorluk seviyesi ('Kolay', 'Orta', 'Zor'), bağımsız öğretmen gözlem notu (`day.notes`) ve anında aktivite başlatıcı.
+   - **Yol Haritası (Timeline Görünümü)**: Kronolojik gün adımları ve dönüm noktaları.
+   - **MEB Matrisi**: Resmi BEP ve MEB dokümantasyonu için tablo formatında kazanım dökümü.
+   - **Bilişsel Analitik**: Bilişsel alan dağılımı (Matematik, Okuma, Görsel, Dikkat), tahmini süre ve zorluk dengesi.
+4. **Çoklu Arama ve Filtreleme**: Duruma göre (Tamamlanan / Bekleyen), bilişsel alana göre ve serbest metin araması.
+5. **Cross-Studio Entegrasyonu**:
+   - `onStartCurriculumActivity` ile tek tıkla ilgili jeneratöre geçiş, üretilen materyali otomatik tamamlama ve plana işleme.
+   - `Fasikül Stüdyosu` entegrasyonu: Tek tıkla tüm planı çok sayfalı fasiküle dönüştürme (`useFascicleStore`).
+   - `Profile / PlansModule` ve `Student / AcademicPlanModule` ile çift yönlü Firestore + LocalStorage senkronizasyonu.
+6. **A4 Baskı & PDF Standardı**: MEB BEP birimi onay alanı, öğretmen imza bloğu ve sayfa düzeni korumalı export.
 
-**Service Entegrasyonu**: `services/curriculumService.ts`
+**Service Entegrasyonu**: `services/curriculumService.ts` (TypeScript strict, sıfır `any`, offline önbellekleme, Türkçe zorluk eşleme).
 
 ---
 
@@ -866,12 +1085,19 @@ bdmind v2 mimarisinde `App.tsx` içerisindeki (God Component) yoğun state yöne
 
 #### 9.1.4 useA4EditorStore
 **Dosya**: `store/useA4EditorStore.ts`
-**Amaç**: A4 editör canvas state
+**Amaç**: A4 Studio panel + araç çubuğu ortak state'i (tek doğruluk kaynağı `ContentArea` prop'larıdır)
 
 **State**:
-- `elements`: CanvasElement[] — Tuval üzerindeki öğeler
-- `selectedElementId`: string | null
-- `tool`: 'select' | 'text' | 'image' | 'shape'
+- `isEditorOpen`, `editorTab` (`library | layers | content | styling | page | insights`)
+- `selectedBlockId`, `selectedBlockIds`, `editingBlockId`
+- `history`, `future`, `historyBytes`, `mergeKey`, `mergeAt`, `dirty`, `lastSavedAt`
+- `bridge` — `ContentArea` tarafından kaydedilen `{ get, set }` veri köprüsü
+- `pendingBase` / `pendingData` — aynı tikteki ardışık mutasyonların birbirini ezmesini önleyen zincir tabanı
+- `answerKeyMode`, `printLayout`, `cutLines`, `diagnostics` (`splitBlockIds`, `overflowBlockIds`, `measuredPages`)
+- `commandPaletteOpen`, `src` / `showGrid` / `showRulers` / `showSafeArea` / `isPrintPreview`
+- `copiedStyle`, `excalidrawElements`
+
+**Eylemler**: `applyMutation` (geçmiş + bayt bütçesi + zincirleme taban), `undo/redo`, `updateBlockStyle/Content/Flags/Meta`, `addBlock`, `applyBlockAction`, `applyLayout`, `openBlockInspector` (sayfadan tıkla-düzenle: paneli aç + seç + İçerik), `openLegacyInspector` (özel şablonda tıklanan öğeyi bileşene eşle + ayna katman), `adoptBlockIds` (yapısal kimlik atama), `materializeBlocks` (legacy → blok katmanı), `registerBridge`, `markSaved`, `setDiagnostics`
 
 #### 9.1.5 useCreativeStore
 **Dosya**: `store/useCreativeStore.ts`
@@ -1330,29 +1556,39 @@ Tüm ajanlardan geçer not ("approved: true") almayan hiçbir otonom blueprint s
 Tüm bdmind modülleri/stüdyoları için AI destekli, özelleştirilebilir reklam içeriği üretir. Storyboard, video script, sosyal medya, e-posta, basın bülteni, broşür ve web metni formatlarında çıktı verir.
 
 ### Ana Bileşen
-- `AdStudio.tsx` — Ana hub: sihirbaz, önizleme, geçmiş, kampanyalar
+- `AdStudio.tsx` — Ana hub: sihirbaz, önizleme, geçmiş, kampanyalar, hazır paketler
 - `components/StepWizard.tsx` — 5 adımlı premium sihirbaz
 - `components/TargetSelector.tsx` — Modül/stüdyo seçimi (18+ hedef)
 - `components/AudienceSelector.tsx` — Çoklu hedef kitle + öncelik
 - `components/ToneSelector.tsx` — Ton seçimi + yüzdelik karışım slider'ları
-- `components/FormatPicker.tsx` — 7 format + süre seçici
+- `components/FormatPicker.tsx` — 9 format (storyboard, video script, social, email, press, brochure, web, google ads, pitch deck) + süre seçici
 - `components/BrandSettings.tsx` — Marka kiti düzenleyici (çoklu, renk, font, slogan)
 - `components/AdvancedOptions.tsx` — Dil, aciliyet, CTA, sezon, etiket
-- `components/PreviewPanel.tsx` — Format bazlı canlı önizleme
+- `components/PreviewPanel.tsx` — Canlı çoklu görünüm önizleme (Mockup, Storyboard, Metinler, Video)
+- `components/AdVisualMockupRenderer.tsx` — 7 platform için gerçekçi cihaz mockup'ları (Instagram, Reels, LinkedIn, Google Ads, Broşür, Web Landing, E-posta)
+- `components/AdScoreBadge.tsx` — AI Reklam Kalite & Etik Skoru (Kanca, Okunabilirlik, Duygu, MEB & Tanı Dili Uyumu)
+- `components/AdVoicePlayer.tsx` — Web Speech API ile canlı Türkçe seslendirme önizleme (TTS)
+- `components/AdLiveEditor.tsx` — Canlı inline reklam metin ve sahne düzenleyicisi
+- `components/PresetCampaigns.tsx` — 6 adet hazır yüksek dönüşümlü profesyonel kampanya paketi
 - `components/VersionHistory.tsx` — Versiyon geçmişi, diff, favori, arşiv
 - `components/ABTestPanel.tsx` — A/B varyasyon üret + karşılaştır
 - `components/BatchGenerator.tsx` — Tüm modüller için toplu üretim
 - `components/CampaignManager.tsx` — Kampanya oluşturma/yönetme
 - `components/TemplateLibrary.tsx` — Şablon kaydetme/yükleme/export/import
 - `components/MediaLibrary.tsx` — Görsel asset yönetimi
-- `components/ExportPanel.tsx` — MD/JSON/HTML export + kopyala
+- `components/ExportPanel.tsx` — MD/JSON/HTML export + A4 Yazdır/PDF + kopyala
 
-### Servis
-- `services/adGeneratorService.ts` — AI prompt motoru (`/api/generate` üzerinden)
-  - `generateAd()` — Tek reklam üretimi
+### Servis ve Motorlar
+- `services/adGeneratorService.ts` — AI prompt motoru (`/api/generate` üzerinden) + Akıllı Çevrimdışı Fallback
+  - `generateAd()` — Tek reklam üretimi (AI + Offline Fallback)
+  - `generateOfflineAd()` — Sıfır bekleme süreli zengin çevrimdışı üretim
   - `generateBatch()` — Toplu reklam üretimi
   - `generateABVariation()` — A/B varyasyon
   - `exportAd()` — MD/JSON/HTML formatlama
+- `services/adOfflineEngine.ts` — Tüm modüller ve hedef kitleler için 100% gerçekçi profesyonel reklam DNA'sı
+- `services/adSvgIllustrations.ts` — Prof. Dr. Görkem Çetin onaylı yüksek netlikte saf SVG sahneleri
+- `services/adComplianceAuditor.ts` — Dr. Ahmet Kaya & Doç. Dr. Leyla Korkmaz MEB 573 KHK, KVKK Madde 6 ve tanı koyucu dil denetçisi
+- `services/adVideoGenerator.ts` — HTML5 Canvas + MediaRecorder ile 9:16 ve 16:9 WebM video render motoru
 
 ### Hook'lar
 - `hooks/useAdGenerator.ts` — step yönetimi, settings state, generate/loading/error
@@ -1386,7 +1622,185 @@ Tüm bdmind modülleri/stüdyoları için AI destekli, özelleştirilebilir rekl
 - Tüm modüller hedef olarak seçilebilir
 - AI servisi: `/api/generate` endpoint'i (Gemini 2.5 Flash)
 
+
 ---
+
+## 14. Grafik ve Vektörel Görsel Motoru {#grafik-ve-vektörel-görsel-motoru}
+
+**Lider & Direktör**: **Prof. Dr. Görkem Çetin** (Ordinaryüs Baş Grafiker, Vektör/SVG Mimarı & Bilişsel Görsel Sanatlar Direktörü)
+
+### 14.1 HD Kalite Matematik ve Veri Görsel Motoru (`GraphicRenderer.tsx`)
+**Dosya Konumu**: `src/components/MatSinavStudyosu/components/GraphicRenderer.tsx` (1533 satır)
+
+**Desteklenen 33 Çeşit Görsel Türü**:
+1. **Veri Grafikleri**:
+   - `siklik_tablosu` — Sıklık Tablosu (çerçeveli, yüksek kontrastlı sayısal dağılım)
+   - `cetele_tablosu` — Çetele Tablosu (5'li gruplanmış çetele çizgileri)
+   - `sutun_grafigi` — Sütun Grafiği (dikey/yatay çubuklar, değer etiketleri)
+   - `nesne_grafigi` — Nesne Grafiği (sembolik görsel ikonlarla frekans gösterimi)
+   - `pasta_grafigi` — Pasta Grafiği (SVG dilimleri, yüzde hesaplamaları, renk lejantı)
+   - `cizgi_grafigi` — Çizgi Grafiği (veri noktaları, kesikli/sürekli trend çizgileri)
+2. **2D Geometri**:
+   - `ucgen`, `dik_ucgen` — Açı, köşe ve kenar uzunluk etiketli üçgenler
+   - `kare`, `dikdortgen`, `paralel_kenar`, `cokgen`, `daire` — Kenarlık kalınlığı, iç açı ve yarıçap gösterimleri
+   - `dogru_parcasi`, `isin`, `dogru`, `aci`, `simetri` — Temel geometrik kavramlar
+   - `kesisen_dogrular`, `dik_kesisen_dogrular`, `paralel_dogrular` — Doğru ilişkileri
+3. **3D Geometri**:
+   - `kup`, `silindir`, `koni`, `piramit`, `dikdortgenler_prizmasi` — Saydam katmanlar, kesikli arka çizgiler, derinlik hissi
+4. **Analitik Matematik**:
+   - `koordinat_sistemi`, `koordinat_grafigi`, `koordinat_donusum` — I-IV bölgeler, orijin, (x, y) nokta yerleşimi
+   - `sayi_dogrusu` — Eşit aralıklı adımlar, negatif/pozitif sayılar, kesir gösterimleri
+5. **Kavramsal ve Olasılık Modelleri**:
+   - `kesir_modeli` — Daire ve dikdörtgen üzerinde taranmış kesir parçaları
+   - `venn_diyagrami` — Kesişim, birleşim ve fark kümeleri (yarı saydam renk bindirmeleri)
+   - `olaslik_cark` — Eşit ve farklı açılı dönen olasılık çarkları
+
+### 14.2 Vektörel SVG Üretim Motoru (`geminiClient.ts` & `generateSvgCode`)
+- **Rol**: Her türlü aktivite için saf, temiz ve ölçeklenebilir SVG vektörleri üretir.
+- **Standartlar**:
+  - `viewBox="0 0 100 100"` standart oran.
+  - Sadece geçerli `<svg>` kodu, harici markdown çiti içermez.
+  - Disleksiye özel renk paleti: `#4F46E5` (çivit mavisi), `#0D9488` (turkuaz), `#E11D48` (gül kurusu), `#F59E0B` (kehribar), `#1E293B` (koyu arduvaz).
+  - Anti-flicker & zero cognitive load: Karmaşık 3D gölgeler ve parlamalar yerine temiz sınır çizgileri (2-4px stroke).
+
+### 14.3 İnfografik ve Şematik Render Motoru (`InfographicRenderer.tsx`)
+- **Rol**: Başlık, soru, açıklama, etkinlik ve kaynak bloklarını modüler, A4'e sığacak şekilde düzenler.
+- **Tip Güvenliği**: Sıfır `any`, tam `ContentBlock`, `ThemeConfig` ve `CompactA4Config` uyumu.
+
+### 14.4 Etkileşimli Harita ve Çizim Vektörleri
+- `TreasureMapSVG.tsx`: Korsan hazine haritası koordinat ve yön bulma simülatörü.
+- `TurkeyMapSVG.tsx`: 81 il vektörel Türkiye haritası, coğrafi yön ve konum aktiviteleri.
+- `WorldMapSVG.tsx`: Kıtalar ve okyanuslar dünya haritası.
+- `GridDrawingSheet.tsx` & `SymmetryDrawingSheet.tsx`: Milimetrik ızgara ve ayna simetri çizim sayfaları.
+
+### 14.5 A4 Kâğıt Baskı ve Bilişsel Ergonomi Kuralları
+- **Font**: Zorunlu disleksi dostu `Lexend`.
+- **Marjinler**: 10-15 mm kompakt A4 güvenli sınırları.
+- **html2canvas Entegrasyonu**: Vektörlerin rasterize edilmeden önce net SVG olarak gömülmesi.
+
+
+---
+
+## 15. PDF, Baskı ve Çıktı Motoru (PDFGenerator, jsPDF, @react-pdf & A4 Mimarisi) {#pdf-baskı-ve-çıktı-motoru}
+
+**Lider & Direktör**: **Prof. Dr. Zafer Aydın** (Ordinaryüs PDF & Baskı Sistemleri Başmühendisi)
+
+### 15.1 Gerçek PDF Üretim Motoru v4.0 (`PDFGenerator.ts`)
+**Dosya Konumu**: `src/utils/print/PDFGenerator.ts`
+- **Çalışma Prensibi**: Akıllı mizanpaj (`SmartLayout.buildExportPages`) ile içerik kağıda tam oturan sayfalara bölünür -> `html2canvas` her sayfayı yüksek çözünürlüklü yakalar -> `jsPDF` ile tek PDF dosyasına birleştirir.
+- **Kırpma Yok**: Kör piksel dilimleme kaldırıldı; bir soru/kart/ızgara-tablo satırı asla iki sayfaya bölünmez. En-boy oranı korunur, sığmayan içerik küçültülür (asla kırpılmaz).
+- **Gerçek Kenar Boşluğu**: İçerik (0,0) yerine `marginMm` (varsayılan 8mm) hizasına basılır; yazıcının basılamaz kenarına taşma olmaz.
+- **Marka Alt Bilgisi (v4.0)**: `pdfChrome.stampPdfChrome` tüm sayfalara ince ayırıcı + materyal adı + tarih + `Sayfa n / toplam` basar. Numara iki geçiş gerektirmez; alt bilgi için mizanpajda 6mm bant ayrılır (`footerReservePx`), içerik footer'ın altına taşmaz.
+- **PDF Yer İmleri**: Her kaynak sayfa için `outline` bölümü eklenir (`bookmarks: false` ile kapatılabilir).
+- **Dosya Boyutu**: Yalnızca `print` kalitesi PNG; `high`/`standard` JPEG (`resolveImageEncoding`). Önceden `high` de PNG idi ve tabletlerde 40–70 MB dosya üretiyordu.
+- **Bellek Koruması**: `clampCaptureScale` aşırı büyük sayfalarda yakalama ölçeğini düşürür (sekme çökmesi önlenir).
+- **KVKK**: PDF metadata'sı `buildSafePdfMetadata` ile üretilir; öğrenci adı, tanı ve destek profili YAZILMAZ (v3.0'daki tanı-türevli `subject` alanı veri sızıntısıydı, kaldırıldı).
+- **Tüm Platformlar**: Masaüstü, tablet ve mobil cihazlarda aynı piksel-mükemmel çıktıyı üretir.
+- **Desteklenen Kâğıt Boyutları**:
+  - `A4` (210 x 297 mm) — Standart çalışma kâğıtları ve fasiküller
+  - `Letter` (216 x 279 mm) & `Legal` (216 x 356 mm)
+  - `Extreme_Yatay` (297 x 210 mm) & `Extreme_Dikey` (210 x 297 mm)
+- **Kalite Seviyeleri (QUALITY_SCALE_MAP)**:
+  - `standard` (scale: 1.5) — Hızlı önizleme ve hafif dosya
+  - `high` (scale: 2.0) — Standart dijital paylaşım
+  - `print` (scale: 3.0) — 300 DPI matbaa/fiziksel baskı kalitesi
+- **Kritik Alt Servisler**:
+  - `preloadFontsForCapture()`: Lexend ve Inter web fontlarının tam yüklenmesini bekler, font kaymasını önler.
+  - `forceRenderAllPages()`: Sayfalandırma yapılmış çok sayfalı fasiküllerde DOM'daki tüm sayfaları görünür kılar.
+  - `hideUIElements()`: `.edit-handle`, `.page-navigator`, `.no-print`, `.overlay-ui` gibi arayüz kontrollerini PDF'te gizler.
+
+### 15.2 ActivityStudio & ExportEngine (`ExportEngine.ts`)
+**Dosya Konumu**: `src/components/ActivityStudio/preview/ExportEngine.ts`
+- **Formatlar**: `pdf`, `png`, `json`
+- **SafePDFMetadata & KVKK Madde 6 Güvenliği**:
+  - PDF meta verilerine (Author, Subject, Keywords) öğrenci adı (`studentName`) veya klinik tanı (`learningProfile`) KESİNLİKLE yazılmaz.
+  - `sanitizeForKVKK` ve `sanitizeDiagnosticLanguage` fonksiyonları ile tanı koyucu dil temizlenir.
+- **Pedagojik Not Standardı**:
+  - Sayfa altındaki pedagojik not alanı **11pt** boyutunda kalıcıdır (asla 8pt'ye düşürülemez — Elif Yıldız & Zafer Aydın kuralı).
+
+### 15.3 Sınav Stüdyosu PDF Motoru (`sinavPdfGenerator.ts`)
+**Dosya Konumu**: `src/utils/sinavPdfGenerator.ts`
+- **Özellikler**: 1 veya 2 sütunlu kompakt A4 LGS/MEB sınav kitapçığı formatı.
+- **Karakter Kodlama Normalizasyonu**: Paylaşılan `pdfChrome.pdfSafeText` kullanılır; yalnızca WinAnsi dışı harfler (Ğ, Ş, İ, ı) dönüştürülür, **Ç/Ö/Ü korunur** (eski yerel `tr()` tüm Türkçe harfleri ASCII'ye düşürüyordu: "ÇÖZÜM" → "COZUM").
+- **Alt Bilgi**: `stampPdfChrome` ile tüm sayfalar (cevap anahtarı dahil) tek biçimli marka alt bilgisi ve doğru `Sayfa n / toplam` alır. Eski sürümde cevap anahtarı sayfaları numara almıyordu.
+- **Dinamik Sütun ve Sayfa Kırma**: Soru yüksekliğini (`y + need > PAGE_H - 14`) hesaplayarak soruları sayfa veya sütun ortasında bölmeden bir sonraki sütuna/sayfaya aktarır.
+- **`problemPdfGenerator.ts`** aynı paylaşılan motoru kullanır (metin güvenliği + alt bilgi).
+
+### 15.4 Fasikül PDF Motoru (`buildFasciclePdf.tsx`)
+**Dosya Konumu**: `src/utils/buildFasciclePdf.tsx`
+- **Teknoloji**: `@react-pdf/renderer` (Native SVG ve metin render motoru).
+- **Öğeler**:
+  - Kurumsal kapak sayfası (4 tema x 6 pastel palet seçimi).
+  - Yarı saydam arka plan filigranı (`watermarkText`: "EduMind / Özel Eğitim", opacity: 0.06, rotate: -45deg).
+  - Otomatik içindekiler tablosu (`FascicleTableOfContentsPage`).
+  - Sayfa numaralandırma ve dipnot yönetimi.
+
+### 15.5 Toplu Dışa Aktarma Motoru (`useBatchExport.ts` & `BatchExportManager.tsx`)
+**Dosya Konumu**: `src/components/UniversalWorksheetViewer/hooks/useBatchExport.ts`
+- Çoklu çalışma kâğıdını arka planda asenkron işleyerek toplu PDF veya JSON zip paketi oluşturur.
+- İlerleme yüzdesi, iptal desteği ve başarısız sayfaları otomatik yeniden deneme (`retryFailed`) mimarisi.
+
+### 15.6 Akıllı Mizanpaj Motoru (`SmartLayout.ts`)
+**Dosya Konumu**: `src/utils/print/SmartLayout.ts`
+- **Amaç**: A4'e sığmayan içeriğin rastgele bir satırdan kesilip anlamsız biçimde sonraki sayfaya akmasını engeller.
+- **Çalışma Prensibi**: Sayfa klonu ekran dışı ölçüm sahnesine (`#bdmind-export-stage`) alınır, gerçek `getBoundingClientRect` ölçümleriyle paketlenir.
+- **Bölme Kuralları**:
+  - Kart / soru / etkinlik birimi → ASLA bölünmez, tamamı sonraki sayfaya taşınır.
+  - CSS Grid → satır bütünlüğünde bölünür (`grid-template-columns` korunur).
+  - Tablo → satır bütünlüğünde bölünür, `thead` her parçada tekrarlanır.
+  - Tek parça görsel/SVG → en fazla %50 küçültülerek tek sayfaya sığdırılır (scale-to-fit).
+- **Boşluk Doldurma (v3.1)**: Bir blok kalan alana sığmadığında artık körlemesine sonraki sayfaya atılmaz. `planRowSplit` ile ızgara/tablo **kalan alanı dolduracak kadar satır** alır; kalan satırlar sonraki sayfaya geçer. Böylece sayfa sonunda devasa beyaz boşluk oluşmaz ve ızgara kareleri anlamsız biçimde bölünmez. Tek satırlık/okunamaz artık parçalar (`MIN_SPLIT_HEAD_HEIGHT`) üretilmez.
+- **Ölçüm Sırası**: `releaseOversizedMinimumHeights` artık mizanpajdan **önce** çalışır; `minHeight: 297mm` kilidi ölçümü şişirip her çıktının sonuna boş sayfa eklemez.
+- **Dengeleme**: `rebalanceChunks` ve yeni grup dengelemesi son sayfada tek öğe kalmasını engeller.
+- **Devam Rozeti**: Sonraki sayfaların başına `Devam · n/toplam` rozeti eklenir; rozet yüksekliği yalnızca gerçekten çok sayfa varsa düşülür.
+- **Sayfa Koruması**: `releaseOversizedMinimumHeights` studyolardaki `minHeight: 297mm` kilidini kaldırarak hayalet boş sayfaları önler.
+- **Saf Çekirdek**: `chunkByHeights`, `rebalanceChunks`, `planBreakOffsets`, `resolvePageBox` DOM'suz test edilebilir (`tests/smartLayout.test.ts`).
+- **Footer Bandı**: `PaginateOptions.footerReservePx` ile sayfa altında alt bilgi bandı ayrılır. PDF, yazdırma ve canlı önizleme aynı değeri geçirir → üç çıktıda sayfa sayısı ve sayfa sonları birebir aynıdır.
+- **Kullananlar**: `PDFGenerator`, `OverlayPrinter.print`, `PaginatedPreview`, `snapshotService` (PNG/ZIP).
+
+### 15.6b Paylaşılan PDF Chrome Katmanı (`pdfChrome.ts`)
+**Dosya Konumu**: `src/utils/print/pdfChrome.ts`
+- **`pdfSafeText`**: WinAnsi güvenli metin (Ğ/Ş/İ/ı dönüşür; Ç/Ö/Ü korunur; tipografik tırnak-tire-üç nokta ve emoji temizlenir).
+- **`buildSafePdfMetadata` / `applySafePdfMetadata`**: KVKK Madde 6 uyumlu metadata (beyaz liste: title, author, subject, keywords, creator).
+- **`stampPdfChrome`**: Tüm sayfalara marka alt bilgisi + `Sayfa n / toplam`; `addPdfOutlines` yer imleri.
+- **`fitImageInBox`**: Bitmap'i en-boy oranını koruyarak kutuya sığdırır ve ortalar (asla kırpmaz).
+- **`resolveImageEncoding`**: `print` → PNG, `high` → JPEG 0.94, `standard` → JPEG 0.86.
+- **`clampCaptureScale`**: 24 MP üstü yakalamalarda ölçeği güvenli aralığa çeker.
+- **Testler**: `tests/printPdfChrome.test.ts` (23 test).
+
+### 15.7 Yazdırma Teması & Mürekkep Tasarrufu (`theme-print.css`)
+**Dosya Konumu**: `src/styles/theme-print.css`
+- `@media print` altında tüm glassmorphism arka planları, bulanıklıkları ve renkli kutuları temizler.
+- Yazıcı mürekkebini korumak için saf beyaz arka plan ve net siyah metin (`--text-primary: #000000`) zorlar.
+- Disleksi fontu `Lexend`'i fiziksel kâğıt üzerinde en yüksek optik netlikte tutar.
+- **Baskı Güvenlik CSS'i** (`PrintSafetyCSS.ts`): `orphans/widows: 3`, başlık-içerik ayrılmaması ve kart/tablo satırı `break-inside: avoid` kuralları. Ayrıca **boşluk kompaktlaştırma** katmanı (`row-gap: 3mm`, `.gap-12/16/20 → 4mm`, `space-y-* → 3mm`) ekran için tasarlanmış devasa boşlukların A4'e basılmasını engeller; `.bdmind-print-wrapper:empty` gizlenir.
+- **Boş Sayfa Kalkanı**: `print-exact` artık `height: 297mm` + çift padding almaz; `@page` 8mm marjıyla birlikte her görselin arkasına ikinci boş sayfa ekleyen kilit kaldırılmıştır. `buildCapturedPrintOverlay` görselleri `min-height: 0` ile en-boy oranında basar.
+- **Satır Bütünlüğü (SmartGridPaginator)**: Grid bölme, `grid-template-columns` sayısından satır grupları çıkarır; yarım satır tek başına sonraki sayfaya taşınmaz.
+
+---
+
+
+
 
 **NOT**: Bu belge, tüm ajanların bdmind uygulamasını tam olarak anlaması için oluşturulmuştur. Her geliştirme öncesi ilgili modül bölümü okunmalıdır.
 
+
+
+---
+
+## 15. Baskı, PDF ve Render Bütünlüğü Güncellemeleri (2026-12-06)
+
+### 15.1 UnifiedPrintEngine v2 & Tek Sayfa A4 Sığdırma
+- **`printService.generatePdf`**: Tüm PDF üretimi `UnifiedPrintEngine` üzerinden yönlendirilir.
+- **`api/export-pdf.ts`**: Sunucu taraflı PDF dışa aktarma endpoint'i ve Türkçe karakter (`Latin-1`) font normalizasyonu.
+- **`fitToSinglePage` & `SINGLE_PAGE_ITEM_BUDGET`**: A4 varsayılan yoğunluk önerileri; açık kullanıcı soru sayısını kırpmaz ve fazla içerik devam sayfalarına ayrılır.
+- **KVKK & Kalite**: KVKK DOM maskeleme, vektör QR kod üretimi, canvas → `<img>` anlık görüntü dönüştürme ve A4 MediaBox normalizasyonu.
+
+### 15.2 Sıfır Boş Sayfa & İnfografik Yönlendirmesi (65/65 Aktivite)
+- **`src/constants.ts`**: 65/65 arayüz aktivitesi eksiksiz kategorize edilmiştir.
+- **`SheetRenderer.tsx`**: Tüm `INFOGRAPHIC_*` türleri `InfographicRenderer` ile korunur; `INFOGRAPHIC_CONCEPT_MAP` → `ConceptMapSheet` yönlendirmesi ve blok içerik guard'ı aktiftir.
+- **`SemanticLinkerSheet.tsx`**: Disleksi dostu temiz A4 anlamsal eşleştirme bileşeni (`LegacyRenderer` üzerinden).
+- **`FascicleContentNormalizer`**: Fasikül önizlemesi için içerik şekli normalizasyonu.
+
+### 15.3 Yeni Beceriler (Skills)
+- **Tiptap (`.agents/skills/tiptap/SKILL.md`)**: Tiptap editör kurulumu, extension geliştirme, iş birliği (collaboration), yorumlar, AI özellikleri ve doküman dönüşümü.

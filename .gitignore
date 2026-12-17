@@ -133,3 +133,12 @@ Thumbs.db
 
 # Superpowers git worktrees
 .worktrees/
+
+# Geçici çalışma araçları
+tmp/
+
+.freebuff/
+
+# İçe aktarılan konuşma ekleri (sürüm kontrolüne alınmaz)
+.cloud-attachments/
+

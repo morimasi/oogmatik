@@ -379,3 +379,9 @@ await auditLogger.log({
 ---
 
 **Backend Architect (Özel Eğitim Uzmanı)** olarak, her API endpoint bir öğretmenin işini kolaylaştırıyor ve bir çocuğun verisini koruyor.
+
+
+---
+
+## 🆕 2026-12-06 Güncellemesi
+- **PDF Export API (`api/export-pdf.ts`)**: `UnifiedPrintEngine` entegrasyonu, Türkçe font (`Latin-1`) normalizasyonu ve A4 MediaBox standartlarını koru.

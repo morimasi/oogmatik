@@ -22,6 +22,13 @@ export const STUDIO_GROUPS: StudioGroup[] = [
         title: 'Değerlendirme & Plan',
         items: [
             {
+                id: 'assessment',
+                label: 'Bilişsel Değerlendirme',
+                icon: 'fa-brain',
+                color: 'text-indigo-500',
+                actionType: 'callback'
+            },
+            {
                 id: 'screening',
                 label: 'Tarama & Analiz',
                 icon: 'fa-clipboard-question',
@@ -40,6 +47,13 @@ export const STUDIO_GROUPS: StudioGroup[] = [
     {
         title: 'Alan Stüdyoları',
         items: [
+            {
+                id: 'ai-okuma-studio',
+                label: 'Canlı AI Okuma Koçu',
+                icon: 'fa-microphone-lines',
+                color: 'text-emerald-400',
+                actionType: 'callback'
+            },
             {
                 id: 'reading',
                 label: 'Okuma-Anlama Stüdyosu',
@@ -113,6 +127,13 @@ export const STUDIO_GROUPS: StudioGroup[] = [
                 label: 'Kelime-Cümle Stüdyosu',
                 icon: 'fa-font',
                 color: 'text-indigo-500',
+                actionType: 'callback'
+            },
+            {
+                id: 'hybrid-studio',
+                label: 'Hibrit Belge & Vektör',
+                icon: 'fa-object-group',
+                color: 'text-sky-500',
                 actionType: 'callback'
             },
         ],

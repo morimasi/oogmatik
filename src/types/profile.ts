@@ -1,16 +1,4 @@
-import { ActivityType, SavedWorksheet, User, AppTheme, UiSettings } from '../types';
-
-export interface ProfileViewProps {
-  onBack: () => void;
-  onSelectActivity: (id: ActivityType | null) => void;
-  onLoadSaved: (ws: SavedWorksheet) => void;
-  targetUser?: User;
-  theme?: AppTheme;
-  uiSettings?: UiSettings;
-  onUpdateTheme?: (theme: AppTheme) => void;
-  onUpdateUiSettings?: (settings: UiSettings) => void;
-  onOpenSettingsModal?: () => void;
-}
+import type { SavedWorksheet, User } from '../types';
 
 export interface ProfileData {
   user: User | null;
@@ -31,4 +19,20 @@ export interface ProfileData {
   };
   performanceTrends: Record<string, unknown>[] | null;
   refreshData: () => Promise<void>;
+}
+
+export type SharedModuleType = 'overview' | 'reports' | 'analysis' | 'plans';
+
+export type SharedProfileMetric =
+  | 'totalStudents'
+  | 'totalMaterials'
+  | 'totalAssessments'
+  | 'totalPlans'
+  | 'totalGoals'
+  | 'averageAttention';
+
+export interface SharedProfileSnapshot {
+  title: string;
+  summary: string;
+  metrics: Partial<Record<SharedProfileMetric, number>>;
 }

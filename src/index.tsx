@@ -10,13 +10,11 @@ import './styles/theme-oled.css';
 import './styles/theme-print.css';
 
 // Firebase Firestore "Failed to obtain primary lease for action 'Backfill Indexes'" uyarısı
-// Birden fazla tab açıkken veya tab yenilenirken oluşan bilinen bir SDK uyarısıdır.
-// Fonksiyonelliği etkilemez; sadece konsolda gürültü yaratır. Bastırılıyor.
 if (typeof window !== 'undefined') {
   const originalError = console.error;
   console.error = (...args: unknown[]) => {
     const first = args[0];
-    if (typeof first === 'string' && first.includes("Failed to obtain primary lease for action 'Backfill Indexes'")) {
+    if (typeof first === 'string' && first.includes("'Backfill Indexes' eylemi için birincil kiralama alınamadı")) {
       return;
     }
     originalError.apply(console, args as []);
@@ -24,20 +22,42 @@ if (typeof window !== 'undefined') {
 
   // Modern Chunk Loading Retry Strategy (Vercel deployment chunk invalidation protection)
   const reloadOnChunkError = (errorMessage: string) => {
+    const lower = (errorMessage || '').toLowerCase();
     if (
-      errorMessage.includes('Failed to fetch dynamically imported module') ||
-      errorMessage.includes('Failed to load module script') ||
-      errorMessage.includes('Expected a JavaScript-or-Wasm module script') ||
-      errorMessage.includes('MIME type of "text/html"')
+      lower.includes('failed to fetch dynamically imported module') ||
+      lower.includes('importing a module script failed') ||
+      lower.includes('error loading dynamically imported module') ||
+      lower.includes('dinamik olarak içe aktarılan modül alınamadı') ||
+      lower.includes('modül betiği yüklenemedi') ||
+      lower.includes('expected a javascript-or-wasm module script') ||
+      lower.includes('"text/html" mime') ||
+      lower.includes('mime type') ||
+      lower.includes('loading chunk') ||
+      lower.includes('failed to load resource')
     ) {
       const storageKey = 'bdmind_chunk_reload_count';
-      const reloadCount = parseInt(sessionStorage.getItem(storageKey) || '0', 10);
-      if (reloadCount < 2) {
-        sessionStorage.setItem(storageKey, (reloadCount + 1).toString());
+      const timeKey = 'bdmind_chunk_reload_time';
+      const lastReload = parseInt(sessionStorage.getItem(storageKey) || '0', 10);
+      const lastTime = parseInt(sessionStorage.getItem(timeKey) || '0', 10);
+      const now = Date.now();
+
+      // 15 saniyeden eskiyse sayacı sıfırla, aksi halde en fazla 2 kez yenile
+      const isFresh = now - lastTime < 15000;
+      const count = isFresh ? lastReload : 0;
+
+      if (count < 2) {
+        sessionStorage.setItem(storageKey, (count + 1).toString());
+        sessionStorage.setItem(timeKey, now.toString());
         window.location.reload();
       }
     }
   };
+
+  // Vite'ın resmi dinamik chunk yükleme hatası eventi
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    reloadOnChunkError('failed to fetch dynamically imported module');
+  });
 
   window.addEventListener('error', (event) => {
     const message = event?.message || event?.error?.message || '';
@@ -47,7 +67,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('unhandledrejection', (event) => {
     const reason = event?.reason as { message?: string } | undefined;
     const msg = reason?.message || String(reason || '');
-    if (msg.includes("Failed to obtain primary lease") || msg.includes('Backfill Indexes')) {
+    if (msg.includes("Birincil kiralama alınamadı") || msg.includes('Backfill Indexes')) {
       event.preventDefault();
       return;
     }
@@ -57,7 +77,7 @@ if (typeof window !== 'undefined') {
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
-  throw new AppError("Could not find root element to mount to", 'INTERNAL_ERROR', 500);
+  throw new AppError("Uygulamanın bağlanacağı kök öğe bulunamadı", 'INTERNAL_ERROR', 500);
 }
 
 const root = ReactDOM.createRoot(rootElement);

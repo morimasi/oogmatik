@@ -1,5 +1,4 @@
-import { BaseActivityData, ShapeType, VisualMathType } from './common';
-import { ActivityType, Student } from './core';
+import { BaseActivityData, VisualMathType } from './common';
 
 export interface NumberLogicRiddleData extends BaseActivityData {
   sumTarget: number;
@@ -246,6 +245,13 @@ export interface MathDrillConfig {
   orientation: 'vertical' | 'horizontal';
   showAnswer: boolean;
   fontSize: number;
+  learningProfile?: string;
+  estimatedTimeMinutes?: number;
+  visualSupport?: boolean;
+  showCarryBoxes?: boolean;
+  showGridGuides?: boolean;
+  ageGroup?: string;
+  difficulty?: string;
 }
 
 export interface MathPageConfig {
@@ -281,6 +287,10 @@ export interface MathProblem {
 }
 
 export interface MathProblemConfig {
+    includeHints?: boolean;
+    includeVisuals?: boolean;
+    seed?: string;
+    mebCode?: string;
   topic: string;
   count: number;
   includeSolutionBox: boolean;
@@ -297,6 +307,10 @@ export interface MathProblemConfig {
   bepGoals?: string[];
   ageGroup?: string;
   learningProfile?: string;
+  estimatedTimeMinutes?: number;
+  visualSupport?: boolean;
+  showCarryBoxes?: boolean;
+  showGridGuides?: boolean;
 }
 
 export interface LogicGridPuzzleData extends BaseActivityData {

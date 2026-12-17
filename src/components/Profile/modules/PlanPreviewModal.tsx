@@ -1,4 +1,5 @@
 import React from 'react';
+import { normalizeCurriculumBepGoals } from '../utils/planGoalUtils';
 
 interface PlanPreviewModalProps {
   plan: Record<string, unknown>;
@@ -30,7 +31,7 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({ plan, onClos
   const progress = (plan.progress as number) ?? 0;
   const status = ((plan.status as string) || 'active') as keyof typeof STATUS_LABELS;
   const statusCfg = STATUS_LABELS[status] || STATUS_LABELS.active;
-  const bepGoals = (plan.bepGoals as Record<string, unknown>[]) || [];
+  const bepGoals = normalizeCurriculumBepGoals(plan.bepGoals);
   const createdAt = (plan.createdAt as string) || '';
 
   return (
@@ -110,10 +111,16 @@ export const PlanPreviewModal: React.FC<PlanPreviewModalProps> = ({ plan, onClos
                 <i className="fa-solid fa-file-pen text-amber-500" /> BEP Hedefleri
               </h4>
               <div className="space-y-2">
-                {bepGoals.map((g: Record<string, unknown>, idx: number) => (
+                {bepGoals.map((goal, idx) => (
                   <div key={idx} className="flex items-start gap-2.5">
                     <i className="fa-solid fa-circle-dot text-[9px] text-amber-500 mt-0.5 shrink-0" />
-                    <span className="text-[10px] font-bold text-[var(--text-primary)] leading-relaxed">{g.objective as string}</span>
+                    <div className="space-y-1">
+                      <p className="text-[10px] font-bold text-[var(--text-primary)] leading-relaxed">{goal.objective || 'Hedef tanımı eksik'}</p>
+                      {goal.measurableIndicator && <p className="text-[9px] text-[var(--text-muted)]"><strong>Başarı göstergesi:</strong> {goal.measurableIndicator}</p>}
+                      {goal.supportStrategies.length > 0 && <p className="text-[9px] text-[var(--text-muted)]"><strong>Destek stratejileri:</strong> {goal.supportStrategies.join(', ')}</p>}
+                      {goal.relevance && <p className="text-[9px] text-[var(--text-muted)]"><strong>İlgisi:</strong> {goal.relevance}</p>}
+                      {goal.targetDate && <p className="text-[9px] text-[var(--text-muted)]"><strong>Hedef tarihi:</strong> {goal.targetDate}</p>}
+                    </div>
                   </div>
                 ))}
               </div>

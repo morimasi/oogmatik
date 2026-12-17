@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Student } from '../types';
+import type { Student } from '../types/student';
 import { db } from '../services/firebaseClient';
 import {
   collection,
@@ -8,16 +8,14 @@ import {
   onSnapshot,
   addDoc,
   updateDoc,
-  deleteDoc,
   doc,
   QuerySnapshot,
   DocumentData,
   // @ts-ignore
 } from 'firebase/firestore';
-import { StudentProfile, StudentAIProfile } from '../types';
 import { logError } from '../utils/logger';
 import { toAppError } from '../utils/AppError';
-import { createAdvancedStudent, AdvancedStudent } from '../types/student-advanced';
+import { createAdvancedStudent } from '../types/student-advanced';
 import { activityLogService } from '../services/activityLogService';
 
 interface StudentState {
@@ -106,7 +104,7 @@ export const useStudentStore = create<StudentState>()((set, get) => ({
           const { activeStudent } = get();
           if (activeStudent && !studentList.find((s: Student) => s.id === activeStudent.id)) set({ activeStudent: null });
         },
-        error: (err) => { logError(toAppError(err), { context: 'fetchStudents Error' }); set({ isLoading: false }); }
+        error: (err) => { logError(toAppError(err), { context: 'Öğrenciler alınırken hata' }); set({ isLoading: false }); }
       });
     }
 
@@ -131,11 +129,11 @@ export const useStudentStore = create<StudentState>()((set, get) => ({
 
     const unsubOwn = onSnapshot(qOwn, {
       next: (snap) => { lastOwn = snap; ownError = false; mergeAndSet(); },
-      error: (err) => { ownError = true; logError(toAppError(err), { context: 'fetchStudents own Error' }); if (assignedError || lastAssigned) set({ isLoading: false }); }
+      error: (err) => { ownError = true; logError(toAppError(err), { context: 'Kendi öğrencileri alınırken hata' }); if (assignedError || lastAssigned) set({ isLoading: false }); }
     });
     const unsubAssigned = onSnapshot(qAssigned, {
       next: (snap) => { lastAssigned = snap; assignedError = false; mergeAndSet(); },
-      error: (err) => { assignedError = true; logError(toAppError(err), { context: 'fetchStudents assigned Error' }); if (ownError || lastOwn) set({ isLoading: false }); }
+      error: (err) => { assignedError = true; logError(toAppError(err), { context: 'Atanmış öğrenciler alınırken hata' }); if (ownError || lastOwn) set({ isLoading: false }); }
     });
 
     return () => { unsubOwn(); unsubAssigned(); };

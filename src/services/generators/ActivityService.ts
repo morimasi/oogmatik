@@ -3,16 +3,17 @@ import { GeneratorOptions, ActivityType } from '../../types';
 import { GeneratorMode, IActivityGenerator } from './core/types';
 import { GenericActivityGenerator } from './core/GenericActivityGenerator';
 import { ACTIVITY_GENERATOR_REGISTRY } from './registry';
+import { applySinglePageBudget } from './singlePageBudget';
 import * as aiGenerators from './index';
 import * as offlineGenerators from '../offlineGenerators/index';
 import mapDynamicIdToActivityType from '../../utils/dynamicIdMappings';
 
 
-import { logInfo, logError, logWarn } from '../../utils/logger.js';
+import { logInfo, logWarn } from '../../utils/logger.js';
 
 // Stub functions for dynamic infographic generators
-const generateInfographic = async (_type: ActivityType, _options: GeneratorOptions) => ({ title: 'Infographic', instruction: 'Complete the activity' });
-const generateOfflineInfographic = async (_type: ActivityType, _options: GeneratorOptions) => ({ title: 'Offline Infographic', instruction: 'Complete the activity' });
+const generateInfographic = async (_type: ActivityType, _options: GeneratorOptions) => ({ title: 'İnfografik', instruction: 'Etkinliği tamamla' });
+const generateOfflineInfographic = async (_type: ActivityType, _options: GeneratorOptions) => ({ title: 'Çevrimdışı İnfografik', instruction: 'Etkinliği tamamla' });
 /**
  * Merkezi Aktivite Servisi (Facade / Factory)
  * Tüm aktivite üretim istekleri bu servis üzerinden geçer.
@@ -177,6 +178,13 @@ export class ActivityService {
         }
         // Jeneratörlerin doğru activityType üretmesi için options'a enjekte et
         (options as Record<string, unknown>).activityType = activeType;
+
+        // A4 için varsayılan yoğunluğu uygula; kullanıcının açıkça belirttiği
+        // soru sayısını koru. Jeneratör özel sayaçları da eşitlenir.
+        options = applySinglePageBudget(
+            activeType as unknown as string,
+            options as unknown as Record<string, unknown>
+        ) as unknown as GeneratorOptions;
 
         // [v5 BATCH PROCESSING - PARALLEL]
         // Eğer AI modu aktifse ve itemCount > 10 ise, 5'erli paketler halinde PARALEL üret

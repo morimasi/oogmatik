@@ -15,6 +15,7 @@ import {
 
 import { ReadingStudioContentRenderer } from './ReadingStudio/ReadingStudioContentRenderer';
 import { VisualInterpretationSheet } from './sheets/visual/VisualInterpretationSheet';
+import { ProceduralMazeSheet } from './sheets/visual/ProceduralMazeSheet';
 import { BrainTeasersSheet } from './sheets/logic/BrainTeasersSheet';
 import { KavramHaritasiSheet } from './sheets/verbal/KavramHaritasiSheet';
 import { EsAnlamliKelimelerSheet } from './sheets/verbal/EsAnlamliKelimelerSheet';
@@ -120,9 +121,11 @@ import { CapsuleGameSheet } from './sheets/math/CapsuleGameSheet';
 import { ApartmentLogicSheet } from './sheets/math/ApartmentLogicSheet';
 import { FinancialMarketSheet } from './sheets/math/FinancialMarketSheet';
 import { BoxMathSheet } from './sheets/math/BoxMathSheet';
+import { CurriculumSheet } from './sheets/CurriculumSheet';
 
 import { UnifiedContentRenderer } from './SheetRenderer/UnifiedContentRenderer';
 import { renderLegacySheet } from './SheetRenderer/LegacyRenderer';
+import { A4PageShell } from './SheetRenderer/A4PageShell';
 
 interface SheetRendererProps {
   activityType: ActivityType | null;
@@ -209,12 +212,17 @@ export const SheetRenderer = React.memo(
     }
 
 
-    const isLandscape = settings?.orientation === 'landscape';
-    const pageClass = `worksheet-page print-page shadow-2xl mb-8 ${isLandscape ? 'landscape' : ''}`;
-
     const withWrapper = (content: React.ReactNode) => {
       if (hideWrapper) return content;
-      return <div className={pageClass}>{content}</div>;
+      return (
+        <A4PageShell
+          settings={settings}
+          studentProfile={studentProfile}
+          pageData={activeData as SingleWorksheetData}
+        >
+          {content}
+        </A4PageShell>
+      );
     };
 
     // --- Special module renders ---
@@ -259,6 +267,11 @@ export const SheetRenderer = React.memo(
     if (activityType === ActivityType.MAT_PROBLEM) {
       const MatProblemRendererLazy = lazy(() => import('./sheet-renderers/MatProblemRenderer').then(m => ({ default: m.MatProblemRenderer })));
       return withWrapper(<MatProblemRendererLazy data={resolvedData} settings={settings} />);
+    }
+
+    if (activityType === ActivityType.CURRICULUM && resolvedData) {
+      const curData = (resolvedData as Record<string, unknown>).curriculum || resolvedData;
+      return withWrapper(<CurriculumSheet data={curData as any} />);
     }
 
     if (activityType === ActivityType.KELIME_CUMLE && resolvedData) {
@@ -631,6 +644,10 @@ export const SheetRenderer = React.memo(
       return withWrapper(<LetterMazeTestSheet data={resolvedData as unknown as any} settings={settings} />);
     }
 
+    if (activityType === ActivityType.PROCEDURAL_MAZE) {
+      return withWrapper(<ProceduralMazeSheet data={resolvedData as unknown as any} />);
+    }
+
     if (activityType === ActivityType.NUMBER_LOGIC_RIDDLES) {
       return withWrapper(<GizemliSayilarSheet data={resolvedData as unknown as any} settings={settings} />);
     }
@@ -648,7 +665,8 @@ export const SheetRenderer = React.memo(
       (activityType === ActivityType.INFOGRAPHIC_STUDIO ||
         (activityType &&
           String(activityType).startsWith('INFOGRAPHIC_') &&
-          String(activityType) !== String(ActivityType.INFOGRAPHIC_SHORT_ANSWER))) &&
+          String(activityType) !== String(ActivityType.INFOGRAPHIC_SHORT_ANSWER) &&
+          String(activityType) !== String(ActivityType.INFOGRAPHIC_CONCEPT_MAP))) &&
       resolvedData
     ) {
       return withWrapper(<InfographicRenderer data={resolvedData as unknown as any} settings={settings} />);
@@ -698,13 +716,14 @@ export const SheetRenderer = React.memo(
       );
     }
 
-    // --- Direct return legacy cases (bypass wrapper) ---
+    // --- Özel şablonlu sayfalar: A4 kabuğu içinde çizilir ---
+    // Kabuk, sayfa ayarlarını, tıklama→bileşen araçlarını ve baskı güvenliğini sağlar.
     if (activityType === ActivityType.LETTER_CONNECT) {
-      return <LetterConnectSheet data={activeData} />;
+      return withWrapper(<LetterConnectSheet data={activeData} />);
     }
 
     if (activityType === ActivityType.HARF_BAGLAMA) {
-      return <HarfBaglamaSheet data={activeData} />;
+      return withWrapper(<HarfBaglamaSheet data={activeData} />);
     }
 
     // --- Legacy switch via LegacyRenderer ---
@@ -724,10 +743,15 @@ export const SheetRenderer = React.memo(
       />
     );
 
-    // Modern layout: blocks with layoutArchitecture
-    const isModernLayout = activeData?.layoutArchitecture || (Array.isArray(activeData?.blocks) && activeData.blocks.some((b: any) => b?.type));
+    // Modern layout: blocks with layoutArchitecture.
+    // Ayna katman (legacyMirror) özel şablonun yerini almaz; sayfa şablonla çizilir.
+    const isLegacyMirror = activeData?.layoutArchitecture?.legacyMirror === true;
+    const isModernLayout =
+      !isLegacyMirror &&
+      (activeData?.layoutArchitecture ||
+        (Array.isArray(activeData?.blocks) && activeData.blocks.some((b: any) => b?.type)));
 
-    if (!hideWrapper && isModernLayout) {
+    if (isModernLayout) {
       return (
         <UnifiedContentRenderer
           data={activeData}
@@ -735,6 +759,7 @@ export const SheetRenderer = React.memo(
           studentProfile={studentProfile}
           settings={settings}
           renderNonStandardBlock={renderNonStandardBlock}
+          hideWrapper={hideWrapper}
         />
       );
     }
@@ -755,6 +780,7 @@ export const SheetRenderer = React.memo(
         studentProfile={studentProfile}
         settings={settings}
         renderNonStandardBlock={renderNonStandardBlock}
+        hideWrapper={hideWrapper}
       />
     );
   }

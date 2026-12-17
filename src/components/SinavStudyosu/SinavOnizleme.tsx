@@ -1,13 +1,14 @@
 import React from 'react';
 import { Sinav, PrintConfig } from '../../types/sinav';
 import { SoruCard } from './components/SoruCard';
-import { ZorlukGostergesi } from './components/ZorlukGostergesi';
 
 interface SinavOnizlemeProps {
   sinav: Sinav;
   showAnswers?: boolean;
   config?: PrintConfig;
   isPrinting?: boolean;
+  /** Sınav sayfalara bölündüğünde (fasikül) toplam soru sayısını doğru göstermek için. */
+  totalSoru?: number;
 }
 
 export const SinavOnizleme: React.FC<SinavOnizlemeProps> = ({
@@ -15,7 +16,9 @@ export const SinavOnizleme: React.FC<SinavOnizlemeProps> = ({
   showAnswers = false,
   config,
   isPrinting = false,
+  totalSoru,
 }) => {
+  const displayedTotalSoru = totalSoru ?? sinav.sorular.length;
   const fontSizePt = config ? `${config.fontSize}pt` : '12pt';
   const fontFamily = config?.fontFamily === 'times' ? 'Times New Roman, Times, serif' : (config?.fontFamily === 'helvetica' ? 'Inter, Helvetica, Arial, sans-serif' : 'Lexend, Inter, sans-serif');
   const questionGap = config ? `${config.questionSpacingMm * 2}px` : '16px';
@@ -52,7 +55,7 @@ export const SinavOnizleme: React.FC<SinavOnizlemeProps> = ({
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
             {[
-              { label: 'Toplam Soru', val: `${sinav.sorular.length} soru` },
+              { label: 'Toplam Soru', val: `${displayedTotalSoru} soru` },
               { label: 'Toplam Puan', val: `${sinav.toplamPuan} puan` },
               { label: 'Süre', val: `~${Math.ceil(sinav.tahminiSure / 60)} dk` },
             ].map(({ label, val }) => (
@@ -67,7 +70,7 @@ export const SinavOnizleme: React.FC<SinavOnizlemeProps> = ({
         <div className="sinav-print-header" style={{ textAlign: 'center', marginBottom: '12px', borderBottom: '1px solid #000', paddingBottom: '6px' }}>
           <h1 style={{ fontSize: '18px', fontWeight: '900', textTransform: 'uppercase', marginBottom: '4px' }}>{sinav.baslik}</h1>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', fontSize: '11px', fontWeight: 'bold' }}>
-            <span>TOPLAM SORU: {sinav.sorular.length}</span>
+            <span>TOPLAM SORU: {displayedTotalSoru}</span>
             <span>SÜRE: {Math.ceil(sinav.tahminiSure / 60)} DK</span>
           </div>
         </div>
@@ -100,17 +103,25 @@ export const SinavOnizleme: React.FC<SinavOnizlemeProps> = ({
         {isPrinting && <span className="ml-auto">Puan: ________ / {sinav.toplamPuan}</span>}
       </div>
 
-      {/* Sorular - Grid Yapısı */}
-      <div 
-        className="sorular-container" 
-        style={{ 
-          display: 'grid',
-          gridTemplateColumns: columnsCount > 1 ? `repeat(${columnsCount}, 1fr)` : '1fr',
-          gap: isPrinting ? '4mm' : questionGap
+      {/* Sorular - Akışkan çok sütunlu dizilim (masonry benzeri) */}
+      <div
+        className="sorular-container"
+        style={{
+          columnCount: columnsCount,
+          columnGap: isPrinting ? '4mm' : questionGap,
+          columnFill: 'balance',
         }}
       >
         {sinav.sorular.map((soru, index) => (
-          <div key={soru.id} className="sinav-soru-wrapper">
+          <div
+            key={soru.id}
+            className="sinav-soru-wrapper"
+            style={{
+              breakInside: 'avoid',
+              marginBottom: isPrinting ? '3mm' : `${config?.questionSpacingMm ?? 8}mm`,
+              overflowWrap: 'break-word',
+            }}
+          >
             <SoruCard
               soru={soru}
               soruNo={index + 1}
@@ -134,9 +145,10 @@ export const SinavOnizleme: React.FC<SinavOnizlemeProps> = ({
           .sinav-onizleme.is-printing .sinav-soru-wrapper {
             page-break-inside: avoid !important;
             break-inside: avoid !important;
+            margin-bottom: 3mm !important;
           }
           .sinav-onizleme.is-printing .sorular-container {
-            gap: 3mm !important;
+            column-gap: 4mm !important;
           }
           .sinav-onizleme.is-printing .sinav-print-header {
             margin-bottom: 6px !important;

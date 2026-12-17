@@ -6,6 +6,7 @@
 
 import type { PaperSize } from './types';
 import { PAPER_DIMENSIONS, PRINT_STYLE_ID, RENDER_ALL_EVENT } from './constants';
+import { PRINT_SAFETY_CSS } from './PrintSafetyCSS';
 
 /**
  * Yazdırma CSS kurallarını DOM'a enjekte eder.
@@ -21,8 +22,12 @@ export const ensurePrintStyle = (paperSize: PaperSize): void => {
       : paperSize === 'Extreme_Yatay'
         ? 'A4 landscape'
         : paperSize;
-  const dims = PAPER_DIMENSIONS[paperSize];
+  const dims = PAPER_DIMENSIONS[paperSize] ?? PAPER_DIMENSIONS.A4;
   const styleText = `
+    :root {
+      --bdmind-paper-width: ${dims.width};
+      --bdmind-paper-height: ${dims.height};
+    }
     @page { size: ${pageSize}; margin: 8mm !important; }
     @media print {
       html, body {
@@ -99,9 +104,9 @@ export const ensurePrintStyle = (paperSize: PaperSize): void => {
         width: 100% !important;
         max-width: 100% !important;
         height: auto !important;
-        min-height: 280mm !important;
+        min-height: 0 !important;
         margin: 0 !important;
-        padding: 4mm !important;
+        padding: 0 !important;
         box-sizing: border-box !important;
         box-shadow: none !important;
         break-inside: avoid !important;
@@ -111,6 +116,29 @@ export const ensurePrintStyle = (paperSize: PaperSize): void => {
 
       body.printing-mode #print-overlay .print-page {
         overflow: visible !important;
+      }
+
+      /* Tek Sayfa A4 Sığdırma Modu (padding: 0, yalnızca iç boşluklar sıkılaşır) */
+      .bdmind-single-page-fit {
+        min-height: 0 !important;
+        height: auto !important;
+        padding: 0 !important;
+      }
+      .bdmind-single-page-fit .grid {
+        gap: 0.5rem !important;
+      }
+      .bdmind-single-page-fit > * + * {
+        margin-top: 0.4rem !important;
+      }
+
+      /* Gerçek Eko-Baskı (Toner Tasarrufu) Modu */
+      .bdmind-eco-print,
+      .bdmind-eco-print * {
+        background: transparent !important;
+        background-color: transparent !important;
+        color: #000000 !important;
+        border-color: #000000 !important;
+        box-shadow: none !important;
       }
 
       body.printing-mode #print-overlay img {
@@ -186,7 +214,7 @@ export const ensurePrintStyle = (paperSize: PaperSize): void => {
     styleEl.id = PRINT_STYLE_ID;
     document.head.appendChild(styleEl);
   }
-  styleEl.textContent = styleText;
+  styleEl.textContent = styleText + PRINT_SAFETY_CSS;
 };
 
 /**
@@ -204,8 +232,12 @@ export const injectPrintLockCSS = (paperSize: PaperSize, isLandscape: boolean): 
     document.head.appendChild(styleEl);
   }
 
+  const baseSize =
+    paperSize === 'Extreme_Dikey' || paperSize === 'Extreme_Yatay' ? 'A4' : paperSize;
+  const orientation = paperSize === 'Extreme_Yatay' || isLandscape ? 'landscape' : 'portrait';
+
   styleEl.textContent = `
-    @page { size: ${paperSize} ${isLandscape ? 'landscape' : 'portrait'}; margin: 8mm !important; }
+    @page { size: ${baseSize} ${orientation}; margin: 8mm !important; }
     @media print {
       body > *:not(#print-overlay) {
         display: none !important;
@@ -234,7 +266,7 @@ export const injectPrintLockCSS = (paperSize: PaperSize, isLandscape: boolean): 
          tablo ve grid konteynerlarını (kullanıcı isteğiyle) koruyoruz.
       */
       .bdmind-print-wrapper, 
-      .bdmind-print-wrapper *:not(.block-table-container):not(.block-grid-container):not(table):not(.grid) {
+      .bdmind-print-wrapper *:not(.block-table-container):not(.block-grid-container):not(table):not(.grid):not(.worksheet-item):not(.activity-card):not(.question-container):not(.problem-card):not(.operation-card):not(.logic-card):not([data-keep-together="true"]):not(svg) {
         page-break-inside: auto !important;
         break-inside: auto !important;
         page-break-before: auto !important;
@@ -244,16 +276,30 @@ export const injectPrintLockCSS = (paperSize: PaperSize, isLandscape: boolean): 
         min-height: 0 !important;
       }
 
+      .worksheet-item, .activity-card, .question-container, .problem-card, .operation-card, .logic-card, [data-keep-together="true"] {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
       /* Reading Studio Bileşenlerinin Yazdırmada Dikey Sıralı Akışı - Sayfa Akışına İzin Ver */
-      body.printing-mode #print-overlay .group {
+      body.printing-mode #print-overlay [data-reading-studio] .group,
+      body.printing-mode #print-overlay .reading-studio-group {
         position: relative !important;
         display: block !important;
         width: 100% !important;
         height: auto !important;
         min-height: auto !important;
-        margin-bottom: 28px !important;
+        margin-bottom: 8px !important;
         page-break-inside: auto !important;
         break-inside: auto !important;
+      }
+
+      .bdmind-print-page-footer {
+        display: block !important;
+        visibility: visible !important;
+        color: #64748b !important;
+        print-color-adjust: exact !important;
+        -webkit-print-color-adjust: exact !important;
       }
 
       /* Hikaye ve uzun metin blokları için özel akış kuralı */
@@ -278,11 +324,6 @@ export const injectPrintLockCSS = (paperSize: PaperSize, isLandscape: boolean): 
       .md\\:flex-row { flex-direction: row !important; }
       .lg\\:flex-row { flex-direction: row !important; }
 
-      @page { 
-        margin: 8mm !important; 
-        size: A4 portrait;
-      }
-      
       html, body {
         margin: 0px !important;
         padding: 0px !important;
@@ -308,16 +349,22 @@ export const injectPrintLockCSS = (paperSize: PaperSize, isLandscape: boolean): 
         min-height: auto !important;
       }
       .bdmind-print-wrapper {
-        page-break-after: auto !important;
-        break-after: auto !important;
+        page-break-after: always !important;
+        break-after: page !important;
       }
       .bdmind-print-wrapper:last-child {
         page-break-after: auto !important;
         break-after: auto !important;
       }
+
+      body.print-ink-saver #print-overlay {
+        filter: grayscale(100%) contrast(1.15) !important;
+      }
       .print-exact {
         margin: 0 !important;
-        padding: 8mm !important;
+        /* @page margin 8mm zaten kâğıt kenarını veriyor; çift padding + 297mm
+           yükseklik her çıktının arkasına boş sayfa ekliyordu. */
+        padding: 0 !important;
         box-sizing: border-box !important;
         box-shadow: none !important;
         border: none !important;
@@ -326,8 +373,9 @@ export const injectPrintLockCSS = (paperSize: PaperSize, isLandscape: boolean): 
         background: white !important;
         display: block !important;
         position: relative !important;
-        overflow: hidden !important;
-        height: 297mm !important;
+        overflow: visible !important;
+        height: auto !important;
+        min-height: 0 !important;
       }
 
       /* Sayfa başı zorunlu boşluk kalkanı (Minimal 0.5cm ayarı için azaltıldı) */
@@ -385,10 +433,10 @@ export const injectPrintLockCSS = (paperSize: PaperSize, isLandscape: boolean): 
       h2 { font-size: 14pt !important; }
       h3 { font-size: 12pt !important; }
       h4 { font-size: 11pt !important; }
-      p, span, li {
+      p, li {
         font-size: 10pt !important;
-        line-height: 1.3 !important;
-        margin: 0.3em 0 !important;
+        line-height: 1.35 !important;
+        margin: 0.2em 0 !important;
       }
 
       /* === Table & Grid Special Rules === */

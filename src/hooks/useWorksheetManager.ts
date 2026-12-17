@@ -3,12 +3,10 @@ import { useStudentStore } from '../store/useStudentStore';
 import { useWorksheetStore } from '../store/useWorksheetStore';
 import { useMatProblemStore } from '../store/useMatProblemStore';
 import { useToastStore } from '../store/useToastStore';
-import { useUIStore } from '../store/useUIStore';
 import { useFascicleStore } from '../store/useFascicleStore';
 import { worksheetService } from '../services/worksheetService';
 import { ActivityType, SingleWorksheetData, SavedWorksheet, Curriculum, SavedAssessment, StyleSettings, StudentProfile, WorksheetData, View } from '../types';
 import { ACTIVITIES, ACTIVITY_CATEGORIES } from '../constants';
-import { useNavigationLogic } from './useNavigationLogic';
 
 export const useWorksheetManager = (
     styleSettings: StyleSettings,
@@ -81,6 +79,7 @@ export const useWorksheetManager = (
             [ActivityType.MAT_SINAV]: 'mat-sinav-studyosu',
             [ActivityType.SINAV]: 'sinav-studyosu',
             [ActivityType.SARI_KITAP_STUDIO]: 'sari-kitap-studio',
+            [ActivityType.AI_OKUMA_STUDIO]: 'ai-okuma-studio',
             [ActivityType.KELIME_CUMLE]: 'kelime-cumle-studio',
             [ActivityType.PREMIUM_STUDIO]: 'activity-studio',
             [ActivityType.INFOGRAPHIC_STUDIO]: 'infographic-studio',

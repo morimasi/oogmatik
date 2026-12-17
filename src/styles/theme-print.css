@@ -138,7 +138,11 @@
   .worksheet-item,
   .activity-card,
   .worksheet-section,
-  .question-container {
+  .question-container,
+  .problem-card,
+  .operation-card,
+  .logic-card,
+  [data-keep-together='true'] {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
@@ -199,6 +203,52 @@
     max-width: 100% !important;
     height: auto !important;
     page-break-inside: avoid !important;
+  }
+
+  /* === Boşluk Kompaktlaştırma ===
+     Ekran için tasarlanmış büyük boşluklar baskıda devasa beyaz alanlara
+     dönüşüyordu. Dikey ritim A4 için sıkılaştırılır. */
+  .worksheet-page,
+  .a4-page,
+  .print-page {
+    row-gap: 3mm !important;
+  }
+
+  .worksheet-page > *:last-child,
+  .a4-page > *:last-child,
+  .print-page > *:last-child {
+    margin-bottom: 0 !important;
+  }
+
+  .gap-6, .gap-8, .gap-10, .gap-12, .gap-16, .gap-20, .gap-24,
+  .gap-y-6, .gap-y-8, .gap-y-10, .gap-y-12, .gap-y-16, .gap-y-20 {
+    gap: 3.5mm !important;
+  }
+
+  .space-y-6 > :not([hidden]) ~ :not([hidden]),
+  .space-y-8 > :not([hidden]) ~ :not([hidden]),
+  .space-y-10 > :not([hidden]) ~ :not([hidden]),
+  .space-y-12 > :not([hidden]) ~ :not([hidden]),
+  .space-y-16 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 3mm !important;
+  }
+
+  .mb-6, .mb-8, .mb-10, .mb-12 {
+    margin-bottom: 3.5mm !important;
+  }
+
+  .mt-8, .mt-10, .mt-12 {
+    margin-top: 3.5mm !important;
+  }
+
+  .my-6, .my-8, .my-10 {
+    margin-top: 3mm !important;
+    margin-bottom: 3mm !important;
+  }
+
+  .py-8, .py-10, .py-12 {
+    padding-top: 3.5mm !important;
+    padding-bottom: 3.5mm !important;
   }
 
   /* === Compact Layout - Minimal Spacing === */
@@ -285,6 +335,40 @@
 
   .column-break-before {
     break-before: column !important;
+  }
+
+  /* === Hibrit Belge & Vektör Stüdyosu Baskı Düzeni === */
+  .hybrid-editor {
+    height: auto !important;
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: white !important;
+  }
+
+  .hybrid-scroll-stage {
+    overflow: visible !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+
+  .hybrid-page-frame {
+    width: 210mm !important;
+    height: 297mm !important;
+    margin: 0 auto !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  .hybrid-page-frame:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .hybrid-page {
+    transform: none !important;
+    box-shadow: none !important;
+    ring: none !important;
   }
 }
 

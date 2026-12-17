@@ -1,4 +1,5 @@
-import { Activity, ActivityType } from '../types';
+import type { Activity } from '../types/activity';
+import { ActivityType } from '../types/activity';
 
 // Activities List
 export const ACTIVITIES: Activity[] = [
@@ -398,6 +399,13 @@ export const ACTIVITIES: Activity[] = [
     title: 'Harf Labirenti Test',
     description: 'Harf labirenti testi.',
     icon: 'fa-solid fa-route',
+    defaultStyle: { columns: 1 }
+  },
+  {
+    id: ActivityType.PROCEDURAL_MAZE,
+    title: 'Prosedürel Labirent',
+    description: 'Görsel tarama, grafomotor kontrol ve planlama için özelleştirilebilir labirentler.',
+    icon: 'fa-solid fa-compass',
     defaultStyle: { columns: 1 }
   },
   {

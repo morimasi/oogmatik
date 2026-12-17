@@ -6,7 +6,7 @@
 
 import { PAGE_SELECTORS, UI_HIDE_SELECTORS } from './constants';
 
-import { logInfo, logError, logWarn } from '../../utils/logger.js';
+import { logWarn } from '../../utils/logger.js';
 // ─── Font Yönetimi ──────────────────────────────────────────────────────────
 
 /**
@@ -18,7 +18,7 @@ export const preloadFontsForCapture = async (): Promise<void> => {
   try {
     await document.fonts.ready;
 
-    const fontFamilies = ['Lexend', 'Inter', 'Comic Neue', 'Lora'];
+    const fontFamilies = ['Lexend', 'Inter', 'Comic Neue', 'Lora', 'OpenDyslexic', 'Kayra Aydın', 'Kayra Aydin'];
     const weights = ['400', '600', '700', '800'];
     const testText = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZabcçdefgğhıijklmnoöprsştuüvyz0123456789';
     const loadPromises: Promise<unknown>[] = [];
@@ -40,7 +40,7 @@ export const preloadFontsForCapture = async (): Promise<void> => {
       );
     });
   } catch (e) {
-    logWarn('[CaptureEngine] Font ön-yükleme uyarısı:', typeof e === 'object' && e !== null && !Array.isArray(e) ? e as Record<string, unknown> : undefined);
+    logWarn('[CaptureEngine] Yazı tipi ön-yükleme uyarısı:', typeof e === 'object' && e !== null && !Array.isArray(e) ? e as Record<string, unknown> : undefined);
   }
 };
 
@@ -256,7 +256,18 @@ export const collectPages = (rootSelector: string): HTMLElement[] => {
     }
   });
 
-  return pages;
+  // Aynı sayfa birden fazla kök seçici tarafından bulunabilir (ör. iç içe
+  // iki #print-container). Önce referans bazında tekilleştir; aksi halde
+  // kopyanın kendisi "sayfayı içeren başka bir sayfa" sanılır ve TÜM sayfalar
+  // filtrelenip dışa aktarma sıfır sayfayla başarısız olur.
+  const identityUniquePages = Array.from(new Set(pages));
+
+  // İç içe geçmiş (nested) sayfa elemanlarını filtrele: Başka bir sayfanın içinde olan alt sayfaları tekilleştir
+  return identityUniquePages.filter((page) => {
+    return !identityUniquePages.some(
+      (otherPage) => otherPage !== page && otherPage.contains(page)
+    );
+  });
 };
 
 /**
@@ -287,7 +298,7 @@ export const capturePage = async (
   page: HTMLElement,
   scale: number = 2
 ): Promise<HTMLCanvasElement> => {
-  const html2canvasModule = await import('html2canvas');
+  const html2canvasModule = await import('html2canvas-pro');
   const html2canvas = html2canvasModule.default || html2canvasModule;
 
   const restoreScales = stripScalesAndTransforms(page);
@@ -376,4 +387,23 @@ export const captureAllPages = async (
   }
 
   return canvases;
+};
+
+
+/**
+ * SVG/Grafik yoğun DOM elemanlarını html-to-image (SVG foreignObject) ile
+ * yüksek hızda ve piksel keskinliğinde PNG Data URL olarak yakalar.
+ */
+export const capturePageAsPngWithHtmlToImage = async (
+  page: HTMLElement,
+  pixelRatio: number = 2
+): Promise<string> => {
+  await preloadFontsForCapture();
+  const { toPng } = await import('html-to-image');
+  return toPng(page, {
+    pixelRatio,
+    backgroundColor: '#ffffff',
+    cacheBust: true,
+    skipFonts: false,
+  });
 };

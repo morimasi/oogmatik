@@ -1,4 +1,3 @@
-import { ActivityType } from './activity';
 import { UserRole, UserStatus, UserRoleType } from './user';
 
 export type { UserRoleType };
@@ -14,7 +13,11 @@ export type AdminTab =
   | 'feedbacks'
   | 'drafts'
   | 'approvals'
+  | 'vision_approvals'
   | 'permissions'
+  | 'user_ops'
+  | 'analytics'
+  | 'system_health'
   | 'content_engine'
   | 'ad_studio'
   | 'audit_log'

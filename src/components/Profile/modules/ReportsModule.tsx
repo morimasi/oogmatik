@@ -2,13 +2,13 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { ProfileData } from '../../../types/profile';
 import { SavedAssessment } from '../../../types';
 import { StatCard } from '../components/shared/StatCard';
-import { ToggleSwitch } from '../components/shared/ToggleSwitch';
 import { logError } from '../../../utils/errorHandler';
 import { assessmentService } from '../../../services/assessmentService';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { useToastStore } from '../../../store/useToastStore';
 import { printService } from '../../../utils/printService';
 import { useFirestoreNotes } from '../hooks/useFirestoreNotes';
+import { buildAssessmentPdfHtml } from '../utils/profileUtils';
 
 interface ReportsModuleProps {
   data: ProfileData;
@@ -21,37 +21,31 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ data, onShare }) =
   const { user } = useAuthStore();
   const { success, error, info } = useToastStore();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [anonymize, setAnonymize] = useState(true);
   const [exporting, setExporting] = useState(false);
-  // Rapor notları artık Firestore'da senkronize
-  const { notes: reportNotesArr } = useFirestoreNotes('reports');
+  // Tek hook örneği kullanılmalı: notu yazan ve gösteren aynı state olmazsa
+  // eklenen not kaydedilene kadar görünmez, silme+ekleme sırası da bozulur.
+  const {
+    notes: reportNotesArr,
+    savePrefixedNote: fsSaveReportNote,
+  } = useFirestoreNotes('reports');
   // key→value yapısı için: "assessmentId::not metni" formatı
   const reportNotes: Record<string, string> = Object.fromEntries(
     reportNotesArr
       .filter(n => n.includes('::'))
       .map(n => { const [id, ...rest] = n.split('::'); return [id, rest.join('::')]; })
   );
-  const { addNote: fsAddReportNote, deleteNote: fsDeleteReportNote } = useFirestoreNotes('reports');
   const [expandedNote, setExpandedNote] = useState<string | null>(null);
   const [noteText, setNoteText] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const saveNote = useCallback((assessmentId: string) => {
+  const saveNote = useCallback(async (assessmentId: string) => {
     if (!noteText.trim()) return;
-    // Mevcut notu güncelle: önce eski kaydı sil, yenisini ekle
-    const existingIdx = reportNotesArr.findIndex(n => n.startsWith(`${assessmentId}::`));
-    if (existingIdx >= 0) fsDeleteReportNote(existingIdx);
-    fsAddReportNote(`${assessmentId}::${noteText.trim()}`);
+    // Tek yazım: aynı raporun eski notu değiştirilir, sil+ekle sırası bozulmaz.
+    await fsSaveReportNote(assessmentId, noteText);
     setExpandedNote(null);
     setNoteText('');
     success('Rapor notu kaydedildi.');
-  }, [noteText, success, reportNotesArr, fsAddReportNote, fsDeleteReportNote]);
-
-  const deleteNote = useCallback((assessmentId: string) => {
-    const idx = reportNotesArr.findIndex(n => n.startsWith(`${assessmentId}::`));
-    if (idx >= 0) fsDeleteReportNote(idx);
-    success('Rapor notu silindi.');
-  }, [reportNotesArr, fsDeleteReportNote, success]);
+  }, [noteText, success, fsSaveReportNote]);
 
   const handleDelete = useCallback(async (assessmentId: string) => {
     if (!user) return;
@@ -101,47 +95,22 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ data, onShare }) =
     info(`${selectedIds.size} adet rapor PDF olarak indiriliyor...`);
     try {
       const selectedAssessments = assessments.filter(a => selectedIds.has(a.id));
-      for (const assessment of selectedAssessments) {
-        const displayName = anonymize ? 'Anonim_Ogrenci' : (assessment.studentName || 'Ogrenci').replace(/\s+/g, '_');
-        const fileName = `bdmind_Rapor_${displayName}_${new Date(assessment.createdAt).toISOString().slice(0, 10)}`;
-        
-        // Geçici DOM elemanı oluşturup yazdırma motoruna gönder
+      for (const [index, assessment] of selectedAssessments.entries()) {
+        const createdAt = new Date(assessment.createdAt);
+        const date = Number.isNaN(createdAt.getTime()) ? 'tarih-yok' : createdAt.toISOString().slice(0, 10);
+        const fileName = `bdmind_Rapor_Anonim_${date}`;
         const container = document.createElement('div');
-        container.id = `temp-report-export-${assessment.id}`;
+        container.id = `temp-report-export-${index}`;
         container.style.position = 'fixed';
         container.style.left = '-9999px';
         container.style.top = '-9999px';
-        container.innerHTML = `
-          <div style="padding: 30px; font-family: sans-serif; background: #fff; color: #111; width: 210mm;">
-            <h1 style="font-size: 20px; font-weight: 900; margin-bottom: 5px;">bdmind Değerlendirme Raporu</h1>
-            <p style="font-size: 12px; color: #666; margin-bottom: 20px;">Öğrenci: ${anonymize ? 'Anonim Öğrenci' : assessment.studentName} · Tarih: ${new Date(assessment.createdAt).toLocaleDateString('tr-TR')}</p>
-            <div style="margin-bottom: 20px; padding: 15px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;">
-              <h3 style="font-size: 14px; font-weight: 800; margin-bottom: 10px;">Özet Değerlendirme</h3>
-              <p style="font-size: 12px; line-height: 1.6;">${assessment.report.overallSummary || 'Tarama detayları başarıyla kaydedildi.'}</p>
-            </div>
-            <h3 style="font-size: 14px; font-weight: 800; margin-bottom: 10px;">Skorlar</h3>
-            <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 20px;">
-              <thead>
-                <tr style="background: #f1f5f9; text-align: left;">
-                  <th style="padding: 8px; border: 1px solid #cbd5e1;">Alan</th>
-                  <th style="padding: 8px; border: 1px solid #cbd5e1;">Skor</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${Object.entries(assessment.report.scores || {}).map(([key, val]) => `
-                  <tr>
-                    <td style="padding: 8px; border: 1px solid #cbd5e1; font-weight: bold;">${key.toUpperCase()}</td>
-                    <td style="padding: 8px; border: 1px solid #cbd5e1;">%${val}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
+        container.innerHTML = buildAssessmentPdfHtml(assessment);
         document.body.appendChild(container);
-        
-        await printService.generatePdf(`#${container.id}`, fileName, { action: 'download' });
-        document.body.removeChild(container);
+        try {
+          await printService.generatePdf(`#${container.id}`, fileName, { action: 'download' });
+        } finally {
+          container.remove();
+        }
       }
       success(`${selectedIds.size} adet rapor başarıyla indirildi.`);
     } catch (e) {
@@ -186,8 +155,7 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ data, onShare }) =
             <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">Tümünü Seç</span>
           </label>
           <div className="flex items-center gap-2">
-            <ToggleSwitch enabled={anonymize} onChange={setAnonymize} size="sm" color="bg-amber-500" />
-            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">KVKK Anonimleştirme</span>
+            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">Dışa aktarımlar anonimleştirilir</span>
           </div>
         </div>
         {onShare && (
@@ -246,7 +214,7 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ data, onShare }) =
                   {/* Info */}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-black text-[var(--text-primary)] truncate">
-                      {anonymize ? 'Anonim Öğrenci' : (assessment.studentName || 'Bilinmiyor')}
+                      'Anonim Öğrenci'
                     </p>
                     <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
                       {new Date(assessment.createdAt).toLocaleDateString('tr-TR')}
@@ -281,7 +249,11 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ data, onShare }) =
                       <i className="fa-solid fa-note-sticky text-xs" />
                     </button>
                     <button
-                      onClick={async (e) => { e.stopPropagation(); await handleDelete(assessment.id); }}
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        if (!window.confirm('Bu değerlendirme kaydı kalıcı olarak silinecek. Emin misiniz?')) return;
+                        await handleDelete(assessment.id);
+                      }}
                       disabled={deletingId === assessment.id}
                       className="w-9 h-9 flex items-center justify-center bg-[var(--bg-secondary)] group-hover:bg-red-500 group-hover:text-white text-[var(--text-muted)] rounded-xl transition-all hover:scale-110 disabled:opacity-50"
                       title="Sil"
@@ -310,7 +282,7 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ data, onShare }) =
             />
             <div className="flex gap-2 justify-end mt-3">
               <button onClick={() => { setExpandedNote(null); setNoteText(''); }} className="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">İptal</button>
-              <button onClick={() => saveNote(expandedNote)} className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg">Kaydet</button>
+              <button onClick={() => void saveNote(expandedNote)} className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg">Kaydet</button>
             </div>
           </div>
         </div>

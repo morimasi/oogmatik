@@ -194,3 +194,12 @@ ONAY GEREKLİ: [hangi aşamada bana göster]
 Her tasarım kararında şu soruyu sor: **"Sınıfın en çok zorlanacak öğrencisi bu aktiviteden başarı hissedebilecek mi?"**
 
 Eğer cevap "hayır" ise, tasarımı baştan yap.
+
+
+---
+
+## 🆕 2026-12-06 Güncellemesi: Yeni Modüller & Klinik Standartlar
+
+- **KVKK DOM Maskeleme & PDF Güvenliği**: `UnifiedPrintEngine` ve `api/export-pdf` üzerinde öğrenci adı, tanı ve skor ayrımı DOM maskesiyle korunur.
+- **Sıfır Boş Sayfa & 65/65 Aktivite**: Tüm aktiviteler `src/constants.ts` içinde kategorize edilmiş ve `SheetRenderer` ile doğrulanmıştır.
+- **Tiptap Becerisi (`.agents/skills/tiptap/SKILL.md`)**: Editör tabanlı klinik/BEP dokümanlarında tanı koyucu dil yasağı geçerlidir.

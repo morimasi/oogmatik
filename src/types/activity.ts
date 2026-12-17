@@ -1,4 +1,4 @@
-export enum ActivityType {
+﻿export enum ActivityType {
   HECE_PARKURU = 'HECE_PARKURU',
   FIND_LETTER_PAIR = 'FIND_LETTER_PAIR',
   READING_SUDOKU = 'READING_SUDOKU',
@@ -265,7 +265,9 @@ export enum ActivityType {
   GOAL_SETTING = 'GOAL_SETTING',
   INFOGRAPHIC_STUDIO = 'INFOGRAPHIC_STUDIO',
   SARI_KITAP_STUDIO = 'SARI_KITAP_STUDIO',
+  AI_OKUMA_STUDIO = 'AI_OKUMA_STUDIO',
   LETTER_MAZE_TEST = 'letter-maze-test',
+  PROCEDURAL_MAZE = 'procedural-maze',
   LETTER_CONNECT = 'letter-connect',
   HARF_BAGLAMA = 'HarfBaglama',
 }
@@ -313,11 +315,45 @@ export interface WorksheetBlock {
     textAlign?: string;
     fontWeight?: string;
     fontSize?: number;
+    fontStyle?: 'normal' | 'italic';
     backgroundColor?: string;
     borderRadius?: number;
     color?: string;
+    lineHeight?: number;
+    letterSpacing?: number;
+    paragraphSpacing?: number;
+    padding?: number;
+    marginTop?: number;
+    marginBottom?: number;
+    borderWidth?: number;
+    borderColor?: string;
+    opacity?: number;
+    /** Metin süslemesi (altı çizili / üstü çizili). */
+    textDecoration?: 'none' | 'underline' | 'line-through';
+    /** Harf dönüşümü (tümü büyük, küçük, başlık biçimi). */
+    textTransform?: 'none' | 'uppercase' | 'lowercase' | 'capitalize';
+    /** CSS transform — sayfa sığdırma işlemleri için (baskıda silinir). */
+    transform?: string;
+    transformOrigin?: string;
   };
   weight?: number;
+  /** Öğretmene yönelik pedagojik gerekçe (blok bazlı etkinliklerde). */
+  pedagogicalNote?: string;
+  /** Öğretmen cevap anahtarı metni — öğrenci nüshasında asla gösterilmez. */
+  answerText?: string;
+  /** Zümre/uzman inceleme notu (taslak üzerinde işbirliği). */
+  reviewComment?: string;
+  /** İnceleme notu çözüldü olarak işaretlendi mi? */
+  reviewResolved?: boolean;
+  /** A4 tasarımcısı: gizlenen bileşen önizlemede ve baskıda görünmez. */
+  hidden?: boolean;
+  /** A4 tasarımcısı: kilitli bileşen sürüklenemez, yalnızca panelle düzenlenir. */
+  locked?: boolean;
+  /**
+   * Özel şablonlu (legacy) sayfada bu bloğun yazdığı ham alan.
+   * Doluysa blok bir ayna bileşendir: düzenlemeler ham alana yazılır, şablon korunur.
+   */
+  legacySource?: { field: string; index?: number };
 }
 
 export type CognitiveErrorTag =

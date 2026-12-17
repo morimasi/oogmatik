@@ -48,4 +48,23 @@ Kullanıcı isteği: "Ajanları uygulamanın tüm işlevleri ile yeniden profesy
 - **KVKK Safe**: DLP servisi ile öğrenci verileri otomatik maskelenir.
 
 ---
+
+## 🚀 2026-12-06 Güncellemesi: Yeni Geliştirmeler & Beceriler
+
+### 1. Yeni Beceri: Tiptap Editör Uzmanlığı
+- **Konum**: `.agents/skills/tiptap/SKILL.md`
+- **Kapsam**: Tiptap kurulumu, özel extension geliştirme, iş birliği (collaboration), yorumlar, AI özellikleri ve doküman dönüşümü.
+- **Kural**: Zengin metin editörü geliştirme/hata ayıklama görevlerinde ajanlar önce `tiptap` becerisini okur.
+
+### 2. Baskı & PDF Motoru (UnifiedPrintEngine v2)
+- `printService.generatePdf` artık `UnifiedPrintEngine` üzerinden yönlendirilir; `api/export-pdf` ve Türkçe font yardımcısı (`Latin-1` normalizasyonu) aktiftir.
+- **Tek Sayfa A4 Sığdırma**: `fitToSinglePage` A4 katmanı ve `SINGLE_PAGE_ITEM_BUDGET` ile taşma önlenir.
+- **KVKK & Kalite**: KVKK DOM maskeleme, vektör QR kod, canvas → `<img>` anlık görüntüsü ve A4 MediaBox normalizasyonu eklendi.
+
+### 3. Sıfır Boş Sayfa & Render Bütünlüğü (65/65 Aktivite)
+- `src/constants.ts` içinde 65/65 arayüz aktivitesi eksiksiz kategorize edildi.
+- `SheetRenderer.tsx`: Tüm `INFOGRAPHIC_*` türleri `InfographicRenderer` ile korunur; `INFOGRAPHIC_CONCEPT_MAP` → `ConceptMapSheet` yönlendirmesi ve blok içerik guard'ı eklendi.
+- `SemanticLinkerSheet.tsx` ve `FascicleContentNormalizer` ile okuma/fasikül render boşlukları kapatıldı.
+
+---
 *Bu belge bdmind AI Ekip Koordinasyonu tarafından otomatik olarak güncellenmiştir.*

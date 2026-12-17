@@ -7,10 +7,8 @@ import type {
     SariKitapConfig,
     SariKitapGeneratedContent,
     HeceRow,
-    HeceData,
 } from '../../../types/sariKitap';
 import { metniHecele, metniKelimele } from '../../../utils/heceAyirici';
-import { getMetinByAgeAndDifficulty, getCiftMetinCifti } from './metinHavuzu';
 import type { MemoryPhaseData } from '../../../types/sariKitap';
 
 // ─── Pencere: belirli heceleri vurgula, diğerlerini maskele ─────
@@ -171,8 +169,9 @@ export function buildGeneratedContent(
         sourceTexts: extra?.sourceTexts,
         wordBlocks: extra?.wordBlocks,
         memoryData: extra?.memoryData,
+        pedagogicalNote: 'Bu etkinlik, disleksi ve okuma guclugu yasayan ogrencilerin fonolojik farkindalik ve okuma akiciligini gelistirmek uzere yapilandirilmistir.',
         generatedAt: new Date().toISOString(),
-        model: 'gemini-2.5-flash',
+        model: 'gemini-2.5-flash-lite',
     };
 }
 

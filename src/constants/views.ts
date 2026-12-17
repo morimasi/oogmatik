@@ -22,5 +22,7 @@ export const VIEWS: Record<string, View> = {
   SARI_KITAP_STUDIO: 'sari-kitap-studio',
   KELIME_CUMLE_STUDIO: 'kelime-cumle-studio',
   MESSAGES: 'messages',
+  AI_OKUMA_STUDIO: 'ai-okuma-studio',
+  HYBRID_STUDIO: 'hybrid-studio',
   STUDENTS: 'students'
 };
