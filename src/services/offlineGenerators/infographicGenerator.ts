@@ -13,15 +13,6 @@ const INFOGRAPHIC_TITLES: Record<string, string> = {
   INFOGRAPHIC_MATH_STEPS: 'Matematik Adım İnfografiği',
   INFOGRAPHIC_NUMBER_LINE: 'Sayı Doğrusu İnfografiği',
   INFOGRAPHIC_MULTIPLICATION_MAP: 'Çarpım Tablosu Haritası',
-  INFOGRAPHIC_HISTORICAL_TIMELINE: 'Tarihsel Zaman Çizelgesi',
-  INFOGRAPHIC_MAP_EXPLORER: 'Harita Keşif Panosu',
-  INFOGRAPHIC_BIOGRAPHY_BOARD: 'Biyografi Panosu',
-  INFOGRAPHIC_GOVERNMENT_CHART: 'Yönetim & Toplum Şeması',
-  INFOGRAPHIC_DYSLEXIA_READING: 'Disleksi Dostu Okuma Panosu',
-  INFOGRAPHIC_DYSCALCULIA_MATH: 'Diskalkuli Dostu Matematik Panosu',
-  INFOGRAPHIC_ADHD_FOCUS: 'DEHB Odak & Mikro-Görev Panosu',
-  INFOGRAPHIC_EXECUTIVE_FUNCTION: 'Yürütücü İşlev Planlama Panosu',
-  INFOGRAPHIC_ROUTINE_BUILDER: 'Günlük Rutin Oluşturucu',
 };
 
 export const generateOfflineInfographicActivity = async (

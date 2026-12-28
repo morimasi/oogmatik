@@ -175,15 +175,6 @@ export const ActivityConfigRegistry: Record<string, unknown> = {
   [ActivityType.INFOGRAPHIC_MATH_STEPS]: InfographicActivityConfig,
   [ActivityType.INFOGRAPHIC_NUMBER_LINE]: InfographicActivityConfig,
   [ActivityType.INFOGRAPHIC_MULTIPLICATION_MAP]: InfographicActivityConfig,
-  [ActivityType.INFOGRAPHIC_HISTORICAL_TIMELINE]: InfographicActivityConfig,
-  [ActivityType.INFOGRAPHIC_MAP_EXPLORER]: InfographicActivityConfig,
-  [ActivityType.INFOGRAPHIC_BIOGRAPHY_BOARD]: InfographicActivityConfig,
-  [ActivityType.INFOGRAPHIC_GOVERNMENT_CHART]: InfographicActivityConfig,
-  [ActivityType.INFOGRAPHIC_DYSLEXIA_READING]: InfographicActivityConfig,
-  [ActivityType.INFOGRAPHIC_DYSCALCULIA_MATH]: InfographicActivityConfig,
-  [ActivityType.INFOGRAPHIC_ADHD_FOCUS]: InfographicActivityConfig,
-  [ActivityType.INFOGRAPHIC_EXECUTIVE_FUNCTION]: InfographicActivityConfig,
-  [ActivityType.INFOGRAPHIC_ROUTINE_BUILDER]: InfographicActivityConfig,
   // AUTONOM_CONFIG_REGISTRY_START
   // AUTONOM_CONFIG_REGISTRY_END
 };

@@ -53,10 +53,6 @@ const getCategoryGradient = (categoryId?: string): string => {
             return 'from-emerald-500 to-teal-600';
         case 'visual-perception':
             return 'from-violet-500 to-purple-600';
-        case 'social-history':
-            return 'from-amber-500 to-orange-600';
-        case 'spld-premium':
-            return 'from-rose-500 to-fuchsia-600';
         default:
             return 'from-indigo-600 to-slate-800';
     }

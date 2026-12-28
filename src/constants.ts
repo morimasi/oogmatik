@@ -144,32 +144,6 @@ export const ACTIVITY_CATEGORIES: ActivityCategory[] = [
       ActivityType.INFOGRAPHIC_MULTIPLICATION_MAP,
     ],
   },
-  {
-    id: 'social-history',
-    title: 'Sosyal & Tarih',
-    description: 'Tarihsel kronolojiler, haritalar ve kültürel analizler.',
-    icon: 'fa-solid fa-landmark',
-    activities: [
-      ActivityType.INFOGRAPHIC_HISTORICAL_TIMELINE,
-      ActivityType.INFOGRAPHIC_MAP_EXPLORER,
-      ActivityType.INFOGRAPHIC_BIOGRAPHY_BOARD,
-      ActivityType.INFOGRAPHIC_GOVERNMENT_CHART,
-    ],
-  },
-  {
-    id: 'spld-premium',
-    title: 'Özel Destek (ÖÖG)',
-    description: 'Disleksi, Diskalkuli ve DEHB için premium görsel materyaller.',
-    icon: 'fa-solid fa-star',
-    activities: [
-      ActivityType.INFOGRAPHIC_STUDIO,
-      ActivityType.INFOGRAPHIC_DYSLEXIA_READING,
-      ActivityType.INFOGRAPHIC_DYSCALCULIA_MATH,
-      ActivityType.INFOGRAPHIC_ADHD_FOCUS,
-      ActivityType.INFOGRAPHIC_EXECUTIVE_FUNCTION,
-      ActivityType.INFOGRAPHIC_ROUTINE_BUILDER,
-    ],
-  },
 ];
 
 // LocalStorage Keys

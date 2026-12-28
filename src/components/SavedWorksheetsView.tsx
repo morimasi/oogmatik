@@ -38,8 +38,6 @@ const CATEGORY_ACCENT_DOT: Record<string, string> = {
   'reading-comprehension': 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.45)]',
   'reading-verbal': 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.45)]',
   'math-logic': 'bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.45)]',
-  'social-history': 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.45)]',
-  'spld-premium': 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.45)]',
   workbook: 'bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.45)]',
 };
 
@@ -66,10 +64,6 @@ function categoryGlowGradient(cid: string | undefined): string {
       return 'from-emerald-500/12 to-teal-500/12';
     case 'visual-perception':
       return 'from-violet-500/12 to-fuchsia-500/12';
-    case 'social-history':
-      return 'from-amber-500/12 to-orange-500/12';
-    case 'spld-premium':
-      return 'from-rose-500/12 to-purple-500/12';
     case 'workbook':
       return 'from-indigo-500/15 to-accent/15';
     default:

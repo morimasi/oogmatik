@@ -540,15 +540,6 @@ export const ACTIVITIES: Activity[] = [
   { id: ActivityType.INFOGRAPHIC_MATH_STEPS, title: 'Matematik Adım İnfografiği', description: 'Problem çözme basamaklarını görsel akışa dökme.', icon: 'fa-solid fa-stairs', defaultStyle: { columns: 1 } },
   { id: ActivityType.INFOGRAPHIC_NUMBER_LINE, title: 'Sayı Doğrusu İnfografiği', description: 'Sayı aralıklarını ve işlemleri görsel doğruya yerleştirme.', icon: 'fa-solid fa-ruler-horizontal', defaultStyle: { columns: 1 } },
   { id: ActivityType.INFOGRAPHIC_MULTIPLICATION_MAP, title: 'Çarpım Tablosu Haritası', description: 'Ritmik sayma ve çarpım örüntülerini görselleştirme.', icon: 'fa-solid fa-table', defaultStyle: { columns: 1 } },
-  { id: ActivityType.INFOGRAPHIC_HISTORICAL_TIMELINE, title: 'Tarihsel Zaman Çizelgesi', description: 'Olayları kronolojik sıraya göre görsel şeride yerleştirme.', icon: 'fa-solid fa-timeline', defaultStyle: { columns: 1 } },
-  { id: ActivityType.INFOGRAPHIC_MAP_EXPLORER, title: 'Harita Keşif Panosu', description: 'Coğrafi konum ve yön bilgilerini görsel panoda işleme.', icon: 'fa-solid fa-compass', defaultStyle: { columns: 1 } },
-  { id: ActivityType.INFOGRAPHIC_BIOGRAPHY_BOARD, title: 'Biyografi Panosu', description: 'Önemli kişilerin yaşam öyküsünü yapılandırılmış kartlarla inceleme.', icon: 'fa-solid fa-id-card', defaultStyle: { columns: 1 } },
-  { id: ActivityType.INFOGRAPHIC_GOVERNMENT_CHART, title: 'Yönetim & Toplum Şeması', description: 'Toplumsal görev ve sorumlulukları hiyerarşik şemada görme.', icon: 'fa-solid fa-landmark', defaultStyle: { columns: 1 } },
-  { id: ActivityType.INFOGRAPHIC_DYSLEXIA_READING, title: 'Disleksi Dostu Okuma Panosu', description: 'Yüksek kontrastlı ve ritmik okuma destek şablonu.', icon: 'fa-solid fa-book-open-reader', defaultStyle: { columns: 1 } },
-  { id: ActivityType.INFOGRAPHIC_DYSCALCULIA_MATH, title: 'Diskalkuli Dostu Matematik Panosu', description: 'Sayıları somut görsellerle ilişkilendiren matematik panosu.', icon: 'fa-solid fa-calculator', defaultStyle: { columns: 1 } },
-  { id: ActivityType.INFOGRAPHIC_ADHD_FOCUS, title: 'DEHB Odak & Mikro-Görev Panosu', description: '5 dakikalık mikro adımlarla dikkat sürdürme panosu.', icon: 'fa-solid fa-bullseye', defaultStyle: { columns: 1 } },
-  { id: ActivityType.INFOGRAPHIC_EXECUTIVE_FUNCTION, title: 'Yürütücü İşlev Planlama Panosu', description: 'Planla, uygula ve kontrol et adımlarını görselleştirme.', icon: 'fa-solid fa-list-check', defaultStyle: { columns: 1 } },
-  { id: ActivityType.INFOGRAPHIC_ROUTINE_BUILDER, title: 'Günlük Rutin Oluşturucu', description: 'Sabah, okul ve akşam rutinlerini görsel sıraya koyma.', icon: 'fa-solid fa-clock', defaultStyle: { columns: 1 } },
   // AUTONOM_ACTIVITIES_START
   // AUTONOM_ACTIVITIES_END
 ];
