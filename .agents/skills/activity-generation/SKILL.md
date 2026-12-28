@@ -75,3 +75,21 @@ Yeni bir etkinlik eklerken tüm ajanlar aşağıdaki 6 dosyayı **tek seferde ve
 4. `src/services/offlineGenerators/<etkinlik>.ts` + `index.ts` → A4 kompakt uyumlu (`printProfile: 'worksheet'`, `singlePageFit: true`, `pedagogicalNote`) kendi modüler üreticisini oluştur ve `index.ts`'ten export et.
 5. `src/services/generators/registry.ts` → `offline`, `ai` ve `defaultOptions` (`difficulty`, `itemCount`, `customParams`) kaydını ekle.
 6. `src/components/activity-configs/<Etkinlik>Config.tsx` + `index.ts` → `SharedConfigComponents` kullanarak kendi modüler ayar panelini oluştur ve `index.ts` kayıt haritasına ekle.
+
+
+---
+
+## 9. Tariften veya PDF/Görselden Birebir Global Etkinlik Üretim Protokolü
+
+Kullanıcı **"şu etkinliği ekle"** diye tarif ettiğinde veya **"bu PDF/görseldeki etkinliğin birebir aynısını global etkinlik olarak ekle"** dediğinde ajanlar şu sırayı otomatik uygular:
+
+1. **Mimari DNA Çıkarma (PDF / Görsel / Tarif Analizi)**:
+   - Kaynak PDF/görseldeki **bölüm hiyerarşisini**, **tablo/ızgara yapısını**, **yönerge dilini**, **SVG/geometrik şekil ihtiyacını**, **özelleştirilebilir parametreleri** (`customParams`) ve **pedagojik hedefi** çıkar.
+   - Birebir kopyalama yapılırken telifli marka/isim varsa temizlenir; ancak görsel düzen, sütun sayısı, soru tipi ve A4 kompakt yerleşimi birebir korunur.
+2. **6-Nokta Modüler Etkinlik Kurulumu** (Bölüm 8'deki tüm 6 dosya tek seferde oluşturulur):
+   - Modüler generator (`src/services/offlineGenerators/<etkinlik>.ts`) hem **Hızlı/Offline** hem **AI (`withAI` / `registry.ts`)** modunda seçilen tüm ayarlara (`difficulty`, `itemCount`, `customParams`) birebir tepki verir.
+   - Eğer etkinlik özel bir görsel/SVG/interaktif tablo gerektiriyorsa `layoutArchitecture.blocks` (`header`, `table`, `grid`, `cloze_test`, `svg_shape`, `dual_column`) veya özel `SheetRenderer` bileşeni ile sıfır boş sayfa garantilenir.
+3. **Tek Sayfa A4 & Yazdırma Motoru Kilidi**:
+   - Çıktıda `printProfile: 'worksheet'`, `singlePageFit: true`, `layoutArchitecture.compact: true` ve `pedagogicalNote` zorunludur.
+4. **Otomatik Doğrulama**:
+   - Yeni etkinlik için `tests/<etkinlik>.test.ts` yazılarak `npm run test:run` çalıştırılır; 6-nokta denetimi (enum, kategori, `ACTIVITIES`, generator, `registry.ts`, modüler `Config.tsx`) sıfır eksikle geçmeden işlem tamamlanmış sayılmaz.
