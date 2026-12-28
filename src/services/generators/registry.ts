@@ -399,7 +399,19 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.MENTAL_ROTATION_BLOCKS]: {
     offline: offlineGenerators.generateOfflineMentalRotationBlocks,
     ai: offlineGenerators.generateOfflineMentalRotationBlocks,
-    defaultOptions: { difficulty: 'Orta', itemCount: 6, customParams: { rotationAngle: 'mixed', includeMirrorTrap: true } },
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 6,
+      customParams: {
+        rotationAngle: 'mixed',
+        blockComplexity: 'mixed',
+        colorMode: 'accent',
+        includeMirrorTrap: true,
+        showRotationArrow: true,
+        showAnswerKey: false,
+        includeSelfEval: true,
+      },
+    },
   },
   [ActivityType.COORDINATE_PATHFINDER]: {
     offline: offlineGenerators.generateOfflineCoordinatePathfinder,
