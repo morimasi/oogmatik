@@ -8,9 +8,18 @@ export const generateOfflineShortAnswer = async (
 ): Promise<any[]> => {
   const { difficulty = 'Orta' } = options;
   const opts = options as Record<string, unknown>;
-  const topic = (opts.topic as string) || 'Genel Kültür';
-  const itemCount = (opts.itemCount as number) || (opts.itemCountShort as number) || 8;
+  const cp = (options.customParams || {}) as Record<string, unknown>;
+  const topic = (opts.topic as string) || (cp.topic as string) || 'Genel Kültür';
+  const itemCount = Math.min(Math.max(Number(opts.itemCount || opts.itemCountShort || cp.itemCount || 8), 2), 16);
   const activityType = (opts.activityType as ActivityType) || ActivityType.SHORT_ANSWER;
+
+  const lineStyle = (opts.lineStyle as string) || (cp.lineStyle as string) || 'single';
+  const answerLineCount = Math.min(Math.max(Number(opts.answerLineCount || cp.answerLineCount || 3), 1), 5);
+  const fontSize = (opts.fontSize as string) || (cp.fontSize as string) || 'medium';
+  const columns = Number(cp.columns || 2) === 1 ? 1 : 2;
+  const includeHints = opts.includeHints !== undefined ? Boolean(opts.includeHints) : cp.includeHints !== false;
+  const includePoints = opts.includePoints !== undefined ? Boolean(opts.includePoints) : cp.includePoints !== false;
+  const includeSelfEval = cp.includeSelfEval !== undefined ? Boolean(cp.includeSelfEval) : true;
 
   const topicAliases: Record<string, string> = {
     'Genel Kültür': 'Genel Kültür',
@@ -23,58 +32,58 @@ export const generateOfflineShortAnswer = async (
   };
   const resolvedTopic = topicAliases[topic] || topic;
 
-  const legacyLibrary: Record<string, any[]> = {
-    'Bilim': [
-        { q: "Suyun kimyasal formülü nedir?", a: "H2O", hint: "İki Hidrojen bir Oksijen atomundan oluşur." },
-        { q: "Yer çekimi kanununu kim keşfetmiştir?", a: "Isaac Newton", hint: "Başına elma düştüğü rivayet edilir." },
-        { q: "Dünyanın tek doğal uydusu nedir?", a: "Ay", hint: "Geceleri gökyüzünde parlak görünür." },
-        { q: "Işık hızını yaklaşık olarak söyleyiniz.", a: "300.000 km/s", hint: "Evrendeki en yüksek hızdır." },
-        { q: "Vücudumuzdaki kanı pompalayan organ hangisidir?", a: "Kalp", hint: "Göğüs kafesinin solundadır." }
-    ],
-    'Tarih': [
-        { q: "Cumhuriyet ne zaman ilan edildi?", a: "29 Ekim 1923", hint: "Türkiye Cumhuriyeti'nin doğum günü." },
-        { q: "İstanbul'u kim fethetmiştir?", a: "Fatih Sultan Mehmet", hint: "1453 yılında gerçekleşti." },
-        { q: "Kurtuluş Savaşı'ndaki ilk kongre hangisidir?", a: "Erzurum Kongresi", hint: "Doğu Anadolu'da yapıldı." },
-        { q: "Mustafa Kemal Atatürk nerede doğmuştur?", a: "Selanik", hint: "Bugünkü Yunanistan sınırları içindedir." }
-    ]
-  };
-
-  // Zengin havuz (8'er soru): önce tema havuzu, eksikse legacy kütüphane, yoksa jenerik sorular
   const richPool = (SHORT_ANSWER_QUESTION_POOL as Record<string, { q: string; h: string }[]>)[resolvedTopic];
   let pool: { q: string; a?: string; hint: string }[];
   if (richPool && richPool.length > 0) {
     pool = richPool.map((item) => ({ q: item.q, hint: item.h || '', a: '' }));
   } else {
-    const legacyPool = legacyLibrary[topic] || legacyLibrary[resolvedTopic];
-    if (legacyPool && legacyPool.length > 0) {
-      pool = legacyPool;
-    } else {
-      pool = (GENERIC_QUESTIONS as string[]).map((q, i) => ({ q, hint: `Konu hakkında düşün: ${resolvedTopic}`, a: '' }));
-    }
+    pool = (GENERIC_QUESTIONS as string[]).map((q) => ({
+      q,
+      hint: `${resolvedTopic} konusuyla ilişkilendirerek kısaca yanıtla.`,
+      a: '',
+    }));
   }
 
   const questions = shuffle([...pool]).slice(0, Math.min(itemCount, pool.length));
+  const pointsEach = questions.length > 0 ? Math.max(5, Math.round(100 / questions.length)) : 10;
 
-  return [{
-    id: `short_answer_global_${Date.now()}`,
-    activityType: activityType,
-    title: (resolvedTopic || topic).toUpperCase() + ": KISA CEVAPLI SORULAR",
-    instruction: "Aşağıdaki soruları dikkatlice okuyup verilen boşluklara kısa ve net cevaplar yazın.",
-    settings: { ...options, topic: resolvedTopic },
-    content: {
-      questions: questions.map((q, idx) => ({
-        id: `q_${idx}`,
-        text: q.q,
-        answer: q.a || '',
-        hint: q.hint,
-        points: 10
-      })),
-      insight: {
-          title: "Sınav Tekniği",
-          text: "Bilmediğin soruyu atla, süren artarsa geri dönüp tekrar incele."
-      }
-    }
-  }];
+  return [
+    {
+      id: `short_answer_global_${Date.now()}`,
+      activityType,
+      title: `${resolvedTopic}: Kısa Cevaplı Sorular`,
+      instruction: 'Aşağıdaki soruları dikkatlice okuyup verilen boşluklara kısa, açık ve net cevaplar yazın.',
+      difficulty,
+      pedagogicalNote:
+        'Kısa cevaplı açık uçlu sorular, hatırlama, kavram özetleme ve yazılı ifade becerilerini güçlendirir. İpucu desteği disleksi ve DEHB desteğine ihtiyacı olan öğrencilerin başlangıç kaygısını azaltır.',
+      printProfile: 'worksheet',
+      singlePageFit: true,
+      settings: {
+        ...options,
+        topic: resolvedTopic,
+        lineStyle,
+        answerLineCount,
+        fontSize,
+        columns,
+        includeHints,
+        includePoints,
+        includeSelfEval,
+      },
+      content: {
+        questions: questions.map((q, idx) => ({
+          id: `q_${idx}`,
+          text: q.q,
+          answer: q.a || '',
+          hint: q.hint,
+          points: pointsEach,
+        })),
+        insight: {
+          title: 'Sınav ve Düşünme İpucu',
+          text: 'Emin olmadığın soruyu önce atla, tüm soruları bitirdikten sonra geri dönüp ipucunu tekrar oku.',
+        },
+      },
+    },
+  ];
 };
 
 export default generateOfflineShortAnswer;
