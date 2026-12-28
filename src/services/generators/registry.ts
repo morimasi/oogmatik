@@ -346,7 +346,18 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.INFERENCE_DETECTIVE]: {
     offline: offlineGenerators.generateOfflineInferenceDetective,
     ai: offlineGenerators.generateOfflineInferenceDetective,
-    defaultOptions: { difficulty: 'Orta', itemCount: 3, customParams: { clueHighlight: true, responseFormat: 'table' } },
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 4,
+      customParams: {
+        theme: 'karma',
+        responseFormat: 'hybrid',
+        clueHighlight: true,
+        includePriorKnowledge: true,
+        showConfidenceMeter: true,
+        includeSelfEval: true,
+      },
+    },
   },
   [ActivityType.PERSPECTIVE_SWITCHER]: {
     offline: offlineGenerators.generateOfflinePerspectiveSwitcher,
