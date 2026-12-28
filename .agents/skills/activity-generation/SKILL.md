@@ -23,7 +23,7 @@ Bu beceri, bdmind platformunda yeni etkinlik üretirken veya mevcut jeneratörle
 - Hatalı veya eksik AI çıktıları sessizce boş sayfa üretmez; `AppError` (`utils/AppError.ts`) fırlatılır.
 
 ## Aşama 4: Sheet & İnfografik Yönlendirmesi
-- `src/constants.ts`: Her yeni aktivite `ACTIVITY_CATEGORIES` içinde kategorize edilmelidir (65/65 tam kapsam).
+- `src/constants.ts`: Her yeni aktivite `ACTIVITY_CATEGORIES` içinde kategorize edilmelidir (%100 tam kapsam).
 - `SheetRenderer.tsx`:
   - `INFOGRAPHIC_*` türleri `InfographicRenderer` ile korunur (`INFOGRAPHIC_CONCEPT_MAP` → `ConceptMapSheet`).
   - `SemanticLinkerSheet`, `LegacyRenderer` ve `UnifiedContentRenderer` yönlendirmeleri doğrulanır.
@@ -72,9 +72,9 @@ Yeni bir etkinlik eklerken tüm ajanlar aşağıdaki 6 dosyayı **tek seferde ve
 1. `src/types/activity.ts` → `ActivityType` enum içine benzersiz anahtar ekle.
 2. `src/constants.ts` → `ACTIVITY_CATEGORIES` içindeki uygun kategoriye (`reading-verbal`, `reading-comprehension`, `math-logic`, `visual-perception` vb.) ekle.
 3. `src/constants/activities.ts` → `ACTIVITIES` dizisine `id`, `title`, `description`, `icon`, `defaultStyle` ekle.
-4. `src/services/offlineGenerators/<etkinlik>.ts` + `index.ts` → A4 kompakt uyumlu (`printProfile: 'worksheet'`, `singlePageFit: true`, `pedagogicalNote`) kendi modüler üreticisini oluştur ve `index.ts`'ten export et.
+4. `src/services/offlineGenerators/<etkinlik>.ts` + `index.ts` → `compactSheetHelper.ts` (`buildCompactWorksheet`, `resolveCompactCount`, `resolveEffectiveDifficulty`) kullanarak A4 kompakt uyumlu (`printProfile: 'worksheet'`, `singlePageFit: true`, `pedagogicalNote`) kendi modüler üreticisini oluştur ve `index.ts`'ten export et.
    - **Gerçek Zorluk & Öğrenci Profili Standardı**: `Kolay / Orta / Zor` zorluk seviyeleri yalnızca başlıkta yazı olarak kalmaz; madde sayısını, kelime/sayı büyüklüğünü, çeldirici varlığını ve ipucu desteğini gerçekten ölçekler. Ayrıca `options.studentProfile` (`ageGroup`, `learningDisabilityProfile`) bilgisi verildiğinde içerik ve `pedagogicalNote` atanan öğrencinin ZPD seviyesine göre otomatik uyarlanır.
-5. `src/services/generators/registry.ts` → `offline`, `ai` ve `defaultOptions` (`difficulty`, `itemCount`, `customParams`) kaydını ekle.
+5. `src/services/generators/registry.ts` → `offline` (modüler offline üretici), `ai` (varsa `withAI()` destekli `src/services/generators/<etkinlik>.ts` veya hibrit fallback) ve `defaultOptions` (`difficulty`, `itemCount`, `customParams`) kaydını ekle.
 6. `src/components/activity-configs/<Etkinlik>Config.tsx` + `index.ts` → `SharedConfigComponents` kullanarak kendi modüler ayar panelini oluştur ve `index.ts` kayıt haritasına ekle.
    - **Ayar Paneli Zenginlik Standardı**: Ayar paneli asla 1–2 basit seçenekten ibaret olamaz. En az **3–5 anlamlı ve üretimi doğrudan değiştiren** kontrol (`CompactToggleGroup`, `CompactCounter`, `ConfigToggleRow`, `ConfigInput`) içermelidir (ör. konu/senaryo, madde sayısı, görsel/düzen stili, ipucu/destek aç-kapa, çeldirici/ayna tuzağı veya format seçimi). Paneldeki her kontrol `customParams` üzerinden hem Offline hem AI çıktısına doğrudan etki etmelidir.
 
