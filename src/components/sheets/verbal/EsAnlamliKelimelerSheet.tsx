@@ -132,6 +132,7 @@ export const EsAnlamliKelimelerSheet: React.FC<Props> = ({ data }) => {
           </EditableElement>
         ))}
       </div>
+      <StandardSheetFooter data={activity} showAnswerKey={Boolean((activity as any)?.showAnswerKey)} />
     </div>
   );
 };

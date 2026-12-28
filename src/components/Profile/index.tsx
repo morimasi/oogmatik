@@ -64,15 +64,10 @@ export const Profile: React.FC<ProfileProps> = ({
   const { shareModule } = useProfileShare();
   const {
     unifiedItems,
-    sentItems,
     loading: hubLoading,
     unreadCount: hubUnreadCount,
     markAsRead: markHubRead,
-    markAllAsRead: markAllHubRead,
     removeShare: removeHubShare,
-    revokeSentShare,
-    archiveWorksheet,
-    refresh: refreshHub,
   } = useSharedContentHub();
 
   const tabPermissions: Record<ProfileTabId, PermissionModule | null> = {
@@ -206,7 +201,6 @@ export const Profile: React.FC<ProfileProps> = ({
           }
           setIsSharing(false);
           setShareModalOpen(false);
-          refreshHub();
         }}
         isSending={isSharing}
         showPermissionSelector
