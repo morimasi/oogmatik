@@ -49,6 +49,7 @@ import { VisualEquationScaleConfig } from './VisualEquationScaleConfig';
 import { LogicalDeductionMatrixConfig } from './LogicalDeductionMatrixConfig';
 import { InfographicActivityConfig } from './InfographicActivityConfig';
 import { InfographicCompareConfig } from './InfographicCompareConfig';
+import { InfographicVennConfig } from './InfographicVennConfig';
 
 import { FiveWOneHConfig } from './FiveWOneHConfig';
 import { ColorfulSyllableReadingConfig } from './ColorfulSyllableReadingConfig';
@@ -166,7 +167,7 @@ export const ActivityConfigRegistry: Record<string, unknown> = {
   [ActivityType.VISUAL_EQUATION_SCALE]: VisualEquationScaleConfig,
   [ActivityType.LOGICAL_DEDUCTION_MATRIX]: LogicalDeductionMatrixConfig,
   [ActivityType.INFOGRAPHIC_COMPARE]: InfographicCompareConfig,
-  [ActivityType.INFOGRAPHIC_VENN_DIAGRAM]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_VENN_DIAGRAM]: InfographicVennConfig,
   [ActivityType.INFOGRAPHIC_MIND_MAP]: InfographicActivityConfig,
   [ActivityType.INFOGRAPHIC_STORY_MAP]: InfographicActivityConfig,
   [ActivityType.INFOGRAPHIC_CHARACTER_ANALYSIS]: InfographicActivityConfig,

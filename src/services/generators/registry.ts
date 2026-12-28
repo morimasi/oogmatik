@@ -456,7 +456,22 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
       },
     },
   },
-  [ActivityType.INFOGRAPHIC_VENN_DIAGRAM]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },
+  [ActivityType.INFOGRAPHIC_VENN_DIAGRAM]: {
+    offline: offlineGenerators.generateOfflineInfographicVenn,
+    ai: offlineGenerators.generateOfflineInfographicVenn,
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 9,
+      customParams: {
+        presetKey: 'balik-kus',
+        workMode: 'sort-bank',
+        layoutStyle: 'dyslexic-high-contrast',
+        includeWordBank: true,
+        includeSummaryBox: true,
+        includeSelfEval: true,
+      },
+    },
+  },
   [ActivityType.INFOGRAPHIC_MIND_MAP]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },
   [ActivityType.INFOGRAPHIC_STORY_MAP]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },
   [ActivityType.INFOGRAPHIC_CHARACTER_ANALYSIS]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },
