@@ -80,6 +80,7 @@ import { StroopTestSheet } from './sheets/attention/StroopTestSheet';
 import { DualTaskMemorySheet } from './sheets/attention/DualTaskMemorySheet';
 import { ExecutivePlannerLabSheet } from './sheets/attention/ExecutivePlannerLabSheet';
 import { MentalRotationBlocksSheet } from './sheets/visual/MentalRotationBlocksSheet';
+import { CoordinatePathfinderSheet } from './sheets/visual/CoordinatePathfinderSheet';
 import {
   BurdonTestSheet,
   NumberSearchSheet,
@@ -661,6 +662,10 @@ export const SheetRenderer = React.memo(
 
     if (activityType === ActivityType.MENTAL_ROTATION_BLOCKS) {
       return withWrapper(<MentalRotationBlocksSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.COORDINATE_PATHFINDER) {
+      return withWrapper(<CoordinatePathfinderSheet data={resolvedData as unknown as any} />);
     }
 
     if (activityType === ActivityType.NUMBER_LOGIC_RIDDLES) {

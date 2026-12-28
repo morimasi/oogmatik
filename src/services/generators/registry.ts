@@ -416,7 +416,19 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.COORDINATE_PATHFINDER]: {
     offline: offlineGenerators.generateOfflineCoordinatePathfinder,
     ai: offlineGenerators.generateOfflineCoordinatePathfinder,
-    defaultOptions: { difficulty: 'Orta', customParams: { gridSize: 6, mode: 'follow-code' } },
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 5,
+      customParams: {
+        gridSize: 6,
+        mode: 'follow-code',
+        theme: 'hazine',
+        includeObstacles: true,
+        includeCollectibles: true,
+        showAnswerKey: false,
+        includeSelfEval: true,
+      },
+    },
   },
   [ActivityType.VISUAL_EQUATION_SCALE]: {
     offline: offlineGenerators.generateOfflineVisualEquationScale,
