@@ -47,7 +47,9 @@ import { MentalRotationBlocksConfig } from './MentalRotationBlocksConfig';
 import { CoordinatePathfinderConfig } from './CoordinatePathfinderConfig';
 import { VisualEquationScaleConfig } from './VisualEquationScaleConfig';
 import { LogicalDeductionMatrixConfig } from './LogicalDeductionMatrixConfig';
-import { InfographicActivityConfig } from './InfographicActivityConfig';
+import { InfographicMathStepConfig } from './InfographicMathStepConfig';
+import { InfographicNumberLineConfig } from './InfographicNumberLineConfig';
+import { InfographicMultiplicationMapConfig } from './InfographicMultiplicationMapConfig';
 import { InfographicCompareConfig } from './InfographicCompareConfig';
 import { InfographicVennConfig } from './InfographicVennConfig';
 import { InfographicMindMapConfig } from './InfographicMindMapConfig';
@@ -180,9 +182,9 @@ export const ActivityConfigRegistry: Record<string, unknown> = {
   [ActivityType.INFOGRAPHIC_SYLLABLE_MAP]: InfographicSyllableMapConfig,
   [ActivityType.INFOGRAPHIC_VOCAB_TREE]: InfographicVocabTreeConfig,
   [ActivityType.INFOGRAPHIC_SENTENCE_BUILDER]: InfographicSentenceBuilderConfig,
-  [ActivityType.INFOGRAPHIC_MATH_STEPS]: InfographicActivityConfig,
-  [ActivityType.INFOGRAPHIC_NUMBER_LINE]: InfographicActivityConfig,
-  [ActivityType.INFOGRAPHIC_MULTIPLICATION_MAP]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_MATH_STEPS]: InfographicMathStepConfig,
+  [ActivityType.INFOGRAPHIC_NUMBER_LINE]: InfographicNumberLineConfig,
+  [ActivityType.INFOGRAPHIC_MULTIPLICATION_MAP]: InfographicMultiplicationMapConfig,
   // AUTONOM_CONFIG_REGISTRY_START
   // AUTONOM_CONFIG_REGISTRY_END
 };

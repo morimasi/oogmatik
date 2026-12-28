@@ -95,6 +95,14 @@ import { PhonemeContrastStudioSheet } from './sheets/verbal/PhonemeContrastStudi
 import { InfographicSyllableMapSheet } from './sheets/infographic/InfographicSyllableMapSheet';
 import { InfographicVocabTreeSheet } from './sheets/infographic/InfographicVocabTreeSheet';
 import { InfographicSentenceBuilderSheet } from './sheets/infographic/InfographicSentenceBuilderSheet';
+import { InfographicConceptMapSheet } from './sheets/infographic/InfographicConceptMapSheet';
+import { InfographicMathStepSheet } from './sheets/infographic/InfographicMathStepSheet';
+import { InfographicNumberLineSheet } from './sheets/infographic/InfographicNumberLineSheet';
+import { InfographicMultiplicationMapSheet } from './sheets/infographic/InfographicMultiplicationMapSheet';
+import { NumberLineJumperSheet } from './sheets/math/NumberLineJumperSheet';
+import { BudgetPlannerLabSheet } from './sheets/math/BudgetPlannerLabSheet';
+import { VisualEquationScaleSheet } from './sheets/math/VisualEquationScaleSheet';
+import { LogicalDeductionMatrixSheet } from './sheets/math/LogicalDeductionMatrixSheet';
 import {
   BurdonTestSheet,
   NumberSearchSheet,
@@ -749,6 +757,38 @@ export const SheetRenderer = React.memo(
 
     if (activityType === ActivityType.INFOGRAPHIC_SENTENCE_BUILDER) {
       return withWrapper(<InfographicSentenceBuilderSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.INFOGRAPHIC_CONCEPT_MAP) {
+      return withWrapper(<InfographicConceptMapSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.INFOGRAPHIC_MATH_STEPS) {
+      return withWrapper(<InfographicMathStepSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.INFOGRAPHIC_NUMBER_LINE) {
+      return withWrapper(<InfographicNumberLineSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.INFOGRAPHIC_MULTIPLICATION_MAP) {
+      return withWrapper(<InfographicMultiplicationMapSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.NUMBER_LINE_JUMPER) {
+      return withWrapper(<NumberLineJumperSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.BUDGET_PLANNER_LAB) {
+      return withWrapper(<BudgetPlannerLabSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.VISUAL_EQUATION_SCALE) {
+      return withWrapper(<VisualEquationScaleSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.LOGICAL_DEDUCTION_MATRIX) {
+      return withWrapper(<LogicalDeductionMatrixSheet data={resolvedData as unknown as any} />);
     }
 
     if (

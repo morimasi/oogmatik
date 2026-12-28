@@ -94,6 +94,13 @@ export const GizemliSayilarSheet: React.FC<GizemliSayilarSheetProps> = ({ data }
         })}
       </div>
 
+      {/* Öğretmen Notu */}
+      {contentData.pedagogicalNote && (
+        <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-relaxed break-inside-avoid">
+          <strong className="font-bold text-slate-900">Öğretmen Notu:</strong> {contentData.pedagogicalNote}
+        </div>
+      )}
+
       {/* CLINICAL FOOTER */}
       <div className="mt-auto pt-2 grid grid-cols-4 gap-2 px-3 pb-3 rounded-2xl bg-zinc-900 text-white shadow-md">
         <div className="col-span-1 flex flex-col justify-center">

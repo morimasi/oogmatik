@@ -174,14 +174,10 @@ export const useSharedContentHub = () => {
       }
       return ok;
     } else if (type === 'assessment' && user?.id) {
-      const ok = await assessmentService.removeSharedAssessment(id, user.id);
-      if (ok) {
-        setAssessments(prev => prev.filter(a => a.id !== id));
-        success('Değerlendirme raporu paylaşımı kaldırıldı.');
-      } else {
-        toastError('Değerlendirme raporu kaldırılamadı.');
-      }
-      return ok;
+      await assessmentService.removeSharedAssessment(id, user.id);
+      setAssessments(prev => prev.filter(a => a.id !== id));
+      success('Değerlendirme raporu paylaşımı kaldırıldı.');
+      return true;
     }
     return false;
   }, [user?.id, success, toastError]);

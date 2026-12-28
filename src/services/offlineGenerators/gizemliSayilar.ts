@@ -24,6 +24,10 @@ export interface GizemliSayilarWorksheetData {
   difficulty: string;
   numberRange: string;
   showIcons: boolean;
+  pedagogicalNote?: string;
+  targetSkills?: string[];
+  printProfile?: string;
+  singlePageFit?: boolean;
   settings?: GeneratorOptions;
 }
 
@@ -49,19 +53,39 @@ export async function generateOfflineGizemliSayilar(
   options: GeneratorOptions
 ): Promise<GizemliSayilarWorksheetData[]> {
   const opts = options || {};
-  const customSettings = (opts as any).customSettings || (opts as any).numberLogicRiddles || {};
+  const cp = (opts.customParams || {}) as Record<string, unknown>;
+  const legacy = {
+    ...((opts as unknown as { customSettings?: Record<string, unknown> }).customSettings || {}),
+    ...((opts as unknown as { numberLogicRiddles?: Record<string, unknown> }).numberLogicRiddles || {}),
+  };
+  // customParams öncelikli, eski customSettings kayıtları geriye dönük uyumlu
+  const customSettings: Record<string, unknown> = { ...legacy, ...cp };
 
   const worksheetCount = opts.worksheetCount || 1;
-  const difficulty = opts.difficulty || customSettings.difficulty || 'Orta';
-  const puzzleCount = opts.itemsPerPage || customSettings.itemCount || opts.itemCount || (difficulty === 'Zor' ? 4 : 6);
-  const clueCount = opts.clueCount || customSettings.clueCount || (difficulty === 'Zor' ? 4 : 3);
+  const difficulty = opts.difficulty || (customSettings.difficulty as string) || 'Orta';
+  const puzzleCount = Number(
+    opts.itemsPerPage ?? customSettings.itemCount ?? opts.itemCount ?? (difficulty === 'Zor' ? 4 : 6)
+  );
+  const clueCount = Number(
+    opts.clueCount ?? customSettings.clueCount ?? (difficulty === 'Zor' ? 4 : 3)
+  );
   const showIcons = customSettings.showIcons !== false;
+  const rangeMode = String(customSettings.numberRangeMode || 'auto');
 
   let minRange = 10;
   let maxRange = 50;
   if (Array.isArray(opts.numberRange) && opts.numberRange.length === 2) {
     minRange = opts.numberRange[0];
     maxRange = opts.numberRange[1];
+  } else if (rangeMode === '10-40') {
+    minRange = 10;
+    maxRange = 40;
+  } else if (rangeMode === '20-99') {
+    minRange = 20;
+    maxRange = 99;
+  } else if (rangeMode === '100-500') {
+    minRange = 100;
+    maxRange = 500;
   } else if (difficulty === 'Kolay') {
     minRange = 10;
     maxRange = 40;
@@ -73,13 +97,16 @@ export async function generateOfflineGizemliSayilar(
     maxRange = 500;
   }
 
+  const safePuzzleCount = Math.min(Math.max(puzzleCount || 6, 1), 12);
+  const safeClueCount = clueCount >= 4 ? 4 : 3;
+
   const pages: GizemliSayilarWorksheetData[] = [];
 
   for (let w = 0; w < worksheetCount; w++) {
     const puzzles: GizemliSayiPuzzle[] = [];
     const usedTargets = new Set<number>();
 
-    for (let p = 0; p < puzzleCount; p++) {
+    for (let p = 0; p < safePuzzleCount; p++) {
       let target = getRandomInt(minRange, maxRange);
       let attempts = 0;
       while (usedTargets.has(target) && attempts < 20) {
@@ -120,7 +147,7 @@ export async function generateOfflineGizemliSayilar(
         });
       }
 
-      if (clueCount >= 4) {
+      if (safeClueCount >= 4) {
         if (isPrime(target)) {
           clues.push({
             id: `c_${p}_4`,
@@ -168,7 +195,7 @@ export async function generateOfflineGizemliSayilar(
       puzzles.push({
         id: `gizemli_${p + 1}`,
         targetNumber: target,
-        clues: clues.slice(0, clueCount),
+        clues: clues.slice(0, safeClueCount),
         options: optionsSorted,
       });
     }
@@ -188,6 +215,11 @@ export async function generateOfflineGizemliSayilar(
       difficulty,
       numberRange: `${minRange}-${maxRange}`,
       showIcons,
+      pedagogicalNote:
+        'Gizemli sayı bilmeceleri, sayı hissi, çalışma belleği ve adım adım eleme becerisini geliştirir. İpuçlarını tek tek işaretlemeyi teşvik edin.',
+      targetSkills: ['Sayı Hissi', 'Mantıksal Çıkarım', 'Çalışma Belleği'],
+      printProfile: 'worksheet',
+      singlePageFit: true,
       settings: opts,
     });
   }

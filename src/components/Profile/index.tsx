@@ -17,7 +17,6 @@ import { PermissionModule } from '../../types/rbac-advanced';
 import { useProfileShare } from './hooks/useProfileShare';
 import { ShareModal } from '../ShareModal';
 import { SharedModuleType } from '../../services/profileShareService';
-import { useSharedWorksheets } from './hooks/useSharedWorksheets';
 import { useSharedContentHub } from './hooks/useSharedContentHub';
 
 interface ProfileProps {
@@ -102,7 +101,6 @@ export const Profile: React.FC<ProfileProps> = ({
           <OverviewModule
             data={data}
             activeStudent={activeStudent}
-            onSelectActivity={onSelectActivity}
             onLoadSaved={onLoadSaved}
             onTabChange={(tab: string) => setActiveTab(tab as ProfileTabId)}
             onShare={() => { setSharingModule('overview'); setShareModalOpen(true); }}
@@ -164,10 +162,6 @@ export const Profile: React.FC<ProfileProps> = ({
         return (
           <SettingsModule
             data={data}
-            theme={theme}
-            uiSettings={uiSettings}
-            onUpdateTheme={onUpdateTheme}
-            onUpdateUiSettings={onUpdateUiSettings}
             onOpenSettingsModal={onOpenSettingsModal}
           />
         );
@@ -204,11 +198,16 @@ export const Profile: React.FC<ProfileProps> = ({
       <ShareModal
         isOpen={shareModalOpen}
         onClose={() => setShareModalOpen(false)}
-        onShare={async (ids, permission, message) => {
+        onShare={async (ids, _permission, message) => {
           if (!ids.length) return;
           setIsSharing(true);
+          const snapshot = {
+            title: PROFILE_TABS.find(t => t.id === sharingModule)?.label || 'Profil Özeti',
+            summary: 'Profil içeriği paylaşımı',
+            metrics: {},
+          };
           for (const id of ids) {
-            await shareModule(id, sharingModule, permission || 'view', undefined, message);
+            await shareModule(id, sharingModule, snapshot, message);
           }
           setIsSharing(false);
           setShareModalOpen(false);

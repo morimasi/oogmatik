@@ -25,6 +25,7 @@ import { generateOfflineProceduralMaze } from '../offlineGenerators/proceduralMa
 export interface GeneratorMapping {
   ai?: (options: GeneratorOptions) => Promise<any>;
   offline?: (options: GeneratorOptions) => Promise<any>;
+  defaultOptions?: Partial<GeneratorOptions>;
 }
 
 const withAI = (type: ActivityType) => (options: GeneratorOptions) =>
@@ -129,6 +130,16 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.LETTER_MAZE_TEST]: {
     ai: offlineGenerators.generateOfflineLetterMazeTest,
     offline: offlineGenerators.generateOfflineLetterMazeTest,
+    defaultOptions: {
+      difficulty: 'Orta',
+      customParams: {
+        gridSize: '5x5',
+        letterSet: 'turkish',
+        targetLetter: '',
+        showAnswerKey: false,
+        includeSelfEval: true,
+      },
+    },
   },
   [ActivityType.PROCEDURAL_MAZE]: {
     ai: generateOfflineProceduralMaze,
@@ -231,6 +242,11 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.NUMBER_LOGIC_RIDDLES]: {
     ai: aiGenerators.generateNumberLogicRiddlesFromAI,
     offline: offlineGenerators.generateOfflineGizemliSayilar,
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 6,
+      customParams: { clueCount: 3, showIcons: true, numberRangeMode: 'auto' },
+    },
   },
   [ActivityType.MATH_PUZZLE]: {
     ai: aiGenerators.generateMathPuzzleFromAI,
@@ -297,6 +313,19 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.KAVRAM_HARITASI]: {
     ai: aiGenerators.generateKavramHaritasiFromAI,
     offline: offlineGenerators.generateOfflineKavramHaritasi,
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 6,
+      customParams: {
+        topic: 'Güneş Sistemi',
+        layoutStyle: 'dyslexic-high-contrast',
+        workMode: 'guided',
+        includeWordBank: true,
+        includeSummaryBox: true,
+        includeSelfEval: true,
+        showAnswerKey: false,
+      },
+    },
   },
   [ActivityType.ES_ANLAMLI_KELIMELER]: {
     ai: aiGenerators.generateEsAnlamliKelimelerFromAI,
@@ -402,12 +431,35 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.NUMBER_LINE_JUMPER]: {
     offline: offlineGenerators.generateOfflineNumberLineJumper,
     ai: offlineGenerators.generateOfflineNumberLineJumper,
-    defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { range: '0-100' } },
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 5,
+      customParams: {
+        range: '0-100',
+        showGuideTicks: true,
+        includeHints: true,
+        includeSelfEval: true,
+        showAnswerKey: false,
+      },
+    },
   },
   [ActivityType.BUDGET_PLANNER_LAB]: {
     offline: offlineGenerators.generateOfflineBudgetPlannerLab,
     ai: offlineGenerators.generateOfflineBudgetPlannerLab,
-    defaultOptions: { difficulty: 'Orta', customParams: { budgetLimit: 100, discountRate: 0, theme: 'stationery' } },
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 4,
+      customParams: {
+        budgetLimit: 100,
+        discountRate: 0,
+        theme: 'stationery',
+        itemCount: 4,
+        includeChangeBox: true,
+        includeReceipt: true,
+        includeSelfEval: true,
+        showAnswerKey: false,
+      },
+    },
   },
   [ActivityType.DUAL_TASK_MEMORY]: {
     offline: offlineGenerators.generateOfflineDualTaskMemory,
@@ -479,12 +531,31 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.VISUAL_EQUATION_SCALE]: {
     offline: offlineGenerators.generateOfflineVisualEquationScale,
     ai: offlineGenerators.generateOfflineVisualEquationScale,
-    defaultOptions: { difficulty: 'Orta', itemCount: 6, customParams: { maxWeight: 20, includeInequality: false } },
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 6,
+      customParams: {
+        maxWeight: 20,
+        includeInequality: false,
+        includeBalanceVisuals: true,
+        showStepHints: true,
+        includeSelfEval: true,
+        showAnswerKey: false,
+      },
+    },
   },
   [ActivityType.LOGICAL_DEDUCTION_MATRIX]: {
     offline: offlineGenerators.generateOfflineLogicalDeductionMatrix,
     ai: offlineGenerators.generateOfflineLogicalDeductionMatrix,
-    defaultOptions: { difficulty: 'Orta', customParams: { matrixSize: '3x3' } },
+    defaultOptions: {
+      difficulty: 'Orta',
+      customParams: {
+        matrixSize: '3x3',
+        includeEliminationGrid: true,
+        includeSelfEval: true,
+        showAnswerKey: false,
+      },
+    },
   },
   [ActivityType.INFOGRAPHIC_COMPARE]: {
     offline: offlineGenerators.generateOfflineInfographicCompare,
@@ -613,9 +684,56 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
       },
     },
   },
-  [ActivityType.INFOGRAPHIC_MATH_STEPS]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },
-  [ActivityType.INFOGRAPHIC_NUMBER_LINE]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },
-  [ActivityType.INFOGRAPHIC_MULTIPLICATION_MAP]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },
+  [ActivityType.INFOGRAPHIC_MATH_STEPS]: {
+    offline: offlineGenerators.generateOfflineInfographicMathStep,
+    ai: offlineGenerators.generateOfflineInfographicMathStep,
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 4,
+      customParams: {
+        problemType: 'problem',
+        layoutStyle: 'dyslexic-high-contrast',
+        workedExample: true,
+        includeSummaryBox: true,
+        includeSelfEval: true,
+        showAnswerKey: false,
+      },
+    },
+  },
+  [ActivityType.INFOGRAPHIC_NUMBER_LINE]: {
+    offline: offlineGenerators.generateOfflineInfographicNumberLine,
+    ai: offlineGenerators.generateOfflineInfographicNumberLine,
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 4,
+      customParams: {
+        numberType: 'integer',
+        range: '0-20',
+        layoutStyle: 'dyslexic-high-contrast',
+        includeSummaryBox: true,
+        includeSelfEval: true,
+        showAnswerKey: false,
+      },
+    },
+  },
+  [ActivityType.INFOGRAPHIC_MULTIPLICATION_MAP]: {
+    offline: offlineGenerators.generateOfflineInfographicMultiplicationMap,
+    ai: offlineGenerators.generateOfflineInfographicMultiplicationMap,
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 3,
+      customParams: {
+        tableSize: '10x10',
+        tableMode: 'filled',
+        highlightMode: 'row',
+        includeRhythmPattern: true,
+        layoutStyle: 'dyslexic-high-contrast',
+        includeSummaryBox: true,
+        includeSelfEval: true,
+        showAnswerKey: false,
+      },
+    },
+  },
   [ActivityType.SEMANTIC_LINKER]: {
     ai: (opt: any) => generateSemanticLinkerAI(opt.prompt || '', opt.itemCount || opt.count || 8),
     offline: (opt: any) => Promise.resolve(generateSemanticLinkerOffline(opt)),
@@ -792,6 +910,19 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.INFOGRAPHIC_CONCEPT_MAP]: {
     ai: withAI(ActivityType.INFOGRAPHIC_CONCEPT_MAP),
     offline: offlineGenerators.generateOfflineKavramHaritasi,
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 6,
+      customParams: {
+        topic: 'Güneş Sistemi',
+        layoutStyle: 'dyslexic-high-contrast',
+        workMode: 'guided',
+        includeWordBank: true,
+        includeSummaryBox: true,
+        includeSelfEval: true,
+        showAnswerKey: false,
+      },
+    },
   },
   [ActivityType.INFOGRAPHIC_5W1H_BOARD]: {
     ai: offlineGenerators.generateOfflineInfographic5W1HBoard,
@@ -918,7 +1049,20 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.HISTORY_TIMELINE]: { ai: withAI(ActivityType.HISTORY_TIMELINE), offline: withOffline(ActivityType.HISTORY_TIMELINE) },
   [ActivityType.MAP_READING]: { ai: withAI(ActivityType.MAP_READING), offline: withOffline(ActivityType.MAP_READING) },
   [ActivityType.GOAL_SETTING]: { ai: withAI(ActivityType.GOAL_SETTING), offline: withOffline(ActivityType.GOAL_SETTING) },
-  [ActivityType.SARI_KITAP_STUDIO]: { ai: withAI(ActivityType.SARI_KITAP_STUDIO), offline: offlineGenerators.generateOfflineSariKitapStudio },
+  [ActivityType.SARI_KITAP_STUDIO]: {
+    ai: withAI(ActivityType.SARI_KITAP_STUDIO),
+    offline: offlineGenerators.generateOfflineSariKitapStudio,
+    defaultOptions: {
+      difficulty: 'Orta',
+      customParams: {
+        moduleType: 'pencere',
+        textTheme: 'okul',
+        wordCount: 10,
+        showGuides: true,
+        includeSelfEval: true,
+      },
+    },
+  },
 
   // AUTONOM_REGISTRY_START
   // AUTONOM_REGISTRY_END

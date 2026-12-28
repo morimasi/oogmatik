@@ -1,33 +1,110 @@
-import { GeneratorOptions, SingleWorksheetData } from '../../types';
+import { ActivityType, GeneratorOptions, SingleWorksheetData } from '../../types';
 import { buildCompactWorksheet } from './compactSheetHelper';
 
-export const generateOfflineLogicalDeductionMatrix = async (options: GeneratorOptions): Promise<SingleWorksheetData[]> => {
+export interface LogicalDeductionSolutionRow {
+  entity: string;
+  lesson: string;
+  color: string;
+}
+
+export interface LogicalDeductionPayload {
+  matrixSize: '3x3' | '4x4';
+  entities: string[];
+  lessons: string[];
+  colors: string[];
+  clues: string[];
+  solution: LogicalDeductionSolutionRow[];
+  includeEliminationGrid: boolean;
+  includeSelfEval: boolean;
+  showAnswerKey: boolean;
+  difficulty: string;
+}
+
+const PROBLEMS: Record<'3x3' | '4x4', Omit<LogicalDeductionPayload, 'matrixSize' | 'includeEliminationGrid' | 'includeSelfEval' | 'showAnswerKey' | 'difficulty'>> = {
+  '3x3': {
+    entities: ['Ali', 'Ayşe', 'Can'],
+    lessons: ['Matematik', 'Fen', 'Türkçe'],
+    colors: ['Mavi', 'Kırmızı', 'Sarı'],
+    clues: [
+      "1) Ayşe Fen dersini seçer.",
+      "2) Ayşe'nin en sevdiği renk Mavi'dir.",
+      "3) Ali Matematik dersini seçmez.",
+      "4) Can'ın sevdiği renk Sarı değildir.",
+    ],
+    solution: [
+      { entity: 'Ali', lesson: 'Türkçe', color: 'Sarı' },
+      { entity: 'Ayşe', lesson: 'Fen', color: 'Mavi' },
+      { entity: 'Can', lesson: 'Matematik', color: 'Kırmızı' },
+    ],
+  },
+  '4x4': {
+    entities: ['Ali', 'Ayşe', 'Can', 'Deniz'],
+    lessons: ['Matematik', 'Fen', 'Türkçe', 'Müzik'],
+    colors: ['Mavi', 'Kırmızı', 'Sarı', 'Yeşil'],
+    clues: [
+      '1) Ayşe Fen dersini seçer.',
+      "2) Ayşe'nin en sevdiği renk Mavi'dir.",
+      '3) Deniz Müzik dersini seçer.',
+      "4) Deniz'in en sevdiği renk Yeşil'dir.",
+      "5) Can'ın en sevdiği renk Kırmızı'dır.",
+      '6) Ali Türkçe dersini seçer.',
+    ],
+    solution: [
+      { entity: 'Ali', lesson: 'Türkçe', color: 'Sarı' },
+      { entity: 'Ayşe', lesson: 'Fen', color: 'Mavi' },
+      { entity: 'Can', lesson: 'Matematik', color: 'Kırmızı' },
+      { entity: 'Deniz', lesson: 'Müzik', color: 'Yeşil' },
+    ],
+  },
+};
+
+export const generateOfflineLogicalDeductionMatrix = async (
+  options: GeneratorOptions
+): Promise<SingleWorksheetData[]> => {
+  const cp = (options.customParams || {}) as Record<string, unknown>;
   const difficulty = options.difficulty || 'Orta';
-  const matrixSize = (options.customParams?.matrixSize as string) || (difficulty === 'Zor' ? '4x4' : '3x3');
-  const rows = [
-    ['Ali', '________', '________'],
-    ['Ayşe', '________', '________'],
-    ['Can', '________', '________'],
-  ];
-  if (matrixSize === '4x4') {
-    rows.push(['Deniz', '________', '________']);
-  }
+  const rawSize = String(cp.matrixSize || (difficulty === 'Zor' ? '4x4' : '3x3'));
+  const matrixSize: '3x3' | '4x4' = rawSize === '4x4' ? '4x4' : '3x3';
+  const problem = PROBLEMS[matrixSize];
+  const rows = problem.entities.map((entity) => [entity, '________', '________']);
+  const clueText = `İpuçları: ${problem.clues.join(' ')}`;
 
-  const clueText =
-    matrixSize === '4x4'
-      ? 'İpuçları: 1) Ali Matematik sevmez. 2) Ayşe Mavi rengi sever ve Fen dersini seçer. 3) Can Türkçe sever. 4) Deniz Sarı rengi sever ve Müzik seçer.'
-      : 'İpuçları: 1) Ali Matematik sevmez. 2) Ayşe Mavi rengi sever ve Fen dersini seçer. 3) Can Türkçe sever.';
-
-  return buildCompactWorksheet({
+  const worksheet = buildCompactWorksheet({
     title: 'Çoklu İpucu Mantık Matrisi',
     instruction: 'İpuçlarını okuyarak her öğrencinin sevdiği dersi ve rengi eşleştirin.',
-    pedagogicalNote: 'Eleme matrisi, çoklu bilgiyi aynı anda tutup sistematik çıkarım yapma (yürütücü işlev) becerisini geliştirir.',
+    pedagogicalNote:
+      'Eleme matrisi, çoklu bilgiyi aynı anda tutup sistematik çıkarım yapma (yürütücü işlev) becerisini geliştirir.',
     difficulty,
     targetSkills: ['Mantıksal Çıkarım', 'Eleme Stratejisi', 'Dikkat'],
+    options,
     blocks: [
-      { type: 'header', content: { title: 'Çoklu İpucu Mantık Matrisi', subtitle: `Zorluk: ${difficulty} · Matris: ${matrixSize}` } },
+      {
+        type: 'header',
+        content: { title: 'Çoklu İpucu Mantık Matrisi', subtitle: `Zorluk: ${difficulty} · Matris: ${matrixSize}` },
+      },
       { type: 'text', content: { text: clueText } },
-      { type: 'table', content: { headers: ['Öğrenci', 'Sevdiği Ders', 'Sevdiği Renk'], rows } },
+      {
+        type: 'table',
+        content: { headers: ['Öğrenci', 'Sevdiği Ders', 'Sevdiği Renk'], rows },
+      },
     ],
   });
+
+  const payload: LogicalDeductionPayload = {
+    matrixSize,
+    ...problem,
+    includeEliminationGrid: cp.includeEliminationGrid !== false,
+    includeSelfEval: cp.includeSelfEval !== false,
+    showAnswerKey: Boolean(cp.showAnswerKey),
+    difficulty,
+  };
+
+  const page = worksheet[0] as SingleWorksheetData & {
+    activityType: ActivityType;
+    logicalDeductionData: LogicalDeductionPayload;
+  };
+  page.activityType = ActivityType.LOGICAL_DEDUCTION_MATRIX;
+  page.logicalDeductionData = payload;
+
+  return [page];
 };

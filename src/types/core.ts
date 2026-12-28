@@ -301,6 +301,7 @@ export interface GeneratorOptions {
   showTransitionWords?: boolean;
   count?: number;
   customSettings?: Record<string, unknown>;
+  customParams?: Record<string, unknown>;
   itemsPerPage?: number;
   locationType?: string;
   studentAge?: number;

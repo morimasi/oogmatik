@@ -1,5 +1,24 @@
-import { GeneratorOptions, SingleWorksheetData } from '../../types';
+import { ActivityType, GeneratorOptions, SingleWorksheetData } from '../../types';
 import { buildCompactWorksheet, resolveCompactCount } from './compactSheetHelper';
+
+export interface NumberLineJumpItem {
+  id: string;
+  start: number;
+  jumps: number[];
+  end: number;
+}
+
+export interface NumberLineJumperPayload {
+  range: string;
+  min: number;
+  max: number;
+  items: NumberLineJumpItem[];
+  showGuideTicks: boolean;
+  includeHints: boolean;
+  includeSelfEval: boolean;
+  showAnswerKey: boolean;
+  difficulty: string;
+}
 
 const RANGE_ROWS: Record<string, string[][]> = {
   '0-20': [
@@ -34,21 +53,80 @@ const RANGE_ROWS: Record<string, string[][]> = {
   ],
 };
 
-export const generateOfflineNumberLineJumper = async (options: GeneratorOptions): Promise<SingleWorksheetData[]> => {
-  const difficulty = options.difficulty || 'Orta';
-  const range = (options.customParams?.range as string) || '0-100';
-  const count = resolveCompactCount(options, 5);
-  const rows = (RANGE_ROWS[range] || RANGE_ROWS['0-100']).slice(0, count);
+const parseJumps = (text: string): number[] =>
+  text
+    .split(',')
+    .map((part) => Number(part.trim().replace('−', '-')))
+    .filter((n) => Number.isFinite(n) && n !== 0);
 
-  return buildCompactWorksheet({
+export const generateOfflineNumberLineJumper = async (
+  options: GeneratorOptions
+): Promise<SingleWorksheetData[]> => {
+  const cp = (options.customParams || {}) as Record<string, unknown>;
+  const difficulty = options.difficulty || 'Orta';
+  const rawRange = String(cp.range || '0-100');
+  const range = RANGE_ROWS[rawRange] ? rawRange : '0-100';
+  const count = resolveCompactCount(options, 5);
+  const rows = (RANGE_ROWS[range] || RANGE_ROWS['0-100']).slice(0, count).map((row) => [...row]);
+  const [min, max] = range.split('-').map(Number);
+
+  const items: NumberLineJumpItem[] = rows.map((row, index) => {
+    const start = Number(row[0]) || min;
+    const jumps = parseJumps(row[1]);
+    return {
+      id: `nlj_${index + 1}`,
+      start,
+      jumps,
+      end: start + jumps.reduce((sum, jump) => sum + jump, 0),
+    };
+  });
+
+  const showGuideTicks = cp.showGuideTicks !== false;
+  const includeHints = cp.includeHints !== false;
+  const includeSelfEval = cp.includeSelfEval !== false;
+  const showAnswerKey = Boolean(cp.showAnswerKey);
+
+  const worksheet = buildCompactWorksheet({
     title: 'Sayı Doğrusu Zıplama & Tahmin',
     instruction: `Sayı doğrusu (${range}) üzerinde başlangıç sayısından verilen zıplamaları yaparak hedef sayıyı bulun.`,
-    pedagogicalNote: 'Sayı doğrusu üzerinde zıplama, diskalkuli desteğine ihtiyacı olan öğrencilerde sayı hissini ve onluk geçişlerini somutlaştırır.',
+    pedagogicalNote:
+      'Sayı doğrusu üzerinde zıplama, diskalkuli desteğine ihtiyacı olan öğrencilerde sayı hissini ve onluk geçişlerini somutlaştırır.',
     difficulty,
     targetSkills: ['Sayı Hissi', 'Zihinden Toplama/Çıkarma', 'Tahmin'],
+    options,
     blocks: [
-      { type: 'header', content: { title: 'Sayı Doğrusu Zıplama & Tahmin', subtitle: `Zorluk: ${difficulty} · Aralık: ${range}` } },
-      { type: 'table', content: { headers: ['Başlangıç Sayısı', 'Zıplama Adımları', 'Ulaşılan Sayı'], rows } },
+      {
+        type: 'header',
+        content: {
+          title: 'Sayı Doğrusu Zıplama & Tahmin',
+          subtitle: `Zorluk: ${difficulty} · Aralık: ${range}`,
+        },
+      },
+      {
+        type: 'table',
+        content: { headers: ['Başlangıç Sayısı', 'Zıplama Adımları', 'Ulaşılan Sayı'], rows },
+      },
     ],
   });
+
+  const payload: NumberLineJumperPayload = {
+    range,
+    min,
+    max,
+    items,
+    showGuideTicks,
+    includeHints,
+    includeSelfEval,
+    showAnswerKey,
+    difficulty,
+  };
+
+  const page = worksheet[0] as SingleWorksheetData & {
+    activityType: ActivityType;
+    numberLineJumperData: NumberLineJumperPayload;
+  };
+  page.activityType = ActivityType.NUMBER_LINE_JUMPER;
+  page.numberLineJumperData = payload;
+
+  return [page];
 };

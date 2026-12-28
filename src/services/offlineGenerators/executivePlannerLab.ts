@@ -146,8 +146,9 @@ function buildTaskFromTemplate(tpl: ScenarioTemplate, errorCount: number, stepCo
   const clampedSteps = Math.min(Math.max(stepCount, 4), 7);
   const normalNeeded = Math.max(2, clampedSteps - clampedErrors);
 
-  const chosenNormal = tpl.normalSteps.slice(0, normalNeeded).map((text) => ({ text, isError: false }));
-  const chosenErrors = tpl.errorSteps.slice(0, clampedErrors).map((e) => ({
+  type PlannerStepDraft = { text: string; isError: boolean; errorReason?: string };
+  const chosenNormal: PlannerStepDraft[] = tpl.normalSteps.slice(0, normalNeeded).map((text) => ({ text, isError: false }));
+  const chosenErrors: PlannerStepDraft[] = tpl.errorSteps.slice(0, clampedErrors).map((e) => ({
     text: e.text,
     isError: true,
     errorReason: e.reason,

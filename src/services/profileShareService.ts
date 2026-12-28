@@ -5,8 +5,8 @@ import { logError } from '../utils/logger';
 import type { SharedModuleType, SharedProfileSnapshot } from '../types/profile';
 
 export type { SharedModuleType, SharedProfileSnapshot } from '../types/profile';
-export type SharePermission = 'view';
-type StoredSharePermission = SharePermission | 'edit';
+export type SharePermission = 'view' | 'edit';
+type StoredSharePermission = SharePermission;
 
 export interface SharedContent {
   id?: string;

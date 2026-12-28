@@ -1,5 +1,6 @@
 import { ActivityType, GeneratorOptions, CognitiveErrorTag } from './types';
 import { ActivityConfigRegistry } from './components/activity-configs';
+import { ACTIVITY_GENERATOR_REGISTRY } from './services/generators/registry';
 
 // Her aktivitenin hedeflediği ana klinik alanlar
 export const CLINICAL_PRIORITIES: Record<ActivityType | string, CognitiveErrorTag[]> = {
@@ -30,7 +31,7 @@ export const getActivityConfigComponent = (activityId: ActivityType | string) =>
 /**
  * Bir aktivite için varsayılan akıllı ayarları getirir.
  */
-export const getDefaultOptionsForActivity = (
+const getStaticDefaultOptionsForActivity = (
   activityId: ActivityType | string
 ): GeneratorOptions => {
   const base: GeneratorOptions = {
@@ -291,4 +292,27 @@ export const getDefaultOptionsForActivity = (
     default:
       return base;
   }
+};
+
+/**
+ * Bir aktivite için varsayılan akıllı ayarları getirir.
+ * Statik anahtar varsayılanları, jeneratör registry'sindeki `defaultOptions`
+ * bloğu ile derinlemesine (customParams dahil) birleştirilir.
+ */
+export const getDefaultOptionsForActivity = (
+  activityId: ActivityType | string
+): GeneratorOptions => {
+  const base = getStaticDefaultOptionsForActivity(activityId);
+  const registryDefaults = ACTIVITY_GENERATOR_REGISTRY[activityId as ActivityType]?.defaultOptions;
+
+  if (!registryDefaults) return base;
+
+  const baseCustom = base.customParams || {};
+  const extraCustom = registryDefaults.customParams || {};
+
+  return {
+    ...base,
+    ...registryDefaults,
+    customParams: { ...baseCustom, ...extraCustom },
+  };
 };
