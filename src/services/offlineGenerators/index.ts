@@ -63,6 +63,7 @@ export * from './infographicCompare';
 export * from './infographicVenn';
 export * from './infographicMindMap';
 export * from './infographic5W1HBoard';
+export * from './infographicStoryMap';
 export * from './shortAnswer';
 export * from './math/queueOrdering';
 export { generateOfflineLETTER_CONNECT } from '../../modules/activities/letter-connect/offlineGenerators';

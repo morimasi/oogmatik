@@ -51,6 +51,7 @@ import { InfographicActivityConfig } from './InfographicActivityConfig';
 import { InfographicCompareConfig } from './InfographicCompareConfig';
 import { InfographicVennConfig } from './InfographicVennConfig';
 import { InfographicMindMapConfig } from './InfographicMindMapConfig';
+import { InfographicStoryMapConfig } from './InfographicStoryMapConfig';
 
 import { FiveWOneHConfig } from './FiveWOneHConfig';
 import { ColorfulSyllableReadingConfig } from './ColorfulSyllableReadingConfig';
@@ -170,7 +171,7 @@ export const ActivityConfigRegistry: Record<string, unknown> = {
   [ActivityType.INFOGRAPHIC_COMPARE]: InfographicCompareConfig,
   [ActivityType.INFOGRAPHIC_VENN_DIAGRAM]: InfographicVennConfig,
   [ActivityType.INFOGRAPHIC_MIND_MAP]: InfographicMindMapConfig,
-  [ActivityType.INFOGRAPHIC_STORY_MAP]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_STORY_MAP]: InfographicStoryMapConfig,
   [ActivityType.INFOGRAPHIC_CHARACTER_ANALYSIS]: InfographicActivityConfig,
   [ActivityType.INFOGRAPHIC_SYLLABLE_MAP]: InfographicActivityConfig,
   [ActivityType.INFOGRAPHIC_VOCAB_TREE]: InfographicActivityConfig,
