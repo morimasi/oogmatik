@@ -59,6 +59,7 @@ export * from './coordinatePathfinder';
 export * from './visualEquationScale';
 export * from './logicalDeductionMatrix';
 export * from './infographicGenerator';
+export * from './infographicCompare';
 export * from './shortAnswer';
 export * from './math/queueOrdering';
 export { generateOfflineLETTER_CONNECT } from '../../modules/activities/letter-connect/offlineGenerators';

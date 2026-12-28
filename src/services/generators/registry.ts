@@ -440,7 +440,22 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     ai: offlineGenerators.generateOfflineLogicalDeductionMatrix,
     defaultOptions: { difficulty: 'Orta', customParams: { matrixSize: '3x3' } },
   },
-  [ActivityType.INFOGRAPHIC_COMPARE]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },
+  [ActivityType.INFOGRAPHIC_COMPARE]: {
+    offline: offlineGenerators.generateOfflineInfographicCompare,
+    ai: offlineGenerators.generateOfflineInfographicCompare,
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 5,
+      customParams: {
+        presetPair: 'kedi-kopek',
+        workMode: 'guided',
+        layoutStyle: 'dyslexic-high-contrast',
+        includeSimDiff: true,
+        includeSummaryBox: true,
+        includeSelfEval: true,
+      },
+    },
+  },
   [ActivityType.INFOGRAPHIC_VENN_DIAGRAM]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },
   [ActivityType.INFOGRAPHIC_MIND_MAP]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },
   [ActivityType.INFOGRAPHIC_STORY_MAP]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },

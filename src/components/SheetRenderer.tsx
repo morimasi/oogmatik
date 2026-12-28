@@ -81,6 +81,7 @@ import { DualTaskMemorySheet } from './sheets/attention/DualTaskMemorySheet';
 import { ExecutivePlannerLabSheet } from './sheets/attention/ExecutivePlannerLabSheet';
 import { MentalRotationBlocksSheet } from './sheets/visual/MentalRotationBlocksSheet';
 import { CoordinatePathfinderSheet } from './sheets/visual/CoordinatePathfinderSheet';
+import { InfographicCompareSheet } from './sheets/infographic/InfographicCompareSheet';
 import {
   BurdonTestSheet,
   NumberSearchSheet,
@@ -679,6 +680,10 @@ export const SheetRenderer = React.memo(
           settings={(resolvedData as Record<string, unknown>)?.settings as unknown as Record<string, unknown> | undefined}
         />
       );
+    }
+
+    if (activityType === ActivityType.INFOGRAPHIC_COMPARE) {
+      return withWrapper(<InfographicCompareSheet data={resolvedData as unknown as any} />);
     }
 
     if (
