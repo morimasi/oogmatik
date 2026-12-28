@@ -526,7 +526,22 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
       },
     },
   },
-  [ActivityType.INFOGRAPHIC_CHARACTER_ANALYSIS]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },
+  [ActivityType.INFOGRAPHIC_CHARACTER_ANALYSIS]: {
+    offline: offlineGenerators.generateOfflineInfographicCharacterAnalysis,
+    ai: offlineGenerators.generateOfflineInfographicCharacterAnalysis,
+    defaultOptions: {
+      difficulty: 'Orta',
+      customParams: {
+        presetCharacter: 'kaptan-tarik',
+        workMode: 'guided',
+        layoutStyle: 'dyslexic-high-contrast',
+        includeBioBox: true,
+        includeEvidence: true,
+        includeChangeBox: true,
+        includeSelfEval: true,
+      },
+    },
+  },
   [ActivityType.INFOGRAPHIC_SYLLABLE_MAP]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },
   [ActivityType.INFOGRAPHIC_VOCAB_TREE]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },
   [ActivityType.INFOGRAPHIC_SENTENCE_BUILDER]: { offline: offlineGenerators.generateOfflineInfographicActivity, ai: offlineGenerators.generateOfflineInfographicActivity, defaultOptions: { difficulty: 'Orta', itemCount: 5, customParams: { layoutStyle: 'dyslexic-high-contrast', includeSummaryBox: true } } },
