@@ -75,6 +75,7 @@ Yeni bir etkinlik eklerken tüm ajanlar aşağıdaki 6 dosyayı **tek seferde ve
 4. `src/services/offlineGenerators/<etkinlik>.ts` + `index.ts` → A4 kompakt uyumlu (`printProfile: 'worksheet'`, `singlePageFit: true`, `pedagogicalNote`) kendi modüler üreticisini oluştur ve `index.ts`'ten export et.
 5. `src/services/generators/registry.ts` → `offline`, `ai` ve `defaultOptions` (`difficulty`, `itemCount`, `customParams`) kaydını ekle.
 6. `src/components/activity-configs/<Etkinlik>Config.tsx` + `index.ts` → `SharedConfigComponents` kullanarak kendi modüler ayar panelini oluştur ve `index.ts` kayıt haritasına ekle.
+   - **Ayar Paneli Zenginlik Standardı**: Ayar paneli asla 1–2 basit seçenekten ibaret olamaz. En az **3–5 anlamlı ve üretimi doğrudan değiştiren** kontrol (`CompactToggleGroup`, `CompactCounter`, `ConfigToggleRow`, `ConfigInput`) içermelidir (ör. konu/senaryo, madde sayısı, görsel/düzen stili, ipucu/destek aç-kapa, çeldirici/ayna tuzağı veya format seçimi). Paneldeki her kontrol `customParams` üzerinden hem Offline hem AI çıktısına doğrudan etki etmelidir.
 
 
 ---
