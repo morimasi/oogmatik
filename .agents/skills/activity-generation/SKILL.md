@@ -61,3 +61,17 @@ Yeni etkinlik türleri geliştirirken aşağıdaki TypeScript/React uyumlu açı
 | **Labirent & Mekansal** | `generate-maze` *(kurulu)* / `rot-js` *(kurulu)* | Prosedürel labirent üretimi (Görsel & Mekansal etkinlikler için) |
 | **Çapraz Bulmaca** | `@jaredreisinger/react-crossword` *(kurulu)* | İnteraktif ve A4 uyumlu kelime/kavram bulmacaları |
 | **Erişilebilir SVG & Ses** | `maidr` *(kurulu)* | Karmaşık SVG grafiklerin klavye, ses ve alternatif metinle erişilebilir kılınması |
+
+
+---
+
+## 8. Zorunlu 6-Nokta Modüler Etkinlik Kayıt Protokolü
+
+Yeni bir etkinlik eklerken tüm ajanlar aşağıdaki 6 dosyayı **tek seferde ve modüler olarak** tamamlamak zorundadır (aksi halde etkinlik menüde veya ayarlar panelinde görünmez):
+
+1. `src/types/activity.ts` → `ActivityType` enum içine benzersiz anahtar ekle.
+2. `src/constants.ts` → `ACTIVITY_CATEGORIES` içindeki uygun kategoriye (`reading-verbal`, `reading-comprehension`, `math-logic`, `visual-perception` vb.) ekle.
+3. `src/constants/activities.ts` → `ACTIVITIES` dizisine `id`, `title`, `description`, `icon`, `defaultStyle` ekle.
+4. `src/services/offlineGenerators/<etkinlik>.ts` + `index.ts` → A4 kompakt uyumlu (`printProfile: 'worksheet'`, `singlePageFit: true`, `pedagogicalNote`) kendi modüler üreticisini oluştur ve `index.ts`'ten export et.
+5. `src/services/generators/registry.ts` → `offline`, `ai` ve `defaultOptions` (`difficulty`, `itemCount`, `customParams`) kaydını ekle.
+6. `src/components/activity-configs/<Etkinlik>Config.tsx` + `index.ts` → `SharedConfigComponents` kullanarak kendi modüler ayar panelini oluştur ve `index.ts` kayıt haritasına ekle.

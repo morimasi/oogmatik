@@ -47,6 +47,7 @@ import { MentalRotationBlocksConfig } from './MentalRotationBlocksConfig';
 import { CoordinatePathfinderConfig } from './CoordinatePathfinderConfig';
 import { VisualEquationScaleConfig } from './VisualEquationScaleConfig';
 import { LogicalDeductionMatrixConfig } from './LogicalDeductionMatrixConfig';
+import { InfographicActivityConfig } from './InfographicActivityConfig';
 
 import { FiveWOneHConfig } from './FiveWOneHConfig';
 import { ColorfulSyllableReadingConfig } from './ColorfulSyllableReadingConfig';
@@ -163,6 +164,26 @@ export const ActivityConfigRegistry: Record<string, unknown> = {
   [ActivityType.COORDINATE_PATHFINDER]: CoordinatePathfinderConfig,
   [ActivityType.VISUAL_EQUATION_SCALE]: VisualEquationScaleConfig,
   [ActivityType.LOGICAL_DEDUCTION_MATRIX]: LogicalDeductionMatrixConfig,
+  [ActivityType.INFOGRAPHIC_COMPARE]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_VENN_DIAGRAM]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_MIND_MAP]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_STORY_MAP]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_CHARACTER_ANALYSIS]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_SYLLABLE_MAP]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_VOCAB_TREE]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_SENTENCE_BUILDER]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_MATH_STEPS]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_NUMBER_LINE]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_MULTIPLICATION_MAP]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_HISTORICAL_TIMELINE]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_MAP_EXPLORER]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_BIOGRAPHY_BOARD]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_GOVERNMENT_CHART]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_DYSLEXIA_READING]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_DYSCALCULIA_MATH]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_ADHD_FOCUS]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_EXECUTIVE_FUNCTION]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_ROUTINE_BUILDER]: InfographicActivityConfig,
   // AUTONOM_CONFIG_REGISTRY_START
   // AUTONOM_CONFIG_REGISTRY_END
 };
