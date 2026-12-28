@@ -330,12 +330,12 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.INFERENCE_DETECTIVE]: {
     offline: offlineGenerators.generateOfflineInferenceDetective,
     ai: offlineGenerators.generateOfflineInferenceDetective,
-    defaultOptions: { difficulty: 'Orta', itemCount: 3 },
+    defaultOptions: { difficulty: 'Orta', itemCount: 3, customParams: { clueHighlight: true, responseFormat: 'table' } },
   },
   [ActivityType.PERSPECTIVE_SWITCHER]: {
     offline: offlineGenerators.generateOfflinePerspectiveSwitcher,
     ai: offlineGenerators.generateOfflinePerspectiveSwitcher,
-    defaultOptions: { difficulty: 'Orta', customParams: { characterCount: 3 } },
+    defaultOptions: { difficulty: 'Orta', customParams: { characterCount: 3, showWordBank: true, includeEmotionTag: false } },
   },
   [ActivityType.NUMBER_LINE_JUMPER]: {
     offline: offlineGenerators.generateOfflineNumberLineJumper,
@@ -345,32 +345,32 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.BUDGET_PLANNER_LAB]: {
     offline: offlineGenerators.generateOfflineBudgetPlannerLab,
     ai: offlineGenerators.generateOfflineBudgetPlannerLab,
-    defaultOptions: { difficulty: 'Orta', customParams: { budgetLimit: 100 } },
+    defaultOptions: { difficulty: 'Orta', customParams: { budgetLimit: 100, discountRate: 0, theme: 'stationery' } },
   },
   [ActivityType.DUAL_TASK_MEMORY]: {
     offline: offlineGenerators.generateOfflineDualTaskMemory,
     ai: offlineGenerators.generateOfflineDualTaskMemory,
-    defaultOptions: { difficulty: 'Orta', itemCount: 4 },
+    defaultOptions: { difficulty: 'Orta', itemCount: 4, customParams: { taskType: 'math-symbol' } },
   },
   [ActivityType.EXECUTIVE_PLANNER_LAB]: {
     offline: offlineGenerators.generateOfflineExecutivePlannerLab,
     ai: offlineGenerators.generateOfflineExecutivePlannerLab,
-    defaultOptions: { difficulty: 'Orta', customParams: { errorCount: 1 } },
+    defaultOptions: { difficulty: 'Orta', customParams: { errorCount: 1, scenario: 'morning_routine' } },
   },
   [ActivityType.MENTAL_ROTATION_BLOCKS]: {
     offline: offlineGenerators.generateOfflineMentalRotationBlocks,
     ai: offlineGenerators.generateOfflineMentalRotationBlocks,
-    defaultOptions: { difficulty: 'Orta', itemCount: 6 },
+    defaultOptions: { difficulty: 'Orta', itemCount: 6, customParams: { rotationAngle: 'mixed', includeMirrorTrap: true } },
   },
   [ActivityType.COORDINATE_PATHFINDER]: {
     offline: offlineGenerators.generateOfflineCoordinatePathfinder,
     ai: offlineGenerators.generateOfflineCoordinatePathfinder,
-    defaultOptions: { difficulty: 'Orta', customParams: { gridSize: 6 } },
+    defaultOptions: { difficulty: 'Orta', customParams: { gridSize: 6, mode: 'follow-code' } },
   },
   [ActivityType.VISUAL_EQUATION_SCALE]: {
     offline: offlineGenerators.generateOfflineVisualEquationScale,
     ai: offlineGenerators.generateOfflineVisualEquationScale,
-    defaultOptions: { difficulty: 'Orta', itemCount: 6 },
+    defaultOptions: { difficulty: 'Orta', itemCount: 6, customParams: { maxWeight: 20, includeInequality: false } },
   },
   [ActivityType.LOGICAL_DEDUCTION_MATRIX]: {
     offline: offlineGenerators.generateOfflineLogicalDeductionMatrix,

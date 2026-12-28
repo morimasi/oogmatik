@@ -88,5 +88,34 @@ describe('etkinliklerPack — 12 new activities suite', () => {
     const dualTask5 = await generateOfflineDualTaskMemory({ difficulty: 'Orta', itemCount: 5 });
     const dualText = (dualTask5[0] as unknown as { layoutArchitecture: { blocks: Array<{ content: { text?: string } }> } }).layoutArchitecture.blocks[2].content.text!;
     expect(dualText.match(/\[\s+\]/g)).toHaveLength(5);
+
+    const dualWordColor = await generateOfflineDualTaskMemory({
+      difficulty: 'Orta',
+      itemCount: 3,
+      customParams: { taskType: 'word-color' },
+    });
+    const dualHeaders = (dualWordColor[0] as unknown as { layoutArchitecture: { blocks: Array<{ content: { headers?: string[] } }> } }).layoutArchitecture.blocks[1].content.headers!;
+    expect(dualHeaders[1]).toContain('Rengi');
+
+    const budgetDiscount = await generateOfflineBudgetPlannerLab({
+      difficulty: 'Orta',
+      customParams: { budgetLimit: 200, discountRate: 25, theme: 'bookfair' },
+    });
+    const budgetText = JSON.stringify(budgetDiscount[0]);
+    expect(budgetText).toContain('%25');
+    expect(budgetText).toContain('Hikaye Kitabı');
+
+    const coordWrite = await generateOfflineCoordinatePathfinder({
+      difficulty: 'Orta',
+      customParams: { gridSize: 8, mode: 'write-code' },
+    });
+    expect(JSON.stringify(coordWrite[0])).toContain('Senin Rota Kodun');
+
+    const scaleIneq = await generateOfflineVisualEquationScale({
+      difficulty: 'Zor',
+      itemCount: 4,
+      customParams: { maxWeight: 50, includeInequality: true },
+    });
+    expect(JSON.stringify(scaleIneq[0])).toContain('>');
   });
 });
