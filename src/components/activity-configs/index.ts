@@ -50,6 +50,7 @@ import { LogicalDeductionMatrixConfig } from './LogicalDeductionMatrixConfig';
 import { InfographicActivityConfig } from './InfographicActivityConfig';
 import { InfographicCompareConfig } from './InfographicCompareConfig';
 import { InfographicVennConfig } from './InfographicVennConfig';
+import { InfographicMindMapConfig } from './InfographicMindMapConfig';
 
 import { FiveWOneHConfig } from './FiveWOneHConfig';
 import { ColorfulSyllableReadingConfig } from './ColorfulSyllableReadingConfig';
@@ -168,7 +169,7 @@ export const ActivityConfigRegistry: Record<string, unknown> = {
   [ActivityType.LOGICAL_DEDUCTION_MATRIX]: LogicalDeductionMatrixConfig,
   [ActivityType.INFOGRAPHIC_COMPARE]: InfographicCompareConfig,
   [ActivityType.INFOGRAPHIC_VENN_DIAGRAM]: InfographicVennConfig,
-  [ActivityType.INFOGRAPHIC_MIND_MAP]: InfographicActivityConfig,
+  [ActivityType.INFOGRAPHIC_MIND_MAP]: InfographicMindMapConfig,
   [ActivityType.INFOGRAPHIC_STORY_MAP]: InfographicActivityConfig,
   [ActivityType.INFOGRAPHIC_CHARACTER_ANALYSIS]: InfographicActivityConfig,
   [ActivityType.INFOGRAPHIC_SYLLABLE_MAP]: InfographicActivityConfig,

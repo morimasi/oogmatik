@@ -83,6 +83,7 @@ import { MentalRotationBlocksSheet } from './sheets/visual/MentalRotationBlocksS
 import { CoordinatePathfinderSheet } from './sheets/visual/CoordinatePathfinderSheet';
 import { InfographicCompareSheet } from './sheets/infographic/InfographicCompareSheet';
 import { InfographicVennSheet } from './sheets/infographic/InfographicVennSheet';
+import { InfographicMindMapSheet } from './sheets/infographic/InfographicMindMapSheet';
 import {
   BurdonTestSheet,
   NumberSearchSheet,
@@ -689,6 +690,10 @@ export const SheetRenderer = React.memo(
 
     if (activityType === ActivityType.INFOGRAPHIC_VENN_DIAGRAM) {
       return withWrapper(<InfographicVennSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.INFOGRAPHIC_MIND_MAP) {
+      return withWrapper(<InfographicMindMapSheet data={resolvedData as unknown as any} />);
     }
 
     if (
