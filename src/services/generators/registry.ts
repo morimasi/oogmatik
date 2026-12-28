@@ -133,6 +133,22 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.PROCEDURAL_MAZE]: {
     ai: generateOfflineProceduralMaze,
     offline: generateOfflineProceduralMaze,
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 2,
+      mazeTheme: 'hazine',
+      mazeWidth: 12,
+      mazeHeight: 12,
+      wallThickness: 'normal',
+      showSolutionHint: false,
+      customParams: {
+        mazePattern: 'standart',
+        includeCheckpoints: true,
+        includeTimerBox: true,
+        includeSelfEval: true,
+        showCoordinates: false,
+      },
+    },
   },
   [ActivityType.MIRROR_LETTERS]: {
     ai: offlineGenerators.generateOfflineMirrorLetters,
