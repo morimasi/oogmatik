@@ -362,7 +362,18 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.PERSPECTIVE_SWITCHER]: {
     offline: offlineGenerators.generateOfflinePerspectiveSwitcher,
     ai: offlineGenerators.generateOfflinePerspectiveSwitcher,
-    defaultOptions: { difficulty: 'Orta', customParams: { characterCount: 3, showWordBank: true, includeEmotionTag: false } },
+    defaultOptions: {
+      difficulty: 'Orta',
+      customParams: {
+        scenarioKey: 'kirilan-saksi',
+        characterCount: 3,
+        showWordBank: true,
+        includeEmotionTag: true,
+        includeStarterSentence: true,
+        includeBridgeQuestion: true,
+        includeSelfEval: true,
+      },
+    },
   },
   [ActivityType.NUMBER_LINE_JUMPER]: {
     offline: offlineGenerators.generateOfflineNumberLineJumper,

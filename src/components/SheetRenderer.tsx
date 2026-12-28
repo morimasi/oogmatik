@@ -86,6 +86,7 @@ import { InfographicVennSheet } from './sheets/infographic/InfographicVennSheet'
 import { InfographicMindMapSheet } from './sheets/infographic/InfographicMindMapSheet';
 import { Infographic5W1HBoardSheet } from './sheets/infographic/Infographic5W1HBoardSheet';
 import { InferenceDetectiveSheet } from './sheets/reading/InferenceDetectiveSheet';
+import { PerspectiveSwitcherSheet } from './sheets/reading/PerspectiveSwitcherSheet';
 import {
   BurdonTestSheet,
   NumberSearchSheet,
@@ -704,6 +705,10 @@ export const SheetRenderer = React.memo(
 
     if (activityType === ActivityType.INFERENCE_DETECTIVE) {
       return withWrapper(<InferenceDetectiveSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.PERSPECTIVE_SWITCHER) {
+      return withWrapper(<PerspectiveSwitcherSheet data={resolvedData as unknown as any} />);
     }
 
     if (
