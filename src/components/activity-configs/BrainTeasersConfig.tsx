@@ -10,10 +10,10 @@ const CATEGORIES = ['Dil', 'Mantık', 'Sayı', 'Görsel', 'Kibrit', 'Şifre'] as
 type CategoryName = (typeof CATEGORIES)[number];
 
 export const BrainTeasersConfig: React.FC<BrainTeasersConfigProps> = ({ options, onChange }) => {
-  const o = (options as any).brainTeasers || {};
+  const o = (options.brainTeasers as Record<string, unknown> | undefined) || {};
 
   const update = (updates: Record<string, unknown>) => {
-    onChange('brainTeasers' as any, { ...o, ...updates });
+    onChange('brainTeasers', { ...o, ...updates });
   };
 
   const selectedCategories: CategoryName[] = Array.isArray(o.selectedCategories)
@@ -43,7 +43,7 @@ export const BrainTeasersConfig: React.FC<BrainTeasersConfigProps> = ({ options,
               A4 Kart Düzeni
             </label>
             <select
-              value={o.layoutCols || 2}
+              value={Number(o.layoutCols ?? 2)}
               onChange={(e) => update({ layoutCols: parseInt(e.target.value) })}
               className="w-full bg-[var(--bg-paper)] bg-[var(--bg-secondary)] border border-[var(--accent-color)] border-[var(--border-color)] rounded-xl p-2 text-xs font-bold focus:ring-2 focus:ring-[var(--accent-color)]"
             >

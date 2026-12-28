@@ -102,6 +102,12 @@ export interface NumberCapsuleData extends BaseActivityData {
 
 export interface OddEvenSudokuData extends BaseActivityData {
   puzzles: { size: number; grid: (number | null)[][]; oddEvenMask: ('odd' | 'even' | null)[][] }[];
+  settings?: {
+    difficulty?: string;
+    gridSize?: number;
+    aestheticMode?: string;
+    showPositionNumbers?: boolean;
+  };
 }
 
 export interface ArithmeticConnectData extends BaseActivityData {
@@ -131,6 +137,8 @@ export interface ShapeSudokuData extends BaseActivityData {
 
 export interface RealLifeProblemData extends BaseActivityData {
   problems: { text: string; answer: string; imagePrompt?: string; operationHint?: string }[];
+  pedagogicalNote?: string;
+  targetSkills?: string[];
 }
 
 export interface MathMemoryCard {
@@ -197,6 +205,18 @@ export interface MoneyCountingData extends BaseActivityData {
     options: string[];
     answer: string;
   }[];
+  activityType?: string;
+  pedagogicalNote?: string;
+  difficultyLevel?: string;
+  targetSkills?: string[];
+  settings?: {
+    variant?: string;
+    numberRange?: string;
+    difficulty?: string;
+    itemCount?: number;
+    includeSelfEval?: boolean;
+    showAnswerKey?: boolean;
+  };
 }
 
 export interface ClockReadingData extends BaseActivityData {
@@ -209,7 +229,14 @@ export interface ClockReadingData extends BaseActivityData {
     problemText?: string;
     verbalTime?: string;
     options?: string[];
+    variant?: 'analog-to-digital' | 'digital-to-analog' | 'verbal-match';
+    subVariant?: string;
+    answerText?: string;
   }[];
+  routine?: { time: string; activity: string }[];
+  pedagogicalNote?: string;
+  difficultyLevel?: string;
+  targetSkills?: string[];
   settings?: {
     showNumbers?: boolean;
     showTicks?: boolean;
@@ -221,6 +248,11 @@ export interface ClockReadingData extends BaseActivityData {
     mixedMode?: boolean;
     includeElapsed?: boolean;
     includeRoutine?: boolean;
+    is24Hour?: boolean;
+    includeSelfEval?: boolean;
+    showAnswerKey?: boolean;
+    variant?: string;
+    subVariant?: string;
   };
 }
 

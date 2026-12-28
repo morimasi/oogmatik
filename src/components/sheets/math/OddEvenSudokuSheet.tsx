@@ -1,6 +1,6 @@
 import React from 'react';
 import { OddEvenSudokuData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 import { EditableText } from '../../Editable';
 
 export const OddEvenSudokuSheet = ({ data }: { data: OddEvenSudokuData }) => {
@@ -122,6 +122,7 @@ export const OddEvenSudokuSheet = ({ data }: { data: OddEvenSudokuData }) => {
                     <span className="text-xs font-black text-sky-800 uppercase tracking-tight">ÇİFT SAYILAR</span>
                 </div>
             </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
         </div>
     );
 };

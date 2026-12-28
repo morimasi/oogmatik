@@ -7,14 +7,16 @@ interface ConfigProps {
 }
 
 export const QueueOrderingConfig = ({ options, onChange }: ConfigProps) => {
-    const o = (options as any).queueOrdering || {};
+    const o = (options.queueOrdering as Record<string, unknown> | undefined) || {};
 
     const update = (key: string, val: unknown) => {
-        onChange('queueOrdering' as any, { ...o, [key]: val });
-        onChange(key as any, val);
+        onChange('queueOrdering', { ...o, [key]: val });
+        onChange(key, val);
     };
 
-    const problemCount = o.problemCount || options.problemCount || 6;
+    const problemCount = Number(o.problemCount ?? options.problemCount ?? 6);
+    const showVisualClues = o.showVisualClues !== false;
+    const locationType = String(o.locationType ?? options.locationType ?? 'school');
 
     return (
         <div className="space-y-4 animate-in fade-in duration-300">
@@ -30,7 +32,7 @@ export const QueueOrderingConfig = ({ options, onChange }: ConfigProps) => {
                             Senaryo Mekanı
                         </label>
                         <select
-                            value={o.locationType || options.locationType || 'school'}
+                            value={locationType}
                             onChange={(e) => update('locationType', e.target.value)}
                             className="w-full bg-[var(--bg-paper)] bg-[var(--bg-secondary)] border border-[var(--accent-color)] border-[var(--border-color)] rounded-xl p-2 text-xs font-bold text-[var(--text-muted)] text-[var(--text-primary)] focus:ring-2 focus:ring-[var(--accent-color)]"
                         >
@@ -80,14 +82,14 @@ export const QueueOrderingConfig = ({ options, onChange }: ConfigProps) => {
             <div className="space-y-2">
                 <div
                     className="flex items-center justify-between p-3 bg-[var(--bg-secondary)] bg-[var(--bg-secondary)] rounded-xl border border-[var(--border-color)] cursor-pointer"
-                    onClick={() => update('showVisualClues', o.showVisualClues === false ? true : false)}
+                    onClick={() => update('showVisualClues', !showVisualClues)}
                 >
                     <div className="flex flex-col">
                         <span className="text-xs font-bold text-[var(--text-primary)]">Görsel Kuyruk Treni Şeması</span>
                         <span className="text-[9px] text-[var(--text-muted)]">Kişileri A4 kartı üstünde şematik çiz</span>
                     </div>
-                    <div className={`w-10 h-5 rounded-full relative transition-colors ${o.showVisualClues !== false ? 'bg-[var(--accent-color)]' : 'bg-[var(--surface-elevated)]'}`}>
-                        <div className={`w-3.5 h-3.5 bg-[var(--bg-paper)] rounded-full absolute top-0.75 transition-transform ${o.showVisualClues !== false ? 'left-5.5' : 'left-0.75'}`} />
+                    <div className={`w-10 h-5 rounded-full relative transition-colors ${showVisualClues ? 'bg-[var(--accent-color)]' : 'bg-[var(--surface-elevated)]'}`}>
+                        <div className={`w-3.5 h-3.5 bg-[var(--bg-paper)] rounded-full absolute top-0.75 transition-transform ${showVisualClues ? 'left-5.5' : 'left-0.75'}`} />
                     </div>
                 </div>
             </div>

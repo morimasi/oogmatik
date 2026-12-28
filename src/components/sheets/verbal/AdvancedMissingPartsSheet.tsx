@@ -1,5 +1,5 @@
 import React from 'react';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { Search, Box, HelpCircle, ShieldCheck, Target } from 'lucide-react';
 
 export const AdvancedMissingPartsSheet: React.FC<{ data: any }> = React.memo(({ data }) => {
@@ -134,6 +134,7 @@ export const AdvancedMissingPartsSheet: React.FC<{ data: any }> = React.memo(({ 
                     <span>CLOZE_ANALYSIS_SYNC</span>
                 </div>
             </div>
-        </div>
-    );
+            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  </div>
+  );
 });

@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { FutoshikiData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 
 // Premium SVG Arrows for cleaner look - Larger and more bold
 const GreaterIcon = () => (
@@ -112,6 +112,7 @@ export const FutoshikiSheet = ({ data }: { data: FutoshikiData }) => {
                     </div>
                 ))}
             </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
         </div>
     );
 };

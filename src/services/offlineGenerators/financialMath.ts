@@ -1,91 +1,173 @@
-
-import { GeneratorOptions, MoneyCountingData } from '../../types';
+import { ActivityType, GeneratorOptions, MoneyCountingData } from '../../types';
 import { getRandomInt, shuffle } from './helpers';
 
-export const generateOfflineMoneyCounting = async (options: GeneratorOptions): Promise<MoneyCountingData[]> => {
-    const { worksheetCount, difficulty, itemCount = 8, variant = 'Karışık', numberRange = '1-100' } = options;
-    const results: MoneyCountingData[] = [];
+export type MoneyVariant = 'Karışık' | 'Sadece Kağıt' | 'Sadece Madeni';
 
-    // Parse max amount
-    let maxTotal = 100;
-    if (numberRange === '1-20') maxTotal = 20;
-    else if (numberRange === '1-500') maxTotal = 500;
+interface MoneyDenomination {
+  value: number;
+  cents: number;
+}
 
-    const allNotes = [200, 100, 50, 20, 10, 5];
-    const allCoins = [1, 0.5, 0.25, 0.1, 0.05];
+const NOTE_DENOMINATIONS: MoneyDenomination[] = [
+  { value: 200, cents: 20000 },
+  { value: 100, cents: 10000 },
+  { value: 50, cents: 5000 },
+  { value: 20, cents: 2000 },
+  { value: 10, cents: 1000 },
+  { value: 5, cents: 500 },
+];
 
-    for (let p = 0; p < (worksheetCount || 0); p++) {
-        const puzzles = Array.from({ length: itemCount }, () => {
-            const selectedNotes: { value: number; count: number }[] = [];
-            const selectedCoins: { value: number; count: number }[] = [];
-            let total = 0;
+const COIN_DENOMINATIONS: MoneyDenomination[] = [
+  { value: 1, cents: 100 },
+  { value: 0.5, cents: 50 },
+  { value: 0.25, cents: 25 },
+  { value: 0.1, cents: 10 },
+  { value: 0.05, cents: 5 },
+];
 
-            const useNotes = variant === 'Sadece Kağıt' || variant === 'Karışık';
-            const useCoins = variant === 'Sadece Madeni' || variant === 'Karışık';
+const formatCents = (cents: number): string => (cents / 100).toFixed(2);
 
-            // Filter available notes/coins to not exceed maxTotal quickly
-            const availableNotes = allNotes.filter(n => n <= maxTotal);
-            
-            if (useNotes) {
-                const noteTypeCount = difficulty === 'Başlangıç' ? 1 : (difficulty === 'Orta' ? 2 : 3);
-                for (let i = 0; i < noteTypeCount; i++) {
-                    if (availableNotes.length === 0) break;
-                    const val = availableNotes[getRandomInt(0, availableNotes.length - 1)];
-                    const count = getRandomInt(1, 2); 
-                    selectedNotes.push({ value: val, count });
-                    total += val * count;
-                }
-            }
+const normalizeVariant = (raw: string): MoneyVariant => {
+  const value = raw.trim().toLowerCase();
+  if (value.includes('madeni')) return 'Sadece Madeni';
+  if (value.includes('kağıt') || value.includes('kagit')) return 'Sadece Kağıt';
+  return 'Karışık';
+};
 
-            if (useCoins && (total < maxTotal || !useNotes)) {
-                const coinTypeCount = difficulty === 'Başlangıç' ? 1 : (difficulty === 'Orta' ? 2 : 3);
-                for (let i = 0; i < coinTypeCount; i++) {
-                    const val = allCoins[getRandomInt(0, allCoins.length - 1)];
-                    const count = getRandomInt(1, 3);
-                    selectedCoins.push({ value: val, count });
-                    total += val * count;
-                }
-            }
+const normalizeRange = (raw: string): '1-20' | '1-100' | '1-500' => {
+  if (raw === '1-20') return '1-20';
+  if (raw === '1-500') return '1-500';
+  return '1-100';
+};
 
-            // Fallback if empty
-            if (selectedNotes.length === 0 && selectedCoins.length === 0) {
-                selectedNotes.push({ value: 10, count: 1 });
-                total = 10;
-            }
+const maxTypesForDifficulty = (raw: string): number => {
+  const value = raw.trim().toLowerCase();
+  if (value === 'başlangıç' || value === 'baslangic' || value === 'kolay') return 1;
+  if (value === 'zor') return 3;
+  return 2;
+};
 
-            const formattedTotal = total.toFixed(2);
-            
-            // Advanced Distractors
-            const distractors = new Set<string>();
-            const possibleModifiers = useCoins 
-                ? [0.5, 1, 0.25, 5, 10, -0.5, -1, -5] 
-                : [5, 10, 20, 50, -5, -10, -20];
-            
-            while (distractors.size < 3) {
-                const mod = possibleModifiers[getRandomInt(0, possibleModifiers.length - 1)];
-                let d = total + mod;
-                if (d <= 0) d = total + (mod > 0 ? mod * 2 : 5);
-                const dStr = `${d.toFixed(2)} TL`;
-                if (dStr !== `${formattedTotal} TL`) distractors.add(dStr);
-            }
+export const generateOfflineMoneyCounting = async (
+  options: GeneratorOptions
+): Promise<MoneyCountingData[]> => {
+  const legacy = (options.customSettings || {}) as Record<string, unknown>;
+  const cp = { ...legacy, ...((options.customParams || {}) as Record<string, unknown>) };
 
-            return {
-                notes: selectedNotes,
-                coins: selectedCoins,
-                question: "Toplam para ne kadar?",
-                options: shuffle([
-                    `${formattedTotal} TL`,
-                    ...Array.from(distractors)
-                ]),
-                answer: `${formattedTotal} TL`
-            };
-        });
+  const rawVariant = String(cp.variant || options.variant || 'Karışık');
+  const variant = normalizeVariant(rawVariant);
+  const rawRange = String(cp.numberRange || options.numberRange || '1-100');
+  const numberRange = normalizeRange(rawRange);
+  const rawDifficulty = String(cp.difficulty || options.difficulty || 'Orta');
+  const maxTypes = maxTypesForDifficulty(rawDifficulty);
 
-        results.push({
-            title: "Paralarımız Atölyesi",
-            instruction: "Cüzdandaki madeni ve kağıt paraları sayarak toplam miktarı bulun.",
-            puzzles
-        });
-    }
-    return results;
+  const rawItemCount = Number(cp.itemCount ?? options.itemCount ?? 8);
+  const itemCount = Number.isFinite(rawItemCount) && rawItemCount > 0
+    ? Math.min(Math.max(Math.round(rawItemCount), 4), 10)
+    : 8;
+
+  const rawWorksheetCount = Number(options.worksheetCount ?? cp.worksheetCount ?? 1);
+  const worksheetCount = Number.isFinite(rawWorksheetCount) && rawWorksheetCount > 0
+    ? Math.min(Math.round(rawWorksheetCount), 3)
+    : 1;
+
+  const maxTotalCents = numberRange === '1-20' ? 2000 : numberRange === '1-500' ? 50000 : 10000;
+  const useNotes = variant === 'Sadece Kağıt' || variant === 'Karışık';
+  const useCoins = variant === 'Sadece Madeni' || variant === 'Karışık';
+
+  const includeSelfEval = cp.includeSelfEval !== false;
+  const showAnswerKey = Boolean(cp.showAnswerKey);
+
+  const results: MoneyCountingData[] = [];
+
+  for (let p = 0; p < worksheetCount; p++) {
+    const puzzles: MoneyCountingData['puzzles'] = Array.from({ length: itemCount }, () => {
+      const selectedNotes: { value: number; count: number }[] = [];
+      const selectedCoins: { value: number; count: number }[] = [];
+      let totalCents = 0;
+
+      // Karışık modda madeni paralara da yer kalması için kağıt bütçesi sınırlandırılır.
+      const notesBudgetCents = useNotes && useCoins ? Math.max(500, maxTotalCents - 500) : maxTotalCents;
+
+      const pickDenominations = (
+        pool: MoneyDenomination[],
+        budgetCents: number,
+        target: { value: number; count: number }[]
+      ) => {
+        const usedValues = new Set<number>();
+        for (let i = 0; i < maxTypes; i++) {
+          const candidates = pool.filter((denom) => !usedValues.has(denom.value) && totalCents + denom.cents <= budgetCents);
+          if (candidates.length === 0) break;
+          const chosen = candidates[getRandomInt(0, candidates.length - 1)];
+          const canDouble = totalCents + chosen.cents * 2 <= budgetCents;
+          const count = canDouble ? getRandomInt(1, 2) : 1;
+          usedValues.add(chosen.value);
+          target.push({ value: chosen.value, count });
+          totalCents += chosen.cents * count;
+        }
+      };
+
+      if (useNotes) {
+        const availableNotes = NOTE_DENOMINATIONS.filter((denom) => denom.cents <= notesBudgetCents);
+        pickDenominations(availableNotes, notesBudgetCents, selectedNotes);
+      }
+      if (useCoins) {
+        const availableCoins = COIN_DENOMINATIONS.filter((denom) => totalCents + denom.cents <= maxTotalCents);
+        pickDenominations(availableCoins, maxTotalCents, selectedCoins);
+      }
+
+      // Güvenli taban: her durumda en az bir para birimi bulunur.
+      if (selectedNotes.length === 0 && selectedCoins.length === 0) {
+        const fallback = useCoins
+          ? { value: 1, cents: 100 }
+          : { value: Math.min(10, maxTotalCents / 100), cents: Math.min(1000, maxTotalCents) };
+        selectedNotes.push({ value: fallback.value, count: 1 });
+        totalCents = fallback.cents;
+      }
+
+      const answerText = `${formatCents(totalCents)} TL`;
+      const distractorModifiers = useCoins
+        ? [50, 100, 25, 500, 1000, -50, -100, -500]
+        : [500, 1000, 2000, 5000, -500, -1000, -2000];
+
+      const distractors = new Set<string>();
+      let guard = 0;
+      while (distractors.size < 3 && guard < 40) {
+        guard++;
+        const modifier = distractorModifiers[getRandomInt(0, distractorModifiers.length - 1)];
+        let candidate = totalCents + modifier;
+        if (candidate <= 0) candidate = totalCents + Math.abs(modifier) + 100;
+        const candidateText = `${formatCents(candidate)} TL`;
+        if (candidateText !== answerText) distractors.add(candidateText);
+      }
+
+      return {
+        notes: selectedNotes,
+        coins: selectedCoins,
+        question: 'Cüzdandaki toplam para ne kadardır?',
+        options: shuffle([answerText, ...Array.from(distractors)]),
+        answer: answerText,
+      };
+    });
+
+    results.push({
+      title: 'Paralarımız Atölyesi',
+      instruction: `${numberRange === '1-20' ? '20 TL' : numberRange === '1-500' ? '500 TL' : '100 TL'} sınırına kadar olan ${variant === 'Karışık' ? 'kağıt ve madeni paraları' : variant === 'Sadece Kağıt' ? 'kağıt paraları' : 'madeni paraları'} sayarak cüzdandaki toplam tutarı bulun.`,
+      puzzles,
+      settings: {
+        variant,
+        numberRange,
+        difficulty: rawDifficulty,
+        itemCount,
+        includeSelfEval,
+        showAnswerKey,
+      },
+      pedagogicalNote:
+        'Para sayma etkinliği, lira-kuruş ilişkisini ve toplama becerisini günlük finansal durumlarla ilişkilendirir; cüzdan görselindeki paraları gruplayarak saymak çalışma belleğini destekler.',
+      targetSkills: ['Para Tanıma', 'Toplama', 'Finansal Okuryazarlık'],
+      difficultyLevel: rawDifficulty,
+      activityType: ActivityType.MONEY_COUNTING,
+    } as MoneyCountingData);
+  }
+
+  return results;
 };

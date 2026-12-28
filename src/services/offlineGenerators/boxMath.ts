@@ -5,13 +5,16 @@ import { getRandomInt } from './helpers';
  * Kutularla Matematik (Ters İşlem & Yerine Koyma) Yerel Üretici
  */
 export const generateOfflineBoxMath = async (options: GeneratorOptions): Promise<BoxMathData[]> => {
-  const {
-    worksheetCount = 1,
-    difficulty = 'Orta',
-    itemCount = 18,
-    variant = 'reverse',
-    fontSizePreference = 'medium',
-  } = options;
+  const customParams = (options.customParams || {}) as Record<string, unknown>;
+  const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+  const nested = (options.boxMath || customParams.boxMath || optsCustomSettings.boxMath || {}) as Record<string, unknown>;
+  const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
+  const settings = { ...nested, ...customParams, ...optsCustomSettings };
+
+  const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
+  const itemCount = Number(options.itemCount ?? settings.itemCount ?? 18);
+  const variant = String(options.variant ?? settings.variant ?? 'reverse');
+  const fontSizePreference = String(options.fontSizePreference ?? settings.fontSizePreference ?? 'medium');
   const pages: BoxMathData[] = [];
 
   const getRanges = () => {
@@ -116,9 +119,10 @@ export const generateOfflineBoxMath = async (options: GeneratorOptions): Promise
     pages.push({
       title,
       instruction,
-      mode: variant as any,
+      mode: variant as 'reverse' | 'substitution' | 'simplification',
       problems,
       fontSizePreference: fontSizePreference as 'small' | 'medium' | 'large',
+      pedagogicalNote: 'Kutu matematiği; ters işlem ve yerine koyma becerisini güçlendirir.'
     });
   }
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { MorphologyMatrixData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { EditableText } from '../../Editable';
 
 export const MorphologyMatrixSheet = ({ data }: { data: MorphologyMatrixData }) => {
@@ -75,7 +75,8 @@ export const MorphologyMatrixSheet = ({ data }: { data: MorphologyMatrixData }) 
           <span className="text-[5px] font-bold text-zinc-400">SENTAKS</span>
         </div>
       </div>
-    </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  </div>
   );
 };
 

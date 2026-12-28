@@ -179,22 +179,39 @@ export const generateOfflineMathPuzzle = async (options: GeneratorOptions): Prom
 
 
 export const generateOfflineNumberPathLogic = async (options: GeneratorOptions): Promise<NumberPathLogicData[]> => {
-    const { worksheetCount, _difficulty, codeLength = 4, itemCount = 14 } = options as Record<string, unknown>;
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
+    const nested = (options.numberPathLogic || customParams.numberPathLogic || {}) as Record<string, unknown>;
+    const merged = { ...nested, ...customParams, ...options };
+
+    const difficulty = String(merged.difficulty ?? options.difficulty ?? 'Orta');
+    const codeLength = Math.max(2, Math.min(6, Number(merged.codeLength ?? options.codeLength ?? 4)));
+    const itemCount = Number(merged.itemCount ?? options.itemCount ?? 8);
+    const worksheetCount = Number(merged.worksheetCount ?? options.worksheetCount ?? 1);
+
+    const isExpert = difficulty === 'Uzman';
+    const isHard = difficulty === 'Zor' || isExpert;
+    const isEasy = difficulty === 'Başlangıç' || difficulty === 'Kolay';
+
+    const operations = isEasy ? ['+', '-'] : (difficulty === 'Orta' ? ['+', '-', '*'] : ['+', '-', '*']);
+    const valueMin = isEasy ? 2 : (isHard ? 3 : 2);
+    const valueMax = isEasy ? 5 : (isExpert ? 9 : (isHard ? 7 : 6));
+    const startMin = isEasy ? 1 : (isHard ? (isExpert ? 10 : 5) : 2);
+    const startMax = isEasy ? 10 : (isExpert ? 30 : (isHard ? 25 : 15));
+
     const pages: NumberPathLogicData[] = [];
     const SYMBOLS = ['circle', 'square', 'triangle', 'hexagon', 'star'];
     const COLORS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'];
-    for (let p = 0; p < ((worksheetCount as number) || 0); p++) {
+    for (let p = 0; p < worksheetCount; p++) {
         const legend = SYMBOLS.map((s, i) => {
-            const operations = ['+', '-', '+', '*'];
             const op = operations[i % operations.length];
-            const value = op === '*' ? getRandomInt(2, 4) : getRandomInt(2, 8);
+            const value = op === '*' ? getRandomInt(valueMin, Math.max(valueMin, valueMax - 2)) : getRandomInt(valueMin, valueMax);
             return { symbol: s, operation: op, value, color: COLORS[i] };
         });
-        const chains = Array.from({ length: (itemCount as number) || 14 }, () => {
-            const startNumber = getRandomInt(2, 10);
+        const chains = Array.from({ length: itemCount }, () => {
+            const startNumber = getRandomInt(startMin, startMax);
             const steps = [];
             let currentVal = startNumber;
-            const stepsCount = getRandomInt(3, 5);
+            const stepsCount = codeLength;
             for (let s = 0; s < stepsCount; s++) {
                 const leg = legend[getRandomInt(0, legend.length - 1)];
                 let stepVal = currentVal;
@@ -216,7 +233,8 @@ export const generateOfflineNumberPathLogic = async (options: GeneratorOptions):
             title: "Ultra Sembolik İşlem Zinciri",
             instruction: "Sembollerin kurallarını keşfet ve işlem zincirlerini adım adım çözerek sonuca ulaş.",
             legend,
-            chains
+            chains,
+            pedagogicalNote: 'Sembolik zincir; işlem örüntüsü farkındalığı ve ardışık işlem takibi becerisini güçlendirir.'
         });
     }
     return pages;

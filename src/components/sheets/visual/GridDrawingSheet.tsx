@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { GridDrawingData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 
 export const GridDrawingSheet = ({ data }: { data: GridDrawingData }) => {
     const settings = data?.settings;
@@ -153,7 +153,8 @@ export const GridDrawingSheet = ({ data }: { data: GridDrawingData }) => {
                     <i className="fa-solid fa-shield-halved text-zinc-700 text-lg"></i>
                 </div>
             </div>
-        </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+</div>
     );
 };
 

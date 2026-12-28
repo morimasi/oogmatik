@@ -39,6 +39,7 @@ export const generateOfflineEsAnlamliKelimeler = async (
     activityType: ActivityType.ES_ANLAMLI_KELIMELER,
     title: topic ? `EŞ ANLAMLI KELİMELER: ${topic.toUpperCase()}` : 'EŞ ANLAMLI KELİMELER',
     instruction: 'Kelimeleri eşleştir ve cümlelerdeki boşlukları uygun kavramlarla tamamla.',
+    pedagogicalNote: 'Eş anlamlı kelimeler etkinliği, sözcük dağarcığını ve anlamsal esnekliği geliştirerek okuma ve yazma becerilerini destekler.',
     settings: { ...options }, // Config'den gelen her şeyi pasla
     content: {
       pairs: selectedPairs.map(p => ({ word: p.w, synonym: p.s })),

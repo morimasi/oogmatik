@@ -1,6 +1,6 @@
 import React from 'react';
 import { StoryAnalysisData } from '../../../types';
-import { PedagogicalHeader, ReadingRuler } from '../common';
+import { PedagogicalHeader, ReadingRuler , StandardSheetFooter} from '../common';
 
 export const StoryAnalysisSheet: React.FC<{ data: StoryAnalysisData; settings?: Record<string, unknown> }> = ({ data, settings }) => {
     const rawData = data as any;
@@ -273,6 +273,7 @@ export const StoryAnalysisSheet: React.FC<{ data: StoryAnalysisData; settings?: 
                     </p>
                 </div>
             )}
-        </div>
-    );
+            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  </div>
+  );
 };

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityType } from '../../../types/activity';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 import { EditableText } from '../../Editable';
 import PremiumBlockBuilder from '../../../utils/PremiumBlockBuilder';
 
@@ -85,6 +85,7 @@ export const SayiDedektifiSheet: React.FC<{ data?: Partial<SayiDedektifiData> }>
        <div className="text-[10px] font-black uppercase tracking-tighter">bdmind Premium Etkinlik</div>
        <div className="text-[10px] font-medium italic">Bursa Disleksi Akademisi</div>
     </div>
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
   </div>
   );
 };

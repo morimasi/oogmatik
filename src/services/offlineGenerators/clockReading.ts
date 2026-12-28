@@ -1,7 +1,29 @@
 import { GeneratorOptions, ClockReadingData } from '../../types';
 import { getRandomInt, shuffle } from './helpers';
 
-const hourWords = ["", "Bir", "İki", "Üç", "Dört", "Beş", "Altı", "Yedi", "Sekiz", "Dokuz", "On", "On Bir", "On İki"];
+type ClockVariant = 'analog-to-digital' | 'digital-to-analog' | 'verbal-match';
+
+const VARIANTS: ClockVariant[] = ['analog-to-digital', 'digital-to-analog', 'verbal-match'];
+
+const SUB_VARIANT_VALUES: Record<ClockVariant, { fallback: string; values: string[] }> = {
+  'analog-to-digital': { fallback: 'standard', values: ['standard', 'no-minute', 'no-hour'] },
+  'digital-to-analog': { fallback: 'full', values: ['full', 'numbers-only', 'blank'] },
+  'verbal-match': { fallback: '4-options', values: ['4-options', '6-options'] },
+};
+
+const ELAPSED_STEPS = [5, 10, 15, 20, 30, 45, 60];
+
+const ROUTINE_SLOTS = [
+  { time: '07:30', activity: 'Kahvaltı ve hazırlık' },
+  { time: '08:30', activity: 'Okul başlangıcı' },
+  { time: '12:00', activity: 'Öğle yemeği' },
+  { time: '16:00', activity: 'Ödev ve tekrar' },
+  { time: '21:00', activity: 'Uyku hazırlığı' },
+];
+
+const hourWords = ['', 'Bir', 'İki', 'Üç', 'Dört', 'Beş', 'Altı', 'Yedi', 'Sekiz', 'Dokuz', 'On', 'On Bir', 'On İki'];
+
+const pad = (value: number): string => String(value).padStart(2, '0');
 
 const getVerbalTime = (hour: number, minute: number): string => {
   const h = hour % 12 || 12;
@@ -22,85 +44,204 @@ const getVerbalTime = (hour: number, minute: number): string => {
   return `${hourWords[nextH]}${ns} ${remaining} var`;
 };
 
-const generateClock = (precision: string) => {
-  const hour = getRandomInt(1, 12);
-  let minute = 0;
-  if (precision === 'hour') minute = 0;
-  else if (precision === '30-min') minute = Math.random() > 0.5 ? 0 : 30;
-  else if (precision === '15-min') minute = [0, 15, 30, 45][getRandomInt(0, 3)];
-  else if (precision === '5-min') minute = getRandomInt(0, 11) * 5;
-  else minute = getRandomInt(0, 59);
-  return { hour, minute, timeString: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}` };
+const normalizeVariant = (raw: string): ClockVariant =>
+  VARIANTS.includes(raw as ClockVariant) ? (raw as ClockVariant) : 'analog-to-digital';
+
+const resolveSubVariant = (variant: ClockVariant, rawSubVariant: string): string => {
+  const meta = SUB_VARIANT_VALUES[variant];
+  return meta.values.includes(rawSubVariant) ? rawSubVariant : meta.fallback;
 };
 
-const generateDistractors = (correct: string, precision: string, count: number): string[] => {
+const pickMinute = (precision: string): number => {
+  switch (precision) {
+    case 'hour':
+      return 0;
+    case '30-min':
+      return [0, 30][getRandomInt(0, 1)];
+    case '15-min':
+      return [0, 15, 30, 45][getRandomInt(0, 3)];
+    case '5-min':
+      return getRandomInt(0, 11) * 5;
+    case '1-min':
+    default:
+      return getRandomInt(0, 59);
+  }
+};
+
+const formatClockTime = (hour: number, minute: number, is24Hour: boolean): string => {
+  const displayHour = is24Hour && hour < 12 ? hour + 12 : hour;
+  return `${pad(displayHour)}:${pad(minute)}`;
+};
+
+const addMinutesToTime = (hour: number, minute: number, delta: number, is24Hour: boolean): string => {
+  const totalMinutes = hour * 60 + minute + delta;
+  const h24 = Math.floor(totalMinutes / 60) % 24;
+  const m = totalMinutes % 60;
+  if (is24Hour) return `${pad(h24)}:${pad(m)}`;
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${pad(h12)}:${pad(m)}`;
+};
+
+const generateTime = (precision: string, is24Hour: boolean) => {
+  const hour = getRandomInt(1, 12);
+  const minute = pickMinute(precision);
+  return {
+    hour,
+    minute,
+    timeString: formatClockTime(hour, minute, is24Hour),
+  };
+};
+
+const generateDistractors = (
+  correct: string,
+  precision: string,
+  is24Hour: boolean,
+  count: number
+): string[] => {
   const set = new Set<string>([correct]);
-  while (set.size < count + 1) {
-    const { timeString } = generateClock(precision);
-    set.add(timeString);
+  let guard = 0;
+  while (set.size < count + 1 && guard < 80) {
+    guard++;
+    set.add(generateTime(precision, is24Hour).timeString);
   }
   set.delete(correct);
   return shuffle(Array.from(set)).slice(0, count);
 };
 
-export const generateOfflineClockReading = async (options: GeneratorOptions): Promise<ClockReadingData[]> => {
-  const { worksheetCount = 1, difficulty } = options;
-  const variant = (options.variant || 'analog-to-digital') as ClockReadingData['variant'];
-  const subVariant = (options as Record<string, unknown>).subVariant as string || 'standard';
-  const precision = (options as Record<string, unknown>).precision as string || '15-min';
-  const itemCount = options.itemCount || 12;
-  const includeElapsed = (options as Record<string, unknown>).includeElapsed === true;
-  const includeRoutine = (options as Record<string, unknown>).includeRoutine === true;
+const INSTRUCTIONS: Record<ClockVariant | 'mixed', string> = {
+  'analog-to-digital': 'Analog saatlerde gösterilen zamanı altındaki dijital kutucuklara yazın.',
+  'digital-to-analog': 'Dijital saate bakarak akrep ve yelkovanı boş kadrana çizin.',
+  'verbal-match': 'Sözel saat ifadesini doğru saat görseliyle eşleştirin.',
+  mixed: 'Her kutudaki görevi dikkatlice okuyun: saati yazın, çizin veya eşleştirin.',
+};
 
+const normalizeDifficulty = (raw: string): 'Kolay' | 'Orta' | 'Zor' => {
+  const value = raw.trim().toLowerCase();
+  if (value === 'başlangıç' || value === 'baslangic' || value === 'kolay') return 'Kolay';
+  if (value === 'zor' || value === 'karmaşık' || value === 'karmasik') return 'Zor';
+  return 'Orta';
+};
+
+export const generateOfflineClockReading = async (options: GeneratorOptions): Promise<ClockReadingData[]> => {
+  const legacy = (options.customSettings || {}) as Record<string, unknown>;
+  const cp = { ...legacy, ...((options.customParams || {}) as Record<string, unknown>) };
+
+  const variantRoot = normalizeVariant(String(cp.variant || options.variant || 'analog-to-digital'));
+  const rawSubVariant = String(cp.subVariant || options.subVariant || '');
+  const subVariantRoot = resolveSubVariant(
+    variantRoot,
+    rawSubVariant || SUB_VARIANT_VALUES[variantRoot].fallback
+  );
+  const precisionRaw = String(cp.precision || options.precision || '15-min');
+  const precision = ['hour', '30-min', '15-min', '5-min', '1-min'].includes(precisionRaw)
+    ? precisionRaw
+    : '15-min';
+
+  const rawItemCount = Number(cp.itemCount ?? options.itemCount ?? 12);
+  const itemCount = Number.isFinite(rawItemCount) && rawItemCount > 0
+    ? Math.min(Math.max(Math.round(rawItemCount), 6), 16)
+    : 12;
+
+  const rawWorksheetCount = Number(options.worksheetCount ?? cp.worksheetCount ?? 1);
+  const worksheetCount = Number.isFinite(rawWorksheetCount) && rawWorksheetCount > 0
+    ? Math.min(Math.round(rawWorksheetCount), 3)
+    : 1;
+
+  const mixedMode = cp.mixedMode === true;
+  const includeElapsed = cp.includeElapsed === true;
+  const includeRoutine = cp.includeRoutine === true;
+  const is24Hour = cp.is24Hour === true;
+  const showNumbers = cp.showNumbers !== false;
+  const showTicks = cp.showTicks !== false;
+  const includeSelfEval = cp.includeSelfEval !== false;
+  const showAnswerKey = Boolean(cp.showAnswerKey);
+  const difficulty = normalizeDifficulty(String(cp.difficulty || options.difficulty || 'Orta'));
+
+  const elapsedItemCount = includeElapsed ? Math.ceil(itemCount * 0.3) : 0;
   const results: ClockReadingData[] = [];
 
   for (let p = 0; p < worksheetCount; p++) {
     const clocks: ClockReadingData['clocks'] = [];
+    const seen = new Set<string>();
 
     for (let i = 0; i < itemCount; i++) {
-      const { hour, minute, timeString } = generateClock(precision);
+      let generated = generateTime(precision, is24Hour);
+      let guard = 0;
+      while (seen.has(`${generated.hour}:${generated.minute}`) && guard < 40) {
+        guard++;
+        generated = generateTime(precision, is24Hour);
+      }
+      seen.add(`${generated.hour}:${generated.minute}`);
+
+      const { hour, minute, timeString } = generated;
+      const itemVariant: ClockVariant = mixedMode ? VARIANTS[i % VARIANTS.length] : variantRoot;
+      const itemSubVariant = itemVariant === variantRoot
+        ? subVariantRoot
+        : SUB_VARIANT_VALUES[itemVariant].fallback;
+
       const verbalTime = getVerbalTime(hour, minute);
 
       let problemText: string | undefined;
-      if (includeElapsed && i < Math.ceil(itemCount * 0.3)) {
-        const prevH = hour === 1 ? 12 : hour - 1;
-        const prevM = minute < 10 ? minute + 50 : minute - 10;
-        problemText = `${getVerbalTime(prevH, prevM)} — şu anki saat?`;
+      let answerText = timeString;
+      if (itemVariant !== 'verbal-match' && i < elapsedItemCount) {
+        const delta = ELAPSED_STEPS[(i + p) % ELAPSED_STEPS.length];
+        problemText = `${timeString} — ${delta} dakika sonra saat kaç olur?`;
+        answerText = addMinutesToTime(hour, minute, delta, is24Hour);
       }
 
-      let options: string[] | undefined;
-      if (variant === 'verbal-match') {
-        const optCount = subVariant === '6-options' ? 6 : 4;
-        options = shuffle([timeString, ...generateDistractors(timeString, precision, optCount - 1)]);
+      let optionList: string[] | undefined;
+      if (itemVariant === 'verbal-match') {
+        const optionCount = itemSubVariant === '6-options' ? 6 : 4;
+        optionList = shuffle([
+          timeString,
+          ...generateDistractors(timeString, precision, is24Hour, optionCount - 1),
+        ]);
       }
 
-      clocks.push({ hour, minute, timeString, verbalTime, problemText, options });
+      clocks.push({
+        hour,
+        minute,
+        timeString,
+        verbalTime,
+        problemText,
+        options: optionList,
+        variant: itemVariant,
+        subVariant: itemSubVariant,
+        answerText,
+      });
     }
 
-    const instruction = variant === 'analog-to-digital'
-      ? 'Analog saatlerde gösterilen zamanı altındaki dijital kutucuklara yazın.'
-      : variant === 'digital-to-analog'
-        ? 'Dijital saate bakarak akrep ve yelkovanı boş kadrana çizin.'
-        : 'Sözel saat ifadesini doğru saat görseliyle eşleştirin.';
+    const instructionKey: ClockVariant | 'mixed' = mixedMode ? 'mixed' : variantRoot;
 
     results.push({
-      title: 'Saat Okuma Atölyesi',
-      instruction,
-      variant,
-      subVariant,
+      title: mixedMode ? 'Saat Okuma Atölyesi — Karışık' : 'Saat Okuma Atölyesi',
+      instruction: INSTRUCTIONS[instructionKey],
+      variant: variantRoot,
+      subVariant: subVariantRoot,
       clocks,
+      routine: includeRoutine ? ROUTINE_SLOTS.map((slot) => ({ ...slot })) : undefined,
       settings: {
-        showNumbers: (options as any).showNumbers !== false,
-        showTicks: (options as any).showTicks !== false,
-        showHands: variant === 'analog-to-digital',
-        showOptions: variant === 'verbal-match',
+        showNumbers,
+        showTicks,
+        showHands: true,
+        showOptions: mixedMode || variantRoot === 'verbal-match',
         difficulty,
         precision,
         itemCount,
+        mixedMode,
         includeElapsed,
         includeRoutine,
+        is24Hour,
+        includeSelfEval,
+        showAnswerKey,
+        variant: variantRoot,
+        subVariant: subVariantRoot,
       },
-    });
+      pedagogicalNote:
+        'Saat okuma etkinliği, analog-dijital saat dönüşümünü ve zaman aralığı hesaplamayı görsel modellerle destekler; düzenli tekrar zaman algısını ve planlama becerisini güçlendirir.',
+      targetSkills: ['Zaman Algısı', 'Analog-Dijital Dönüşüm', 'Çalışma Belleği'],
+      difficultyLevel: difficulty,
+    } as ClockReadingData);
   }
 
   return results;

@@ -30,6 +30,9 @@ export const SyllableWordBuilderConfig = ({ options, onChange }: { options: Gene
           ))}
         </div>
       </Section>
+      <Section title="Pedagogical Note">
+        <p className="text-xs text-[var(--text-muted)]">{String(options.pedagogicalNote || 'Hece bölme; okuma ve eksen bilgini güçlendirir.')}</p>
+      </Section>
     </div>
   );
 };

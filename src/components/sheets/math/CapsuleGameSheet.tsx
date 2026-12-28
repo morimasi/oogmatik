@@ -1,6 +1,6 @@
 import React from 'react';
 import { NumberCapsuleData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 import { EditableText } from '../../Editable';
 
 const CAPSULE_COLORS = [
@@ -220,6 +220,7 @@ export const CapsuleGameSheet = ({ data }: { data: NumberCapsuleData; settings?:
           </div>
         ))}
       </div>
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
     </div>
   );
 };

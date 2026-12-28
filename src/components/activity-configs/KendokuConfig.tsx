@@ -7,18 +7,18 @@ interface ConfigProps {
 }
 
 export const KendokuConfig = ({ options, onChange }: ConfigProps) => {
-  const o = (options as any).kendoku || {};
+  const o = (options.kendoku as Record<string, unknown> | undefined) || {};
 
   const update = (key: string, val: unknown) => {
-    onChange('kendoku' as any, { ...o, [key]: val });
-    onChange(key as any, val);
+    onChange('kendoku', { ...o, [key]: val });
+    onChange(key, val);
   };
 
-  const gridSize = o.gridSize || options.gridSize || 4;
-  const puzzleCount = o.puzzleCount || options.puzzleCount || (gridSize >= 5 ? 2 : 4);
-  const operationSet = o.operationSet || 'add_sub'; // 'add_only' | 'add_sub' | 'all_ops'
-  const cageComplexity = o.cageComplexity || 'medium'; // 'simple' | 'medium' | 'complex'
-  const hintRatio = o.hintRatio !== undefined ? o.hintRatio : 15; // 0, 15, 30 percentage of pre-filled cells
+  const gridSize = Number(o.gridSize ?? options.gridSize ?? 4);
+  const puzzleCount = Number(o.puzzleCount ?? options.puzzleCount ?? (gridSize >= 5 ? 2 : 4));
+  const operationSet = String(o.operationSet ?? 'add_sub'); // 'add_only' | 'add_sub' | 'all_ops'
+  const cageComplexity = String(o.cageComplexity ?? 'medium'); // 'simple' | 'medium' | 'complex'
+  const hintRatio = o.hintRatio !== undefined ? Number(o.hintRatio) : 15; // 0, 15, 30 percentage of pre-filled cells
   const showOperators = o.showOperators !== false;
 
   return (

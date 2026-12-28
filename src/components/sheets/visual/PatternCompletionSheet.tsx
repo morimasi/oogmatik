@@ -1,4 +1,5 @@
 import React from 'react';
+import { StandardSheetFooter } from '../common';
 import { PatternCompletionData, PatternCell } from '../../../types/visual';
 import { ShapeType } from '../../../types/core';
 
@@ -174,6 +175,7 @@ export const PatternCompletionSheet: React.FC<Props> = ({ data, settings: global
         <span>Neuro-bdmind Özel Eğitim Eğitmen Arayüzü</span>
         <span>Modül: Kafayı Çalıştır • Bulmaca Sayısı: {pzCount}</span>
       </div>
-    </div>
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+</div>
   );
 };

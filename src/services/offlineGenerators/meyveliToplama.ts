@@ -6,6 +6,7 @@ interface MeyveliToplamaData {
   activityType: ActivityType;
   title: string;
   instruction: string;
+  pedagogicalNote?: string;
   grid: { 
     fruits: string[]; 
     gridIndices: number[][]; 
@@ -159,6 +160,7 @@ export const generateOfflineMeyveliToplama = async (
       activityType: ActivityType.MATH_PUZZLE,
       title: 'Meyveli Matematik Bulmacası',
       instruction: 'Satır ve sütunlardaki toplamları kullanarak her meyvenin değerini bulunuz.',
+      pedagogicalNote: 'Meyveli toplama bulmacası, toplama ve çıkarma işlemlerini görsel ve oyunlaştırılmış bir bağlamda uygulayarak işlem becerisini ve mantıksal çıkarımı geliştirir.',
       grid: grids,
       settings: opts,
     });

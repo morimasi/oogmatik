@@ -65,15 +65,21 @@ const CUSTOMERS = ['Ayşe Hanım', 'Mehmet Bey', 'Selin Öğretmen', 'Caner Day�
 
 export const generateOfflineFinancialMarketCalculator = async (options: GeneratorOptions): Promise<FinancialMarketData[]> => {
     const { worksheetCount = 1, difficulty } = options;
-    const customSettings = (options as any).financialMarket || {};
+    const nested = (options.financialMarket || {}) as Record<string, unknown>;
+    const legacy = (options.customSettings || {}) as Record<string, unknown>;
+    const cp = { ...((options.customParams || {}) as Record<string, unknown>), ...legacy, ...nested };
 
-    const currency = customSettings.currency || 'TRY';
-    const useCents = customSettings.useCents ?? false;
-    const budgetLimit = customSettings.budgetLimit || (difficulty === 'Kolay' ? 100 : 500);
-    const themeKey = (customSettings.marketTheme || 'grocery') as keyof typeof MARKET_THEMES;
+    const currency = String(options.currency || cp.currency || 'TRY');
+    const useCents = typeof options.useCents === 'boolean' ? options.useCents : Boolean(cp.useCents);
+    const budgetLimit = Number(options.budgetLimit || cp.budgetLimit) || (difficulty === 'Kolay' ? 100 : 500);
+    const themeKey = String(options.marketTheme || cp.marketTheme || 'grocery') as keyof typeof MARKET_THEMES;
     const selectedTheme = MARKET_THEMES[themeKey] || MARKET_THEMES.grocery;
-    const taskCount = customSettings.taskCount || (difficulty === 'Kolay' ? 3 : 4);
-    const enableDiscounts = customSettings.enableDiscounts ?? (difficulty === 'Zor');
+    const taskCount = Number(options.taskCount || cp.taskCount) || (difficulty === 'Kolay' ? 3 : 4);
+    const enableDiscounts = typeof options.enableDiscounts === 'boolean'
+        ? options.enableDiscounts
+        : typeof cp.enableDiscounts === 'boolean'
+            ? cp.enableDiscounts
+            : difficulty === 'Zor';
 
     const activities: FinancialMarketData[] = [];
 

@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { AbcConnectData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 
 // Helper for rendering die dots
 // Helper for rendering die dots
@@ -126,6 +126,7 @@ export const AbcConnectSheet = ({ data }: { data: AbcConnectData }) => {
                     <p>Yolları yatay veya dikey çizerek aynı numaralı sembolleri birbirine bağla. Yollar asla kesişmemeli!</p>
                 </div>
             </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
         </div>
     );
 };

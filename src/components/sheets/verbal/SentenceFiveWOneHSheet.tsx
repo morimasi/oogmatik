@@ -1,4 +1,5 @@
 import React from 'react';
+import { StandardSheetFooter } from '../common';
 import { Sentence5W1HData } from '../../../types/verbal';
 
 interface Props {
@@ -107,8 +108,9 @@ export const SentenceFiveWOneHSheet: React.FC<Props> = ({ data }) => {
                 </div>
               ))}
             </div>
-          </div>
-          );
+              <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  </div>
+  );
         })}
       </div>
 

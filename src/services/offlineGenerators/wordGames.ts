@@ -175,7 +175,8 @@ export const generateOfflineWordSearch = async (options: GeneratorOptions): Prom
             instruction: "Listelenen kelimeleri bulmaca içinde bularak üzerini çiz.",
                 targetSkills: meta.targetSkills,
             grid,
-            words: placedWords
+            words: placedWords,
+            pedagogicalNote: 'Kelime avı; kelime tanıma ve görsel tarama becerisini güçlendirir.',
         });
     }
     return results;

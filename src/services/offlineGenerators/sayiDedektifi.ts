@@ -14,6 +14,7 @@ interface SayiDedektifiData {
   activityType: ActivityType;
   title: string;
   instruction: string;
+  pedagogicalNote?: string;
   riddles: SayiDedektifiRiddle[];
   settings: GeneratorOptions;
 }
@@ -144,6 +145,7 @@ export const generateOfflineSayiDedektifi = async (
       activityType: ActivityType.NUMBER_SENSE,
       title: 'Sayı Dedektifi Macerası',
       instruction: 'Aşağıdaki ipuçlarını incele ve her gizli sayıyı bulup kutucuğa yaz.',
+      pedagogicalNote: 'Sayı dedektifi etkinliği, sayı hissi ve mantıksal çıkarım becerilerini ipuçlarını analiz etme yoluyla geliştirir.',
       riddles,
       settings: options,
     });

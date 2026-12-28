@@ -7,14 +7,16 @@ interface ConfigProps {
 }
 
 export const NumberPatternConfig = ({ options, onChange }: ConfigProps) => {
-  const o = (options as any).numberPattern || {};
+  const o = (options.numberPattern as Record<string, unknown> | undefined) || {};
 
   const update = (key: string, val: unknown) => {
-    onChange('numberPattern' as any, { ...o, [key]: val });
-    onChange(key as any, val);
+    onChange('numberPattern', { ...o, [key]: val });
+    onChange(key, val);
   };
 
-  const problemCount = o.problemCount || options.problemCount || 8;
+  const problemCount = Number(o.problemCount ?? options.problemCount ?? 8);
+  const patternKind = String(o.patternKind ?? options.patternKind ?? 'mixed');
+  const showRuleClue = o.showRuleClue !== false;
 
   return (
     <div className="space-y-4 animate-in fade-in duration-300">
@@ -30,7 +32,7 @@ export const NumberPatternConfig = ({ options, onChange }: ConfigProps) => {
               Örüntü Kuralları
             </label>
             <select
-              value={o.patternKind || options.patternKind || 'mixed'}
+              value={patternKind}
               onChange={(e) => update('patternKind', e.target.value)}
               className="w-full bg-[var(--bg-paper)] bg-[var(--bg-secondary)] border border-[var(--accent-color)] border-[var(--border-color)] rounded-xl p-2 text-xs font-bold text-[var(--text-muted)] text-[var(--text-primary)] focus:ring-2 focus:ring-[var(--accent-color)]"
             >
@@ -81,14 +83,14 @@ export const NumberPatternConfig = ({ options, onChange }: ConfigProps) => {
       <div className="space-y-2">
         <div
           className="flex items-center justify-between p-3 bg-[var(--bg-secondary)] bg-[var(--bg-secondary)] rounded-xl border border-[var(--border-color)] cursor-pointer"
-          onClick={() => update('showRuleClue', o.showRuleClue === false ? true : false)}
+          onClick={() => update('showRuleClue', !showRuleClue)}
         >
           <div className="flex flex-col">
             <span className="text-xs font-bold text-[var(--text-primary)]">Örüntü İpucu Çizgisi</span>
             <span className="text-[9px] text-[var(--text-muted)]">Örüntü altında kural yazma çizgisini göster</span>
           </div>
-          <div className={`w-10 h-5 rounded-full relative transition-colors ${o.showRuleClue !== false ? 'bg-[var(--accent-color)]' : 'bg-[var(--surface-elevated)]'}`}>
-            <div className={`w-3.5 h-3.5 bg-[var(--bg-paper)] rounded-full absolute top-0.75 transition-transform ${o.showRuleClue !== false ? 'left-5.5' : 'left-0.75'}`} />
+          <div className={`w-10 h-5 rounded-full relative transition-colors ${showRuleClue ? 'bg-[var(--accent-color)]' : 'bg-[var(--surface-elevated)]'}`}>
+            <div className={`w-3.5 h-3.5 bg-[var(--bg-paper)] rounded-full absolute top-0.75 transition-transform ${showRuleClue ? 'left-5.5' : 'left-0.75'}`} />
           </div>
         </div>
       </div>

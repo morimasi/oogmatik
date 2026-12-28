@@ -1,11 +1,15 @@
 import { OddEvenSudokuData, GeneratorOptions } from '../../../types';
 
 export const generateOfflineOddEvenSudoku = async (options: GeneratorOptions): Promise<OddEvenSudokuData[]> => {
-    const { difficulty, worksheetCount } = options;
-    const customSettings = (options as any).oddEvenSudoku || {};
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
+    const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+    const nested = (options.oddEvenSudoku || customParams.oddEvenSudoku || optsCustomSettings.oddEvenSudoku || {}) as Record<string, unknown>;
+    const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
+    const settings = { ...nested, ...customParams, ...optsCustomSettings };
+    const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
 
-    let size = customSettings.gridSize || 4;
-    if (!customSettings.gridSize) {
+    let size = Number(settings.gridSize ?? 4);
+    if (!settings.gridSize) {
         if (difficulty === 'Zor' || difficulty === 'Uzman') size = 6;
     }
 
@@ -52,7 +56,7 @@ export const generateOfflineOddEvenSudoku = async (options: GeneratorOptions): P
 
     const puzzlesPerSheet = size === 6 ? 4 : 6;
 
-    for (let c = 0; c < (worksheetCount || 0); c++) {
+    for (let c = 0; c < worksheetCount; c++) {
         const pagePuzzles = [];
 
         for (let p = 0; p < puzzlesPerSheet; p++) {
@@ -91,10 +95,11 @@ export const generateOfflineOddEvenSudoku = async (options: GeneratorOptions): P
             settings: {
                 difficulty,
                 gridSize: size,
-                aestheticMode: customSettings.aestheticMode || 'standard',
-                showPositionNumbers: customSettings.showPositionNumbers ?? true
-            }
-        } as any);
+                aestheticMode: String(settings.aestheticMode ?? 'standard'),
+                showPositionNumbers: settings.showPositionNumbers !== false
+            },
+            pedagogicalNote: 'Tek/çift sudoku; parite ve mantıksal kısıt becerisini güçlendirir.'
+        });
     }
 
     return activities;

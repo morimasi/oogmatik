@@ -1,6 +1,6 @@
 import React from 'react';
 import { FiveWOneHData } from '../../../types';
-import { QUESTION_TYPES } from '../common';
+import { QUESTION_TYPES , StandardSheetFooter} from '../common';
 
 interface Props {
     data: FiveWOneHData;
@@ -135,6 +135,7 @@ export const FiveWOneHSheet: React.FC<Props> = ({ data }) => {
                 </div>
                 <span>© 2026</span>
             </footer>
-        </div>
-    );
+            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  </div>
+  );
 };

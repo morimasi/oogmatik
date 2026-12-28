@@ -1,6 +1,6 @@
 import React from 'react';
 import { MagicPyramidData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 
 export const MagicPyramidSheet = ({ data }: { data: MagicPyramidData }) => {
     const theme = data.theme || 'classic';
@@ -88,6 +88,7 @@ export const MagicPyramidSheet = ({ data }: { data: MagicPyramidData }) => {
                     </div>
                 ))}
             </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
         </div>
     );
 };

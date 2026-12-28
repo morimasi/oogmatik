@@ -1,5 +1,5 @@
 import React from 'react';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 
 export const KendokuSheet = ({ data }: { data: any }) => {
     const contentData = data?.content || data;
@@ -120,6 +120,7 @@ export const KendokuSheet = ({ data }: { data: any }) => {
                     </div>
                 ))}
             </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
         </div>
     );
 };

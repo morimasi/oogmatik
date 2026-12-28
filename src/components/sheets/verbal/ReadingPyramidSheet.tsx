@@ -1,6 +1,6 @@
 import React from 'react';
 import { ReadingPyramidData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { EditableElement, EditableText } from '../../Editable';
 
 export const ReadingPyramidSheet = ({ data, settings: globalSettings }: { data: ReadingPyramidData; settings?: any }) => {
@@ -72,8 +72,9 @@ export const ReadingPyramidSheet = ({ data, settings: globalSettings }: { data: 
                                     <p className={`${fontSizeClass} ${isLast ? palette.text : 'text-zinc-600'} leading-snug tracking-tight`}>
                                         <EditableText value={line} tag="span" />
                                     </p>
-                                </div>
-                            );
+                                    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  </div>
+  );
                         })}
                     </div>
                 </EditableElement>

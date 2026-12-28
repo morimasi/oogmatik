@@ -1,5 +1,12 @@
 import React from 'react';
 import { GeneratorOptions } from '../../types';
+import { ConfigSection, ConfigToggleRow } from './SharedConfigComponents';
+
+interface ConfigProps {
+  options: GeneratorOptions;
+  settings?: GeneratorOptions;
+  onChange: (key: keyof GeneratorOptions, value: unknown) => void;
+}
 
 const variantMeta = {
   'analog-to-digital': {
@@ -33,50 +40,79 @@ const variantMeta = {
   },
 } as const;
 
-export const ClockReadingConfig = ({ options, onChange }: { options: GeneratorOptions; onChange: (k: string, v: unknown) => void }) => {
-  const variant = (options.variant || 'analog-to-digital') as keyof typeof variantMeta;
-  const subVariant = (options as Record<string, unknown>).subVariant as string || 'standard';
-  const mixedMode = (options as Record<string, unknown>).mixedMode === true;
-  const includeElapsed = (options as Record<string, unknown>).includeElapsed === true;
-  const includeRoutine = (options as Record<string, unknown>).includeRoutine === true;
+type VariantKey = keyof typeof variantMeta;
+
+export const ClockReadingConfig: React.FC<ConfigProps> = ({ options, onChange }) => {
+  const cp = {
+    ...((options.customSettings || {}) as Record<string, unknown>),
+    ...((options.customParams || {}) as Record<string, unknown>),
+  };
+
+  const read = (key: string, fallback: string): string => {
+    const cpValue = cp[key];
+    if (typeof cpValue === 'string' && cpValue.length > 0) return cpValue;
+    const optionValue = options[key];
+    return typeof optionValue === 'string' && optionValue.length > 0 ? optionValue : fallback;
+  };
+  const readBool = (key: string, fallback: boolean): boolean => {
+    if (typeof cp[key] === 'boolean') return cp[key] as boolean;
+    if (typeof options[key] === 'boolean') return options[key] as boolean;
+    return fallback;
+  };
+
+  const variantRaw = read('variant', 'analog-to-digital');
+  const variant: VariantKey = (Object.keys(variantMeta) as VariantKey[]).includes(variantRaw as VariantKey)
+    ? (variantRaw as VariantKey)
+    : 'analog-to-digital';
+  const subVariant = read('subVariant', variantMeta[variant].subs[0].v);
+  const mixedMode = readBool('mixedMode', false);
+  const includeElapsed = readBool('includeElapsed', false);
+  const includeRoutine = readBool('includeRoutine', false);
+  const precision = read('precision', '15-min');
+
+  const setParam = (key: string, value: unknown) => {
+    onChange('customParams', { ...cp, [key]: value });
+    onChange(key, value);
+  };
 
   return (
-    <div className="space-y-5 animate-in fade-in duration-300">
-      {/* ÇALIŞMA TİPİ - Premium */}
+    <div className="space-y-4 font-lexend">
+      {/* Çalışma Tipi */}
       <div className="p-5 bg-gradient-to-br from-amber-50 to-orange-50/50 dark:from-amber-900/10 dark:to-amber-800/5 rounded-[2rem] border border-amber-200/70 dark:border-amber-700/30 shadow-sm">
         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-amber-200/50 dark:border-amber-700/30">
           <div className="w-7 h-7 rounded-lg bg-amber-500 flex items-center justify-center">
-            <i className="fa-solid fa-gear text-[var(--text-primary)] text-xs"></i>
+            <i className="fa-solid fa-gear text-white text-xs" />
           </div>
           <span className="text-[9px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-widest">
             Çalışma Tipi
           </span>
-          <span className="ml-auto text-[7px] font-bold text-amber-400 uppercase bg-amber-100/50 dark:bg-amber-900/30 px-2 py-0.5 rounded-full">
-            Premium
-          </span>
         </div>
 
         <div className="grid grid-cols-3 gap-2">
-          {(Object.entries(variantMeta) as [string, typeof variantMeta['analog-to-digital']][]).map(([key, meta]) => {
+          {(Object.entries(variantMeta) as [VariantKey, (typeof variantMeta)[VariantKey]][]).map(([key, meta]) => {
             const isActive = variant === key;
             return (
               <button
                 key={key}
-                onClick={() => { onChange('variant', key); onChange('subVariant', meta.subs[0].v); }}
+                type="button"
+                onClick={() => {
+                  setParam('variant', key);
+                  setParam('subVariant', meta.subs[0].v);
+                }}
                 className={`relative flex flex-col items-center gap-1.5 p-3 rounded-xl text-xs font-bold border-2 transition-all ${
                   isActive
                     ? 'border-amber-500 bg-amber-100/80 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 shadow-md'
-                    : 'border-[var(--border-color)] bg-[var(--bg-paper)] bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:border-amber-300'
+                    : 'border-[var(--border-color)] bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:border-amber-300'
                 }`}
               >
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isActive ? 'bg-amber-500 text-[var(--text-primary)]' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'}`}>
-                  <i className={`fa-solid ${meta.icon} text-sm`}></i>
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isActive ? 'bg-amber-500 text-white' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'}`}>
+                  <i className={`fa-solid ${meta.icon} text-sm`} />
                 </div>
                 <span className="text-[9px] font-black leading-tight text-center">{meta.label}</span>
-                <span className="text-[7px] font-medium text-[var(--text-muted)] text-[var(--text-primary)] text-center leading-tight">{meta.desc}</span>
+                <span className="text-[7px] font-medium text-[var(--text-muted)] text-center leading-tight">{meta.desc}</span>
                 {isActive && (
                   <div className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-amber-500 rounded-full flex items-center justify-center shadow-sm">
-                    <i className="fa-solid fa-check text-[var(--text-primary)] text-[6px]"></i>
+                    <i className="fa-solid fa-check text-white text-[6px]" />
                   </div>
                 )}
               </button>
@@ -84,8 +120,8 @@ export const ClockReadingConfig = ({ options, onChange }: { options: GeneratorOp
           })}
         </div>
 
-        {/* Sub-variant selection */}
-        <div className="mt-3 p-3 bg-white/70 bg-[var(--bg-secondary)] rounded-xl border border-amber-200/50 dark:border-amber-700/30">
+        {/* Alt seçenek */}
+        <div className="mt-3 p-3 bg-[var(--bg-secondary)] rounded-xl border border-amber-200/50 dark:border-amber-700/30">
           <span className="text-[8px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider block mb-2">
             Alt Seçenek
           </span>
@@ -93,11 +129,12 @@ export const ClockReadingConfig = ({ options, onChange }: { options: GeneratorOp
             {variantMeta[variant].subs.map((sub) => (
               <button
                 key={sub.v}
-                onClick={() => onChange('subVariant', sub.v)}
+                type="button"
+                onClick={() => setParam('subVariant', sub.v)}
                 className={`flex-1 py-1.5 rounded-lg text-[8px] font-bold border transition-all ${
                   subVariant === sub.v
-                    ? 'bg-amber-500 text-[var(--text-primary)] border-amber-500 shadow-sm'
-                    : 'bg-[var(--bg-paper)] bg-[var(--bg-secondary)] text-[var(--text-muted)] text-[var(--text-primary)] border-[var(--border-color)]'
+                    ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+                    : 'bg-[var(--bg-paper)] text-[var(--text-muted)] border-[var(--border-color)]'
                 }`}
               >
                 {sub.l}
@@ -106,37 +143,36 @@ export const ClockReadingConfig = ({ options, onChange }: { options: GeneratorOp
           </div>
         </div>
 
-        {/* Premium Bonus Features */}
+        {/* Bonus özellikler */}
         <div className="mt-3 grid grid-cols-3 gap-1.5">
           {[
-            { k: 'includeElapsed', l: '⏱ Zaman Farkı', d: 'Geçen süre problemleri' },
-            { k: 'includeRoutine', l: '📅 Günlük Rutin', d: 'Zaman çizelgesi' },
-            { k: 'mixedMode', l: '🔀 Karışık', d: 'Tüm tipler karışık' },
-          ].map((item) => {
-            const isOn = item.k === 'mixedMode' ? mixedMode : item.k === 'includeElapsed' ? includeElapsed : includeRoutine;
-            return (
-              <button
-                key={item.k}
-                onClick={() => onChange(item.k, !isOn)}
-                className={`p-2 rounded-xl text-[8px] font-bold border transition-all text-center ${
-                  isOn
-                    ? 'bg-amber-500/10 border-amber-400 text-amber-700 dark:text-amber-300'
-                    : 'bg-[var(--bg-paper)] bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-muted)]'
-                }`}
-              >
-                <span className="block">{item.l}</span>
-                <span className="text-[6px] font-medium text-[var(--text-muted)] hidden">{item.d}</span>
-              </button>
-            );
-          })}
+            { k: 'includeElapsed', l: '⏱ Zaman Farkı', d: 'Geçen süre problemleri', state: includeElapsed },
+            { k: 'includeRoutine', l: '📅 Günlük Rutin', d: 'Zaman çizelgesi', state: includeRoutine },
+            { k: 'mixedMode', l: '🔀 Karışık', d: 'Tüm tipler karışık', state: mixedMode },
+          ].map((item) => (
+            <button
+              key={item.k}
+              type="button"
+              onClick={() => setParam(item.k, !item.state)}
+              className={`p-2 rounded-xl text-[8px] font-bold border transition-all text-center ${
+                item.state
+                  ? 'bg-amber-500/10 border-amber-400 text-amber-700 dark:text-amber-300'
+                  : 'bg-[var(--bg-paper)] border-[var(--border-color)] text-[var(--text-muted)]'
+              }`}
+            >
+              <span className="block">{item.l}</span>
+              <span className="text-[6px] font-medium text-[var(--text-muted)] block">{item.d}</span>
+            </button>
+          ))}
         </div>
       </div>
 
       {/* Hassasiyet */}
-      <div className="p-4 bg-[var(--accent-muted)] dark:bg-[var(--accent-muted)] rounded-[2rem] border border-[var(--border-color)] dark:border-[var(--accent-color)]">
+      <div className="p-4 bg-[var(--accent-muted)] rounded-[2rem] border border-[var(--border-color)]">
         <label className="text-[10px] font-black text-[var(--accent-color)] uppercase mb-3 block text-center">Hassasiyet (Zorluk)</label>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-4 gap-2">
           {[
+            { v: 'hour', l: 'Tam Saat' },
             { v: '30-min', l: '30 Dakika' },
             { v: '15-min', l: '15 Dakika' },
             { v: '5-min', l: '5 Dakika' },
@@ -144,11 +180,12 @@ export const ClockReadingConfig = ({ options, onChange }: { options: GeneratorOp
           ].map((t) => (
             <button
               key={t.v}
-              onClick={() => onChange('precision', t.v)}
+              type="button"
+              onClick={() => setParam('precision', t.v)}
               className={`w-full py-2 rounded-xl text-[10px] font-black border transition-all ${
-                ((options as Record<string, unknown>).precision || '15-min') === t.v
-                  ? 'bg-[var(--accent-color)] text-[var(--text-primary)] border-[var(--accent-color)] shadow-sm'
-                  : 'bg-[var(--bg-paper)] bg-[var(--bg-secondary)] text-[var(--text-muted)] border-[var(--border-color)]'
+                precision === t.v
+                  ? 'bg-[var(--accent-color)] text-white border-[var(--accent-color)] shadow-sm'
+                  : 'bg-[var(--bg-paper)] text-[var(--text-muted)] border-[var(--border-color)]'
               }`}
             >
               {t.l}
@@ -158,17 +195,18 @@ export const ClockReadingConfig = ({ options, onChange }: { options: GeneratorOp
       </div>
 
       {/* Saat Sayısı */}
-      <div className="p-4 bg-[var(--accent-muted)] dark:bg-emerald-900/10 rounded-[2rem] border border-[var(--border-color)] dark:border-emerald-800/30">
+      <div className="p-4 bg-[var(--accent-muted)] rounded-[2rem] border border-[var(--border-color)]">
         <label className="text-[10px] font-black text-[var(--accent-color)] uppercase mb-3 block text-center">Saat Sayısı</label>
         <div className="flex gap-2">
           {[8, 12, 16].map((count) => (
             <button
               key={count}
+              type="button"
               onClick={() => onChange('itemCount', count)}
               className={`flex-1 py-2 rounded-xl text-xs font-black border transition-all ${
                 (options.itemCount || 12) === count
-                  ? 'bg-emerald-500 text-[var(--text-primary)] border-emerald-500 shadow-sm'
-                  : 'bg-[var(--bg-paper)] bg-[var(--bg-secondary)] text-[var(--text-muted)] border-[var(--border-color)]'
+                  ? 'bg-emerald-500 text-white border-emerald-500 shadow-sm'
+                  : 'bg-[var(--bg-paper)] text-[var(--text-muted)] border-[var(--border-color)]'
               }`}
             >
               {count}
@@ -177,27 +215,46 @@ export const ClockReadingConfig = ({ options, onChange }: { options: GeneratorOp
         </div>
       </div>
 
-      {/* Kadran Detayları */}
-      <div className="p-5 bg-[var(--bg-secondary)] bg-[var(--bg-secondary)] rounded-[2.5rem] border border-[var(--border-color)] space-y-3">
-        <h4 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-2">Kadran Detayları</h4>
-        {[
-          { k: 'showNumbers', l: 'Rakamları Göster' },
-          { k: 'showTicks', l: 'Dakika Çizgileri' },
-          { k: 'is24Hour', l: '24 Saat Formatı' },
-        ].map((item) => (
-          <div key={item.k} className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-[var(--text-muted)] text-[var(--text-primary)]">{item.l}</span>
-            <div
-              className={`w-8 h-4 rounded-full relative cursor-pointer transition-colors ${(options as Record<string, unknown>)[item.k] !== false ? 'bg-[var(--accent-color)]' : 'bg-[var(--surface-elevated)] bg-[var(--bg-secondary)]'}`}
-              onClick={() => onChange(item.k, (options as Record<string, unknown>)[item.k] === false)}
-            >
-              <div
-                className={`absolute top-0.5 w-3 h-3 bg-[var(--bg-paper)] rounded-full transition-all ${(options as Record<string, unknown>)[item.k] !== false ? 'left-4.5' : 'left-0.5'}`}
-              ></div>
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* Kadran Detayları & Değerlendirme */}
+      <ConfigSection icon="fa-clock-rotate-left" label="Kadran Detayları">
+        <ConfigToggleRow
+          icon="fa-hashtag"
+          label="Rakamları Göster"
+          checked={readBool('showNumbers', true)}
+          onChange={(v) => setParam('showNumbers', v)}
+        />
+        <ConfigToggleRow
+          icon="fa-ruler"
+          label="Dakika Çizgileri"
+          checked={readBool('showTicks', true)}
+          onChange={(v) => setParam('showTicks', v)}
+        />
+        <ConfigToggleRow
+          icon="fa-clock"
+          label="24 Saat Formatı"
+          description="Dijital ve cevap anahtarı gösterimini 24 saat biçiminde yazar"
+          checked={readBool('is24Hour', false)}
+          onChange={(v) => setParam('is24Hour', v)}
+        />
+      </ConfigSection>
+
+      <ConfigSection icon="fa-sliders" label="Değerlendirme">
+        <ConfigToggleRow
+          icon="fa-key"
+          label="Cevap Anahtarı"
+          description="Her saatin doğru zamanını sayfa sonunda listeler"
+          checked={readBool('showAnswerKey', false)}
+          onChange={(v) => setParam('showAnswerKey', v)}
+        />
+        <ConfigToggleRow
+          icon="fa-face-smile"
+          label="Öz Değerlendirme"
+          checked={readBool('includeSelfEval', true)}
+          onChange={(v) => setParam('includeSelfEval', v)}
+        />
+      </ConfigSection>
     </div>
   );
 };
+
+export default ClockReadingConfig;

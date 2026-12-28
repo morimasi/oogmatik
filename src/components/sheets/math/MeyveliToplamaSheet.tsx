@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityType } from '../../../types/activity';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 
 interface MeyveliToplamaData {
   id: string;
@@ -102,6 +102,7 @@ export const MeyveliToplamaSheet: React.FC<{ data: MeyveliToplamaData }> = ({ da
           <p className="text-[8px] font-bold uppercase tracking-wider">Cebirsel Düşünme & Problem Çözme</p>
         </div>
       </div>
+      <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
     </div>
   );
 };

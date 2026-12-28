@@ -1,4 +1,5 @@
 import React from 'react';
+import { StandardSheetFooter } from '../common';
 import { ReadingStroopData } from '../../../types';
 
 const FALLBACK_COLORS = ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#db2777', '#0891b2', '#4f46e5'];
@@ -77,7 +78,8 @@ export const ReadingStroopSheet = ({ data }: { data: ReadingStroopData }) => {
           </div>
         </div>
       )}
-    </div>
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+</div>
   );
 };
 

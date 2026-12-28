@@ -65,7 +65,8 @@ export const generateOfflineReadingSudoku = async (options: GeneratorOptions): P
                 aestheticMode: 'ultra-compact',
                 pageFormat: 'A4',
                 margins: { top: 15, bottom: 15, left: 12, right: 12 }
-            }
+            },
+            pedagogicalNote: 'Okuma sudokusu; sözcük tanıma ve mantıksal çıkarım becerisini güçlendirir.',
         };
     });
 };
@@ -107,7 +108,8 @@ export const generateOfflineSynonymAntonymMatch = async (options: GeneratorOptio
             margins: { top: 15, bottom: 15, left: 12, right: 12 },
             difficulty: difficulty,
             itemCount: count
-        }
+        },
+        pedagogicalNote: 'Eş ve zıt anlamlar; sözcük haznesi ve semantik ilişki becerisini güçlendirir.',
     }];
 };
 

@@ -32,11 +32,11 @@ const CompactToggleGroup = ({ label, selected, onChange, options }: ToggleGroupP
 );
 
 export const AbcConnectConfig = ({ options, onChange }: { options: GeneratorOptions; onChange: (k: keyof GeneratorOptions, v: unknown) => void }) => {
-    const o = (options as any).abcConnect || {};
+    const o = (options.abcConnect as Record<string, unknown> | undefined) || {};
     
     const update = (key: keyof GeneratorOptions, val: unknown) => {
         // Hem nested objeyi hem de top-level options'ı güncelle ki jeneratörler her iki yerden de okuyabilsin
-        onChange('abcConnect' as any, { ...o, [key]: val });
+        onChange('abcConnect', { ...o, [key]: val });
         onChange(key, val);
     };
 

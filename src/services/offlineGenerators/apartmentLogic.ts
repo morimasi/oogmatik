@@ -15,15 +15,19 @@ const JOBS = ['Mimar', 'Doktor', 'Öğretmen', 'Ressam', 'Mühendis', 'Aşçı',
 const COLORS = ['Kırmızı', 'Mavi', 'Yeşil', 'Sarı', 'Turuncu', 'Mor'];
 
 export const generateOfflineApartmentLogicPuzzle = async (options: GeneratorOptions): Promise<ApartmentLogicData[]> => {
-    const { worksheetCount = 1, difficulty } = options;
-    const customSettings = (options as any).apartmentLogic || {};
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
+    const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+    const nested = (options.apartmentLogic || customParams.apartmentLogic || optsCustomSettings.apartmentLogic || {}) as Record<string, unknown>;
+    const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
+    const settings = { ...nested, ...customParams, ...optsCustomSettings };
+    const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
 
-    const floors = customSettings.apartmentFloors || (difficulty === 'Kolay' ? 2 : difficulty === 'Zor' ? 3 : 2);
-    const roomsPerFloor = customSettings.apartmentRoomsPerFloor || (difficulty === 'Kolay' ? 2 : difficulty === 'Zor' ? 3 : 3);
-    const varCount = customSettings.variableCount || (difficulty === 'Kolay' ? 1 : 2);
-    const negativeClues = customSettings.negativeClues ?? true;
-    const buildingTheme = customSettings.buildingTheme || 'modern';
-    const puzzleCount = customSettings.puzzleCount || (floors * roomsPerFloor <= 4 ? 2 : 1);
+    const floors = Number(settings.apartmentFloors ?? options.apartmentFloors ?? (difficulty === 'Kolay' ? 2 : difficulty === 'Zor' ? 3 : 2));
+    const roomsPerFloor = Number(settings.apartmentRoomsPerFloor ?? options.apartmentRoomsPerFloor ?? (difficulty === 'Kolay' ? 2 : 3));
+    const varCount = Number(settings.variableCount ?? options.variableCount ?? (difficulty === 'Kolay' ? 1 : 2));
+    const negativeClues = (settings.negativeClues ?? options.negativeClues ?? true) !== false;
+    const buildingTheme = String(settings.buildingTheme ?? options.buildingTheme ?? 'modern') as 'modern' | 'classic' | 'colorful' | 'vintage';
+    const puzzleCount = Number(settings.puzzleCount ?? options.puzzleCount ?? (floors * roomsPerFloor <= 4 ? 2 : 1));
 
     const activities: ApartmentLogicData[] = [];
 
@@ -127,7 +131,7 @@ export const generateOfflineApartmentLogicPuzzle = async (options: GeneratorOpti
 
         activities.push({
             id: 'apartment_' + Date.now() + '_' + w,
-            activityType: 'APARTMENT_LOGIC_PUZZLE' as any,
+            activityType: 'APARTMENT_LOGIC_PUZZLE',
             title: `Nerede Oturuyor? (${floors} Kat - ${floors * roomsPerFloor} Daire)`,
             instruction: "İpuçlarını okuyarak binada oturan kişilerin isimlerini ve özelliklerini doğru dairelere yerleştirin.",
             content: {
@@ -138,15 +142,16 @@ export const generateOfflineApartmentLogicPuzzle = async (options: GeneratorOpti
             },
             puzzles,
             settings: {
-                difficulty: (difficulty as any) || 'orta',
+                difficulty: difficulty || 'orta',
                 apartmentFloors: floors,
                 apartmentRoomsPerFloor: roomsPerFloor,
                 variableCount: varCount,
                 negativeClues,
                 buildingTheme,
                 puzzleCount
-            }
-        } as any);
+            },
+            pedagogicalNote: 'Apartman mantığı; analitik çıkarım ve konumlandırma becerisini güçlendirir.'
+        } as ApartmentLogicData);
     }
 
     return activities;

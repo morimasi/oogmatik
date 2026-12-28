@@ -1,6 +1,6 @@
 import React from 'react';
 import { VisualOddOneOutData, VisualOddOneOutItem, StyleSettings } from '../../../types';
-import { PedagogicalHeader, SegmentDisplay } from '../common';
+import { PedagogicalHeader, SegmentDisplay, StandardSheetFooter } from '../common';
 
 const SvgFromPaths = ({ paths }: { paths: any[] }) => {
   if (!paths || paths.length === 0) return null;
@@ -219,6 +219,7 @@ export const VisualOddOneOutSheet = ({
               </div>
           </div>
       </div>
-    </div>
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+</div>
   );
 };

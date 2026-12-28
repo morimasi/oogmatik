@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 
 export const NumberPatternSheet = ({ data }: { data: any }) => {
     const rawData = data as any;
@@ -115,6 +115,8 @@ export const NumberPatternSheet = ({ data }: { data: any }) => {
                     </div>
                 ))}
             </div>
+            <StandardSheetFooter data={targetData} showAnswerKey={Boolean(targetData?.showAnswerKey)} />
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
         </div>
     );
 };

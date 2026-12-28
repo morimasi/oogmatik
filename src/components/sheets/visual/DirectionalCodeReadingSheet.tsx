@@ -1,7 +1,7 @@
 import React from 'react';
 import { Terminal, Compass, Route } from 'lucide-react';
 import { DirectionalCodeReadingData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 
 export const DirectionalCodeReadingSheet: React.FC<{ data: DirectionalCodeReadingData }> = ({ data }) => {
   // Veri yapısı hem 'data.puzzles' hem de 'data.content.puzzles' olabilir.
@@ -162,6 +162,7 @@ export const DirectionalCodeReadingSheet: React.FC<{ data: DirectionalCodeReadin
               <span className="text-[9px] print:text-[8px] font-black text-zinc-900 tracking-widest">NAVI_OS V4</span>
           </div>
       </div>
-    </div>
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+</div>
   );
 };

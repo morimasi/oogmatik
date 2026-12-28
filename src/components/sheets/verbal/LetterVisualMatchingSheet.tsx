@@ -1,6 +1,6 @@
 import React from 'react';
 import { LetterVisualMatchingData } from '../../../types';
-import { PedagogicalHeader, ImageDisplay, HandwritingGuide, TracingText } from '../common';
+import { PedagogicalHeader, ImageDisplay, HandwritingGuide, TracingText , StandardSheetFooter} from '../common';
 import { EditableElement, EditableText } from '../../Editable';
 
 export const LetterVisualMatchingSheet = ({ data }: { data: LetterVisualMatchingData }) => {
@@ -55,7 +55,8 @@ export const LetterVisualMatchingSheet = ({ data }: { data: LetterVisualMatching
           </EditableElement>
         ))}
       </div>
-    </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  </div>
   );
 };
 

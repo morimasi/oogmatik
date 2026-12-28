@@ -1,6 +1,6 @@
 import React from 'react';
 import { FamilyRelationsData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { EditableText } from '../../Editable';
 
 export const FamilyRelationsSheet = ({ data }: { data: FamilyRelationsData }) => {
@@ -98,7 +98,8 @@ export const FamilyRelationsSheet = ({ data }: { data: FamilyRelationsData }) =>
           </p>
         </div>
       </div>
-    </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  </div>
   );
 };
 

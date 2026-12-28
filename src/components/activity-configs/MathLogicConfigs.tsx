@@ -7,10 +7,10 @@ interface Props {
 }
 
 export const OddEvenSudokuConfig: React.FC<Props> = ({ options, onChange }) => {
-  const o = (options as any).oddEvenSudoku || {};
+  const o = (options.oddEvenSudoku as Record<string, unknown> | undefined) || {};
 
   const update = (updates: Record<string, unknown>) => {
-    onChange('oddEvenSudoku' as any, { ...o, ...updates });
+    onChange('oddEvenSudoku', { ...o, ...updates });
   };
 
   return (
@@ -67,10 +67,10 @@ export const OddEvenSudokuConfig: React.FC<Props> = ({ options, onChange }) => {
 };
 
 export const CapsuleGameConfig: React.FC<Props> = ({ options, onChange }) => {
-  const o = (options as any).capsuleGame || {};
+  const o = (options.capsuleGame as Record<string, unknown> | undefined) || {};
 
   const update = (updates: Record<string, unknown>) => {
-    onChange('capsuleGame' as any, { ...o, ...updates });
+    onChange('capsuleGame', { ...o, ...updates });
   };
 
   return (
@@ -172,10 +172,10 @@ export const CapsuleGameConfig: React.FC<Props> = ({ options, onChange }) => {
 };
 
 export const MagicPyramidConfig: React.FC<Props> = ({ options, onChange }) => {
-  const o = (options as any).magicPyramid || {};
+  const o = (options.magicPyramid as Record<string, unknown> | undefined) || {};
 
   const update = (updates: Record<string, unknown>) => {
-    onChange('magicPyramid' as any, { ...o, ...updates });
+    onChange('magicPyramid', { ...o, ...updates });
   };
 
   return (

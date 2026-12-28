@@ -5,41 +5,73 @@ import { useAuthStore } from '../store/useAuthStore';
 import { authService } from '../services/authService';
 import { SharedModuleType, SharePermission } from '../services/profileShareService';
 
+export interface ShareSubmissionResult {
+    successIds: string[];
+    failedIds: string[];
+}
+
 interface ShareModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onShare: (receiverIds: string[], permission?: SharePermission, message?: string) => void | Promise<void>;
+    onShare: (
+        receiverIds: string[],
+        permission?: SharePermission,
+        message?: string
+    ) => void | Promise<void | ShareSubmissionResult>;
     worksheetId?: string;
     worksheetTitle?: string;
     isSending?: boolean;
     moduleType?: SharedModuleType;
     showPermissionSelector?: boolean;
+    allowLinkSharing?: boolean;
 }
 
-export const ShareModal = ({ isOpen, onClose, onShare, worksheetId, worksheetTitle, isSending, showPermissionSelector }: ShareModalProps) => {
+export const ShareModal = ({
+    isOpen,
+    onClose,
+    onShare,
+    worksheetId,
+    worksheetTitle,
+    isSending,
+    showPermissionSelector,
+    allowLinkSharing = true,
+}: ShareModalProps) => {
     const { user } = useAuthStore();
     const [contacts, setContacts] = useState<User[]>([]);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [activeTab, setActiveTab] = useState<'direct' | 'link' | 'qr'>('direct');
     const [copySuccess, setCopySuccess] = useState(false);
-    const [permission, setPermission] = useState<SharePermission>('view');
     const [shareMessage, setShareMessage] = useState('');
-    const [loadingContacts, setLoadingContacts] = useState(false);
+    const [submissionError, setSubmissionError] = useState<string | null>(null);
+    const [contactsError, setContactsError] = useState<string | null>(null);
 
     useEffect(() => {
         if (user && isOpen) {
-            setLoadingContacts(true);
+            let cancelled = false;
+            setContactsError(null);
             authService.getContacts(user.id)
-                .then(setContacts)
-                .finally(() => setLoadingContacts(false));
+                .then((nextContacts) => {
+                    if (!cancelled) setContacts(nextContacts);
+                })
+                .catch(() => {
+                    if (!cancelled) {
+                        setContacts([]);
+                        setContactsError('Kişiler yüklenemedi. Lütfen tekrar deneyin.');
+                    }
+                });
             setSelectedIds([]); // Reset on open
+            setActiveTab('direct');
+            setShareMessage('');
+            setSubmissionError(null);
+            return () => { cancelled = true; };
         }
     }, [user, isOpen]);
 
     const filteredContacts = contacts.filter((c: User) => c.name.toLowerCase().includes(searchTerm.toLowerCase()));
 
     const toggleSelect = (id: string) => {
+        setSubmissionError(null);
         setSelectedIds(prev =>
             prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
         );
@@ -50,25 +82,6 @@ export const ShareModal = ({ isOpen, onClose, onShare, worksheetId, worksheetTit
         navigator.clipboard.writeText(shareUrl);
         setCopySuccess(true);
         setTimeout(() => setCopySuccess(false), 2000);
-    };
-
-    const handleDownloadQr = async () => {
-        const shareUrl = worksheetId ? `${window.location.origin}?share=${worksheetId}` : window.location.origin;
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(shareUrl)}`;
-        try {
-            const response = await fetch(qrUrl);
-            const blob = await response.blob();
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `bdmind-paylasim-qr.png`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        } catch {
-            window.open(qrUrl, '_blank', 'noopener,noreferrer');
-        }
     };
 
     if (!isOpen) return null;
@@ -98,18 +111,22 @@ export const ShareModal = ({ isOpen, onClose, onShare, worksheetId, worksheetTit
                     >
                         Kişiler
                     </button>
-                    <button
-                        onClick={() => setActiveTab('link')}
-                        className={`flex-1 py-3 text-sm font-bold border-b-2 transition-colors ${activeTab === 'link' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-zinc-800' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
-                    >
-                        Bağlantı
-                    </button>
-                    <button
-                        onClick={() => setActiveTab('qr')}
-                        className={`flex-1 py-3 text-sm font-bold border-b-2 transition-colors ${activeTab === 'qr' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-zinc-800' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
-                    >
-                        QR Kod
-                    </button>
+                    {allowLinkSharing && (
+                        <>
+                            <button
+                                onClick={() => setActiveTab('link')}
+                                className={`flex-1 py-3 text-sm font-bold border-b-2 transition-colors ${activeTab === 'link' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-zinc-800' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
+                            >
+                                Bağlantı
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('qr')}
+                                className={`flex-1 py-3 text-sm font-bold border-b-2 transition-colors ${activeTab === 'qr' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-zinc-800' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
+                            >
+                                QR Kod
+                            </button>
+                        </>
+                    )}
                 </div>
 
                 {/* Content */}
@@ -129,15 +146,10 @@ export const ShareModal = ({ isOpen, onClose, onShare, worksheetId, worksheetTit
                                     />
                                 </div>
 
-                                {loadingContacts ? (
-                                    <div className="text-center py-8 text-zinc-400">
-                                        <i className="fa-solid fa-spinner fa-spin text-2xl mb-2"></i>
-                                        <p className="text-xs">Kişiler yükleniyor...</p>
-                                    </div>
-                                ) : filteredContacts.length === 0 ? (
+                                {filteredContacts.length === 0 ? (
                                     <div className="text-center py-8 text-zinc-400">
                                         <i className="fa-regular fa-user text-3xl mb-2"></i>
-                                        <p>Kişi bulunamadı.</p>
+                                        <p>{contactsError || 'Kişi bulunamadı.'}</p>
                                     </div>
                                 ) : (
                                     <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1">
@@ -172,20 +184,9 @@ export const ShareModal = ({ isOpen, onClose, onShare, worksheetId, worksheetTit
                                 <div className="mt-auto pt-4 border-t border-zinc-100 dark:border-zinc-700/50 flex flex-col gap-3">
                                     {showPermissionSelector && (
                                         <div className="space-y-2">
-                                            <div className="flex gap-2">
-                                                <button
-                                                    onClick={() => setPermission('view')}
-                                                    className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${permission === 'view' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-zinc-100 dark:bg-zinc-700 text-zinc-500 hover:bg-zinc-200'}`}
-                                                >
-                                                    <i className="fa-solid fa-eye mr-1" /> Görüntüle
-                                                </button>
-                                                <button
-                                                    onClick={() => setPermission('edit')}
-                                                    className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${permission === 'edit' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-zinc-100 dark:bg-zinc-700 text-zinc-500 hover:bg-zinc-200'}`}
-                                                >
-                                                    <i className="fa-solid fa-pen mr-1" /> Düzenle
-                                                </button>
-                                            </div>
+                                            <p className="text-xs text-zinc-500">
+                                                Alıcı, paylaşılan özetleri yalnızca görüntüleyebilir.
+                                            </p>
                                             <textarea
                                                 value={shareMessage}
                                                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setShareMessage(e.target.value)}
@@ -195,9 +196,32 @@ export const ShareModal = ({ isOpen, onClose, onShare, worksheetId, worksheetTit
                                             />
                                         </div>
                                     )}
+                                    {submissionError && (
+                                        <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+                                            {submissionError}
+                                        </p>
+                                    )}
                                     <p className="text-xs text-zinc-500 font-medium">{selectedIds.length} kişi seçildi</p>
                                     <button
-                                        onClick={() => onShare?.(selectedIds, permission, shareMessage)}
+                                        onClick={async () => {
+                                            const recipientIds = [...selectedIds];
+                                            setSubmissionError(null);
+                                            try {
+                                                const result = await onShare(recipientIds, 'view', shareMessage);
+                                                if (!result) return;
+                                                const failedIds = recipientIds.filter((id) =>
+                                                    result.failedIds.includes(id) || !result.successIds.includes(id)
+                                                );
+                                                setSelectedIds(failedIds);
+                                                if (failedIds.length === 0) {
+                                                    onClose();
+                                                } else {
+                                                    setSubmissionError(`${failedIds.length} kişiye paylaşım tamamlanamadı. Başarısız alıcılar seçili kaldı; yeniden deneyebilirsiniz.`);
+                                                }
+                                            } catch {
+                                                setSubmissionError('Paylaşım tamamlanamadı. Seçili kişiler korunuyor; yeniden deneyebilirsiniz.');
+                                            }
+                                        }}
                                         disabled={isSending}
                                         className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-indigo-200 dark:shadow-none transition-all active:scale-95 disabled:opacity-50"
                                     >
@@ -246,8 +270,19 @@ export const ShareModal = ({ isOpen, onClose, onShare, worksheetId, worksheetTit
                                 <p className="text-sm text-zinc-500 mt-1">Mobil cihazın kamerasından okutarak doğrudan açın.</p>
                             </div>
                             <button
-                                onClick={handleDownloadQr}
-                                className="flex items-center gap-2 px-6 py-2 bg-zinc-100 dark:bg-zinc-700/50 rounded-full text-zinc-600 dark:text-zinc-300 text-sm font-bold hover:bg-zinc-200 transition-all cursor-pointer"
+                                type="button"
+                                onClick={() => {
+                                    const url = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(worksheetId ? `${window.location.origin}?share=${worksheetId}` : window.location.origin)}`;
+                                    const a = document.createElement('a');
+                                    a.href = url;
+                                    a.download = `${(worksheetTitle || 'etkinlik').replace(/\s+/g, '_')}_qr.png`;
+                                    a.target = '_blank';
+                                    a.rel = 'noopener noreferrer';
+                                    document.body.appendChild(a);
+                                    a.click();
+                                    document.body.removeChild(a);
+                                }}
+                                className="flex items-center gap-2 px-6 py-2 bg-zinc-100 dark:bg-zinc-700/50 rounded-full text-zinc-600 dark:text-zinc-300 text-sm font-bold hover:bg-zinc-200 dark:hover:bg-zinc-600 transition-all"
                             >
                                 <i className="fa-solid fa-download"></i> Kaydet
                             </button>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { EsAnlamliKelimeItem, EsAnlamliKelimelerData } from '../../../types/verbal';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 import { EditableElement, EditableText } from '../../Editable';
 
 const BLANK_SEPARATOR = '_______';
@@ -111,6 +111,7 @@ export const EsAnlamliKelimelerSheet: React.FC<Props> = ({ data }) => {
           <span>Toplam {items.length} Kelime</span>
           <span>Ad: _________________ | Tarih: _________</span>
         </div>
+        <StandardSheetFooter data={activity} showAnswerKey={Boolean((activity as any)?.showAnswerKey)} />
       </div>
     );
   }

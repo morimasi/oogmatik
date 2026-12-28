@@ -1,6 +1,6 @@
 import React from 'react';
 import { ReadingSudokuData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 import { EditableText } from '../../Editable';
 
 export const ReadingSudokuSheet = ({ data }: { data: ReadingSudokuData }) => {
@@ -98,6 +98,7 @@ export const ReadingSudokuSheet = ({ data }: { data: ReadingSudokuData }) => {
           </div>
         </div>
       </div>
-    </div>
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+</div>
   );
 };

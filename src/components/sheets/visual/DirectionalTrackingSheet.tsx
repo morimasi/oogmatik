@@ -1,6 +1,6 @@
 import React from 'react';
 import { DirectionalTrackingData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 
 const SvgArrow = ({ dir, size = 18 }: { dir: string; size?: number }) => {
     const paths: Record<string, string> = {
@@ -128,6 +128,7 @@ export const DirectionalTrackingSheet = ({ data }: { data: DirectionalTrackingDa
                     </div>
                 </div>
             </div>
-        </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+</div>
     );
 };

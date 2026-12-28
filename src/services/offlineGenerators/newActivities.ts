@@ -135,7 +135,8 @@ export const generateOfflineFamilyLogicTest = async (options: GeneratorOptions):
             title: "Akrabalık Mantık Testi",
             instruction: "Aşağıdaki cümleleri okuyun. Doğru olanlar için (D), yanlış olanlar için (Y) kutusunu işaretleyin.",
             statements: shuffle(statements).slice(0, itemCount),
-            difficulty: difficulty || 'Orta'
+            difficulty: difficulty || 'Orta',
+            pedagogicalNote: 'Akrabalık mantık testi; aile yapısı ve mantıksal çıkarım becerisini güçlendirir.',
         });
     }
     return pages;
@@ -219,7 +220,8 @@ export const generateOfflineSyllableWordBuilder = async (options: GeneratorOptio
                 topic,
                 syllableRange,
                 itemCount: finalItemCount
-            }
+            },
+            pedagogicalNote: 'Hece dedektifi; hece bölme ve kelime oluşturma becerisini güçlendirir.',
         };
     });
 };

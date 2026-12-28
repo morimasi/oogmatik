@@ -1,35 +1,90 @@
 import React from 'react';
 import { GeneratorOptions } from '../../types';
+import {
+  CompactCounter,
+  CompactToggleGroup,
+  ConfigSection,
+  ConfigToggleRow,
+} from './SharedConfigComponents';
 
-const Section = ({ title, children }: { title: string; children?: React.ReactNode }) => (
-  <div className="p-4 bg-[var(--bg-secondary)] bg-[var(--bg-secondary)] rounded-2xl border border-[var(--border-color)] mb-4">
-    <h4 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] mb-3">{title}</h4>
-    <div className="space-y-4">{children}</div>
-  </div>
-);
+interface ConfigProps {
+  options: GeneratorOptions;
+  settings?: GeneratorOptions;
+  onChange: (key: keyof GeneratorOptions, value: unknown) => void;
+}
 
-export const RealLifeMathConfig = ({ options, onChange }: { options: GeneratorOptions; onChange: (k: string, v: unknown) => void }) => {
+export const RealLifeMathConfig: React.FC<ConfigProps> = ({ options, onChange }) => {
+  const cp = {
+    ...((options.customSettings || {}) as Record<string, unknown>),
+    ...((options.customParams || {}) as Record<string, unknown>),
+  };
+  const setParam = (k: string, v: unknown) => onChange('customParams', { ...cp, [k]: v });
+
   return (
-    <div className="space-y-4 animate-in fade-in duration-300">
-      <Section title="Problem Adedi">
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">Soru</span>
-            <span className="text-xs font-black text-[var(--accent-color)] bg-[var(--accent-muted)] px-2 py-0.5 rounded">{options.itemCount || 5}</span>
-          </div>
-          <input type="range" min="2" max="15" step="1" value={options.itemCount || 5}
-            onChange={(e) => onChange('itemCount', parseInt(e.target.value))}
-            className="w-full h-1.5 bg-[var(--surface-elevated)] bg-[var(--bg-secondary)] rounded-lg appearance-none cursor-pointer accent-[var(--accent-color)]" />
-        </div>
-      </Section>
-      <Section title="Zorluk">
-        <div className="grid grid-cols-2 gap-2">
-          {[{ v: 'Başlangıç', l: 'Basit' }, { v: 'Orta', l: 'Orta' }, { v: 'Zor', l: 'Karmaşık' }].map(opt => (
-            <button key={opt.v} onClick={() => onChange('difficulty', opt.v)}
-              className={`py-2 px-1 rounded-xl text-[10px] font-bold border transition-all ${options.difficulty === opt.v ? 'bg-[var(--accent-color)] text-[var(--text-primary)] border-[var(--accent-color)]' : 'bg-[var(--bg-paper)] bg-[var(--bg-secondary)] text-[var(--text-muted)] border-[var(--border-color)]'}`}>{opt.l}</button>
-          ))}
-        </div>
-      </Section>
+    <div className="space-y-4 font-lexend">
+      <ConfigSection icon="fa-briefcase" label="Senaryo Alanı" accent>
+        <CompactToggleGroup
+          label="Konu"
+          selected={String(cp.topic || options.topic || 'gunluk_hayat')}
+          onChange={(v) => setParam('topic', v)}
+          options={[
+            { value: 'gunluk_hayat', label: 'Günlük Hayat' },
+            { value: 'alisveris', label: 'Alışveriş' },
+            { value: 'zaman', label: 'Zaman' },
+            { value: 'geometri', label: 'Ölçü' },
+            { value: 'karisik', label: 'Karışık' },
+          ]}
+        />
+        <CompactToggleGroup
+          label="Zorluk"
+          selected={String(options.difficulty || 'Orta')}
+          onChange={(v) => onChange('difficulty', v)}
+          options={[
+            { value: 'Kolay', label: 'Kolay' },
+            { value: 'Orta', label: 'Orta' },
+            { value: 'Zor', label: 'Zor' },
+          ]}
+        />
+        <CompactCounter
+          label="Problem Sayısı"
+          value={Number(options.itemCount || 5)}
+          onChange={(v) => onChange('itemCount', v)}
+          min={2}
+          max={8}
+          icon="fa-list-ol"
+        />
+      </ConfigSection>
+      <ConfigSection icon="fa-sliders" label="Sayfa Düzeni ve Değerlendirme">
+        <ConfigToggleRow
+          icon="fa-pen-ruler"
+          label="İşlem Alanı"
+          description="Her sorunun altında işlem yazma kutusu açar"
+          checked={cp.showSteps !== false}
+          onChange={(v) => setParam('showSteps', v)}
+        />
+        <ConfigToggleRow
+          icon="fa-lightbulb"
+          label="Strateji İpucu"
+          description="Her soruya kısa bir çözüm ipucu ekler"
+          checked={cp.includeHints !== false}
+          onChange={(v) => setParam('includeHints', v)}
+        />
+        <ConfigToggleRow
+          icon="fa-face-smile"
+          label="Öz Değerlendirme"
+          checked={cp.includeSelfEval !== false}
+          onChange={(v) => setParam('includeSelfEval', v)}
+        />
+        <ConfigToggleRow
+          icon="fa-key"
+          label="Cevap Anahtarı"
+          description="Sayfa sonunda cevapları listeler"
+          checked={Boolean(cp.showAnswerKey)}
+          onChange={(v) => setParam('showAnswerKey', v)}
+        />
+      </ConfigSection>
     </div>
   );
 };
+
+export default RealLifeMathConfig;

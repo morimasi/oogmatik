@@ -29,15 +29,36 @@ export interface QueueOrderingProblem {
     clueType: 'front' | 'behind' | 'middle' | 'from_end';
 }
 
-export const generateOfflineQueueOrdering = async (options: GeneratorOptions): Promise<any> => {
-    const { customSettings } = options;
-    const settings = (customSettings as any) || {};
+export interface QueueOrderingSheetData {
+    title: string;
+    instruction: string;
+    locationType: string;
+    difficulty: 'easy' | 'medium' | 'hard';
+    problemCount: number;
+    maxQueueSize: number;
+    minQueueSize: number;
+    settings: {
+        showScenario: boolean;
+        showVisualClues: boolean;
+        showPositionNumbers: boolean;
+        theme: string;
+    };
+    problems: QueueOrderingProblem[];
+    pedagogicalNote?: string;
+}
 
-    const locationType = options.locationType || settings.locationType || 'school';
-    const maxQueueSize = options.maxQueueSize || settings.maxQueueSize || 10;
-    const minQueueSize = options.minQueueSize || settings.minQueueSize || 5;
-    const problemCount = options.problemCount || settings.problemCount || 6;
-    const difficultyLevel = (options.difficulty as 'easy' | 'medium' | 'hard') || settings.difficulty || 'medium';
+export const generateOfflineQueueOrdering = async (options: GeneratorOptions): Promise<QueueOrderingSheetData> => {
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
+    const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+    const nested = (options.queueOrdering || customParams.queueOrdering || optsCustomSettings.queueOrdering || {}) as Record<string, unknown>;
+    const settings = { ...nested, ...customParams, ...optsCustomSettings };
+
+    const locationType = String(options.locationType ?? settings.locationType ?? 'school');
+    const maxQueueSize = Number(options.maxQueueSize ?? settings.maxQueueSize ?? 10);
+    const minQueueSize = Number(options.minQueueSize ?? settings.minQueueSize ?? 5);
+    const problemCount = Number(options.problemCount ?? settings.problemCount ?? 6);
+    const rawDifficulty = String(options.difficulty ?? settings.difficulty ?? 'medium');
+    const difficultyLevel: 'easy' | 'medium' | 'hard' = rawDifficulty === 'easy' || rawDifficulty === 'hard' ? rawDifficulty : 'medium';
 
     // Scenarios
     const locationScenarios: Record<string, { name: string; icon: string }[]> = {
@@ -173,8 +194,9 @@ export const generateOfflineQueueOrdering = async (options: GeneratorOptions): P
             showScenario: settings.showScenario !== false,
             showVisualClues: settings.showVisualClues !== false,
             showPositionNumbers: settings.showPositionNumbers !== false,
-            theme: settings.theme || 'indigo'
+            theme: String(settings.theme ?? 'indigo')
         },
         problems,
+        pedagogicalNote: 'Sıra alma; yön ve konum ipuçlarını izleyerek mantıksal sıralama becerisini güçlendirir.'
     };
 };

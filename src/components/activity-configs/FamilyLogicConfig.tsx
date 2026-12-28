@@ -31,6 +31,11 @@ export const FamilyLogicConfig = ({ options, onChange }: { options: GeneratorOpt
                     <div className="flex justify-between text-[9px] text-[var(--text-muted)] font-bold mt-1"><span>Az</span><span>Yoğun</span></div>
                 </div>
             </div>
+
+            <div className="p-4 bg-[var(--bg-secondary)] bg-[var(--bg-secondary)] rounded-2xl border border-[var(--border-color)] mb-4">
+                <h4 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] mb-3">Öğretmen Notu</h4>
+                <p className="text-xs text-[var(--text-muted)]">{String(options.pedagogicalNote || 'İlişki analizi; mantıksal çıkarma ve aile yapısı becerisini güçlendirir.')}</p>
+            </div>
         </div>
     );
 };

@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { FindTheDifferenceData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 
 export const FindTheDifferenceSheet = ({ data }: { data: FindTheDifferenceData }) => {
     const settings = data?.settings;
@@ -151,6 +151,7 @@ export const FindTheDifferenceSheet = ({ data }: { data: FindTheDifferenceData }
                     </div>
                 </div>
             </div>
-        </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+</div>
     );
 };

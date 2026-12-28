@@ -616,6 +616,36 @@ export const TeacherNoteCard: React.FC<{ note?: string; className?: string }> = 
   );
 };
 
+export const StandardSheetFooter: React.FC<{ data?: any; showAnswerKey?: boolean }> = ({ data, showAnswerKey = false }) => {
+  const teacherNote = data?.pedagogicalNote;
+  return (
+    <div className="mt-3 space-y-2 break-inside-avoid" style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}>
+      {showAnswerKey && (
+        <div className="rounded-xl border-2 border-indigo-300 bg-indigo-50 p-3 break-inside-avoid">
+          <h3 className="text-[11px] font-black uppercase tracking-widest text-indigo-800 mb-2">Cevap Anahtarı</h3>
+          <p className="text-[10px] text-indigo-900">Cevaplar öğretmen kopyasında yer alır.</p>
+        </div>
+      )}
+      <div className="rounded-xl border-2 border-slate-300 bg-white p-3 break-inside-avoid">
+        <h3 className="text-[11px] font-black uppercase tracking-widest text-slate-600 mb-2">Öz Değerlendirme</h3>
+        <div className="flex flex-wrap gap-4 text-[11px] font-semibold text-slate-700">
+          {['Kolay geldi', 'Biraz zorlandım', 'Daha çok pratik istiyorum'].map((label) => (
+            <span key={label} className="flex items-center gap-1.5">
+              <span className="w-3.5 h-3.5 rounded border-2 border-slate-400 inline-block" />
+              {label}
+            </span>
+          ))}
+        </div>
+      </div>
+      {teacherNote && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-[10px] text-amber-900 leading-relaxed break-inside-avoid">
+          <strong>Öğretmen Notu:</strong> {teacherNote}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const PedagogicalFooter: React.FC<{
   targetSkills?: string[];
   pedagogicalNote?: string;

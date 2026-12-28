@@ -1,6 +1,6 @@
 import React from 'react';
 import { FindLetterPairData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { EditableElement, EditableText } from '../../Editable';
 
 export const FindLetterPairSheet = ({ data }: { data: FindLetterPairData }) => {
@@ -94,7 +94,8 @@ export const FindLetterPairSheet = ({ data }: { data: FindLetterPairData }) => {
           <i className="fa-solid fa-brain text-base"></i>
         </div>
       </div>
-    </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  </div>
   );
 };
 

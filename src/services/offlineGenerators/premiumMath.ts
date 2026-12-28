@@ -15,8 +15,22 @@ import { getRandomItems, getRandomInt } from './helpers';
 export async function generateOfflinePremiumMathPuzzle(
   options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
-  const { difficulty = 'Orta', itemCount = 2 } = options;
-  const count = Math.max(1, Math.min(6, itemCount || 2));
+  const customParams = (options.customParams || {}) as Record<string, unknown>;
+  const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+  const nested = (options.mathPuzzle || customParams.mathPuzzle || optsCustomSettings.mathPuzzle || {}) as Record<string, unknown>;
+  const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
+  const settings = { ...nested, ...customParams, ...optsCustomSettings };
+
+  const itemCount = Number(options.itemCount ?? settings.itemCount ?? 6);
+  const count = Math.max(1, Math.min(6, itemCount || 6));
+  const puzzleType = String(options.puzzleType ?? settings.puzzleType ?? 'visual');
+  const operationType = String(options.operationType ?? settings.operationType ?? 'mixed');
+  const numberRange = String(options.numberRange ?? settings.numberRange ?? '1-20');
+  const storyMode = (options.storyMode ?? settings.storyMode) !== false;
+  const colorfulText = Boolean(options.colorfulText ?? settings.colorfulText ?? false);
+  const compactLayout = (options.compactLayout ?? settings.compactLayout) !== false;
+  const fastMode = Boolean(options.fastMode ?? settings.fastMode ?? false);
+  const rangeMax = Number(numberRange.split('-')[1] || 20);
 
   const objectPool = [
     { name: 'Elma', icon: '🍎' }, { name: 'Armut', icon: '🍐' }, { name: 'Muz', icon: '🍌' },
@@ -26,10 +40,10 @@ export async function generateOfflinePremiumMathPuzzle(
   ];
 
   const puzzles = Array.from({ length: count ?? 1 }, (_, pIdx) => {
-    const selectedObjects: any[] = getRandomItems(objectPool, 3);
-    const v1 = getRandomInt(1, difficulty === 'Zor' ? 15 : 10);
-    const v2 = getRandomInt(1, difficulty === 'Zor' ? 10 : 8);
-    const v3 = getRandomInt(1, difficulty === 'Zor' ? 8 : 5);
+    const selectedObjects: { name: string; icon: string; value?: number }[] = getRandomItems(objectPool, 3);
+    const v1 = getRandomInt(1, Math.min(rangeMax, difficulty === 'Zor' ? 15 : 10));
+    const v2 = getRandomInt(1, Math.min(rangeMax, difficulty === 'Zor' ? 10 : 8));
+    const v3 = getRandomInt(1, Math.min(rangeMax, difficulty === 'Zor' ? 8 : 5));
 
     selectedObjects[0].value = v1;
     selectedObjects[1].value = v2;
@@ -71,7 +85,8 @@ export async function generateOfflinePremiumMathPuzzle(
   return {
     ...builder.build(),
     puzzles: puzzles,
-    data: { puzzles } // Renderer uyumu için
+    data: { puzzles, puzzleType, operationType, numberRange, storyMode, colorfulText, compactLayout, fastMode },
+    pedagogicalNote: 'Matematik bulmacası; görsel denklem ve mantıksal çıkarım becerisini güçlendirir.'
   };
 }
 
@@ -170,11 +185,14 @@ export async function generateOfflinePremiumMoneyCounting(
 export async function generateOfflinePremiumNumberPattern(
   options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
-  const { difficulty = 'Orta', customSettings } = options;
-  const settings = (customSettings as any) || {};
+  const customParams = (options.customParams || {}) as Record<string, unknown>;
+  const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+  const nested = (options.numberPattern || customParams.numberPattern || optsCustomSettings.numberPattern || {}) as Record<string, unknown>;
+  const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
+  const settings = { ...nested, ...customParams, ...optsCustomSettings };
 
-  const patternKind = settings.patternKind || options.patternKind || 'mixed'; // 'addition' | 'subtraction' | 'multiplication' | 'fibonacci' | 'mixed'
-  const problemCount = options.problemCount || settings.problemCount || 8;
+  const patternKind = String(settings.patternKind ?? options.patternKind ?? 'mixed');
+  const problemCount = Number(options.problemCount ?? settings.problemCount ?? customParams.problemCount ?? 8);
   const showRuleClue = settings.showRuleClue !== false;
 
   const patterns: Array<{
@@ -254,7 +272,8 @@ export async function generateOfflinePremiumNumberPattern(
     patterns,
     showRuleClue,
     difficulty,
-    problemCount
+    problemCount,
+    pedagogicalNote: 'Sayı örüntüsü; kural farkındalığı ve ardışık mantık çıkarımı becerisini güçlendirir.'
   };
 }
 
@@ -264,12 +283,15 @@ export async function generateOfflinePremiumNumberPattern(
 export async function generateOfflinePremiumNumberPyramid(
   options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
-  const { difficulty = 'Orta', customSettings } = options;
-  const settings = (customSettings as any) || {};
+  const customParams = (options.customParams || {}) as Record<string, unknown>;
+  const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+  const nested = (options.numberPyramid || customParams.numberPyramid || optsCustomSettings.numberPyramid || {}) as Record<string, unknown>;
+  const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
+  const settings = { ...nested, ...customParams, ...optsCustomSettings };
 
-  const baseSize = settings.pyramidHeight || options.pyramidHeight || (difficulty === 'Zor' ? 5 : difficulty === 'Orta' ? 4 : 3);
-  const puzzleCount = settings.puzzleCount || options.puzzleCount || (baseSize >= 5 ? 2 : 4);
-  const operation = settings.operation || 'addition'; // 'addition' | 'subtraction' | 'multiplication'
+  const baseSize = Number(settings.pyramidHeight ?? options.pyramidHeight ?? (difficulty === 'Zor' ? 5 : difficulty === 'Orta' ? 4 : 3));
+  const puzzleCount = Number(settings.puzzleCount ?? options.puzzleCount ?? (baseSize >= 5 ? 2 : 4));
+  const operation = String(settings.operation ?? options.operation ?? 'addition'); // 'addition' | 'subtraction' | 'multiplication'
 
   const maxBase = difficulty === 'Zor' ? 12 : difficulty === 'Orta' ? 8 : 5;
 
@@ -335,38 +357,9 @@ export async function generateOfflinePremiumNumberPyramid(
     pyramids,
     baseSize,
     puzzleCount,
-    operation
+    operation,
+    pedagogicalNote: 'Sayı piramidi; toplama/çıkarma/çarpma ilişkilerini ve ardışık akıl yürütmeyi güçlendirir.'
   };
-}
-
-// ═══════════════════════════════════════════════════════════════
-// GERÇEK HAYAT MATEMATİK PROBLEMLERİ
-// ═══════════════════════════════════════════════════════════════
-export async function generateOfflinePremiumRealLifeMath(
-  options: GeneratorOptions
-): Promise<SingleWorksheetData> {
-  const { difficulty = 'Orta' } = options;
-
-  const problems = [
-    { scenario: '🛒 Market', text: 'Annen seni markete gönderdi. 3 ekmek (her biri 8 TL) ve 2 litre süt (her biri 25 TL) alacaksın.', q1: 'Toplam ne kadar ödersin?', q2: '100 TL verirsen para üstü ne olur?' },
-    { scenario: '🎂 Doğum Günü', text: 'Partiye 12 arkadaşın gelecek. Her kişi 3 dilim pizza yiyecek. Her pizzada 8 dilim var.', q1: 'Toplam kaç dilim pizza lazım?', q2: 'Kaç pizza sipariş etmelisin?' },
-    { scenario: '🚌 Otobüs Yolculuğu', text: 'Otobüs saat 09:15\'te hareket ediyor. Yolculuk 2 saat 45 dakika sürüyor.', q1: 'Varış saatin kaç olur?', q2: 'Eğer 30 dakika rötar yaparsa?' },
-    { scenario: '📚 Kütüphane', text: 'Bu ay 4 kitap okudun. İlk kitap 86, ikinci 124, üçüncü 92, dördüncü 158 sayfa.', q1: 'Toplam kaç sayfa okudun?', q2: 'Ortalama kitap uzunluğu nedir?' },
-    { scenario: '🏃 Spor Günü', text: 'Okul bahçesinin çevresi 200 metre. Bugün 3 tam tur attın.', q1: 'Toplam kaç metre koştun?', q2: 'Her tur 4 dakika sürdüyse, toplam kaç dakika koştun?' },
-    { scenario: '🌱 Bahçe', text: 'Bahçeye 4 sıra domates dikeceksin. Her sıraya 6 fide konacak.', q1: 'Toplam kaç fide lazım?', q2: 'Her fide 5 TL ise, toplam maliyet ne olur?' },
-  ];
-
-  const builder = new WorksheetBuilder(ActivityType.REAL_LIFE_MATH_PROBLEMS, 'Gerçek Hayat Problemleri')
-    .addPremiumHeader()
-    .setInstruction('Her senaryoyu dikkatlice oku. İşlemlerini kutuda göster, cevabını yaz.');
-
-  problems.forEach((p, idx) => {
-    builder.addPrimaryActivity('text', {
-      content: `${p.scenario} Problem ${idx + 1}\n${p.text}\n\na) ${p.q1}\n   İşlem: _____________ Cevap: _____________\n\nb) ${p.q2}\n   İşlem: _____________ Cevap: _____________`
-    });
-  });
-
-  return builder.addSuccessIndicator().build();
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -484,19 +477,23 @@ export async function generateOfflinePremiumEstimation(
 export async function generateOfflinePremiumKendoku(
   options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
-  const { difficulty = 'Orta', customSettings } = options;
-  const settings = (customSettings as any)?.kendoku || (customSettings as any) || {};
+  const customParams = (options.customParams || {}) as Record<string, unknown>;
+  const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+  const nested = (options.kendoku || customParams.kendoku || optsCustomSettings.kendoku || {}) as Record<string, unknown>;
+  const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
+  const settings = { ...nested, ...customParams, ...optsCustomSettings };
 
-  const size = settings.gridSize || options.gridSize || (difficulty === 'Zor' ? 5 : difficulty === 'Orta' ? 4 : 3);
-  const puzzleCount = settings.puzzleCount || options.puzzleCount || (size >= 5 ? 2 : 4);
+  const size = Number(settings.gridSize ?? options.gridSize ?? (difficulty === 'Zor' ? 5 : difficulty === 'Orta' ? 4 : 3));
+  const puzzleCount = Number(settings.puzzleCount ?? options.puzzleCount ?? (size >= 5 ? 2 : 4));
 
   // Determine available operations
-  const operationSet = settings.operationSet || 'add_sub';
+  const operationSet = String(settings.operationSet ?? 'add_sub');
   let operations = ['+'];
   if (operationSet === 'add_sub') operations = ['+', '-'];
   if (operationSet === 'all_ops') operations = ['+', '-', '×', '÷'];
 
-  const hintRatio = settings.hintRatio !== undefined ? settings.hintRatio : 15;
+  const cageComplexity = String(settings.cageComplexity ?? 'medium');
+  const hintRatio = settings.hintRatio !== undefined ? Number(settings.hintRatio) : 15;
   const showOperators = settings.showOperators !== false;
 
   const puzzles = [];
@@ -532,10 +529,23 @@ export async function generateOfflinePremiumKendoku(
         if (r + 1 < size && !visited[r + 1][c]) neighbors.push([r + 1, c]);
         if (c + 1 < size && !visited[r][c + 1]) neighbors.push([r, c + 1]);
 
-        if (neighbors.length > 0 && Math.random() > 0.25) {
+        const addNeighborChance = cageComplexity === 'simple' ? 0.45 : (cageComplexity === 'complex' ? 0.85 : 0.65);
+        if (neighbors.length > 0 && Math.random() < addNeighborChance) {
           const next = neighbors[getRandomInt(0, neighbors.length - 1)];
           cageCells.push(next);
           visited[next[0]][next[1]] = true;
+          // Complex: occasionally extend to L-shape (3 cells)
+          if (cageComplexity === 'complex' && cageCells.length === 2 && Math.random() > 0.5) {
+            const extra: Array<[number, number]> = [];
+            const [nr, nc] = next;
+            if (nr + 1 < size && !visited[nr + 1][nc]) extra.push([nr + 1, nc]);
+            if (nc + 1 < size && !visited[nr][nc + 1]) extra.push([nr, nc + 1]);
+            if (extra.length > 0) {
+              const ex = extra[getRandomInt(0, extra.length - 1)];
+              cageCells.push(ex);
+              visited[ex[0]][ex[1]] = true;
+            }
+          }
         }
 
         // Calculate target and operator
@@ -596,7 +606,8 @@ export async function generateOfflinePremiumKendoku(
     puzzles,
     gridSize: size,
     puzzleCount,
-    showOperators
+    showOperators,
+    pedagogicalNote: 'Kendoku; işlem bloklarıyla mantıksal çıkarım ve sayı yerleşimi becerisini güçlendirir.'
   };
 }
 

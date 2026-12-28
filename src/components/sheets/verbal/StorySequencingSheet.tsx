@@ -1,6 +1,6 @@
 import React from 'react';
 import { StorySequencingData } from '../../../types';
-import { PedagogicalHeader, ReadingRuler, ImageDisplay } from '../common';
+import { PedagogicalHeader, ReadingRuler, ImageDisplay , StandardSheetFooter} from '../common';
 
 interface StorySequencingPanelLike {
     id?: unknown;
@@ -86,8 +86,9 @@ export const StorySequencingSheet: React.FC<{ data: StorySequencingData }> = ({ 
                                     <i className="fa-solid fa-arrow-down-long"></i>
                                 </div>
                             </div>
-                        </div>
-                    );
+                            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  </div>
+  );
                 })}
             </div>
 

@@ -1,16 +1,21 @@
 import { MagicPyramidData, GeneratorOptions } from '../../../types';
 
 export const generateOfflineMagicPyramid = async (options: GeneratorOptions): Promise<MagicPyramidData[]> => {
-    const { difficulty, worksheetCount } = options;
-    const customSettings = (options as any).magicPyramid || {};
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
+    const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+    const nested = (options.magicPyramid || customParams.magicPyramid || optsCustomSettings.magicPyramid || {}) as Record<string, unknown>;
+    const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
+    const settings = { ...nested, ...customParams, ...optsCustomSettings };
+    const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
     const activities: MagicPyramidData[] = [];
 
-    const mode: 'rhythmic' | 'addition' | 'multiplication' | 'prime' | 'even_odd' = customSettings.mode || 'rhythmic';
-    const showHints = customSettings.showHints ?? true;
-    const compactLayout = customSettings.compactLayout ?? true;
+    const mode: 'rhythmic' | 'addition' | 'multiplication' | 'prime' | 'even_odd' = String(settings.mode ?? 'rhythmic') as 'rhythmic' | 'addition' | 'multiplication' | 'prime' | 'even_odd';
+    const showHints = settings.showHints !== false;
+    const compactLayout = settings.compactLayout !== false;
+    const theme = String(settings.theme ?? 'classic');
 
-    let layers = customSettings.layers || 5;
-    if (!customSettings.layers) {
+    let layers = Number(settings.layers ?? 5);
+    if (!settings.layers) {
         if (difficulty === 'Başlangıç') layers = 4;
         if (difficulty === 'Zor' || difficulty === 'Uzman') layers = 6;
     }
@@ -30,7 +35,7 @@ export const generateOfflineMagicPyramid = async (options: GeneratorOptions): Pr
     };
 
     for (let c = 0; c < (worksheetCount || 1); c++) {
-        const step = customSettings.step || (mode === 'rhythmic' ? Math.floor(Math.random() * 4) + 2 : 1);
+        const step = Number(settings.step ?? (mode === 'rhythmic' ? Math.floor(Math.random() * 4) + 2 : 1));
         const pagePyramids = [];
 
         for (let p = 0; p < pyramidsPerSheet; p++) {
@@ -205,12 +210,14 @@ export const generateOfflineMagicPyramid = async (options: GeneratorOptions): Pr
             instruction,
             instructionPrefix,
             pyramids: pagePyramids,
-            theme: customSettings.theme || 'classic',
+            theme,
             mode,
             showHints,
             compactLayout,
         });
     }
 
+    // attach pedagogical note to each activity (extra field)
+    for (const a of activities) (a as unknown as Record<string, unknown>).pedagogicalNote = 'Sihirli piramit; ardışık işlem ve sayı örüntüsü becerisini güçlendirir.';
     return activities;
 };

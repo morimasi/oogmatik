@@ -144,6 +144,7 @@ export const generateOfflineDirectionalCodeReading = async (
       maxFontSize: 12,
       minFontSize: 8
     },
-    puzzles
+    puzzles,
+    pedagogicalNote: 'Şifre ve rota matrisi; mekansal planlama ve koordinat takibi becerisini güçlendirir.',
   } as any;
 };

@@ -1,6 +1,6 @@
 import React from 'react';
 import { MissingPartsData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader , StandardSheetFooter} from '../common';
 
 export const MissingPartsSheet: React.FC<{ data: MissingPartsData }> = ({ data }) => {
     const { content } = data;
@@ -70,6 +70,7 @@ export const MissingPartsSheet: React.FC<{ data: MissingPartsData }> = ({ data }
                     </div>
                 </div>
             </div>
-        </div>
-    );
+            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  </div>
+  );
 };

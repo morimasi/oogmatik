@@ -22,6 +22,7 @@ export interface BrainTeasersData {
   ageGroup: string;
   profile: string;
   puzzles: BrainTeaserPuzzle[];
+  pedagogicalNote?: string;
   settings?: {
     layoutCols?: 2 | 3;
     showHints?: boolean;
@@ -72,15 +73,19 @@ const cryptoCodes = [
 ];
 
 export const generateOfflineBrainTeasers = async (options: GeneratorOptions): Promise<WorksheetData[]> => {
-  const customSettings = (options as any).brainTeasers || {};
-  const {
-    worksheetCount = 1,
-    difficulty = 'Orta',
-    itemCount = customSettings.puzzleCount || 8,
-    ageGroup = '8-10',
-  } = options;
+  const customParams = (options.customParams || {}) as Record<string, unknown>;
+  const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+  const nested = (options.brainTeasers || customParams.brainTeasers || optsCustomSettings.brainTeasers || {}) as Record<string, unknown>;
+  const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
+  const settings = { ...nested, ...customParams, ...optsCustomSettings };
 
-  const selectedCategories = customSettings.selectedCategories || ['Dil', 'Mantık', 'Sayı', 'Görsel', 'Şifre', 'Kibrit'];
+  const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
+  const itemCount = Number(options.itemCount ?? settings.puzzleCount ?? 8);
+  const ageGroup = String(options.ageGroup ?? settings.ageGroup ?? '8-10');
+  const selectedCategories = Array.isArray(settings.selectedCategories) ? (settings.selectedCategories as string[]) : (Array.isArray(options.selectedCategories) ? (options.selectedCategories as string[]) : ['Dil', 'Mantık', 'Sayı', 'Görsel', 'Şifre', 'Kibrit']);
+  const layoutCols = Number(settings.layoutCols ?? options.layoutCols ?? 2);
+  const showHints = (settings.showHints ?? options.showHints) !== false;
+  const cardStyle = String(settings.cardStyle ?? options.cardStyle ?? 'modern');
 
   const pages: BrainTeasersData[] = [];
 
@@ -116,19 +121,20 @@ export const generateOfflineBrainTeasers = async (options: GeneratorOptions): Pr
       title: 'Kafayı Çalıştır: Zeka & Mantık Atölyesi',
       instruction: 'Zekanı konuştur! Bilmeceleri çöz, şifreleri kır ve mantık bulmacalarını aydınlat.',
       difficultyLevel: difficulty,
-      ageGroup: ageGroup as any,
-      profile: (options as any).profile || 'general',
+      ageGroup,
+      profile: String(options.profile ?? settings.profile ?? 'general'),
       puzzles: selected.map((puzzle, i) => ({
         ...puzzle,
         id: `p${i + 1}`,
         difficulty_stars: getRandomInt(1, 3),
-        hint: customSettings.showHints !== false ? puzzle.hint : ''
+        hint: showHints ? puzzle.hint : ''
       })),
       settings: {
-        layoutCols: customSettings.layoutCols || (itemCount > 8 ? 3 : 2),
-        showHints: customSettings.showHints !== false,
-        cardStyle: customSettings.cardStyle || 'modern'
-      }
+        layoutCols: (layoutCols === 3 ? 3 : 2) as 2 | 3,
+        showHints,
+        cardStyle: cardStyle as 'modern' | 'compact' | 'playful'
+      },
+      pedagogicalNote: 'Zeka atölyesi; mantıksal çıkarım ve problem çözme becerisini güçlendirir.'
     });
   }
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { StandardSheetFooter } from '../common';
 import { ColorfulSyllableReadingData } from '../../../types';
 
 interface Props {
@@ -85,6 +86,7 @@ export const ColorfulSyllableReadingSheet = ({ data }: Props) => {
                 <span>Neuro-bdmind</span>
                 <span>Renkli Hece • {data.settings?.difficulty?.toUpperCase() || 'ORTA'}</span>
             </div>
-        </div>
-    );
+            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  </div>
+  );
 };

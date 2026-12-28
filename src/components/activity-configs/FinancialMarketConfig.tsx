@@ -31,8 +31,8 @@ export const FinancialMarketConfig: React.FC<ConfigProps> = ({ options, onChange
                     <div className="space-y-1">
                         <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">Market Konsepti</label>
                         <select
-                            value={(options as any).marketTheme || 'grocery'}
-                            onChange={e => onChange('marketTheme' as any, e.target.value)}
+                            value={String(options.marketTheme || 'grocery')}
+                            onChange={e => onChange('marketTheme', e.target.value)}
                             className="w-full p-2 bg-[var(--bg-paper)] border border-lime-200 rounded-xl text-sm font-bold outline-none focus:border-lime-500"
                         >
                             <option value="grocery">Bereket Süpermarket</option>
@@ -45,8 +45,8 @@ export const FinancialMarketConfig: React.FC<ConfigProps> = ({ options, onChange
                     <div className="space-y-1">
                         <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">A4 Görev Sayısı</label>
                         <select
-                            value={(options as any).taskCount || 4}
-                            onChange={e => onChange('taskCount' as any, parseInt(e.target.value))}
+                            value={Number(options.taskCount || 4)}
+                            onChange={e => onChange('taskCount', parseInt(e.target.value))}
                             className="w-full p-2 bg-[var(--bg-paper)] border border-lime-200 rounded-xl text-sm font-bold outline-none focus:border-lime-500"
                         >
                             <option value={2}>2 Alışveriş Fişi (Büyük)</option>
@@ -101,10 +101,10 @@ export const FinancialMarketConfig: React.FC<ConfigProps> = ({ options, onChange
                         <span className="text-[9px] text-[var(--text-muted)]">Sepet tutarına özel indirim çıkarma becerisi</span>
                     </div>
                     <button
-                        onClick={() => onChange('enableDiscounts' as any, !(options as any).enableDiscounts)}
-                        className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${(options as any).enableDiscounts ? 'bg-lime-500' : 'bg-[var(--surface-elevated)]'}`}
-                    >
-                        <div className={`w-4 h-4 rounded-full bg-[var(--bg-paper)] absolute top-1 transition-transform ${(options as any).enableDiscounts ? 'left-7' : 'left-1'}`} />
+                                                    onClick={() => onChange('enableDiscounts', !options.enableDiscounts)}
+                            className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${options.enableDiscounts ? 'bg-lime-500' : 'bg-[var(--surface-elevated)]'}`}
+                        >
+                            <div className={`w-4 h-4 rounded-full bg-[var(--bg-paper)] absolute top-1 transition-transform ${options.enableDiscounts ? 'left-7' : 'left-1'}`} />
                     </button>
                 </div>
             </div>

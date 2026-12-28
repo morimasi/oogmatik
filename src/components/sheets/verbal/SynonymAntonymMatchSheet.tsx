@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { EditableText } from '../../Editable';
 import { KeyRound, Sparkles, Languages, PenLine, Lightbulb, Workflow } from 'lucide-react';
 
@@ -150,6 +150,7 @@ export const SynonymAntonymMatchSheet = React.memo(({ data }: { data: any }) => 
             </div>
         </div>
       </div>
-    </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  </div>
   );
 });

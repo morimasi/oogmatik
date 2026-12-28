@@ -37,12 +37,25 @@ export const generateOfflineVisualArithmetic = async (options: GeneratorOptions)
 };
 
 export const generateOfflineMathMemoryCards = async (options: GeneratorOptions): Promise<MathMemoryCardsData[]> => {
-    const { worksheetCount, difficulty } = options as Record<string, unknown>;
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
+    const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+    const nested = (options.mathMemoryCards || customParams.mathMemoryCards || optsCustomSettings.mathMemoryCards || {}) as Record<string, unknown>;
+    const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
+    const settings = { ...nested, ...customParams, ...optsCustomSettings };
+
+    const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
+    const variant = String(options.variant ?? settings.variant ?? 'op-res');
+    const selectedOperations = Array.isArray(options.selectedOperations) ? (options.selectedOperations as string[]) : (Array.isArray(settings.selectedOperations) ? (settings.selectedOperations as string[]) : ['add']);
+    const itemCount = Number(options.itemCount ?? settings.itemCount ?? 16);
+    const visualStyle = String(options.visualStyle ?? settings.visualStyle ?? 'ten-frame');
+    const showNumbers = (options.showNumbers ?? settings.showNumbers) !== false;
+    const fastMode = Boolean(options.fastMode ?? settings.fastMode ?? false);
+
     const pages: MathMemoryCardsData[] = [];
     
-    for (let p = 0; p < (worksheetCount as number); p++) {
+    for (let p = 0; p < worksheetCount; p++) {
         const cards: MathMemoryCard[] = [];
-        const pairCount = difficulty === 'Başlangıç' ? 12 : 16; // 24 or 32 cards
+        const pairCount = Math.max(4, Math.min(16, Math.floor(itemCount / 2))); // pairs
         
         const usedNumbers = new Set<number>();
         
@@ -54,8 +67,13 @@ export const generateOfflineMathMemoryCards = async (options: GeneratorOptions):
             usedNumbers.add(target);
             
             const pairId = `p${i}`;
-            const types = ['operation', 'visual', 'text'];
-            const rightType = types[getRandomInt(0, types.length - 1)];
+            let rightType = 'operation';
+            if (variant === 'vis-num') rightType = 'visual';
+            else if (variant === 'eq-eq') rightType = 'operation';
+            else {
+                const types = ['operation', 'visual', 'text'];
+                rightType = types[getRandomInt(0, types.length - 1)];
+            }
             
             cards.push({ id: `c${i}a`, pairId, type: 'number', content: String(target), numValue: target });
             
@@ -64,7 +82,8 @@ export const generateOfflineMathMemoryCards = async (options: GeneratorOptions):
                 cards.push({ id: `c${i}b`, pairId, type: 'operation', content: `${addend} + ${target - addend}`, numValue: target });
             } else if (rightType === 'visual') {
                 const vTypes = ['ten-frame', 'dice', 'blocks'];
-                cards.push({ id: `c${i}b`, pairId, type: 'visual', content: '', numValue: target, visualType: vTypes[getRandomInt(0, vTypes.length - 1)] as any });
+                const chosen = visualStyle !== 'ten-frame' && visualStyle !== 'dice' && visualStyle !== 'blocks' ? vTypes[getRandomInt(0, vTypes.length - 1)] : visualStyle;
+                cards.push({ id: `c${i}b`, pairId, type: 'visual', content: '', numValue: target, visualType: chosen });
             } else if (rightType === 'text') {
                 const words = ['Sıfır','Bir','İki','Üç','Dört','Beş','Altı','Yedi','Sekiz','Dokuz','On',
                 'On Bir','On İki','On Üç','On Dört','On Beş','On Altı','On Yedi','On Sekiz','On Dokuz','Yirmi',
@@ -76,8 +95,9 @@ export const generateOfflineMathMemoryCards = async (options: GeneratorOptions):
         pages.push({
             title: "Gelişmiş Matematik Hafıza Kartları",
             instruction: "Kartları dış çerçevelerinden kesin. Ters çevirip eşlerini bularak hafıza oyununu oynayın.",
-            settings: { showNumbers: true, difficulty: difficulty as string, gridCols: 4, cardCount: cards.length, variant: difficulty as string || 'Orta' },
-            cards: shuffle(cards)
+            settings: { showNumbers, difficulty, gridCols: 4, cardCount: cards.length, variant, fastMode },
+            cards: shuffle(cards),
+            pedagogicalNote: 'Matematik hafıza kartları; sayı-görsel eşleştirme ve çalışma belleği becerisini güçlendirir.'
         });
     }
     return pages;

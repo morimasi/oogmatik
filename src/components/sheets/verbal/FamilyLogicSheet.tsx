@@ -1,6 +1,6 @@
 import React from 'react';
 import { FamilyLogicTestData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 import { EditableElement, EditableText } from '../../Editable';
 
 export const FamilyLogicSheet = ({ data }: { data: FamilyLogicTestData }) => {
@@ -53,7 +53,8 @@ export const FamilyLogicSheet = ({ data }: { data: FamilyLogicTestData }) => {
           <div className="w-6 h-1.5 bg-zinc-200 rounded-full"></div>
         </div>
       </div>
-    </div>
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+</div>
   );
 };
 

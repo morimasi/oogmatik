@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { NumberPathLogicData } from '../../../types';
-import { PedagogicalHeader, Shape } from '../common';
+import { PedagogicalHeader, Shape, StandardSheetFooter } from '../common';
 import { EditableElement } from '../../Editable';
 
 export const NumberPathLogicSheet = ({ data }: { data: NumberPathLogicData }) => {
@@ -88,6 +88,7 @@ export const NumberPathLogicSheet = ({ data }: { data: NumberPathLogicData }) =>
                     <i className="fa-solid fa-brain"></i>
                 </div>
             </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
         </div>
     );
 };

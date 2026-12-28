@@ -188,6 +188,7 @@ export const generateOfflinePatternCompletion = async (
         instruction: 'Matristeki örüntü kuralını bozmadan soru işaretli yere gelecek parçayı bulun.',
         puzzles: puzzles
       },
+      pedagogicalNote: 'Desen tamamlama; örüntü farkındalığı ve mantıksal çıkarım becerisini güçlendirir.',
     } as any);
   }
 

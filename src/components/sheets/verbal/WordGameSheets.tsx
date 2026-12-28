@@ -1,6 +1,6 @@
 import React from 'react';
 import { HiddenPasswordGridData, AnagramsData, WordSearchData, CrosswordData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 import { EditableElement, EditableText } from '../../Editable';
 
 export const HiddenPasswordGridSheet = ({ data }: { data: HiddenPasswordGridData }) => {
@@ -40,6 +40,7 @@ export const HiddenPasswordGridSheet = ({ data }: { data: HiddenPasswordGridData
                     </div>
                 ))}
             </div>
+            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
         </div>
     );
 };

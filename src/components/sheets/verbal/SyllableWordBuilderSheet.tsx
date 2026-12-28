@@ -1,6 +1,6 @@
 import React from 'react';
 import { SyllableWordBuilderData } from '../../../types';
-import { PedagogicalHeader, ImageDisplay } from '../common';
+import { PedagogicalHeader, ImageDisplay, StandardSheetFooter } from '../common';
 import { EditableElement, EditableText } from '../../Editable';
 
 export const SyllableWordBuilderSheet = ({ data }: { data: SyllableWordBuilderData }) => (
@@ -64,7 +64,8 @@ export const SyllableWordBuilderSheet = ({ data }: { data: SyllableWordBuilderDa
         </div>
       </div>
     </div>
-  </div>
+  <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+</div>
 );
 
 

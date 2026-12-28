@@ -1,6 +1,6 @@
 import React from 'react';
 import { SyllableMasterLabData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { EditableElement, EditableText } from '../../Editable';
 
 export const SyllableMasterLabSheet = ({ data }: { data: SyllableMasterLabData }) => {
@@ -49,8 +49,9 @@ export const SyllableMasterLabSheet = ({ data }: { data: SyllableMasterLabData }
                       className="px-1 py-0.5 bg-zinc-800 text-white rounded font-black text-[9px] print:text-[7px] uppercase"
                     >
                       <EditableText value={textVal} tag="span" />
-                    </div>
-                  );
+                        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  </div>
+  );
                 })}
               </div>
               <div className="w-full h-5 border-b border-dashed border-zinc-300 bg-zinc-50 rounded-t"></div>

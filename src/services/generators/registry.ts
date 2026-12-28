@@ -58,58 +58,86 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.FIVE_W_ONE_H]: {
     ai: aiGenerators.generateFiveWOneHFromAI,
     offline: offlineGenerators.generateOfflineFiveWOneH,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.SENTENCE_5W1H]: {
     ai: aiGenerators.generateSentenceFiveWOneHFromAI,
     offline: offlineGenerators.generateOfflineSentenceFiveWOneH,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.LOGIC_ERROR_HUNTER]: {
     ai: aiGenerators.generateLogicErrorHunterFromAI,
     offline: offlineGenerators.generateOfflineLogicErrorHunter,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.COLORFUL_SYLLABLE_READING]: {
     ai: aiGenerators.generateColorfulSyllableReadingFromAI,
     offline: offlineGenerators.generateOfflineColorfulSyllableReading,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.FIND_LETTER_PAIR]: {
     ai: withAI(ActivityType.FIND_LETTER_PAIR),
     offline: offlineGenerators.generateOfflineFindLetterPair,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.READING_SUDOKU]: {
     ai: aiGenerators.generateReadingSudokuFromAI,
     offline: offlineGenerators.generateOfflineReadingSudoku,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.SYLLABLE_MASTER_LAB]: {
     ai: aiGenerators.generateSyllableMasterLabFromAI,
     offline: offlineGenerators.generateOfflineSyllableMasterLab,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.READING_STROOP]: {
     ai: aiGenerators.generateReadingStroopFromAI,
     offline: offlineGenerators.generateOfflineReadingStroop,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.SYNONYM_ANTONYM_MATCH]: {
     ai: aiGenerators.generateSynonymAntonymMatchFromAI,
     offline: offlineGenerators.generateOfflineSynonymAntonymMatch,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.LETTER_VISUAL_MATCHING]: {
     ai: aiGenerators.generateLetterVisualMatchingFromAI,
     offline: offlineGenerators.generateOfflineLetterVisualMatching,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.SYLLABLE_WORD_BUILDER]: {
     ai: withAI(ActivityType.SYLLABLE_WORD_BUILDER),
     offline: offlineGenerators.generateOfflineSyllableWordBuilder,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.FAMILY_RELATIONS]: {
     ai: withAI(ActivityType.FAMILY_RELATIONS),
     offline: offlineGenerators.generateOfflineFamilyRelations,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.FAMILY_LOGIC_TEST]: {
     ai: withAI(ActivityType.FAMILY_LOGIC_TEST),
     offline: offlineGenerators.generateOfflineFamilyLogicTest,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.READING_PYRAMID]: {
     ai: offlineGenerators.generateOfflineReadingPyramid,
     offline: offlineGenerators.generateOfflineReadingPyramid,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.READING_FLOW]: {
     ai: offlineGenerators.generateOfflineReadingFlow,
@@ -184,10 +212,14 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.MORPHOLOGY_MATRIX]: {
     ai: offlineGenerators.generateOfflineMorphologyMatrix,
     offline: offlineGenerators.generateOfflineMorphologyMatrix,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.MISSING_PARTS]: {
     ai: aiGenerators.generateAdvancedMissingPartsFromAI,
     offline: offlineGenerators.generateOfflineMissingParts,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.READING_COMPREHENSION]: {
     ai: withAI(ActivityType.READING_COMPREHENSION),
@@ -309,6 +341,8 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.PATTERN_COMPLETION]: {
     ai: aiGenerators.generatePatternCompletionFromAI,
     offline: offlineGenerators.generateOfflinePatternCompletion,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.KAVRAM_HARITASI]: {
     ai: aiGenerators.generateKavramHaritasiFromAI,
@@ -334,22 +368,32 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.DIRECTIONAL_CODE_READING]: {
     ai: aiGenerators.generateDirectionalCodeReadingFromAI,
     offline: offlineGenerators.generateOfflineDirectionalCodeReading,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.MAP_INSTRUCTION]: {
     ai: aiGenerators.generateMapInstructionFromAI,
     offline: offlineGenerators.generateOfflineMapInstruction,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.FIND_THE_DIFFERENCE]: {
     ai: aiGenerators.generateFindTheDifferenceFromAI,
     offline: offlineGenerators.generateOfflineFindTheDifference,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.VISUAL_ODD_ONE_OUT]: {
     ai: aiGenerators.generateVisualOddOneOutFromAI,
     offline: offlineGenerators.generateOfflineVisualOddOneOut,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.GRID_DRAWING]: {
     ai: offlineGenerators.generateOfflineGridDrawing,
     offline: offlineGenerators.generateOfflineGridDrawing,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.MORPHOLOGICAL_LAB]: {
     offline: offlineGenerators.generateOfflineMorphologicalLab,
@@ -754,18 +798,26 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.SYMMETRY_DRAWING]: {
     ai: offlineGenerators.generateOfflineSymmetryDrawing,
     offline: offlineGenerators.generateOfflineSymmetryDrawing,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.WORD_SEARCH]: {
     ai: aiGenerators.generateWordSearchFromAI,
     offline: offlineGenerators.generateOfflineWordSearch,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.SHAPE_COUNTING]: {
     ai: aiGenerators.generateShapeCountingFromAI,
     offline: offlineGenerators.generateOfflineShapeCounting,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.DIRECTIONAL_TRACKING]: {
     ai: offlineGenerators.generateOfflineDirectionalTracking,
     offline: offlineGenerators.generateOfflineDirectionalTracking,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.VISUAL_TRACKING_LINES]: {
     ai: offlineGenerators.generateOfflineVisualTrackingLines,
@@ -830,6 +882,8 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.VISUAL_INTERPRETATION]: {
     ai: aiGenerators.generateVisualInterpretationFromAI,
     offline: offlineGenerators.generateOfflineVisualInterpretation,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.BRAIN_TEASERS]: {
     ai: aiGenerators.generateBrainTeasersFromAI,
@@ -840,6 +894,8 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.STORY_COMPREHENSION]: {
     ai: aiGenerators.generateStoryComprehensionFromAI,
     offline: offlineGenerators.generateOfflineStoryComprehension,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.STORY_ANALYSIS]: {
     ai: aiGenerators.generateStoryAnalysisFromAI,
@@ -847,6 +903,8 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
       const results = await offlineGenerators.generateOfflineStoryAnalysis(opts);
       return results[0];
     },
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.STORY_CREATION_PROMPT]: {
     ai: aiGenerators.generateStoryCreationPromptFromAI,
@@ -859,6 +917,8 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.STORY_SEQUENCING]: {
     ai: aiGenerators.generateStorySequencingFromAI,
     offline: offlineGenerators.generateOfflineStorySequencing,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
   [ActivityType.PROVERB_SAYING_SORT]: {
     ai: aiGenerators.generateProverbSayingSortFromAI,
@@ -883,6 +943,8 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.FAMILY_TREE_MATRIX]: {
     ai: aiGenerators.generateFamilyTreeMatrixFromAI,
     offline: offlineGenerators.generateOfflineFamilyTreeMatrix,
+  
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
   },
 
   // 5. BOŞ / TANIMSIZ AKTİVİTELER (Placeholder)
@@ -954,7 +1016,7 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   },
   [ActivityType.REAL_LIFE_MATH_PROBLEMS]: {
     ai: aiGenerators.generateRealLifeMathProblemsFromAI,
-    offline: offlineGenerators.generateOfflinePremiumRealLifeMath,
+    offline: offlineGenerators.generateOfflineRealLifeMath,
   },
   [ActivityType.ATTENTION_DEVELOPMENT]: {
     ai: withAI(ActivityType.ATTENTION_DEVELOPMENT),

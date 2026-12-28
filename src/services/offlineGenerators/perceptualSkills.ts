@@ -165,6 +165,7 @@ export const generateOfflineShapeCounting = async (
         itemCount: itemCount
       } as any,
       sections: puzzles as any,
+      pedagogicalNote: 'Görsel tarama; şekil-ayrıt etme ve dikkat becerisini güçlendirir.',
     });
   }
   return results;
@@ -239,7 +240,8 @@ export const generateOfflineVisualOddOneOut = async (
         itemsPerRow: itemsPerRow,
         aestheticMode: (options as any).aestheticMode || 'premium'
       },
-      puzzles: puzzles as any
+      puzzles: puzzles as any,
+      pedagogicalNote: 'Görsel farklıyı bul; ayrıntı algılama ve dikkat becerisini güçlendirir.',
     });
   }
 
@@ -294,6 +296,7 @@ export const generateOfflineGridDrawing = async (
         puzzleCount,
       } as any,
       drawings: drawings as any,
+      pedagogicalNote: 'Kare kopyalama; görsel-motor koordinasyon becerisini güçlendirir.',
     } as any);
   }
   return results;
@@ -357,6 +360,7 @@ export const generateOfflineSymmetryDrawing = async (
         colorMode: 'premium'
       },
       drawings: drawings as any,
+      pedagogicalNote: 'Simetri tamamlama; görsel akıl yürütme becerisini güçlendirir.',
     });
   }
   return results;
@@ -450,7 +454,8 @@ export const generateOfflineFindTheDifference = async (
         differenceCount: puzzles[0].diffCount,
         aestheticMode: 'premium'
       },
-      puzzles: puzzles as any
+      puzzles: puzzles as any,
+      pedagogicalNote: 'Fark bul; görsel tarama ve dikkat becerisini güçlendirir.',
     });
   }
   return results;
@@ -582,7 +587,8 @@ export const generateOfflineDirectionalTracking = async (
         showClinicalNotes: true,
         itemCount
       } as any,
-      puzzles
+      puzzles,
+      pedagogicalNote: 'Yönsel iz sürme ve algoritmik dikkat; başlangıçtan sona okakaydı ve şifre kutusuna yaz.',
     } as any);
   }
   return results;

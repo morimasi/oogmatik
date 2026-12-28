@@ -7,16 +7,16 @@ interface ConfigProps {
 }
 
 export const NumberPyramidConfig = ({ options, onChange }: ConfigProps) => {
-  const o = (options as any).numberPyramid || {};
+  const o = (options.numberPyramid as Record<string, unknown> | undefined) || {};
 
   const update = (key: string, val: unknown) => {
-    onChange('numberPyramid' as any, { ...o, [key]: val });
-    onChange(key as any, val);
+    onChange('numberPyramid', { ...o, [key]: val });
+    onChange(key, val);
   };
 
-  const pyramidHeight = o.pyramidHeight || options.pyramidHeight || 4;
-  const puzzleCount = o.puzzleCount || options.puzzleCount || (pyramidHeight >= 5 ? 2 : 4);
-  const operation = o.operation || options.operation || 'addition';
+  const pyramidHeight = Number(o.pyramidHeight ?? options.pyramidHeight ?? 4);
+  const puzzleCount = Number(o.puzzleCount ?? options.puzzleCount ?? (pyramidHeight >= 5 ? 2 : 4));
+  const operation = String(o.operation ?? options.operation ?? 'addition');
 
   return (
     <div className="space-y-4 animate-in fade-in duration-300">

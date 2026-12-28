@@ -5,21 +5,16 @@ import { AbcConnectData, GeneratorOptions } from '../../../types';
  * Çoklu modlar (Romen, Harf, Nokta, İşlem) ve akıllı yerleşim içerir.
  */
 export const generateOfflineAbcConnect = async (options: GeneratorOptions): Promise<AbcConnectData[]> => {
-    const customSettings = (options as any).abcConnect || {};
-    const { 
-        difficulty, 
-        worksheetCount = 1, 
-        gridSize = customSettings.gridSize, 
-        variant: optVariant = customSettings.variant, 
-        density = customSettings.density 
-    } = options;
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
+    const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+    const nested = (options.abcConnect || customParams.abcConnect || optsCustomSettings.abcConnect || {}) as Record<string, unknown>;
+    const settings = { ...nested, ...customParams, ...optsCustomSettings };
 
-    let dim = gridSize || 5;
-    if (!gridSize) {
-        if (difficulty === 'Başlangıç') dim = 4;
-        else if (difficulty === 'Orta') dim = 5;
-        else if (difficulty === 'Zor' || difficulty === 'Uzman') dim = 6;
-    }
+    const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
+    const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
+    const gridSize = Number(options.gridSize ?? settings.gridSize ?? 5);
+    const variant = String(options.variant ?? settings.variant ?? 'roman') as 'roman' | 'case' | 'dots' | 'math';
+    const density = String(options.density ?? settings.density ?? 'medium');
 
     const romanMap: Record<number, string> = {
         1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII', 8: 'VIII', 9: 'IX', 10: 'X',
@@ -29,8 +24,9 @@ export const generateOfflineAbcConnect = async (options: GeneratorOptions): Prom
     const activities: AbcConnectData[] = [];
 
     for (let c = 0; c < worksheetCount; c++) {
+        const dim = gridSize;
         const pairCount = Math.floor(dim * (density === 'high' ? 2 : (density === 'low' ? 1.2 : 1.5)));
-        const paths: any[] = [];
+        const paths: AbcConnectData['paths'] = [];
         const usedCells = new Set<string>();
 
         const getRandomEmptyCell = () => {
@@ -54,12 +50,26 @@ export const generateOfflineAbcConnect = async (options: GeneratorOptions): Prom
             const endCell = getRandomEmptyCell();
             usedCells.add(endCell.key);
 
+            let value: string | number = val;
+            let matchValue: string | number = romanMap[val] || val.toString();
+            if (variant === 'case') {
+                const letter = String.fromCharCode(64 + ((val - 1) % 26) + 1);
+                value = letter;
+                matchValue = letter.toLowerCase();
+            } else if (variant === 'dots') {
+                matchValue = `dots-${val}`;
+            } else if (variant === 'math') {
+                matchValue = val + 1;
+            } else {
+                matchValue = romanMap[val] || val.toString();
+            }
+
             paths.push({
                 id: `path_${i}`,
                 start: { x: startCell.x, y: startCell.y },
                 end: { x: endCell.x, y: endCell.y },
-                value: val,
-                matchValue: romanMap[val] || val.toString()
+                value,
+                matchValue
             });
         }
 
@@ -67,11 +77,13 @@ export const generateOfflineAbcConnect = async (options: GeneratorOptions): Prom
             title: `ABC Bağlama (${dim}x${dim})`,
             instruction: 'Sayıları karşılık gelen değerleriyle, çizgiler birbirini kesmeden birleştir.',
             gridDim: dim,
-            variant: (optVariant as 'roman' | 'case' | 'dots' | 'math') || 'roman',
+            variant,
             paths
         });
     }
 
+    // pedagogical note
+    for (const a of activities) (a as unknown as Record<string, unknown>).pedagogicalNote = 'ABC bağlama; eşleştirme ve görsel-mantıksal ilişki becerisini güçlendirir.';
     return activities;
 };
 

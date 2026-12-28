@@ -69,8 +69,8 @@ export const ApartmentLogicConfig: React.FC<ConfigProps> = ({ options, onChange 
                     <div className="space-y-1">
                         <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">Mimari Bina Teması</label>
                         <select
-                            value={(options as any).buildingTheme || 'modern'}
-                            onChange={e => onChange('buildingTheme' as any, e.target.value)}
+                            value={String(options.buildingTheme ?? 'modern')}
+                            onChange={e => onChange('buildingTheme', e.target.value)}
                             className="w-full p-2 bg-[var(--bg-paper)] border border-orange-200 rounded-xl text-sm font-bold outline-none focus:border-orange-500"
                         >
                             <option value="modern">Modern Cam (Sky)</option>
@@ -83,8 +83,8 @@ export const ApartmentLogicConfig: React.FC<ConfigProps> = ({ options, onChange 
                     <div className="space-y-1">
                         <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">A4 Bulmaca Sayısı</label>
                         <select
-                            value={(options as any).puzzleCount || 1}
-                            onChange={e => onChange('puzzleCount' as any, parseInt(e.target.value))}
+                            value={Number(options.puzzleCount ?? 1)}
+                            onChange={e => onChange('puzzleCount', parseInt(e.target.value))}
                             className="w-full p-2 bg-[var(--bg-paper)] border border-orange-200 rounded-xl text-sm font-bold outline-none focus:border-orange-500"
                         >
                             <option value={1}>1 Büyük Bina (Tam Detaylı)</option>

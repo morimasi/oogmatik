@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { KavramHaritasiNode, KavramHaritasiEdge } from '../../../types/verbal';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 
 interface KavramHaritasiSheetData {
   title?: string;
@@ -195,6 +195,7 @@ export const KavramHaritasiSheet: React.FC<Props> = ({ data }) => {
         <span>{activity.settings?.concept || 'Kavram Haritası'}</span>
         <span>Ad: _________________ | Tarih: _________</span>
       </div>
+      <StandardSheetFooter data={activity} showAnswerKey={Boolean((activity as any)?.showAnswerKey)} />
     </div>
   );
 };

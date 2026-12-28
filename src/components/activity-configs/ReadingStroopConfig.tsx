@@ -47,6 +47,11 @@ export const ReadingStroopConfig: React.FC<{ options: GeneratorOptions; onChange
                     ]} 
                 />
             </div>
+
+            <div className="p-4 bg-[var(--bg-secondary)] bg-[var(--bg-secondary)] rounded-2xl border border-[var(--border-color)] mb-4">
+                <h4 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] mb-3">Öğretmen Notu</h4>
+                <p className="text-xs text-[var(--text-muted)]">{String(options.pedagogicalNote || 'Okuma Stroop; renk-sözcük çatışması ve dikkat becerisini güçlendirir.')}</p>
+            </div>
         </div>
     );
 };

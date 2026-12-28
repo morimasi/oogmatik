@@ -1,4 +1,5 @@
 import React from 'react';
+import { StandardSheetFooter } from '../common';
 import { ShapeCountingData } from '../../../types';
 import { EditableElement, EditableText } from '../../Editable';
 
@@ -253,6 +254,7 @@ export const ShapeCountingSheet = ({
           </div>
         </div>
       </div>
-    </div>
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+</div>
   );
 };

@@ -1,21 +1,26 @@
 import { NumberCapsuleData, GeneratorOptions } from '../../../types';
 
 export const generateOfflineCapsuleGame = async (options: GeneratorOptions): Promise<NumberCapsuleData[]> => {
-  const { difficulty, worksheetCount = 1 } = options;
-  const customSettings = (options as any).capsuleGame || {};
+  const customParams = (options.customParams || {}) as Record<string, unknown>;
+  const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+  const nested = (options.capsuleGame || customParams.capsuleGame || optsCustomSettings.capsuleGame || {}) as Record<string, unknown>;
+  const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
+  const settings = { ...nested, ...customParams, ...optsCustomSettings };
+  const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
 
-  let size = customSettings.gridSize || 4;
-  if (!customSettings.gridSize) {
-    if (difficulty === 'Kolay') size = 3;
+  let size = Number(settings.gridSize ?? 4);
+  if (!settings.gridSize) {
+    if (difficulty === 'Kolay' || difficulty === 'Başlangıç') size = 3;
     if (difficulty === 'Orta') size = 4;
     if (difficulty === 'Zor' || difficulty === 'Uzman') size = 5;
   }
 
   // A4 Kâğıdı Tam Dolgu: Matris boyutuna göre sayfa başına bulmaca sayısı
   // 3x3 veya 4x4 matrislerde 2 ila 4 bulmaca sığar; 5x5 veya daha büyüklerinde 2 bulmaca sığar.
-  const puzzleCount = customSettings.puzzleCount || (size <= 4 ? 4 : 2);
-  const operation = customSettings.operation || 'addition';
-  const aestheticMode = customSettings.aestheticMode || 'crystal';
+  const puzzleCount = Number(settings.puzzleCount ?? (size <= 4 ? 4 : 2));
+  const operation = String(settings.operation ?? 'addition');
+  const aestheticMode = String(settings.aestheticMode ?? 'crystal');
+  const numberSet = String(settings.numberSet ?? 'mixed');
 
   const activities: NumberCapsuleData[] = [];
 
@@ -38,15 +43,15 @@ export const generateOfflineCapsuleGame = async (options: GeneratorOptions): Pro
 
     for (let p = 0; p < puzzleCount; p++) {
       let useOdds = Math.random() > 0.5;
-      if (customSettings.numberSet === 'even') useOdds = false;
-      if (customSettings.numberSet === 'odd') useOdds = true;
+      if (numberSet === 'even') useOdds = false;
+      if (numberSet === 'odd') useOdds = true;
 
       const puzzleGrid: (number | null)[][] = Array(size).fill(null).map(() => Array(size).fill(null));
       const solutionGrid: number[][] = Array(size).fill(0).map(() => Array(size).fill(0));
 
       let baseNumbers = useOdds ? [1, 3, 5, 7, 9] : [2, 4, 6, 8, 10];
-      if (customSettings.numberSet === 'prime') baseNumbers = [2, 3, 5, 7, 11, 13, 17].slice(0, 5);
-      if (customSettings.numberSet === 'mixed') baseNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+      if (numberSet === 'prime') baseNumbers = [2, 3, 5, 7, 11, 13, 17].slice(0, 5);
+      if (numberSet === 'mixed') baseNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
       for (let i = 0; i < size; i++) {
         for (let j = 0; j < size; j++) {
@@ -137,9 +142,10 @@ export const generateOfflineCapsuleGame = async (options: GeneratorOptions): Pro
       settings: {
         difficulty,
         gridSize: size,
-        operation: operation as any,
-        aestheticMode,
+        operation: operation as 'addition' | 'subtraction' | 'multiplication' | 'division',
+        aestheticMode: aestheticMode as 'standard' | 'space' | 'premium' | 'hazine' | 'ultra-compact' | 'crystal' | 'galaxy' | 'antique',
       },
+      pedagogicalNote: 'Kapsül matris; dört işlem ve hedef sayı mantığını güçlendirir.'
     });
   }
 

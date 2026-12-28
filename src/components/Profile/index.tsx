@@ -143,19 +143,14 @@ export const Profile: React.FC<ProfileProps> = ({
         return (
           <SharedContentPanel
             items={unifiedItems}
-            sentItems={sentItems}
             loading={hubLoading}
             onOpenModule={(moduleType, contentId) => {
               if (contentId) setTargetAssessmentId(contentId);
               setActiveTab(moduleType as ProfileTabId);
             }}
             onLoadWorksheet={onLoadSaved}
-            onArchiveWorksheet={archiveWorksheet}
             onRemoveShare={removeHubShare}
-            onRevokeSentShare={revokeSentShare}
             onMarkAsRead={markHubRead}
-            onMarkAllAsRead={markAllHubRead}
-            onRefresh={refreshHub}
           />
         );
       case 'settings':

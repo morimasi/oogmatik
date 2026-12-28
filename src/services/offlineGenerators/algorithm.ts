@@ -323,36 +323,41 @@ function getScenariosByCategory(category?: string): AlgorithmData[] {
 // ─── Ana Offline Generator ───────────────────────────────────────────────────
 
 export const generateOfflineAlgorithmGenerator = async (options: GeneratorOptions): Promise<AlgorithmData[]> => {
-    const {
-        worksheetCount = 1,
-        category,
-        algorithmType,
-        colorTheme = 'varsayılan',
-        showHints = true,
-        showTime = false,
-        showSubSteps = false,
-    } = options as Record<string, unknown>;
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
+    const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+    const nested = (options.algorithm || customParams.algorithm || optsCustomSettings.algorithm || {}) as Record<string, unknown>;
+    const settings = { ...nested, ...customParams, ...optsCustomSettings };
 
-    const pool = getScenariosByCategory(category as string | undefined);
+    const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
+    const category = String(options.category ?? settings.category ?? '');
+    const algorithmType = String(options.algorithmType ?? settings.algorithmType ?? '');
+    const colorTheme = String(options.colorTheme ?? settings.colorTheme ?? 'varsayılan') as AlgorithmData['colorTheme'];
+    const showHints = (options.showHints ?? settings.showHints) !== false;
+    const showTime = Boolean(options.showTime ?? settings.showTime ?? false);
+    const showSubSteps = Boolean(options.showSubSteps ?? settings.showSubSteps ?? false);
+    const stepCount = Number(options.stepCount ?? settings.stepCount ?? 6);
+    const topic = String(options.topic ?? settings.topic ?? '');
+    const ageGroup = String(options.ageGroup ?? settings.ageGroup ?? '8-10');
+
+    const pool = getScenariosByCategory(category || undefined);
     const source = pool.length > 0 ? pool : SCENARIOS;
 
-    return Array.from({ length: worksheetCount as number }, (_, i) => {
+    return Array.from({ length: worksheetCount }, (_, i) => {
         const base = source[i % source.length];
 
-        // algorithmType filtresi yoksa doğrudan kullan
         const scenario: AlgorithmData = {
             ...base,
-            colorTheme: colorTheme as AlgorithmData['colorTheme'],
-            algorithmType: (algorithmType as AlgorithmData['algorithmType']) ?? base.algorithmType,
-            steps: base.steps.map(step => ({
+            title: topic ? `${topic} — ${base.title}` : base.title,
+            challenge: topic ? `${topic} senaryosu: ${base.challenge}` : base.challenge,
+            colorTheme,
+            algorithmType: (algorithmType as AlgorithmData['algorithmType']) || base.algorithmType,
+            steps: base.steps.slice(0, Math.max(2, stepCount)).map(step => ({
                 ...step,
-                // showHints=false ise hint'leri temizle
                 hint: showHints ? step.hint : undefined,
-                // showTime=false ise timeEstimate'i temizle
                 timeEstimate: showTime ? step.timeEstimate : undefined,
-                // showSubSteps=false ise subSteps'leri temizle
                 subSteps: showSubSteps ? step.subSteps : undefined,
             })),
+            pedagogicalNote: 'Algoritma tasarımı; ardışık düşünme ve adım planlama becerisini güçlendirir.',
         };
 
         return scenario;

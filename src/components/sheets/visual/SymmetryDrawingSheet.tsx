@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { SymmetryDrawingData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 import { EditableElement } from '../../Editable';
 
 export const SymmetryDrawingSheet = ({ data }: { data: SymmetryDrawingData }) => {
@@ -150,7 +150,8 @@ export const SymmetryDrawingSheet = ({ data }: { data: SymmetryDrawingData }) =>
                     <i className="fa-solid fa-fingerprint text-zinc-700 text-lg"></i>
                 </div>
             </div>
-        </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+</div>
     );
 };
 
