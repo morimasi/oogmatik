@@ -84,6 +84,7 @@ import { CoordinatePathfinderSheet } from './sheets/visual/CoordinatePathfinderS
 import { InfographicCompareSheet } from './sheets/infographic/InfographicCompareSheet';
 import { InfographicVennSheet } from './sheets/infographic/InfographicVennSheet';
 import { InfographicMindMapSheet } from './sheets/infographic/InfographicMindMapSheet';
+import { Infographic5W1HBoardSheet } from './sheets/infographic/Infographic5W1HBoardSheet';
 import {
   BurdonTestSheet,
   NumberSearchSheet,
@@ -694,6 +695,10 @@ export const SheetRenderer = React.memo(
 
     if (activityType === ActivityType.INFOGRAPHIC_MIND_MAP) {
       return withWrapper(<InfographicMindMapSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.INFOGRAPHIC_5W1H_BOARD) {
+      return withWrapper(<Infographic5W1HBoardSheet data={resolvedData as unknown as any} />);
     }
 
     if (

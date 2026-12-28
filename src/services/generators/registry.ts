@@ -662,8 +662,20 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     offline: offlineGenerators.generateOfflineKavramHaritasi,
   },
   [ActivityType.INFOGRAPHIC_5W1H_BOARD]: {
-    ai: withAI(ActivityType.INFOGRAPHIC_5W1H_BOARD),
-    offline: offlineGenerators.generateOfflineFiveWOneH,
+    ai: offlineGenerators.generateOfflineInfographic5W1HBoard,
+    offline: offlineGenerators.generateOfflineInfographic5W1HBoard,
+    defaultOptions: {
+      difficulty: 'Orta',
+      customParams: {
+        presetTopic: 'kayip-pusula',
+        workMode: 'guided',
+        layoutStyle: 'dyslexic-high-contrast',
+        includeStoryBox: true,
+        includeHintQuestions: true,
+        includeSummaryBox: true,
+        includeSelfEval: true,
+      },
+    },
   },
   [ActivityType.SINAV]: {
     ai: aiGenerators.generateSinavFromAI,
