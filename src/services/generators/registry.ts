@@ -383,7 +383,18 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.EXECUTIVE_PLANNER_LAB]: {
     offline: offlineGenerators.generateOfflineExecutivePlannerLab,
     ai: offlineGenerators.generateOfflineExecutivePlannerLab,
-    defaultOptions: { difficulty: 'Orta', customParams: { errorCount: 1, scenario: 'morning_routine' } },
+    defaultOptions: {
+      difficulty: 'Orta',
+      customParams: {
+        errorCount: 2,
+        stepCount: 6,
+        taskCount: 2,
+        scenario: 'morning_routine',
+        includeFlowDiagram: true,
+        includeCorrectionBox: true,
+        includeSelfEval: true,
+      },
+    },
   },
   [ActivityType.MENTAL_ROTATION_BLOCKS]: {
     offline: offlineGenerators.generateOfflineMentalRotationBlocks,

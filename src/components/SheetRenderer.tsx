@@ -78,6 +78,7 @@ import {
 } from './sheets/attention/MemorySheets';
 import { StroopTestSheet } from './sheets/attention/StroopTestSheet';
 import { DualTaskMemorySheet } from './sheets/attention/DualTaskMemorySheet';
+import { ExecutivePlannerLabSheet } from './sheets/attention/ExecutivePlannerLabSheet';
 import {
   BurdonTestSheet,
   NumberSearchSheet,
@@ -651,6 +652,10 @@ export const SheetRenderer = React.memo(
 
     if (activityType === ActivityType.DUAL_TASK_MEMORY) {
       return withWrapper(<DualTaskMemorySheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.EXECUTIVE_PLANNER_LAB) {
+      return withWrapper(<ExecutivePlannerLabSheet data={resolvedData as unknown as any} />);
     }
 
     if (activityType === ActivityType.NUMBER_LOGIC_RIDDLES) {
