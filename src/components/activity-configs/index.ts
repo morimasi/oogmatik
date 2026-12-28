@@ -34,21 +34,19 @@ import { QueueOrderingConfig } from './QueueOrderingConfig';
 import { SymmetryDrawingConfig } from './SymmetryDrawingConfig';
 import { LetterConnectConfig } from '../../modules/activities/letter-connect/ui/ConfigPanel';
 import { HarfBaglamaConfig } from '../../modules/activities/harf-baglama/ui/ConfigPanel';
-import {
-  MorphologicalLabConfig,
-  ProsodyRhythmLabConfig,
-  PhonemeContrastStudioConfig,
-  InferenceDetectiveConfig,
-  PerspectiveSwitcherConfig,
-  NumberLineJumperConfig,
-  BudgetPlannerLabConfig,
-  DualTaskMemoryConfig,
-  ExecutivePlannerLabConfig,
-  MentalRotationBlocksConfig,
-  CoordinatePathfinderConfig,
-  VisualEquationScaleConfig,
-  LogicalDeductionMatrixConfig,
-} from './EtkinliklerPackConfigs';
+import { MorphologicalLabConfig } from './MorphologicalLabConfig';
+import { ProsodyRhythmLabConfig } from './ProsodyRhythmLabConfig';
+import { PhonemeContrastStudioConfig } from './PhonemeContrastStudioConfig';
+import { InferenceDetectiveConfig } from './InferenceDetectiveConfig';
+import { PerspectiveSwitcherConfig } from './PerspectiveSwitcherConfig';
+import { NumberLineJumperConfig } from './NumberLineJumperConfig';
+import { BudgetPlannerLabConfig } from './BudgetPlannerLabConfig';
+import { DualTaskMemoryConfig } from './DualTaskMemoryConfig';
+import { ExecutivePlannerLabConfig } from './ExecutivePlannerLabConfig';
+import { MentalRotationBlocksConfig } from './MentalRotationBlocksConfig';
+import { CoordinatePathfinderConfig } from './CoordinatePathfinderConfig';
+import { VisualEquationScaleConfig } from './VisualEquationScaleConfig';
+import { LogicalDeductionMatrixConfig } from './LogicalDeductionMatrixConfig';
 
 import { FiveWOneHConfig } from './FiveWOneHConfig';
 import { ColorfulSyllableReadingConfig } from './ColorfulSyllableReadingConfig';
