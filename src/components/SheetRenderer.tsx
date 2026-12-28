@@ -77,6 +77,7 @@ import {
   ImageComprehensionSheet,
 } from './sheets/attention/MemorySheets';
 import { StroopTestSheet } from './sheets/attention/StroopTestSheet';
+import { DualTaskMemorySheet } from './sheets/attention/DualTaskMemorySheet';
 import {
   BurdonTestSheet,
   NumberSearchSheet,
@@ -646,6 +647,10 @@ export const SheetRenderer = React.memo(
 
     if (activityType === ActivityType.PROCEDURAL_MAZE) {
       return withWrapper(<ProceduralMazeSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.DUAL_TASK_MEMORY) {
+      return withWrapper(<DualTaskMemorySheet data={resolvedData as unknown as any} />);
     }
 
     if (activityType === ActivityType.NUMBER_LOGIC_RIDDLES) {

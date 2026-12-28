@@ -366,7 +366,19 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.DUAL_TASK_MEMORY]: {
     offline: offlineGenerators.generateOfflineDualTaskMemory,
     ai: offlineGenerators.generateOfflineDualTaskMemory,
-    defaultOptions: { difficulty: 'Orta', itemCount: 4, customParams: { taskType: 'math-symbol' } },
+    defaultOptions: {
+      difficulty: 'Orta',
+      itemCount: 5,
+      customParams: {
+        taskType: 'math-symbol',
+        setCount: 2,
+        recallOrder: 'forward',
+        foldLine: true,
+        includeDistractor: true,
+        includeTimerBox: true,
+        includeSelfEval: true,
+      },
+    },
   },
   [ActivityType.EXECUTIVE_PLANNER_LAB]: {
     offline: offlineGenerators.generateOfflineExecutivePlannerLab,

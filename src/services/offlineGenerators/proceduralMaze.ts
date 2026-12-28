@@ -238,10 +238,11 @@ export const generateOfflineProceduralMaze = async (
     };
   });
 
+  const profileObj = options.studentProfile as { learningDisabilityProfile?: string } | undefined;
   const profileNote =
-    options.studentProfile?.learningDisabilityProfile === 'dyslexia'
+    profileObj?.learningDisabilityProfile === 'dyslexia'
       ? 'Disleksi desteği odaklı yüksek kontrastlı duvarlar ve net başlangıç-bitiş işaretleriyle görsel tarama yükü dengelenmiştir.'
-      : options.studentProfile?.learningDisabilityProfile === 'adhd'
+      : profileObj?.learningDisabilityProfile === 'adhd'
       ? 'DEHB desteği odaklı ara kontrol noktaları sayesinde öğrenci görev boyunca mikro-ödüllerle odaklanmasını sürdürür.'
       : 'Görsel-mekansal çalışma belleğini, ince motor kontrolü (grafomotor) ve yürütücü işlevlerden planlama becerisini destekler.';
 
