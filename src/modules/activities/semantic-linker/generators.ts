@@ -7,6 +7,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-1',
     targetWord: 'Uzun',
     isNegated: false,
+    category: 'ozellik',
     options: [
       { id: 'a', label: 'Arı', isCorrect: false },
       { id: 'b', label: 'Top', isCorrect: false },
@@ -18,6 +19,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-2',
     targetWord: 'Islak',
     isNegated: true,
+    category: 'ozellik',
     options: [
       { id: 'a', label: 'Şemsiye', isCorrect: false },
       { id: 'b', label: 'Aslan', isCorrect: true },
@@ -29,6 +31,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-3',
     targetWord: 'Sıcak',
     isNegated: false,
+    category: 'ozellik',
     options: [
       { id: 'a', label: 'Güneş', isCorrect: true },
       { id: 'b', label: 'Kar', isCorrect: false },
@@ -40,6 +43,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-4',
     targetWord: 'Uçmak',
     isNegated: true,
+    category: 'islev',
     options: [
       { id: 'a', label: 'Kuş', isCorrect: false },
       { id: 'b', label: 'Balık', isCorrect: true },
@@ -51,6 +55,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-5',
     targetWord: 'Tatlı',
     isNegated: false,
+    category: 'ozellik',
     options: [
       { id: 'a', label: 'Acı Biber', isCorrect: false },
       { id: 'b', label: 'Çiçek Balı', isCorrect: true },
@@ -62,6 +67,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-6',
     targetWord: 'Hızlı',
     isNegated: true,
+    category: 'ozellik',
     options: [
       { id: 'a', label: 'Çita', isCorrect: false },
       { id: 'b', label: 'Kaplumbağa', isCorrect: true },
@@ -73,6 +79,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-7',
     targetWord: 'Kış',
     isNegated: false,
+    category: 'ortam',
     options: [
       { id: 'a', label: 'Kardan Adam', isCorrect: true },
       { id: 'b', label: 'Kumsal', isCorrect: false },
@@ -84,6 +91,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-8',
     targetWord: 'Okul',
     isNegated: true,
+    category: 'ortam',
     options: [
       { id: 'a', label: 'Defter', isCorrect: false },
       { id: 'b', label: 'Yastık', isCorrect: true },
@@ -95,6 +103,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-9',
     targetWord: 'Deniz',
     isNegated: false,
+    category: 'ortam',
     options: [
       { id: 'a', label: 'Vapur', isCorrect: true },
       { id: 'b', label: 'Tren', isCorrect: false },
@@ -106,6 +115,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-10',
     targetWord: 'Keskin',
     isNegated: true,
+    category: 'ozellik',
     options: [
       { id: 'a', label: 'Makas', isCorrect: false },
       { id: 'b', label: 'Pamuk', isCorrect: true },
@@ -117,6 +127,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-11',
     targetWord: 'Ağır',
     isNegated: false,
+    category: 'ozellik',
     options: [
       { id: 'a', label: 'Fil', isCorrect: true },
       { id: 'b', label: 'Kuş Tüyü', isCorrect: false },
@@ -128,6 +139,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-12',
     targetWord: 'Gece',
     isNegated: true,
+    category: 'ortam',
     options: [
       { id: 'a', label: 'Hilal Ay', isCorrect: false },
       { id: 'b', label: 'Öğle Güneşi', isCorrect: true },
@@ -139,6 +151,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-13',
     targetWord: 'Yumuşak',
     isNegated: false,
+    category: 'ozellik',
     options: [
       { id: 'a', label: 'Kaya Parçası', isCorrect: false },
       { id: 'b', label: 'Yün Yastık', isCorrect: true },
@@ -150,6 +163,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-14',
     targetWord: 'Mutfak',
     isNegated: true,
+    category: 'ortam',
     options: [
       { id: 'a', label: 'Çorba Tenceresi', isCorrect: false },
       { id: 'b', label: 'Yemek Kaşığı', isCorrect: false },
@@ -161,6 +175,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-15',
     targetWord: 'Yazı Yazmak',
     isNegated: false,
+    category: 'islev',
     options: [
       { id: 'a', label: 'Kurşun Kalem', isCorrect: true },
       { id: 'b', label: 'Yemek Çatalı', isCorrect: false },
@@ -172,6 +187,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-16',
     targetWord: 'Kırmızı',
     isNegated: true,
+    category: 'kategori',
     options: [
       { id: 'a', label: 'Çilek', isCorrect: false },
       { id: 'b', label: 'Domates', isCorrect: false },
@@ -183,6 +199,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-17',
     targetWord: 'Orman',
     isNegated: false,
+    category: 'ortam',
     options: [
       { id: 'a', label: 'Meşe Ağacı', isCorrect: true },
       { id: 'b', label: 'Yüksek Gökdelen', isCorrect: false },
@@ -194,6 +211,7 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
     id: 'sem-18',
     targetWord: 'Müzik',
     isNegated: true,
+    category: 'kategori',
     options: [
       { id: 'a', label: 'Akustik Gitar', isCorrect: false },
       { id: 'b', label: 'Ağır Çekiç', isCorrect: true },
@@ -203,17 +221,63 @@ const OFFLINE_SEMANTIC_POOL: SemanticLinkerItem[] = [
   },
 ];
 
-export const generateSemanticLinkerOffline = (count: number = 6): SemanticLinkerData => {
-  const safeCount = Math.max(1, Math.min(count, OFFLINE_SEMANTIC_POOL.length));
-  const selectedItems = OFFLINE_SEMANTIC_POOL.slice(0, safeCount);
+export const generateSemanticLinkerOffline = (
+  countOrOptions: number | Record<string, unknown> = 8
+): SemanticLinkerData => {
+  const opts = typeof countOrOptions === 'object' && countOrOptions !== null ? countOrOptions : {};
+  const cp = (opts.customParams || {}) as Record<string, unknown>;
+  const rawCount =
+    typeof countOrOptions === 'number'
+      ? countOrOptions
+      : Number(opts.itemCount || opts.count || cp.itemCount || 8);
+  const safeCount = Math.max(1, Math.min(rawCount, OFFLINE_SEMANTIC_POOL.length));
+
+  const questionMode = String(cp.questionMode || 'mixed');
+  const category = String(cp.category || 'karma');
+  const difficulty = String(opts.difficulty || 'Orta');
+  const columns = Number(cp.columns) === 1 ? 1 : Number(cp.columns) === 2 ? 2 : safeCount > 6 ? 2 : 1;
+  const showRelationBadge = cp.showRelationBadge !== undefined ? Boolean(cp.showRelationBadge) : true;
+  const showAnswerKey = Boolean(cp.showAnswerKey);
+  const includeSelfEval = cp.includeSelfEval !== undefined ? Boolean(cp.includeSelfEval) : true;
+  const customTitle =
+    typeof cp.customTitle === 'string' && cp.customTitle.trim() ? cp.customTitle.trim() : '';
+
+  let filtered = [...OFFLINE_SEMANTIC_POOL];
+  if (category !== 'karma') {
+    const byCat = filtered.filter((i) => i.category === category);
+    if (byCat.length > 0) filtered = byCat;
+  }
+  if (questionMode === 'positive') {
+    const byMode = filtered.filter((i) => !i.isNegated);
+    if (byMode.length > 0) filtered = byMode;
+  } else if (questionMode === 'negative') {
+    const byMode = filtered.filter((i) => i.isNegated);
+    if (byMode.length > 0) filtered = byMode;
+  }
+
+  // Pad with full pool if filtered set is smaller than requested count
+  const combined =
+    filtered.length >= safeCount
+      ? filtered
+      : [...filtered, ...OFFLINE_SEMANTIC_POOL.filter((i) => !filtered.includes(i))];
+  const selectedItems = combined.slice(0, safeCount);
 
   return {
-    title: 'Anlamsal İlişki Kurma',
-    instruction: 'Hedef sözcük ile seçenekler arasındaki anlamsal bağı inceleyerek doğru seçeneği işaretleyelim.',
+    title: customTitle || 'Anlamsal İlişki Kurma',
+    instruction:
+      questionMode === 'negative'
+        ? 'Hedef sözcük ile ilişkili OLMAYAN seçeneği dikkatlice bulup işaretleyelim.'
+        : questionMode === 'positive'
+        ? 'Hedef sözcük ile anlamca İLİŞKİLİ olan seçeneği bulup işaretleyelim.'
+        : 'Hedef sözcük ile seçenekler arasındaki anlamsal bağı inceleyerek doğru seçeneği işaretleyelim.',
     items: selectedItems,
     pedagogicalNote:
       'Bu çalışma, disleksi ve dil gelişim desteğine ihtiyaç duyan çocuklarda kavram haritalama, semantik bellek ve soyutlama becerilerini pekiştirir. Negatif yönergeler bilişsel esnekliği destekler.',
-    difficulty: 'Orta',
+    difficulty,
+    columns,
+    showRelationBadge,
+    showAnswerKey,
+    includeSelfEval,
   };
 };
 

@@ -1,5 +1,15 @@
-import { GeneratorOptions, SingleWorksheetData } from '../../types';
+import { ActivityType, GeneratorOptions, SingleWorksheetData } from '../../types';
 import { buildCompactWorksheet, resolveCompactCount } from './compactSheetHelper';
+
+export interface PhonemeContrastPayload {
+  targetPair: string;
+  letterA: string;
+  letterB: string;
+  highlightTargetLetters: boolean;
+  includePracticeLine: boolean;
+  includeSelfEval: boolean;
+  pairs: Array<{ hint: string; optA: string; optB: string; rawText: string }>;
+}
 
 const PAIR_POOLS: Record<string, Array<[string, string]>> = {
   'b-d': [
@@ -42,24 +52,88 @@ const PAIR_POOLS: Record<string, Array<[string, string]>> = {
     ['Doğru ve net söz', 'söz / zöz'],
     ['Bahçedeki yeşil bitki', 'sebze / zebze'],
   ],
+  'p-b': [
+    ['İçinde eşya taşınan büyük torba', 'paket / baket'],
+    ['Ağaçtan düşen sarı örtü', 'yaprak / yabrak'],
+    ['Kuşların yuvasını koruyan çit', 'bahçe / pahçe'],
+    ['Kahvaltıda yenen sıcak ekmek', 'poğaça / boğaça'],
+    ['Hızlı koşan evcil hayvan', 'köpek / köbek'],
+    ['Çocukların oynadığı renkli küre', 'top / tob'],
+    ['Geceleri gökyüzünde parlayan ışık', 'balon / palon'],
+    ['Okul çantasındaki yazım aracı', 'kalem / balem'],
+  ],
+  't-d': [
+    ['Yüksek ve büyük yer şekli', 'dağ / tağ'],
+    ['Ayağımıza giydiğimiz eşya', 'terlik / derlik'],
+    ['Üzerinde yemek yenilen eşya', 'masa / dasa'],
+    ['Okulda oturduğumuz sıra', 'sıra / dıra'],
+    ['Uçabilen büyük araç', 'uçak / duçak'],
+    ['Denizde yüzen canlı', 'balık / dalık'],
+    ['Kapıyı açmaya yarayan araç', 'anahtar / anahdar'],
+    ['İçine su konulan kap', 'bardak / bartak'],
+  ],
 };
 
-export const generateOfflinePhonemeContrastStudio = async (options: GeneratorOptions): Promise<SingleWorksheetData[]> => {
+export const generateOfflinePhonemeContrastStudio = async (
+  options: GeneratorOptions
+): Promise<SingleWorksheetData[]> => {
+  const cp = (options.customParams || {}) as Record<string, unknown>;
   const difficulty = options.difficulty || 'Orta';
-  const targetPair = (options.customParams?.targetPair as string) || 'b-d';
-  const count = resolveCompactCount(options, 6);
-  const pool = PAIR_POOLS[targetPair] || PAIR_POOLS['b-d'];
-  const pairs = pool.slice(0, count);
+  const targetPair = String(cp.targetPair || 'b-d');
+  const [letterA = 'b', letterB = 'd'] = targetPair.split('-');
+  const count = Math.min(Math.max(resolveCompactCount(options, 6), 4), 8);
+  const highlightTargetLetters =
+    cp.highlightTargetLetters !== undefined ? Boolean(cp.highlightTargetLetters) : true;
+  const includePracticeLine =
+    cp.includePracticeLine !== undefined ? Boolean(cp.includePracticeLine) : true;
+  const includeSelfEval = cp.includeSelfEval !== undefined ? Boolean(cp.includeSelfEval) : true;
+  const customTitle = typeof cp.customTitle === 'string' && cp.customTitle.trim() ? cp.customTitle.trim() : '';
 
-  return buildCompactWorksheet({
-    title: 'Karıştırılan Harf & Ses Çiftleri Matrisi',
-    instruction: `Hedef ses çiftine (${targetPair}) dikkat ederek doğru kelimeyi daire içine alın.`,
-    pedagogicalNote: 'Minimal çiftler (minimal pairs), görsel veya işitsel olarak karıştırılan harfleri anlam bağlamında kalıcı olarak ayrıştırır.',
+  const pool = PAIR_POOLS[targetPair] || PAIR_POOLS['b-d'];
+  const sliced = pool.slice(0, count);
+  const title = customTitle || 'Karıştırılan Harf & Ses Çiftleri Matrisi';
+
+  const worksheet = buildCompactWorksheet({
+    title,
+    instruction: `Hedef ses çiftine (${letterA} / ${letterB}) dikkat ederek anlam ipucuna uyan doğru kelimeyi daire içine alın.`,
+    pedagogicalNote:
+      'Minimal çiftler (minimal pairs), görsel veya işitsel olarak karıştırılan harfleri anlam bağlamında kalıcı olarak ayrıştırır.',
     difficulty,
     targetSkills: ['Fonolojik Ayrıştırma', 'Görsel Dikkat', 'Kelime Tanıma'],
     blocks: [
-      { type: 'header', content: { title: 'Karıştırılan Harf & Ses Çiftleri', subtitle: `Zorluk: ${difficulty} · Çift: ${targetPair.toUpperCase()}` } },
-      { type: 'table', content: { headers: ['Anlam İpucu', 'Doğru Kelimeyi Seç'], rows: pairs } },
+      {
+        type: 'header',
+        content: {
+          title,
+          subtitle: `Zorluk: ${difficulty} · Çift: ${targetPair.toUpperCase()}`,
+        },
+      },
+      {
+        type: 'table',
+        content: { headers: ['Anlam İpucu', 'Doğru Kelimeyi Seç'], rows: sliced },
+      },
     ],
   });
+
+  const payload: PhonemeContrastPayload = {
+    targetPair,
+    letterA,
+    letterB,
+    highlightTargetLetters,
+    includePracticeLine,
+    includeSelfEval,
+    pairs: sliced.map(([hint, rawText]) => {
+      const [optA = '', optB = ''] = rawText.split('/').map((s) => s.trim());
+      return { hint, optA, optB, rawText };
+    }),
+  };
+
+  const enriched = worksheet[0] as SingleWorksheetData & {
+    activityType: ActivityType;
+    phonemeContrastData: PhonemeContrastPayload;
+  };
+  enriched.activityType = ActivityType.PHONEME_CONTRAST_STUDIO;
+  enriched.phonemeContrastData = payload;
+
+  return [enriched];
 };

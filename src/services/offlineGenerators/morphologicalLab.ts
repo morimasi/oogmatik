@@ -1,12 +1,22 @@
-import { GeneratorOptions, SingleWorksheetData } from '../../types';
+import { ActivityType, GeneratorOptions, SingleWorksheetData } from '../../types';
 
-interface MorphWordItem {
+export interface MorphWordItem {
   word: string;
   root: string;
   suffix: string;
   suffixType: 'yapim' | 'cekim';
   meaningHint: string;
   sentence: string;
+}
+
+export interface MorphologicalLabPayload {
+  focusSuffixType: string;
+  showSyllableColoring: boolean;
+  includeSentenceContext: boolean;
+  includeWordBank: boolean;
+  showAnswerKey: boolean;
+  includeSelfEval: boolean;
+  items: MorphWordItem[];
 }
 
 const MORPH_POOL: MorphWordItem[] = [
@@ -25,11 +35,16 @@ const MORPH_POOL: MorphWordItem[] = [
 export const generateOfflineMorphologicalLab = async (
   options: GeneratorOptions
 ): Promise<SingleWorksheetData[]> => {
+  const cp = (options.customParams || {}) as Record<string, unknown>;
   const count = Math.min(Math.max(Number(options.itemCount) || 6, 4), 10);
   const difficulty = options.difficulty || 'Orta';
-  const focusSuffixType = (options.customParams?.focusSuffixType as string) || 'karma';
-  const showSyllableColoring = options.customParams?.showSyllableColoring !== false;
-  const includeSentenceContext = options.customParams?.includeSentenceContext !== false;
+  const focusSuffixType = String(cp.focusSuffixType || 'karma');
+  const showSyllableColoring = cp.showSyllableColoring !== undefined ? Boolean(cp.showSyllableColoring) : true;
+  const includeSentenceContext = cp.includeSentenceContext !== undefined ? Boolean(cp.includeSentenceContext) : true;
+  const includeWordBank = cp.includeWordBank !== undefined ? Boolean(cp.includeWordBank) : true;
+  const showAnswerKey = Boolean(cp.showAnswerKey);
+  const includeSelfEval = cp.includeSelfEval !== undefined ? Boolean(cp.includeSelfEval) : true;
+  const customTitle = typeof cp.customTitle === 'string' && cp.customTitle.trim() ? cp.customTitle.trim() : '';
 
   const filtered =
     focusSuffixType === 'yapim' || focusSuffixType === 'cekim'
@@ -37,12 +52,13 @@ export const generateOfflineMorphologicalLab = async (
       : MORPH_POOL;
 
   const selected = (filtered.length >= count ? filtered : MORPH_POOL).slice(0, count);
+  const title = customTitle || 'Morfolojik Kök & Ek Laboratuvarı';
 
   const blocks: Array<Record<string, unknown>> = [
     {
       type: 'header',
       content: {
-        title: 'Morfolojik Kök & Ek Laboratuvarı',
+        title,
         subtitle: `Zorluk: ${difficulty} · Odak: ${focusSuffixType.toUpperCase()}`,
       },
     },
@@ -74,14 +90,26 @@ export const generateOfflineMorphologicalLab = async (
     });
   }
 
+  const payload: MorphologicalLabPayload = {
+    focusSuffixType,
+    showSyllableColoring,
+    includeSentenceContext,
+    includeWordBank,
+    showAnswerKey,
+    includeSelfEval,
+    items: selected,
+  };
+
   return [
     {
-      title: 'Morfolojik Kök & Ek Laboratuvarı',
+      activityType: ActivityType.MORPHOLOGICAL_LAB,
+      title,
       instruction:
         'Aşağıdaki kelimeleri kök ve eklerine ayırın, ardından cümledeki boşluğu uygun kelimeyle tamamlayın.',
       pedagogicalNote:
         'Morfolojik farkındalık, Türkçe gibi sondan eklemeli dillerde disleksi desteğine ihtiyacı olan öğrencilerin kelime çözümleme hızını ve okuduğunu anlama becerisini doğrudan güçlendirir. İlk maddeler somut ve yüksek frekanslı köklerle güven inşası sağlar.',
       difficultyLevel: difficulty,
+      difficulty,
       targetSkills: ['Morfolojik Farkındalık', 'Kök-Ek Ayrıştırma', 'Bağlamsal Anlama'],
       printProfile: 'worksheet',
       singlePageFit: true,
@@ -89,6 +117,7 @@ export const generateOfflineMorphologicalLab = async (
         compact: true,
         blocks,
       },
+      morphologicalLabData: payload,
     } as unknown as SingleWorksheetData,
   ];
 };

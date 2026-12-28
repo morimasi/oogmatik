@@ -89,6 +89,12 @@ import { InferenceDetectiveSheet } from './sheets/reading/InferenceDetectiveShee
 import { PerspectiveSwitcherSheet } from './sheets/reading/PerspectiveSwitcherSheet';
 import { InfographicStoryMapSheet } from './sheets/infographic/InfographicStoryMapSheet';
 import { InfographicCharacterAnalysisSheet } from './sheets/infographic/InfographicCharacterAnalysisSheet';
+import { MorphologicalLabSheet } from './sheets/verbal/MorphologicalLabSheet';
+import { ProsodyRhythmLabSheet } from './sheets/verbal/ProsodyRhythmLabSheet';
+import { PhonemeContrastStudioSheet } from './sheets/verbal/PhonemeContrastStudioSheet';
+import { InfographicSyllableMapSheet } from './sheets/infographic/InfographicSyllableMapSheet';
+import { InfographicVocabTreeSheet } from './sheets/infographic/InfographicVocabTreeSheet';
+import { InfographicSentenceBuilderSheet } from './sheets/infographic/InfographicSentenceBuilderSheet';
 import {
   BurdonTestSheet,
   NumberSearchSheet,
@@ -719,6 +725,30 @@ export const SheetRenderer = React.memo(
 
     if (activityType === ActivityType.INFOGRAPHIC_CHARACTER_ANALYSIS) {
       return withWrapper(<InfographicCharacterAnalysisSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.MORPHOLOGICAL_LAB) {
+      return withWrapper(<MorphologicalLabSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.PROSODY_RHYTHM_LAB) {
+      return withWrapper(<ProsodyRhythmLabSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.PHONEME_CONTRAST_STUDIO) {
+      return withWrapper(<PhonemeContrastStudioSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.INFOGRAPHIC_SYLLABLE_MAP) {
+      return withWrapper(<InfographicSyllableMapSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.INFOGRAPHIC_VOCAB_TREE) {
+      return withWrapper(<InfographicVocabTreeSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.INFOGRAPHIC_SENTENCE_BUILDER) {
+      return withWrapper(<InfographicSentenceBuilderSheet data={resolvedData as unknown as any} />);
     }
 
     if (

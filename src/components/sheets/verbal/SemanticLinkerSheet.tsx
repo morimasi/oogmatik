@@ -1,65 +1,100 @@
 import React from 'react';
 import { StyleSettings } from '../../../types';
-import { SemanticLinkerData, SemanticLinkerItem, SemanticLinkerOption } from '../../../modules/activities/semantic-linker/types';
+import {
+  SemanticLinkerData,
+  SemanticLinkerItem,
+  SemanticLinkerOption,
+} from '../../../modules/activities/semantic-linker/types';
 
 interface SemanticLinkerSheetProps {
   data: SemanticLinkerData | Record<string, unknown>;
   settings?: StyleSettings;
 }
 
+const CATEGORY_LABELS: Record<string, string> = {
+  ozellik: 'Özellik',
+  islev: 'İşlev',
+  ortam: 'Mekân',
+  kategori: 'Kategori',
+};
+
 export const SemanticLinkerSheet: React.FC<SemanticLinkerSheetProps> = ({ data }) => {
   const resolvedData = (data as Record<string, unknown>) || {};
-  const rawItems = (resolvedData.items || (resolvedData.content as Record<string, unknown>)?.items) as unknown;
-  const items: SemanticLinkerItem[] = Array.isArray(rawItems) ? (rawItems as SemanticLinkerItem[]) : [];
+  const rawItems = (resolvedData.items ||
+    (resolvedData.content as Record<string, unknown>)?.items) as unknown;
+  const items: SemanticLinkerItem[] = Array.isArray(rawItems)
+    ? (rawItems as SemanticLinkerItem[])
+    : [];
 
   const title = (resolvedData.title as string) || 'Anlamsal İlişki Kurma';
   const instruction =
     (resolvedData.instruction as string) ||
     'Hedef sözcük ile seçenekler arasındaki anlamsal bağı inceleyerek doğru seçeneği işaretleyiniz.';
   const pedagogicalNote = (resolvedData.pedagogicalNote as string) || '';
-
-  const columns = items.length > 6 ? 2 : 1;
+  const difficulty = (resolvedData.difficulty as string) || 'Orta';
+  const columns =
+    Number(resolvedData.columns) === 1
+      ? 1
+      : Number(resolvedData.columns) === 2
+      ? 2
+      : items.length > 6
+      ? 2
+      : 1;
+  const showRelationBadge = resolvedData.showRelationBadge !== false;
+  const showAnswerKey = Boolean(resolvedData.showAnswerKey);
+  const includeSelfEval = resolvedData.includeSelfEval !== false;
 
   return (
-    <div className="w-full h-full p-6 print:p-4 flex flex-col justify-between bg-white font-['Lexend'] text-zinc-900 select-none">
-      {/* Üst Başlık ve Yönerge */}
-      <div className="border-b-2 border-dashed border-zinc-200 pb-3 mb-4 shrink-0">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shadow-sm print:hidden">
-              <i className="fa-solid fa-link text-lg"></i>
+    <div
+      className="w-full font-lexend text-slate-900 space-y-3.5 print:space-y-2.5"
+      style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}
+    >
+      {/* Premium Header */}
+      <div className="rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 p-4 space-y-2.5 break-inside-avoid">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xl shrink-0 shadow-sm">
+              🔗
             </div>
             <div>
-              <h1 className="text-xl print:text-base font-black text-zinc-800 tracking-tight uppercase">
+              <h2 className="text-lg font-extrabold tracking-tight text-slate-900 leading-tight">
                 {title}
-              </h1>
-              <p className="text-xs print:text-[10px] text-zinc-600 font-medium mt-0.5 leading-snug">
-                {instruction}
-              </p>
+              </h2>
+              <p className="text-xs text-slate-700 mt-1 leading-relaxed">{instruction}</p>
             </div>
           </div>
-          <div className="hidden sm:flex print:flex flex-col items-end text-[10px] font-semibold text-zinc-400">
-            <span>Tarih: ___ / ___ / 202_</span>
-            <span>Adı Soyadı: __________________</span>
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-600 text-white">
+              {difficulty}
+            </span>
+            <span className="text-[10px] font-semibold text-indigo-900">
+              {items.length} Soru
+            </span>
           </div>
         </div>
 
-        {/* Öğretmen / Pedagojik Not */}
-        {pedagogicalNote && (
-          <div className="mt-2.5 px-3 py-1.5 bg-amber-50/80 border border-amber-200 rounded-xl text-[10px] print:text-[8px] text-amber-900 flex items-start gap-2">
-            <i className="fa-solid fa-lightbulb text-amber-600 mt-0.5 shrink-0"></i>
-            <span className="font-medium leading-relaxed">
-              <strong className="font-bold">Öğretmen Notu:</strong> {pedagogicalNote}
-            </span>
+        {/* Öğrenci Bilgi Şeridi */}
+        <div className="grid grid-cols-3 gap-4 pt-2 border-t border-indigo-200 text-[11px] text-slate-700">
+          <div className="flex items-end gap-1.5">
+            <span className="font-bold whitespace-nowrap">Ad Soyad:</span>
+            <span className="flex-1 border-b border-dashed border-slate-400 h-4" />
           </div>
-        )}
+          <div className="flex items-end gap-1.5">
+            <span className="font-bold whitespace-nowrap">Sınıf:</span>
+            <span className="flex-1 border-b border-dashed border-slate-400 h-4" />
+          </div>
+          <div className="flex items-end gap-1.5">
+            <span className="font-bold whitespace-nowrap">Tarih:</span>
+            <span className="flex-1 border-b border-dashed border-slate-400 h-4" />
+          </div>
+        </div>
       </div>
 
-      {/* Soru Grid Alanı */}
+      {/* Soru Izgarası */}
       <div
-        className={`grid ${
-          columns === 2 ? 'grid-cols-2 gap-3.5 print:gap-2' : 'grid-cols-1 gap-3 print:gap-2'
-        } flex-1 content-start`}
+        className={`grid gap-3 print:gap-2 ${
+          columns === 2 ? 'grid-cols-2' : 'grid-cols-1'
+        }`}
       >
         {items.map((item, idx) => {
           const isNegated = Boolean(item.isNegated);
@@ -68,59 +103,59 @@ export const SemanticLinkerSheet: React.FC<SemanticLinkerSheetProps> = ({ data }
           return (
             <div
               key={item.id || `item-${idx}`}
-              className="rounded-2xl border-2 border-zinc-100 bg-zinc-50/40 p-3 print:p-2.5 flex flex-col justify-between shadow-xs hover:border-indigo-200 transition-colors break-inside-avoid"
+              className="rounded-2xl border-2 border-slate-300 bg-white p-3 print:p-2.5 flex flex-col justify-between break-inside-avoid shadow-sm"
             >
-              {/* Soru Başlık Şeridi */}
-              <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-zinc-100">
+              <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-200">
                 <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-lg bg-zinc-900 text-white flex items-center justify-center text-[10px] font-black shrink-0">
+                  <span className="w-6 h-6 rounded-lg bg-slate-900 text-white flex items-center justify-center text-[11px] font-black shrink-0">
                     {idx + 1}
                   </span>
-                  <span
-                    className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                      isNegated
-                        ? 'bg-rose-100 text-rose-700 border border-rose-200'
-                        : 'bg-indigo-100 text-indigo-700 border border-indigo-200'
-                    }`}
-                  >
-                    {isNegated ? 'İlişkili Değildir' : 'İlişkilidir'}
-                  </span>
-                </div>
-                <span className="text-[9px] font-bold text-zinc-300 print:text-zinc-400">
-                  #{idx + 1}
-                </span>
-              </div>
-
-              {/* Soru Kökü */}
-              <div className="mb-3">
-                <p className="text-xs print:text-[11px] font-bold text-zinc-800 leading-snug">
-                  <span className="px-1.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-900 font-extrabold underline decoration-indigo-300 underline-offset-2">
-                    {item.targetWord}
-                  </span>{' '}
-                  sözcüğü aşağıdakilerden hangisiyle{' '}
-                  {isNegated ? (
-                    <span className="text-rose-700 font-black underline decoration-rose-300 underline-offset-2">
-                      ilişkili değildir?
+                  {showRelationBadge && (
+                    <span
+                      className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider border ${
+                        isNegated
+                          ? 'bg-rose-50 text-rose-800 border-rose-200'
+                          : 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                      }`}
+                    >
+                      {isNegated ? 'İlişkili Değildir' : 'İlişkilidir'}
                     </span>
-                  ) : (
-                    <span className="text-indigo-900 font-black">ilişkilidir?</span>
                   )}
-                </p>
+                </div>
+                {showRelationBadge && item.category && (
+                  <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">
+                    {CATEGORY_LABELS[item.category] || item.category}
+                  </span>
+                )}
               </div>
 
-              {/* Seçenekler (Öğrenci Kâğıdında Doğru Cevap Gizlidir - Sıfır Sızıntı) */}
-              <div className="grid grid-cols-3 gap-2 mt-auto">
+              <p className="text-xs print:text-[11px] font-bold text-slate-900 leading-snug mb-2.5">
+                <span className="px-1.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-900 font-black">
+                  {item.targetWord}
+                </span>{' '}
+                sözcüğü hangisiyle{' '}
+                {isNegated ? (
+                  <span className="text-rose-700 font-black underline decoration-rose-300 underline-offset-2">
+                    ilişkili değildir?
+                  </span>
+                ) : (
+                  <span className="text-indigo-900 font-black">ilişkilidir?</span>
+                )}
+              </p>
+
+              {/* Seçenekler — Öğrenci kâğıdında doğru cevap gizli */}
+              <div className="grid grid-cols-3 gap-1.5 mt-auto">
                 {options.map((opt, oIdx) => {
-                  const letter = String.fromCharCode(65 + oIdx); // A, B, C
+                  const letter = String.fromCharCode(65 + oIdx);
                   return (
                     <div
                       key={opt.id || `opt-${oIdx}`}
-                      className="group flex items-center gap-2 p-2 rounded-xl bg-white border border-zinc-200 hover:border-indigo-300 transition-all cursor-pointer shadow-2xs"
+                      className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-slate-50 border border-slate-300"
                     >
-                      <div className="w-5 h-5 rounded-full border-2 border-zinc-300 group-hover:border-indigo-500 flex items-center justify-center text-[10px] font-black text-zinc-600 group-hover:text-indigo-600 shrink-0 bg-zinc-50">
+                      <span className="w-5 h-5 rounded-full border-2 border-slate-500 bg-white flex items-center justify-center text-[10px] font-black text-slate-800 shrink-0">
                         {letter}
-                      </div>
-                      <span className="text-[11px] print:text-[9.5px] font-bold text-zinc-700 leading-tight truncate">
+                      </span>
+                      <span className="text-[10.5px] font-bold text-slate-800 leading-tight">
                         {opt.label}
                       </span>
                     </div>
@@ -132,23 +167,59 @@ export const SemanticLinkerSheet: React.FC<SemanticLinkerSheetProps> = ({ data }
         })}
       </div>
 
-      {/* Alt Değerlendirme & Bilgi Bandı */}
-      <div className="mt-4 pt-3 border-t-2 border-zinc-100 flex items-center justify-between text-[10px] text-zinc-500 shrink-0">
-        <div className="flex items-center gap-2 font-bold tracking-wider text-zinc-400 uppercase text-[9px]">
-          <span className="w-2 h-2 rounded-full bg-indigo-500 inline-block"></span>
-          <span>bdmind Özel Eğitim & Bilişsel Gelişim</span>
+      {/* Öğretmen Cevap Anahtarı */}
+      {showAnswerKey && items.length > 0 && (
+        <div className="rounded-xl border border-dashed border-slate-400 bg-slate-50 px-3 py-1.5 flex items-center justify-between text-[10px] text-slate-600 break-inside-avoid">
+          <span className="font-bold text-slate-800 uppercase tracking-wider">Cevap Anahtarı:</span>
+          <div className="flex items-center gap-3 font-mono font-bold flex-wrap">
+            {items.map((item, i) => {
+              const correctIdx = item.options.findIndex(
+                (o) => o.isCorrect || o.id === item.correctAnswerId
+              );
+              const letter = correctIdx >= 0 ? String.fromCharCode(65 + correctIdx) : '?';
+              return (
+                <span key={item.id || i}>
+                  {i + 1}:{letter}
+                </span>
+              );
+            })}
+          </div>
         </div>
-        <div className="flex items-center gap-4 text-[10px] font-black">
-          <div className="px-2.5 py-1 bg-zinc-100 rounded-lg border border-zinc-200">
-            Doğru: <span className="text-zinc-400">____</span>
-          </div>
-          <div className="px-2.5 py-1 bg-zinc-100 rounded-lg border border-zinc-200">
-            Yanlış: <span className="text-zinc-400">____</span>
-          </div>
-          <div className="px-2.5 py-1 bg-indigo-50 rounded-lg border border-indigo-200 text-indigo-700">
-            Puan: <span className="text-indigo-300">____</span>
+      )}
+
+      {/* Skor Şeridi + Öz Değerlendirme + Öğretmen Notu */}
+      <div className="space-y-2 break-inside-avoid">
+        <div className="flex items-center justify-between rounded-xl border border-slate-300 bg-white px-4 py-2 text-[11px] font-bold">
+          <span>Değerlendirme Özeti</span>
+          <div className="flex items-center gap-4">
+            <span>Doğru: ____</span>
+            <span>Yanlış: ____</span>
+            <span className="text-indigo-700">Puan: ____ / 100</span>
           </div>
         </div>
+
+        {includeSelfEval && (
+          <div className="rounded-xl border border-slate-300 bg-white px-4 py-2 flex items-center justify-between text-xs">
+            <span className="font-bold text-slate-800">Kelimeler arası bağı kurmak nasıldı?</span>
+            <div className="flex items-center gap-4 text-[11px] font-medium text-slate-700">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-4 h-4 rounded-full border border-slate-400 inline-block" /> 😊 Çok Rahat
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-4 h-4 rounded-full border border-slate-400 inline-block" /> 😐 İpucuyla Yaptım
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-4 h-4 rounded-full border border-slate-400 inline-block" /> 💪 Tekrar Deneyeceğim
+              </span>
+            </div>
+          </div>
+        )}
+
+        {pedagogicalNote && (
+          <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
+            <strong className="font-bold text-slate-900">Öğretmen Notu:</strong> {pedagogicalNote}
+          </div>
+        )}
       </div>
     </div>
   );

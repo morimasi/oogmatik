@@ -2,145 +2,181 @@ import React from 'react';
 import { LetterConnectData } from '../types';
 
 interface LetterConnectSheetProps {
-  data: LetterConnectData;
-}
-
-function shuffle<T>(array: T[]): T[] {
-  const arr = [...array];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
+  data: LetterConnectData & Record<string, unknown>;
 }
 
 export const LetterConnectSheet: React.FC<LetterConnectSheetProps> = ({ data }) => {
   const {
+    title = 'Harf Bağlama',
     instruction,
+    pedagogicalNote,
     items = [],
     difficulty = 'Orta',
     activityMode = 'standard',
-    fontSize = 10,
-    primaryColor = '#4f46e5',
-    secondaryColor = '#ec4899'
-  } = data || {};
+    includeTraceBox = true,
+    showAnswerKey = false,
+    includeSelfEval = true,
+  } = (data || {}) as Record<string, any>;
 
-  // Kızlım modu için renkler
-  const isGirlMode = activityMode === 'girl';
-  const iconColor = isGirlMode ? '#ec4899' : primaryColor;
+  const isMono = activityMode === 'mono';
+  const isPastel = activityMode === 'pastel' || activityMode === 'girl';
+  const accent = isMono ? '#0F172A' : isPastel ? '#DB2777' : '#4F46E5';
+  const softBg = isMono ? '#F8FAFC' : isPastel ? '#FDF2F8' : '#EEF2FF';
+  const boxSize = items.length >= 11 ? 'h-9 w-12 text-lg' : items.length >= 9 ? 'h-10 w-14 text-xl' : 'h-11 w-14 text-2xl';
 
   return (
     <div
-      className="w-full font-lexend text-[#1a1a2e] bg-white flex flex-col"
-      style={{
-        width: '100%',
-        minHeight: 'auto',
-        paddingTop: '4mm',
-        paddingBottom: '2mm',
-        paddingLeft: 0,
-        paddingRight: 0,
-        fontSize: `${fontSize}pt`,
-        lineHeight: 1.4
-      }}
+      className="w-full font-lexend text-slate-900 space-y-3.5 print:space-y-2.5"
+      style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}
     >
-      {/* Premium Başlık Header */}
-      <div className="flex items-center justify-between mb-6 pb-3 border-b-2 relative" style={{ borderColor: `${iconColor}15` }}>
-        <div className="flex items-center gap-3">
-          <div
-            className="w-9 h-9 rounded-xl flex items-center justify-center"
-            style={{ backgroundColor: `${iconColor}10`, borderColor: `${iconColor}25`, borderWidth: 1 }}
-          >
-            <i
-              className="fa-solid fa-link text-xl"
-              style={{ color: iconColor }}
-            />
-          </div>
-          <div>
-            <h1
-              className="text-xl font-black uppercase tracking-tighter bg-gradient-to-r bg-clip-text text-transparent"
-              style={{ backgroundImage: `linear-gradient(to right, ${primaryColor}, ${secondaryColor})` }}
+      {/* Premium Header */}
+      <div
+        className="rounded-2xl border-2 p-4 space-y-2.5 break-inside-avoid"
+        style={{ borderColor: accent, backgroundColor: softBg }}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div
+              className="w-11 h-11 rounded-xl text-white flex items-center justify-center text-xl shrink-0 shadow-sm"
+              style={{ backgroundColor: accent }}
             >
-              {isGirlMode ? 'Prenses Harf Bağlama' : 'Harf Bağlama'}
-            </h1>
-            <p className="text-[8pt] font-bold uppercase tracking-widest mt-0.5" style={{ color: `${iconColor}99` }}>
-              {isGirlMode ? 'Sihirli Kelime Dünyası' : 'Görsel Algı & Eşleştirme Motoru'}
-            </p>
+              🔗
+            </div>
+            <div>
+              <h2 className="text-lg font-extrabold tracking-tight text-slate-900 leading-tight">
+                {title}
+              </h2>
+              <p className="text-xs text-slate-700 mt-1 leading-relaxed">{instruction}</p>
+            </div>
+          </div>
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            <span
+              className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full text-white"
+              style={{ backgroundColor: accent }}
+            >
+              {difficulty}
+            </span>
+            <span className="text-[10px] font-semibold text-slate-600">
+              {items.length} Eşleştirme
+            </span>
           </div>
         </div>
-        <div className="px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200">
-          <span className="text-[8pt] font-black text-slate-500 uppercase tracking-widest">
-            SEVİYE: {difficulty}
-          </span>
+
+        {/* Öğrenci Bilgi Şeridi */}
+        <div className="grid grid-cols-3 gap-4 pt-2 border-t border-slate-300/70 text-[11px] text-slate-700">
+          <div className="flex items-end gap-1.5">
+            <span className="font-bold whitespace-nowrap">Ad Soyad:</span>
+            <span className="flex-1 border-b border-dashed border-slate-400 h-4" />
+          </div>
+          <div className="flex items-end gap-1.5">
+            <span className="font-bold whitespace-nowrap">Sınıf:</span>
+            <span className="flex-1 border-b border-dashed border-slate-400 h-4" />
+          </div>
+          <div className="flex items-end gap-1.5">
+            <span className="font-bold whitespace-nowrap">Tarih:</span>
+            <span className="flex-1 border-b border-dashed border-slate-400 h-4" />
+          </div>
         </div>
       </div>
 
-      {/* Modern Yönerge Box */}
-      {instruction && (
-        <div
-          className="relative overflow-hidden mb-6 p-3.5 rounded-2xl"
-          style={{
-            background: isGirlMode
-              ? 'linear-gradient(to right, #fdf2f8, #faf5ff)'
-              : `linear-gradient(to right, ${primaryColor}05, ${secondaryColor}05)`,
-            borderColor: isGirlMode ? '#fce7f3' : `${primaryColor}10`,
-            borderWidth: 1
-          }}
-        >
-          <div className="absolute top-0 right-0 p-3 opacity-5">
-            <i className="fa-solid fa-circle-info text-5xl" style={{ color: iconColor }} />
+      {/* Ana İki Sütunlu Eşleştirme Platformu (Deterministik Sıra) */}
+      <div className="rounded-2xl border-2 border-slate-300 bg-white px-8 py-4 break-inside-avoid shadow-sm">
+        <div className="grid grid-cols-[1fr_110px_1fr] items-center mb-2 pb-1.5 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-widest text-slate-500">
+          <span className="text-center">1. Sütun</span>
+          <span className="text-center">Çizgi Çiz</span>
+          <span className="text-center">2. Sütun</span>
+        </div>
+
+        <div className="space-y-2.5">
+          {items.map((item: any, idx: number) => (
+            <div key={item.id || idx} className="grid grid-cols-[1fr_110px_1fr] items-center">
+              {/* Sol Kutu */}
+              <div className="flex items-center justify-end gap-3">
+                <span className="text-[10px] font-black text-slate-400 w-5 text-right">{idx + 1}.</span>
+                <div
+                  className={`${boxSize} rounded-xl border-2 bg-white flex items-center justify-center font-black shadow-sm`}
+                  style={{ borderColor: accent, color: accent }}
+                >
+                  {item.leftItem}
+                </div>
+                <div
+                  className="w-4 h-4 rounded-full border-2 bg-white"
+                  style={{ borderColor: accent }}
+                />
+              </div>
+
+              {/* Çizim Koridoru */}
+              <div className="h-full flex items-center justify-center">
+                <div className="w-full border-b border-dotted border-slate-200" />
+              </div>
+
+              {/* Sağ Kutu */}
+              <div className="flex items-center justify-start gap-3">
+                <div className="w-4 h-4 rounded-full border-2 border-slate-500 bg-white" />
+                <div className={`${boxSize} rounded-xl border-2 border-slate-400 bg-slate-50 flex items-center justify-center font-black text-slate-900 shadow-sm`}>
+                  {item.rightItem}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Alt Yazma / Kopyalama Kutusu */}
+      {includeTraceBox && (
+        <div className="rounded-2xl border-2 border-dashed border-slate-400 bg-slate-50/70 p-3 space-y-2 break-inside-avoid">
+          <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-800">
+            ✏️ Pekiştirme: Eşleştirdiğin 4 harf çiftini yan yana yaz (Örnek: A - a)
           </div>
-          <div className="flex items-start gap-2.5 relative z-10">
-            <i className="fa-solid fa-quote-left mt-1" style={{ color: iconColor }} />
-            <p className="text-[10pt] font-bold text-slate-700 leading-relaxed">
-              {instruction}
-            </p>
+          <div className="grid grid-cols-4 gap-2">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="h-10 rounded-xl border border-slate-300 bg-white flex items-end justify-center pb-1.5 text-[10px] text-slate-300 font-bold">
+                _____ - _____
+              </div>
+            ))}
           </div>
         </div>
       )}
 
-      {/* Ana Etkinlik Alanı: İki Sütunlu Bağlantı Platformu */}
-      <div className="flex-1 flex justify-around items-start px-6 py-4 relative">
-        {/* Dekoratif orta çizgi (arka plan) */}
-        <div className="absolute inset-y-4 left-1/2 w-0.5 border-r-2 border-dashed -translate-x-1/2" style={{ borderColor: `${iconColor}15` }} />
-
-        {/* Sol Sütun: Büyük Harfler */}
-        <div className="flex flex-col gap-4 w-1/3">
-          {items.map((item) => (
-            <div key={`left-${item.id}`} className="flex items-center justify-between group">
-              <div
-                className="w-14 h-14 rounded-xl bg-white flex items-center justify-center shadow-sm transition-colors"
-                style={{ borderColor: `${iconColor}25`, borderWidth: 2 }}
-              >
-                <span
-                  className="text-2xl font-black"
-                  style={{ color: iconColor }}
-                >
-                  {item.leftItem}
-                </span>
-              </div>
-              {/* Bağlantı Noktası */}
-              <div className="w-3.5 h-3.5 rounded-full border-2 border-white" style={{ backgroundColor: `${iconColor}20` }} />
-            </div>
-          ))}
+      {/* Öğretmen Cevap Anahtarı */}
+      {showAnswerKey && (
+        <div className="rounded-xl border border-dashed border-slate-400 bg-slate-50 px-3 py-1.5 flex items-center justify-between text-[10px] text-slate-600 break-inside-avoid">
+          <span className="font-bold text-slate-800 uppercase tracking-wider">Cevap Anahtarı:</span>
+          <div className="flex items-center gap-3 font-mono font-bold flex-wrap">
+            {items.map((item: any, idx: number) => (
+              <span key={idx}>
+                {item.leftItem}↔{item.correctTarget || String(item.leftItem).toLocaleLowerCase('tr')}
+              </span>
+            ))}
+          </div>
         </div>
+      )}
 
-        {/* Sağ Sütun: Küçük Harfler - karıştırılmış */}
-        <div className="flex flex-col gap-4 w-1/3">
-          {shuffle(items).map((item) => (
-            <div key={`right-${item.id}`} className="flex items-center justify-between flex-row-reverse group">
-              <div
-                className="w-14 h-14 rounded-xl flex items-center justify-center shadow-sm transition-colors cursor-pointer"
-                style={{ backgroundColor: `${iconColor}05`, borderColor: `${iconColor}20`, borderWidth: 2 }}
-              >
-                <span className="text-2xl font-black text-slate-700">{item.rightItem}</span>
-              </div>
-              {/* Bağlantı Noktası */}
-              <div className="w-3.5 h-3.5 rounded-full border-2 border-white" style={{ backgroundColor: `${iconColor}20` }} />
+      {/* Öz Değerlendirme & Öğretmen Notu */}
+      <div className="space-y-2 break-inside-avoid">
+        {includeSelfEval && (
+          <div className="rounded-xl border border-slate-300 bg-white px-4 py-2 flex items-center justify-between text-xs">
+            <span className="font-bold text-slate-800">Harfleri doğru eşleştirdim mi?</span>
+            <div className="flex items-center gap-4 text-[11px] font-medium text-slate-700">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-4 h-4 rounded-full border border-slate-400 inline-block" /> 😊 Hepsini Buldum
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-4 h-4 rounded-full border border-slate-400 inline-block" /> 😐 Çoğunu Buldum
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-4 h-4 rounded-full border border-slate-400 inline-block" /> 💪 Kontrol Ettim
+              </span>
             </div>
-          ))}
-        </div>
+          </div>
+        )}
+
+        {pedagogicalNote && (
+          <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
+            <strong className="font-bold text-slate-900">Öğretmen Notu:</strong> {pedagogicalNote}
+          </div>
+        )}
       </div>
-
     </div>
   );
 };
