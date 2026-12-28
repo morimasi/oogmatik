@@ -21,8 +21,9 @@ export const generateOfflineVisualEquationScale = async (options: GeneratorOptio
     [`2 × ● = ${s(16)}`, '● = ____'],
   ];
 
-  if (includeInequality) {
-    baseRows[baseRows.length - 1] = [`● + ${s(4)} > ${s(10)} (En küçük tam sayı)`, '● = ____'];
+  const rows = baseRows.slice(0, count);
+  if (includeInequality && rows.length > 0) {
+    rows[rows.length - 1] = [`● + ${s(4)} > ${s(10)} (En küçük tam sayı)`, '● = ____'];
   }
 
   return buildCompactWorksheet({
@@ -33,7 +34,7 @@ export const generateOfflineVisualEquationScale = async (options: GeneratorOptio
     targetSkills: ['Cebirsel Düşünme', 'Eşitlik Kavramı', 'Mantıksal Çıkarım'],
     blocks: [
       { type: 'header', content: { title: 'Görsel Terazi & Denklem Dengesi', subtitle: `Zorluk: ${difficulty} · Maks: ${maxWeight}` } },
-      { type: 'table', content: { headers: ['Denge Denklemi', 'Bilinmeyen Değer'], rows: baseRows.slice(0, count) } },
+      { type: 'table', content: { headers: ['Denge Denklemi', 'Bilinmeyen Değer'], rows } },
     ],
   });
 };
