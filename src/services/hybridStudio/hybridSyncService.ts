@@ -43,23 +43,48 @@ const originOf = (object: HybridObjectSpec): string => object.hxOrigin ?? USER_O
 const numeric = (value: unknown, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 
-/** A4 dışına taşan kullanıcı nesnelerini sayfa içine çeker. */
+const scaledExtent = (
+  object: HybridObjectSpec,
+  sizeKey: 'width' | 'height',
+  scaleKey: 'scaleX' | 'scaleY',
+  fallback: number
+): number => {
+  const scale = Math.abs(numeric(object[scaleKey], 1)) || 1;
+  const rawSize = object[sizeKey];
+  if (typeof rawSize === 'number' && Number.isFinite(rawSize) && rawSize > 0) {
+    return rawSize * scale;
+  }
+  const radius = object.radius;
+  if (typeof radius === 'number' && Number.isFinite(radius) && radius > 0) {
+    return radius * 2 * scale;
+  }
+  const rAxis = sizeKey === 'width' ? object.rx : object.ry;
+  if (typeof rAxis === 'number' && Number.isFinite(rAxis) && rAxis > 0) {
+    return rAxis * 2 * scale;
+  }
+  return fallback;
+};
+
+/** A4 dışına taşan kullanıcı nesnelerini kendi boyutunu dikkate alarak sayfa içine çeker. */
 export const clampUserObjects = (
   objects: HybridObjectSpec[]
 ): { objects: HybridObjectSpec[]; clamped: number } => {
   let clamped = 0;
+  const margin = 8;
   const next = objects.map((object) => {
     const left = numeric(object.left, 0);
     const top = numeric(object.top, 0);
-    const minLeft = 8;
-    const maxLeft = A4_WIDTH - 48;
-    const minTop = 8;
-    const maxTop = A4_HEIGHT - 48;
+    const objWidth = Math.min(A4_WIDTH - margin * 2, scaledExtent(object, 'width', 'scaleX', 48));
+    const objHeight = Math.min(A4_HEIGHT - margin * 2, scaledExtent(object, 'height', 'scaleY', 48));
+    const minLeft = margin;
+    const maxLeft = Math.max(minLeft, A4_WIDTH - margin - objWidth);
+    const minTop = margin;
+    const maxTop = Math.max(minTop, A4_HEIGHT - margin - objHeight);
     const nextLeft = Math.min(maxLeft, Math.max(minLeft, left));
     const nextTop = Math.min(maxTop, Math.max(minTop, top));
     if (nextLeft !== left || nextTop !== top) {
       clamped += 1;
-      return { ...object, left: nextLeft, top: nextTop };
+      return { ...object, left: Math.round(nextLeft * 100) / 100, top: Math.round(nextTop * 100) / 100 };
     }
     return object;
   });

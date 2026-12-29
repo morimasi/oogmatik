@@ -44,24 +44,50 @@ const AUTOSAVE_DELAY = 900;
 
 const scopeOf = (activityType: string): string => `${DRAFT_SCOPE_PREFIX}:${activityType}`;
 
-/** Önizleme sayfaları boyanana kadar bekler (birebir yakalama için). */
-const waitForWorksheetPages = async (
+/** Önizleme sayfalarını MutationObserver ile DOM'a düştüğü anda yakalar (birebir mod için). */
+const queryWorksheetPages = (maxPages: number): HTMLElement[] => {
+  const scoped = Array.from(
+    document.querySelectorAll<HTMLElement>("[data-worksheet-content='true'] .worksheet-page")
+  );
+  const pool = scoped.length
+    ? scoped
+    : Array.from(document.querySelectorAll<HTMLElement>('.worksheet-page'));
+  return pool.slice(0, Math.max(1, maxPages));
+};
+
+const waitForWorksheetPages = (
   maxPages: number,
-  timeoutMs = 2500
+  timeoutMs = 5000
 ): Promise<HTMLElement[]> => {
-  const started = Date.now();
-  while (Date.now() - started < timeoutMs) {
-    const scoped = Array.from(
-      document.querySelectorAll<HTMLElement>("[data-worksheet-content='true'] .worksheet-page")
-    );
-    const pool = scoped.length
-      ? scoped
-      : Array.from(document.querySelectorAll<HTMLElement>('.worksheet-page'));
-    const elements = pool.slice(0, Math.max(1, maxPages));
-    if (elements.length) return elements;
-    await new Promise((resolve) => window.setTimeout(resolve, 120));
-  }
-  return [];
+  if (typeof document === 'undefined') return Promise.resolve([]);
+  const immediate = queryWorksheetPages(maxPages);
+  if (immediate.length) return Promise.resolve(immediate);
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let observer: MutationObserver | null = null;
+    let timer: number | null = null;
+
+    const finish = (elements: HTMLElement[]) => {
+      if (settled) return;
+      settled = true;
+      observer?.disconnect();
+      if (timer !== null) window.clearTimeout(timer);
+      resolve(elements);
+    };
+
+    if (typeof MutationObserver !== 'undefined') {
+      observer = new MutationObserver(() => {
+        const found = queryWorksheetPages(maxPages);
+        if (found.length) finish(found);
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+
+    timer = window.setTimeout(() => {
+      finish(queryWorksheetPages(maxPages));
+    }, timeoutMs);
+  });
 };
 
 export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
@@ -114,6 +140,7 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
   });
   const [revision, setRevision] = React.useState(0);
   const [captureNonce, setCaptureNonce] = React.useState(0);
+  const [captureFailed, setCaptureFailed] = React.useState(false);
   const [message, setMessage] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
 
@@ -210,8 +237,9 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
         if (!isCurrentCapture()) return;
         if (!elements.length) {
           failedCaptureSigRef.current = captureSignature;
+          setCaptureFailed(true);
           setMessage(
-            'Birebir görünüm için çalışma kâğıdı sayfası bulunamadı. "Vektör" moduna geçerek düzenlemeye devam edebilirsiniz.'
+            'Birebir görünüm için çalışma kâğıdı sayfası bulunamadı. "Tekrar yakala" veya "Vektör" modunu kullanabilirsiniz.'
           );
           return;
         }
@@ -223,10 +251,12 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
         if (!isCurrentCapture()) return;
         if (!specs.length) {
           failedCaptureSigRef.current = captureSignature;
-          setMessage('Birebir görünüm yakalanamadı; "Vektör" modunu kullanabilirsiniz.');
+          setCaptureFailed(true);
+          setMessage('Birebir görünüm yakalanamadı; "Tekrar yakala" veya "Vektör" modunu kullanabilirsiniz.');
           return;
         }
         failedCaptureSigRef.current = null;
+        setCaptureFailed(false);
         const next = attachBackgroundSpecs(docRef.current, specs);
         docRef.current = next;
         setDoc(next);
@@ -277,6 +307,7 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
 
   const refreshGeneratorLayer = React.useCallback(() => {
     failedCaptureSigRef.current = null;
+    setCaptureFailed(false);
     if (renderMode === 'fidelity') {
       // Birebir modda "yenile" = gerçek sayfaları yeniden yakala.
       const detached = detachBackgroundSpecs(docRef.current);
@@ -431,13 +462,34 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
       </header>
 
       {message && (
-        <p
+        <div
           role="status"
           aria-live="polite"
-          className="no-print border-b border-[var(--border-color)] bg-[var(--surface-glass)] px-3 py-1.5 text-[9px] font-bold text-[var(--text-secondary)]"
+          className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] bg-[var(--surface-glass)] px-3 py-1.5 text-[9px] font-bold text-[var(--text-secondary)]"
         >
-          {message}
-        </p>
+          <span>{message}</span>
+          {captureFailed && renderMode === 'fidelity' && (
+            <span className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={refreshGeneratorLayer}
+                className="rounded-md border border-[var(--border-color)] bg-[var(--bg-paper)] px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-[var(--text-primary)] hover:border-[var(--accent-color)] hover:text-[var(--accent-color)]"
+              >
+                Tekrar Yakala
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCaptureFailed(false);
+                  setRenderMode('vector');
+                }}
+                className="rounded-md bg-indigo-600 px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-white hover:bg-indigo-700"
+              >
+                Vektör Moduna Geç
+              </button>
+            </span>
+          )}
+        </div>
       )}
 
       {built.notes.length > 0 && (

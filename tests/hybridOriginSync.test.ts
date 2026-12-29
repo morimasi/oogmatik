@@ -153,11 +153,23 @@ describe('Hibrit senkronizasyon — kaynak etiketleri', () => {
     expect(stats.keptBackground).toBe(0);
   });
 
-  it('A4 dışına taşan kullanıcı nesnesini sayfa içine çeker', () => {
+  it('A4 dışına taşan kullanıcı nesnesini kendi boyutunu dikkate alarak sayfa içine çeker', () => {
     const { objects, clamped } = clampUserObjects([userObject('u3', -120, A4_HEIGHT + 400)]);
     expect(clamped).toBe(1);
     expect(objects[0].left).toBeGreaterThanOrEqual(8);
-    expect(objects[0].top).toBeLessThan(A4_HEIGHT);
+    expect(objects[0].top).toBeLessThanOrEqual(A4_HEIGHT - 8 - 60);
+
+    const wideScaled: HybridObjectSpec = {
+      ...userObject('u4', A4_WIDTH - 40, A4_HEIGHT - 40),
+      width: 200,
+      height: 100,
+      scaleX: 1.5,
+      scaleY: 2,
+    };
+    const res = clampUserObjects([wideScaled]);
+    expect(res.clamped).toBe(1);
+    expect(res.objects[0].left).toBe(A4_WIDTH - 8 - 300);
+    expect(res.objects[0].top).toBe(A4_HEIGHT - 8 - 200);
   });
 
   it('imza değişimini doğru bildirir', () => {
