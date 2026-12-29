@@ -25,6 +25,8 @@ import {
   stripScalesAndTransforms,
   pixelLockElement,
   onCloneForCapture,
+  uniquifySvgIds,
+  prepareClonedImagesForPrint,
 } from './CaptureEngine';
 import {
   buildExportPages,
@@ -115,6 +117,7 @@ const buildCapturedPrintOverlay = (
       'page-break-inside:avoid;break-inside:avoid;';
 
     const img = document.createElement('img');
+    img.className = 'print-captured-page-img';
     img.src = url;
     img.alt = 'print-page';
     img.style.cssText =
@@ -272,6 +275,10 @@ export const print = async (
     });
 
     clone.classList.remove('hidden', 'invisible', 'opacity-0', 'd-none');
+    // Gizli orijinal DOM ile çakışan SVG <defs> ID'lerini benzersizleştir
+    uniquifySvgIds(clone, `bdmprint_p${pageIdx}`);
+    // Tembel (lazy) ve geçişteki görselleri yazdırmaya hazırla
+    prepareClonedImagesForPrint(clone);
     // @page marjı (8mm) tarayıcı tarafından uygulanacağı için klon tam genişlik alır
     CLONE_PRINT_STYLES.forEach(([prop, value]) =>
       clone.style.setProperty(prop, value, 'important')
@@ -309,6 +316,10 @@ export const print = async (
     if ('fonts' in document) {
       await (document as Document & { fonts: FontFaceSet }).fonts.ready;
     }
+
+    // Tüm overlay görsellerinin (lazy, canvas-to-img, uzaktan URL) yüklenip
+    // decode edilmesini bekle; aksi hâlde yazdırma ekranında görseller eksik çıkar.
+    await waitForOverlayImages(overlay);
 
     // Layout'un oturması için kısa bir bekleme
     await new Promise((resolve) => setTimeout(resolve, 400));

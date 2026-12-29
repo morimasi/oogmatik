@@ -152,11 +152,24 @@ export const ensurePrintStyle = (paperSize: PaperSize): void => {
       }
 
       body.printing-mode #print-overlay img {
-        display: block !important;
-        width: 100% !important;
         max-width: 100% !important;
         height: auto !important;
         object-fit: contain !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        print-color-adjust: exact !important;
+        -webkit-print-color-adjust: exact !important;
+      }
+
+      body.printing-mode #print-overlay img.print-captured-page-img {
+        display: block !important;
+        width: 100% !important;
+      }
+
+      body.printing-mode #print-overlay svg {
+        visibility: visible !important;
+        opacity: 1 !important;
+        max-width: 100% !important;
         print-color-adjust: exact !important;
         -webkit-print-color-adjust: exact !important;
       }
@@ -276,7 +289,7 @@ export const injectPrintLockCSS = (paperSize: PaperSize, isLandscape: boolean): 
          tablo ve grid konteynerlarını (kullanıcı isteğiyle) koruyoruz.
       */
       .bdmind-print-wrapper, 
-      .bdmind-print-wrapper *:not(.block-table-container):not(.block-grid-container):not(table):not(.grid):not(.worksheet-item):not(.activity-card):not(.question-container):not(.problem-card):not(.operation-card):not(.logic-card):not([data-keep-together="true"]):not(svg) {
+      .bdmind-print-wrapper *:not(.block-table-container):not(.block-grid-container):not(table):not(.grid):not(.worksheet-item):not(.activity-card):not(.question-container):not(.problem-card):not(.operation-card):not(.logic-card):not([data-keep-together="true"]):not(svg):not(svg *):not(img):not(canvas):not(.visual-activity-container):not(.visual-activity-container *) {
         page-break-inside: auto !important;
         break-inside: auto !important;
         page-break-before: auto !important;
@@ -284,6 +297,17 @@ export const injectPrintLockCSS = (paperSize: PaperSize, isLandscape: boolean): 
         overflow: visible !important;
         height: auto !important;
         min-height: 0 !important;
+      }
+
+      .bdmind-print-wrapper svg,
+      .bdmind-print-wrapper img,
+      .bdmind-print-wrapper canvas {
+        visibility: visible !important;
+        opacity: 1 !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        print-color-adjust: exact !important;
+        -webkit-print-color-adjust: exact !important;
       }
 
       .worksheet-item, .activity-card, .question-container, .problem-card, .operation-card, .logic-card, [data-keep-together="true"] {

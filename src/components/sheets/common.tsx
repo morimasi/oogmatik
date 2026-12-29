@@ -586,7 +586,7 @@ export const ImageDisplay = React.memo(
               <img
                 src={imageUrl}
                 alt={description}
-                loading="lazy"
+                loading="eager"
                 className={`w-full h-full object-contain transition-all duration-700 ${isLoading ? 'opacity-0 scale-95 blur-sm' : 'opacity-100 scale-100 blur-0'}`}
                 onLoad={() => setIsLoading(false)}
                 onError={handleError}

@@ -21,6 +21,7 @@
 
 import type { PaperSize } from './types';
 import { PAPER_DIMENSIONS } from './constants';
+import { uniquifySvgIds, prepareClonedImagesForPrint } from './CaptureEngine';
 
 /** 96 DPI — CSS px / mm dönüşümü */
 export const PX_PER_MM = 96 / 25.4;
@@ -345,7 +346,7 @@ const isHiddenForPrint = (el: HTMLElement): boolean => {
 };
 
 const isEmptyVisualWrapper = (el: HTMLElement): boolean => {
-  const tag = el.tagName;
+  const tag = el.tagName.toUpperCase();
   if (
     tag === 'IMG' ||
     tag === 'SVG' ||
@@ -367,6 +368,20 @@ const isEmptyVisualWrapper = (el: HTMLElement): boolean => {
   return true;
 };
 
+const hasVisibleVisualStyle = (cs: CSSStyleDeclaration | null): boolean => {
+  if (!cs) return false;
+  const hasBorder =
+    (parseFloat(cs.borderTopWidth) || 0) > 0 ||
+    (parseFloat(cs.borderBottomWidth) || 0) > 0 ||
+    (parseFloat(cs.borderLeftWidth) || 0) > 0 ||
+    (parseFloat(cs.borderRightWidth) || 0) > 0;
+  if (hasBorder) return true;
+  if (cs.backgroundImage && cs.backgroundImage !== 'none') return true;
+  const bg = (cs.backgroundColor || '').replace(/\s+/g, '').toLowerCase();
+  if (bg && bg !== 'transparent' && bg !== 'rgba(0,0,0,0)') return true;
+  return false;
+};
+
 const pruneEmptyWrappers = (root: HTMLElement): void => {
   const candidates = Array.from(
     root.querySelectorAll<HTMLElement>('div, section, header, footer, aside, nav, ul, ol')
@@ -376,13 +391,8 @@ const pruneEmptyWrappers = (root: HTMLElement): void => {
     if (el.hasAttribute('data-keep-empty') || el.classList.contains('writing-line')) return;
     if (isEmptyVisualWrapper(el)) {
       const cs = typeof window !== 'undefined' ? window.getComputedStyle(el) : null;
-      // Yazma çizgisi/kutusu olarak kullanılan border/background kutularını koru
-      const hasBorder =
-        cs &&
-        ((parseFloat(cs.borderTopWidth) || 0) > 0 ||
-          (parseFloat(cs.borderBottomWidth) || 0) > 0 ||
-          (parseFloat(cs.borderLeftWidth) || 0) > 0);
-      if (!hasBorder) el.remove();
+      // Yazma çizgisi/kutusu, grafik çubuğu, renk bloğu veya arka plan görseli olan kapları koru
+      if (!hasVisibleVisualStyle(cs)) el.remove();
     }
   });
 };
@@ -535,7 +545,38 @@ const releaseOversizedMinimumHeights = (root: HTMLElement, maxHeightPx: number):
   });
 };
 
-/** Canvas bitmap'lerini <img>'e çevirir (klonlarda bitmap kaybolur). */
+/**
+ * Kaynak sayfadaki <canvas> bitmap'lerini klondaki karşılıklarına <img> olarak taşır.
+ * cloneNode(true) canvas içeriğini kopyalamaz; bu yüzden kaynak canvas'tan okunmalıdır.
+ */
+const flattenCanvasesFromSource = (source: HTMLElement, clone: HTMLElement): void => {
+  const srcCanvases = Array.from(source.querySelectorAll('canvas'));
+  const clonedCanvases = Array.from(clone.querySelectorAll('canvas'));
+  srcCanvases.forEach((srcCanvas, idx) => {
+    const targetCanvas = clonedCanvases[idx];
+    if (!targetCanvas || !targetCanvas.parentNode) return;
+    if (!srcCanvas.width || !srcCanvas.height) return;
+    let dataUrl = '';
+    try {
+      dataUrl = srcCanvas.toDataURL('image/png');
+    } catch {
+      return;
+    }
+    if (!dataUrl || dataUrl === 'data:,' || !dataUrl.startsWith('data:')) return;
+    const img = document.createElement('img');
+    img.src = dataUrl;
+    img.alt = '';
+    img.className = targetCanvas.className;
+    img.style.cssText = targetCanvas.style.cssText;
+    img.style.width = `${srcCanvas.width || srcCanvas.clientWidth}px`;
+    img.style.height = `${srcCanvas.height || srcCanvas.clientHeight}px`;
+    img.style.maxWidth = '100%';
+    img.style.objectFit = 'contain';
+    targetCanvas.parentNode.replaceChild(img, targetCanvas);
+  });
+};
+
+/** Canvas bitmap'lerini <img>'e çevirir (yedek güvenlik). */
 const flattenCanvases = (root: HTMLElement): void => {
   const canvases = Array.from(root.querySelectorAll('canvas'));
   canvases.forEach((canvas) => {
@@ -1353,6 +1394,9 @@ export const buildExportPages = (
     try {
       syncFormState(source);
       const clone = source.cloneNode(true) as HTMLElement;
+      flattenCanvasesFromSource(source, clone);
+      prepareClonedImagesForPrint(clone);
+      uniquifySvgIds(clone, `bdmsl_s${sourceIndex}`);
       stripNonPrintContent(clone);
       normalizePageClone(clone, box);
       stage.appendChild(clone);

@@ -149,6 +149,9 @@ export const pixelLockElement = (root: HTMLElement): (() => void) => {
   }> = [];
   const allEls = [root, ...Array.from(root.querySelectorAll('*'))] as HTMLElement[];
   for (const el of allEls) {
+    if (el.namespaceURI === 'http://www.w3.org/2000/svg' && el.tagName.toLowerCase() !== 'svg') {
+      continue;
+    }
     if (!el.style) continue;
     const cs = window.getComputedStyle(el);
     const rect = el.getBoundingClientRect();
@@ -192,6 +195,84 @@ export const hasRenderableContent = (elements: HTMLElement[]): boolean =>
     const layoutHeight = el.getBoundingClientRect().height;
     return textLength > 10 || hasMedia || layoutHeight > 50;
   });
+
+/**
+ * Klonlanmış DOM içindeki tüm <svg> öğelerinin dahili ID'lerini benzersizleştirir.
+ *
+ * Neden gerekli?
+ * Yazdırma/önizleme sırasında orijinal DOM `display: none` ile gizli kalır ve
+ * klon `#print-overlay` içine eklenir. Chromium/WebKit `url(#gradId)`,
+ * `clip-path="url(#clipId)"`, `marker-end="url(#arrowId)"` gibi referansları
+ * dokümandaki İLK eşleşen ID'ye (gizli orijinal `<defs>`) çözer; bu yüzden
+ * SVG gradyanları, ok uçları, maskeler ve kesme yolları baskıda tamamen kaybolur.
+ */
+let svgIdCounter = 0;
+
+export const uniquifySvgIds = (root: HTMLElement, prefix?: string): void => {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  const svgs = Array.from(root.querySelectorAll('svg'));
+  if (svgs.length === 0) return;
+
+  const basePrefix = prefix ?? `bdmprint_${++svgIdCounter}`;
+
+  svgs.forEach((svg, svgIndex) => {
+    const elementsWithId = Array.from(svg.querySelectorAll('[id]'));
+    if (elementsWithId.length === 0) return;
+
+    const idMap = new Map<string, string>();
+    elementsWithId.forEach((el, elIndex) => {
+      const oldId = el.getAttribute('id');
+      if (!oldId) return;
+      const newId = `${basePrefix}_${svgIndex}_${elIndex}_${oldId}`;
+      idMap.set(oldId, newId);
+      el.setAttribute('id', newId);
+    });
+
+    if (idMap.size === 0) return;
+
+    const replaceUrlRefs = (value: string): string => {
+      let updated = value;
+      idMap.forEach((newId, oldId) => {
+        const escaped = oldId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        updated = updated.replace(new RegExp(`url\\(#${escaped}\\)`, 'g'), `url(#${newId})`);
+        if (updated === `#${oldId}`) {
+          updated = `#${newId}`;
+        }
+      });
+      return updated;
+    };
+
+    const allSvgNodes = [svg, ...Array.from(svg.querySelectorAll('*'))];
+    allSvgNodes.forEach((node) => {
+      for (let i = 0; i < node.attributes.length; i += 1) {
+        const attr = node.attributes[i];
+        if (attr.name === 'id') continue;
+        const val = attr.value;
+        if (!val || (!val.includes('url(#') && !val.startsWith('#'))) continue;
+        const replaced = replaceUrlRefs(val);
+        if (replaced !== val) {
+          node.setAttribute(attr.name, replaced);
+        }
+      }
+    });
+  });
+};
+
+/**
+ * Klonlanmış DOM içindeki tembel (`loading="lazy"`) görselleri `eager` yapar
+ * ve geçiş/blur gizleme sınıflarını kaldırır.
+ */
+export const prepareClonedImagesForPrint = (root: HTMLElement): void => {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  const images = Array.from(root.querySelectorAll('img'));
+  images.forEach((img) => {
+    img.setAttribute('loading', 'eager');
+    img.loading = 'eager';
+    img.classList.remove('opacity-0', 'blur-sm', 'scale-95');
+    img.style.setProperty('opacity', '1', 'important');
+    img.style.setProperty('visibility', 'visible', 'important');
+  });
+};
 
 /**
  * Overlay'deki tüm görsellerin yüklenmesini ve decode edilmesini bekler.

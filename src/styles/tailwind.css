@@ -347,11 +347,20 @@
 
     /* WORKSHEET PRINT COLOR ISOLATION — Theme bleed fix for print */
     .worksheet-page,
-    .worksheet-page *,
-    .worksheet-page *::before,
-    .worksheet-page *::after {
+    .worksheet-page *:not(svg):not(svg *):not(img):not(canvas):not([data-preserve-color='true']),
+    .worksheet-page *:not(svg):not(svg *):not(img):not(canvas):not([data-preserve-color='true'])::before,
+    .worksheet-page *:not(svg):not(svg *):not(img):not(canvas):not([data-preserve-color='true'])::after {
       color: #000000 !important;
       background-color: transparent !important;
+    }
+
+    .worksheet-page svg,
+    .worksheet-page img,
+    .worksheet-page canvas {
+      visibility: visible !important;
+      opacity: 1 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
     }
 
     /* Preserve white backgrounds for worksheet pages */

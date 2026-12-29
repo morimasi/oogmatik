@@ -9,7 +9,12 @@
 
 import type { PaperSize } from './types';
 import { PAPER_DIMENSIONS } from './constants';
-import { collectPages, preloadFontsForCapture } from './CaptureEngine';
+import {
+  collectPages,
+  preloadFontsForCapture,
+  uniquifySvgIds,
+  prepareClonedImagesForPrint,
+} from './CaptureEngine';
 import {
   buildExportPages,
   releaseExportStage,
@@ -144,6 +149,8 @@ export const renderPaginatedPreview = async (
 
     // Önizleme, dışa aktarma elemanlarını tüketmemeli → klonla
     const pageEl = exportPage.element.cloneNode(true) as HTMLElement;
+    uniquifySvgIds(pageEl, `bdmprev_p${index}`);
+    prepareClonedImagesForPrint(pageEl);
     pageEl.style.setProperty('width', '100%', 'important');
     pageEl.style.setProperty('max-width', '100%', 'important');
     pageEl.style.setProperty('height', 'auto', 'important');
