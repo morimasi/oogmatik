@@ -196,6 +196,8 @@ export interface TopToolbarProps {
   onExportPng: () => void;
   onExportDocx: () => void;
   onExportSvg: () => void;
+  onExportMarkdown?: () => void;
+  onCopySvg?: () => void;
   onExportJson: () => void;
   onImportJson: (file: File) => void;
   onImportSvg: (file: File) => void;
@@ -258,6 +260,8 @@ export const TopToolbar = ({
   onExportPng,
   onExportDocx,
   onExportSvg,
+  onExportMarkdown,
+  onCopySvg,
   onExportJson,
   onImportJson,
   onImportSvg,
@@ -698,6 +702,28 @@ export const TopToolbar = ({
                       onExportSvg();
                     }}
                   />
+                  {onCopySvg && (
+                    <ExportItem
+                      icon={<Copy size={14} />}
+                      label="SVG panoya kopyala"
+                      hint="Figma / Canva / Illustrator"
+                      onClick={() => {
+                        setExportOpen(false);
+                        onCopySvg();
+                      }}
+                    />
+                  )}
+                  {onExportMarkdown && (
+                    <ExportItem
+                      icon={<FileText size={14} />}
+                      label="Markdown (.md)"
+                      hint="Temiz metin & tablo"
+                      onClick={() => {
+                        setExportOpen(false);
+                        onExportMarkdown();
+                      }}
+                    />
+                  )}
                   {onPrint && (
                     <ExportItem
                       icon={<Printer size={14} />}

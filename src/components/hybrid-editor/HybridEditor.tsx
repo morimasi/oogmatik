@@ -16,6 +16,8 @@ import { ChartDiagramModal } from './components/modals/ChartDiagramModal';
 import { ShortcutsModal } from './components/modals/ShortcutsModal';
 import { WhiteboardMinimap, type MinimapViewport } from './components/WhiteboardMinimap';
 import { CanvasViewportHUD } from './components/CanvasViewportHUD';
+import { PageStrip } from './components/PageStrip';
+import { exportDocumentToMarkdown } from './utils/markdownExport';
 import { importPdfToHybridPages } from './utils/pdfImportService';
 import { useEditorHistory, useEditorShortcuts } from './hooks/useEditorHistory';
 import { useHybridCollaboration } from './hooks/useHybridCollaboration';
@@ -173,6 +175,7 @@ export const HybridEditor = ({
   const [panMode, setPanMode] = React.useState(false);
   const [wheelZoomEnabled, setWheelZoomEnabled] = React.useState(true);
   const [isStagePanning, setIsStagePanning] = React.useState(false);
+  const [readingTint, setReadingTint] = React.useState(false);
 
   const userZoomedRef = React.useRef(false);
   const zoomRef = React.useRef(zoom);
@@ -528,6 +531,19 @@ export const HybridEditor = ({
     );
   };
 
+  const movePage = (pageId: string, direction: 'up' | 'down') => {
+    commitDoc((current) => {
+      const idx = current.pages.findIndex((p) => p.id === pageId);
+      if (idx === -1) return current;
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= current.pages.length) return current;
+      const nextPages = [...current.pages];
+      const [moved] = nextPages.splice(idx, 1);
+      nextPages.splice(targetIdx, 0, moved);
+      return { ...current, pages: nextPages };
+    });
+  };
+
   const fitDocumentZoom = React.useCallback((force = false) => {
     if (force) userZoomedRef.current = false;
     else if (userZoomedRef.current) return;
@@ -757,6 +773,24 @@ export const HybridEditor = ({
       return;
     }
     notify(exportSvgFile(svg, `${docRef.current.title || 'hibrit'}-vektor`));
+  };
+
+  const handleExportMarkdown = () => {
+    notify(exportDocumentToMarkdown(docRef.current));
+  };
+
+  const handleCopySvg = async () => {
+    const svg = activeHandle()?.exportSvg();
+    if (!svg) {
+      setNotice({ kind: 'error', message: 'Panoya kopyalanacak vektör nesnesi yok.' });
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(svg);
+      setNotice({ kind: 'success', message: 'SVG kodu panoya kopyalandı.' });
+    } catch {
+      setNotice({ kind: 'error', message: 'Panoya kopyalama izni alınamadı.' });
+    }
   };
 
   const handleImportSvg = async (file: File) => {
@@ -1103,6 +1137,8 @@ export const HybridEditor = ({
         onExportPng={() => void handleExportPng()}
         onExportDocx={() => void handleExportDocx()}
         onExportSvg={handleExportSvg}
+        onExportMarkdown={handleExportMarkdown}
+        onCopySvg={() => void handleCopySvg()}
         onExportJson={handleExportJson}
         onImportJson={(file) => void handleImportJson(file)}
         onImportSvg={(file) => void handleImportSvg(file)}
@@ -1128,6 +1164,18 @@ export const HybridEditor = ({
           selfColor={collab.selfColor}
           onLeave={() => onCollaborationLeave?.()}
           onCopyLink={() => onCopyRoomLink?.(collaboration.roomId)}
+        />
+      )}
+
+      {!isWhiteboard && (
+        <PageStrip
+          pages={doc.pages}
+          activePageId={activePage.id}
+          onSelectPage={selectPage}
+          onAddPage={addPage}
+          onDuplicatePage={duplicatePage}
+          onDeletePage={deletePage}
+          onMovePage={movePage}
         />
       )}
 
@@ -1202,6 +1250,21 @@ export const HybridEditor = ({
               >
                 <Layers size={12} /> {layers.length}
               </button>
+              {!isWhiteboard && (
+                <button
+                  type="button"
+                  onClick={() => setReadingTint((value) => !value)}
+                  aria-pressed={readingTint}
+                  className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[9px] font-black uppercase tracking-wider transition-colors ${
+                    readingTint
+                      ? 'bg-amber-200/80 text-amber-900'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)]'
+                  }`}
+                  title="Disleksi dostu sıcak krem okuma zeminini aç/kapat (baskıda saf beyaz kalır)"
+                >
+                  Krem
+                </button>
+              )}
               {onSave && (
                 <button
                   type="button"
@@ -1285,7 +1348,9 @@ export const HybridEditor = ({
                         if (element) pageElements.current.set(page.id, element);
                         else pageElements.current.delete(page.id);
                       }}
-                      className={`hybrid-page relative overflow-hidden bg-white text-black shadow-2xl ${
+                      className={`hybrid-page relative overflow-hidden text-black shadow-2xl print:!bg-white ${
+                        readingTint ? 'bg-[#FEF9E7]' : 'bg-white'
+                      } ${
                         isActive ? 'ring-2 ring-[var(--accent-color)]/60' : ''
                       }`}
                       style={{

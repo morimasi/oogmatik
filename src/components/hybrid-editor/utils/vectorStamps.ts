@@ -186,4 +186,41 @@ export const VECTOR_STAMPS: VectorStamp[] = [
   <polygon points="60,10 74,42 108,45 82,68 90,102 60,84 30,102 38,68 12,45 46,42" fill="#FDE68A" stroke="#D97706" stroke-width="3.5" stroke-linejoin="round"/>
 </svg>`,
   },
+  {
+    id: 'sketch-banner',
+    label: 'El Çizimi Başlık Şeridi',
+    category: 'genel',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 76" width="340" height="76">
+  <path d="M14 16 Q170 8 326 15 L322 60 Q168 68 12 61 Z" fill="#EEF2FF" stroke="#4F46E5" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M18 20 Q170 13 320 19 L317 56 Q170 63 17 57 Z" fill="none" stroke="#818CF8" stroke-width="1.2" stroke-dasharray="6 4"/>
+</svg>`,
+  },
+  {
+    id: 'sketch-divider',
+    label: 'El Çizimi Bölüm Ayırıcı',
+    category: 'genel',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 28" width="420" height="28">
+  <path d="M8 15 Q70 7 132 15 T256 15 T380 15 L412 14" fill="none" stroke="#4F46E5" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="210" cy="14" r="5" fill="#F59E0B" stroke="#1E293B" stroke-width="1.8"/>
+</svg>`,
+  },
+  {
+    id: 'sketch-note-card',
+    label: 'El Çizimi Not Kartı',
+    category: 'pedagoji',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <path d="M12 18 Q120 11 228 16 L226 144 Q120 151 10 142 Z" fill="#FFFBEB" stroke="#D97706" stroke-width="2.8" stroke-linejoin="round"/>
+  <rect x="92" y="4" width="56" height="18" rx="4" fill="#FDE68A" fill-opacity="0.85" stroke="#B45309" stroke-width="1.5"/>
+</svg>`,
+  },
+  {
+    id: 'exit-ticket',
+    label: 'Çıkış Bileti Kutusu',
+    category: 'pedagoji',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 120" width="300" height="120">
+  <rect x="8" y="8" width="284" height="104" rx="14" fill="#F8FAFC" stroke="#0D9488" stroke-width="2.5" stroke-dasharray="8 5"/>
+  <line x1="28" y1="52" x2="272" y2="52" stroke="#CBD5E1" stroke-width="1.5"/>
+  <line x1="28" y1="84" x2="272" y2="84" stroke="#CBD5E1" stroke-width="1.5"/>
+</svg>`,
+  },
 ];

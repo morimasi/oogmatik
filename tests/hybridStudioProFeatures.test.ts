@@ -9,6 +9,11 @@ import {
 } from '../src/services/hybridStudio/vectorExportPlan';
 import { HYBRID_TEMPLATES } from '../src/components/hybrid-editor/utils/documentTemplates';
 import { VECTOR_STAMPS } from '../src/components/hybrid-editor/utils/vectorStamps';
+import {
+  documentToMarkdown,
+  jsonContentToMarkdown,
+} from '../src/components/hybrid-editor/utils/markdownExport';
+import { createEmptyDocument } from '../src/components/hybrid-editor/types/editor.types';
 import type { HybridObjectSpec } from '../src/components/hybrid-editor/types/editor.types';
 
 const pageBounds = { left: 0, top: 0, width: 794, height: 1123 };
@@ -181,7 +186,7 @@ describe('HYBRID_TEMPLATES ve VECTOR_STAMPS bütünlüğü', () => {
   });
 
   it('tüm vektör damgaları benzersiz kimliğe ve geçerli SVG içeriğine sahiptir', () => {
-    expect(VECTOR_STAMPS.length).toBeGreaterThanOrEqual(14);
+    expect(VECTOR_STAMPS.length).toBeGreaterThanOrEqual(18);
     const ids = VECTOR_STAMPS.map((stamp) => stamp.id);
     expect(new Set(ids).size).toBe(ids.length);
 
@@ -190,5 +195,68 @@ describe('HYBRID_TEMPLATES ve VECTOR_STAMPS bütünlüğü', () => {
       expect(stamp.svg).toContain('</svg>');
       expect(stamp.label.trim().length).toBeGreaterThan(0);
     });
+  });
+});
+
+describe('markdownExport', () => {
+  it('başlık, vurgu, liste, alıntı ve tabloyu temiz Markdown formatına çevirir', () => {
+    const md = jsonContentToMarkdown({
+      type: 'doc',
+      content: [
+        { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Ders Özeti' }] },
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Bu ' },
+            { type: 'text', text: 'önemli', marks: [{ type: 'bold' }] },
+            { type: 'text', text: ' bir not.' },
+          ],
+        },
+        {
+          type: 'bulletList',
+          content: [
+            { type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Bir' }] }] },
+            { type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'İki' }] }] },
+          ],
+        },
+        {
+          type: 'table',
+          content: [
+            {
+              type: 'tableRow',
+              content: [
+                { type: 'tableHeader', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Soru' }] }] },
+                { type: 'tableHeader', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Cevap' }] }] },
+              ],
+            },
+            {
+              type: 'tableRow',
+              content: [
+                { type: 'tableCell', content: [{ type: 'paragraph', content: [{ type: 'text', text: '2+2' }] }] },
+                { type: 'tableCell', content: [{ type: 'paragraph', content: [{ type: 'text', text: '4' }] }] },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(md).toContain('## Ders Özeti');
+    expect(md).toContain('Bu **önemli** bir not.');
+    expect(md).toContain('- Bir\n- İki');
+    expect(md).toContain('| Soru | Cevap |');
+    expect(md).toContain('| --- | --- |');
+    expect(md).toContain('| 2+2 | 4 |');
+  });
+
+  it('belge başlığı ile tam Markdown çıktısı üretir', () => {
+    const doc = createEmptyDocument('Okuma Çalışması');
+    doc.pages[0].doc = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Merhaba dünya' }] }],
+    };
+    const out = documentToMarkdown(doc);
+    expect(out).toContain('# Okuma Çalışması');
+    expect(out).toContain('Merhaba dünya');
   });
 });
