@@ -24,8 +24,6 @@ import { attachAligningGuidelines } from '../utils/aligningGuidelines';
 import { resolveImageGeometry } from '../utils/imageGeometry';
 import { computeAlignDeltas } from '../utils/objectAlignment';
 import {
-  MAX_ZOOM,
-  MIN_ZOOM,
   clamp,
   type CanvasSnapshot,
   type EditorMode,

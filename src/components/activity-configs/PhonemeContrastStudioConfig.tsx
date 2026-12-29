@@ -2,8 +2,7 @@ import React from 'react';
 import { GeneratorOptions } from '../../types';
 import {
   CompactCounter,
-  CompactToggleGroup,
-  ConfigInput,
+    ConfigInput,
   ConfigSection,
   ConfigSelect,
   ConfigToggleRow,
