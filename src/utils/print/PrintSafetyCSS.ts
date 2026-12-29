@@ -120,7 +120,7 @@ export const PRINT_SAFETY_CSS = `
       padding-bottom: 3.5mm !important;
     }
 
-    .justify-between {
+    .flex-col.justify-between {
       justify-content: flex-start !important;
     }
 

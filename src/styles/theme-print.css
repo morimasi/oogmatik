@@ -201,13 +201,16 @@
   /* === Images & Vector Graphics === */
   img, svg, canvas {
     max-width: 100% !important;
-    height: auto !important;
     visibility: visible !important;
     opacity: 1 !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+
+  img {
+    height: auto !important;
   }
 
   /* === Boşluk Kompaktlaştırma ===

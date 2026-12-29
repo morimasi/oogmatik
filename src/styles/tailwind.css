@@ -580,9 +580,12 @@
     svg,
     img {
       max-width: 100% !important;
-      height: auto !important;
       page-break-inside: avoid !important;
       break-inside: avoid !important;
+    }
+
+    img {
+      height: auto !important;
     }
 
     /* bdmind Premium Layout İzolasyonu (Sayı Dedektifi vb. taşmaları önler) */
