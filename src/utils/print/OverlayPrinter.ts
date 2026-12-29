@@ -493,14 +493,25 @@ export const captureAndPrint = async (
     document.documentElement.className = 'theme-light';
 
     setTimeout(() => {
-      try {
-        window.print();
-      } catch (e: unknown) {
-        logError('Capture print failed', { error: e instanceof Error ? e.message : String(e) });
-      } finally {
+      let cleanupTimer: ReturnType<typeof setTimeout> | null = null;
+      const cleanup = () => {
+        if (cleanupTimer) clearTimeout(cleanupTimer);
         document.documentElement.className = prevTheme;
         document.body.classList.remove('printing-mode', 'print-ink-saver');
-        if (overlay) overlay.innerHTML = '';
+        if (overlay) {
+          overlay.innerHTML = '';
+          overlay.style.display = 'none';
+        }
+        window.removeEventListener('afterprint', cleanup);
+      };
+
+      window.addEventListener('afterprint', cleanup);
+      try {
+        window.print();
+        cleanupTimer = setTimeout(cleanup, 60000);
+      } catch (e: unknown) {
+        logError('Capture print failed', { error: e instanceof Error ? e.message : String(e) });
+        cleanup();
       }
     }, 120);
   } finally {
@@ -517,6 +528,7 @@ export const registerCleanupListeners = (): void => {
   if (typeof window === 'undefined') return;
 
   const cleanup = () => {
+    if (!document.body.classList.contains('printing-mode')) return;
     document.body.classList.remove('printing-mode', 'print-ink-saver');
     const overlay = document.getElementById('print-overlay');
     if (overlay) {
@@ -527,7 +539,8 @@ export const registerCleanupListeners = (): void => {
 
   window.addEventListener('afterprint', cleanup);
   window.addEventListener('focus', () => {
-    setTimeout(cleanup, 1000);
+    if (!document.body.classList.contains('printing-mode')) return;
+    setTimeout(cleanup, 2500);
   });
 };
 

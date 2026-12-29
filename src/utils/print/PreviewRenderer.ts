@@ -6,6 +6,7 @@
 
 import type { PaperSize } from './types';
 import { PAPER_DIMENSIONS, PAGE_SELECTORS } from './constants';
+import { uniquifySvgIds, prepareClonedImagesForPrint } from './CaptureEngine';
 
 /**
  * Belirli bir sayfa elemanını klonlayıp container'a yerleştirir.
@@ -34,9 +35,10 @@ export const renderPagePreview = (
 
   // Klonla
   const clone = sourcePage.cloneNode(true) as HTMLElement;
+  copyCanvasBitmaps(sourcePage, clone);
 
   // Stil temizliği — ekran özel effektleri kaldır
-  cleanCloneForPreview(clone);
+  cleanCloneForPreview(clone, `bdmprev_single_${clampedIndex}`);
 
   // A4 boyutlandırma
   const dims = PAPER_DIMENSIONS[paperSize] || PAPER_DIMENSIONS.A4;
@@ -108,7 +110,8 @@ export const renderAllPagesPreview = (
 
   allPages.forEach((sourcePage, index) => {
     const clone = sourcePage.cloneNode(true) as HTMLElement;
-    cleanCloneForPreview(clone);
+    copyCanvasBitmaps(sourcePage, clone);
+    cleanCloneForPreview(clone, `bdmprev_all_${index}`);
 
     const pageWrapper = document.createElement('div');
     pageWrapper.className = 'preview-page-wrapper';
@@ -190,14 +193,39 @@ const calculatePreviewScale = (container: HTMLElement, paperSize: PaperSize): nu
   return Math.min(1, containerWidth / paperWidthPx);
 };
 
+const copyCanvasBitmaps = (source: HTMLElement, clone: HTMLElement): void => {
+  const srcCanvases = Array.from(source.querySelectorAll('canvas'));
+  const clonedCanvases = Array.from(clone.querySelectorAll('canvas'));
+  srcCanvases.forEach((srcCanvas, idx) => {
+    const targetCanvas = clonedCanvases[idx];
+    if (!targetCanvas || !targetCanvas.parentNode) return;
+    try {
+      const dataUrl = srcCanvas.toDataURL('image/png');
+      if (!dataUrl || dataUrl === 'data:,') return;
+      const img = document.createElement('img');
+      img.src = dataUrl;
+      img.className = targetCanvas.className;
+      img.style.cssText = targetCanvas.style.cssText;
+      img.style.width = `${srcCanvas.width || srcCanvas.clientWidth}px`;
+      img.style.height = `${srcCanvas.height || srcCanvas.clientHeight}px`;
+      targetCanvas.parentNode.replaceChild(img, targetCanvas);
+    } catch {
+      /* tainted canvas */
+    }
+  });
+};
+
 /**
  * Klonlanan elemanı önizleme için temizler.
  * Ekran özel efektleri, butonlar ve interaktif elemanları kaldırır.
  */
-const cleanCloneForPreview = (clone: HTMLElement): void => {
+const cleanCloneForPreview = (clone: HTMLElement, svgPrefix?: string): void => {
   // UI elemanlarını kaldır
   const uiSelectors = '.no-print, .edit-handle, .resize-handle, .action-button, [data-design-only]';
   clone.querySelectorAll(uiSelectors).forEach((el) => el.remove());
+
+  uniquifySvgIds(clone, svgPrefix);
+  prepareClonedImagesForPrint(clone);
 
   // Arka plan rengi garanti
   clone.style.backgroundColor = '#ffffff';

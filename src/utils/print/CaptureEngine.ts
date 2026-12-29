@@ -234,7 +234,10 @@ export const uniquifySvgIds = (root: HTMLElement, prefix?: string): void => {
       let updated = value;
       idMap.forEach((newId, oldId) => {
         const escaped = oldId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        updated = updated.replace(new RegExp(`url\\(#${escaped}\\)`, 'g'), `url(#${newId})`);
+        updated = updated.replace(
+          new RegExp(`url\\(['"]?#${escaped}['"]?\\)`, 'g'),
+          `url(#${newId})`
+        );
         if (updated === `#${oldId}`) {
           updated = `#${newId}`;
         }
@@ -248,7 +251,7 @@ export const uniquifySvgIds = (root: HTMLElement, prefix?: string): void => {
         const attr = node.attributes[i];
         if (attr.name === 'id') continue;
         const val = attr.value;
-        if (!val || (!val.includes('url(#') && !val.startsWith('#'))) continue;
+        if (!val || (!val.includes('url(') && !val.startsWith('#'))) continue;
         const replaced = replaceUrlRefs(val);
         if (replaced !== val) {
           node.setAttribute(attr.name, replaced);

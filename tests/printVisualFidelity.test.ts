@@ -53,6 +53,24 @@ describe('Print Visual Fidelity — SVG, görsel ve renk bütünlüğü', () => 
     expect(line.getAttribute('marker-end')).toBe(`url(#${marker.id})`);
   });
 
+  it('uniquifySvgIds tırnaklı url(\'#id\') ve url("#id") referanslarını da günceller', () => {
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = `
+      <svg viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id="quoted-grad"><stop offset="0%" stop-color="#000"/></linearGradient>
+        </defs>
+        <rect x="0" y="0" width="10" height="10" style="fill: url('#quoted-grad')" />
+        <rect x="10" y="10" width="10" height="10" fill='url("#quoted-grad")' />
+      </svg>
+    `;
+    uniquifySvgIds(wrapper, 'qtest');
+    const grad = wrapper.querySelector('linearGradient')!;
+    const rects = wrapper.querySelectorAll('svg > rect');
+    expect(rects[0].getAttribute('style')).toContain(`url(#${grad.id})`);
+    expect(rects[1].getAttribute('fill')).toBe(`url(#${grad.id})`);
+  });
+
   it('prepareClonedImagesForPrint lazy görselleri eager yapar ve gizleme sınıflarını kaldırır', () => {
     const wrapper = document.createElement('div');
     wrapper.innerHTML = `
