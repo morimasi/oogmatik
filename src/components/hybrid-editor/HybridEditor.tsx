@@ -15,10 +15,15 @@ import { QRCodeModal } from './components/modals/QRCodeModal';
 import { ChartDiagramModal } from './components/modals/ChartDiagramModal';
 import { ShortcutsModal } from './components/modals/ShortcutsModal';
 import { WhiteboardMinimap, type MinimapViewport } from './components/WhiteboardMinimap';
+import { CanvasViewportHUD } from './components/CanvasViewportHUD';
 import { importPdfToHybridPages } from './utils/pdfImportService';
 import { useEditorHistory, useEditorShortcuts } from './hooks/useEditorHistory';
 import { useHybridCollaboration } from './hooks/useHybridCollaboration';
-import { observeFitViewport } from './embeddedZoom';
+import {
+  computeAnchoredScroll,
+  computeWheelZoom,
+  observeFitViewport,
+} from './embeddedZoom';
 import {
   captureElementToPng,
   downloadPngDataUrl,
@@ -165,6 +170,19 @@ export const HybridEditor = ({
   const [showMinimap, setShowMinimap] = React.useState(!embedded);
   const [minimapViewport, setMinimapViewport] = React.useState<MinimapViewport | null>(null);
   const [isDragOver, setIsDragOver] = React.useState(false);
+  const [panMode, setPanMode] = React.useState(false);
+  const [wheelZoomEnabled, setWheelZoomEnabled] = React.useState(true);
+  const [isStagePanning, setIsStagePanning] = React.useState(false);
+
+  const userZoomedRef = React.useRef(false);
+  const zoomRef = React.useRef(zoom);
+  zoomRef.current = zoom;
+  const stagePanRef = React.useRef<{
+    startX: number;
+    startY: number;
+    scrollLeft: number;
+    scrollTop: number;
+  } | null>(null);
 
   const scrollStageRef = React.useRef<HTMLDivElement>(null);
   const pageHandles = React.useRef(new Map<string, VectorCanvasHandle | null>());
@@ -298,19 +316,90 @@ export const HybridEditor = ({
     }
   }, [isWhiteboard, zoom, layersOpen, updateMinimapViewport]);
 
+  const applyUserZoom = React.useCallback((nextZoom: number) => {
+    userZoomedRef.current = true;
+    const clamped = clamp(Math.round(nextZoom * 100) / 100, MIN_ZOOM, MAX_ZOOM);
+    setZoom((prev) => (Math.abs(prev - clamped) < 0.005 ? prev : clamped));
+  }, []);
+
   React.useEffect(() => {
     const el = scrollStageRef.current;
-    if (!el || doc.mode !== 'document') return undefined;
+    if (!el) return undefined;
     const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
+      const shouldZoom =
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        (wheelZoomEnabled && (vectorEditing || isWhiteboard));
+      if (!shouldZoom) return;
       event.preventDefault();
-      setZoom((prev) =>
-        clamp(Math.round(prev * (event.deltaY < 0 ? 1.08 : 0.92) * 100) / 100, MIN_ZOOM, MAX_ZOOM)
-      );
+      event.stopPropagation();
+
+      const prevZoom = zoomRef.current;
+      const nextZoom = computeWheelZoom(prevZoom, event.deltaY, MIN_ZOOM, MAX_ZOOM);
+      if (Math.abs(nextZoom - prevZoom) < 0.005) return;
+
+      userZoomedRef.current = true;
+      const rect = el.getBoundingClientRect();
+      const pointerX = event.clientX - rect.left;
+      const pointerY = event.clientY - rect.top;
+      const anchored = computeAnchoredScroll({
+        scrollLeft: el.scrollLeft,
+        scrollTop: el.scrollTop,
+        pointerX,
+        pointerY,
+        prevZoom,
+        nextZoom,
+      });
+      zoomRef.current = nextZoom;
+      setZoom(nextZoom);
+      if (typeof window !== 'undefined') {
+        window.requestAnimationFrame(() => {
+          el.scrollLeft = anchored.scrollLeft;
+          el.scrollTop = anchored.scrollTop;
+        });
+      }
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [doc.mode]);
+  }, [isWhiteboard, vectorEditing, wheelZoomEnabled]);
+
+  const handleStageMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
+    const el = scrollStageRef.current;
+    if (!el) return;
+    const isMiddleButton = event.button === 1;
+    if (!isMiddleButton && !(panMode && event.button === 0)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    stagePanRef.current = {
+      startX: event.clientX,
+      startY: event.clientY,
+      scrollLeft: el.scrollLeft,
+      scrollTop: el.scrollTop,
+    };
+    setIsStagePanning(true);
+  };
+
+  React.useEffect(() => {
+    if (!isStagePanning) return undefined;
+    const onMove = (event: MouseEvent) => {
+      const state = stagePanRef.current;
+      const el = scrollStageRef.current;
+      if (!state || !el) return;
+      el.scrollLeft = state.scrollLeft - (event.clientX - state.startX);
+      el.scrollTop = state.scrollTop - (event.clientY - state.startY);
+    };
+    const onUp = () => {
+      stagePanRef.current = null;
+      setIsStagePanning(false);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [isStagePanning]);
 
   const handleUndo = React.useCallback(() => history.undo(), [history]);
   const handleRedo = React.useCallback(() => history.redo(), [history]);
@@ -439,29 +528,33 @@ export const HybridEditor = ({
     );
   };
 
-  const fitDocumentZoom = React.useCallback(() => {
+  const fitDocumentZoom = React.useCallback((force = false) => {
+    if (force) userZoomedRef.current = false;
+    else if (userZoomedRef.current) return;
+
     const el = scrollStageRef.current;
     if (!el) {
       setZoom(1);
       return;
     }
-    const availW = Math.max(320, el.clientWidth - 64);
-    const availH = Math.max(320, el.clientHeight - 96);
-    const fit = Math.min(availW / A4_WIDTH, availH / A4_HEIGHT, 1.25);
-    setZoom(clamp(Math.round(fit * 100) / 100, MIN_ZOOM, MAX_ZOOM));
-  }, []);
+    const viewport = el.parentElement ?? el;
+    const availW = Math.max(320, viewport.clientWidth - (layersOpen ? 340 : 64));
+    const availH = Math.max(320, viewport.clientHeight - 96);
+    const fit = Math.min(availW / A4_WIDTH, availH / A4_HEIGHT, 1.15);
+    const next = clamp(Math.round(fit * 100) / 100, MIN_ZOOM, MAX_ZOOM);
+    setZoom((prev) => (Math.abs(prev - next) < 0.02 ? prev : next));
+  }, [layersOpen]);
 
   /*
-   * Gömülü modda A4 sayfa %100 ölçekle panelden taşıp kırpılıyordu; kullanıcı
-   * sayfanın bir kısmını hiç göremiyordu. Açılışta ve panel boyutu değişince
-   * sayfa tam sığacak şekilde ölçeklenir.
+   * Gömülü modda A4 sayfa açılışta panel boyutuna sığdırılır; kullanıcı elle
+   * zoom yaptığında ResizeObserver kullanıcının zoom'unu ezmez.
    */
   React.useEffect(() => {
     if (!embedded) return undefined;
-    fitDocumentZoom();
+    fitDocumentZoom(false);
     const el = scrollStageRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    return observeFitViewport(el, fitDocumentZoom);
+    return observeFitViewport(el, () => fitDocumentZoom(false));
   }, [embedded, fitDocumentZoom]);
 
   const handlePrint = () => {
@@ -811,7 +904,12 @@ export const HybridEditor = ({
       }
       if (key === '0') {
         event.preventDefault();
-        fitDocumentZoom();
+        fitDocumentZoom(true);
+        return;
+      }
+      if (key === '1' && !isTypingTarget(event.target)) {
+        event.preventDefault();
+        applyUserZoom(1);
         return;
       }
       if (key === 'a' && !isTypingTarget(event.target) && (vectorEditing || isWhiteboard)) {
@@ -824,7 +922,7 @@ export const HybridEditor = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeHandle, fitDocumentZoom, handleSave, isWhiteboard, vectorEditing]);
+  }, [activeHandle, applyUserZoom, fitDocumentZoom, handleSave, isWhiteboard, vectorEditing]);
 
   React.useEffect(() => {
     const onPaste = (event: ClipboardEvent) => {
@@ -990,8 +1088,8 @@ export const HybridEditor = ({
           }
         }}
         zoom={zoom}
-        onZoomChange={setZoom}
-        onFitZoom={fitDocumentZoom}
+        onZoomChange={applyUserZoom}
+        onFitZoom={() => fitDocumentZoom(true)}
         vectorEditing={vectorEditing}
         onResetViewport={() => activeHandle()?.resetViewport()}
         canUndo={history.canUndo}
@@ -1037,10 +1135,18 @@ export const HybridEditor = ({
         <div
           ref={scrollStageRef}
           onScroll={isWhiteboard ? updateMinimapViewport : undefined}
+          onMouseDownCapture={handleStageMouseDown}
           onDragOver={handleStageDragOver}
           onDragLeave={handleStageDragLeave}
           onDrop={handleStageDrop}
-          className="hybrid-scroll-stage custom-scrollbar relative flex-1 overflow-auto bg-[var(--bg-secondary)] p-6"
+          className={`hybrid-scroll-stage custom-scrollbar relative flex-1 overflow-auto bg-[var(--bg-secondary)] p-6 ${
+            isStagePanning ? 'cursor-grabbing select-none' : panMode ? 'cursor-grab' : ''
+          }`}
+          style={{
+            backgroundImage:
+              'radial-gradient(rgba(100, 116, 139, 0.18) 1px, transparent 1px)',
+            backgroundSize: '20px 20px',
+          }}
         >
           {isDragOver && (
             <div className="no-print pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-indigo-600/15 backdrop-blur-[2px]">
@@ -1134,7 +1240,7 @@ export const HybridEditor = ({
                   onSnapshotChange={handleWhiteboardSnapshot}
                   onLayersChange={(nextLayers) => handleLayersChange(null, nextLayers)}
                   onSelectionChange={(ids) => handleSelectionChange(null, ids)}
-                  onZoomChange={(nextZoom) => setZoom(nextZoom)}
+                  onZoomChange={applyUserZoom}
                   onToolConsumed={() => setTool('select')}
                   onPointerActivity={(point) => publishCursor(point, null)}
                 />
@@ -1187,6 +1293,8 @@ export const HybridEditor = ({
                         height: A4_HEIGHT,
                         transform: `scale(${pageScale})`,
                         transformOrigin: 'top left',
+                        willChange: 'transform',
+                        backfaceVisibility: 'hidden',
                         fontFamily: 'Lexend, sans-serif',
                         ...getBackgroundPatternStyle(page.background),
                       }}
@@ -1213,7 +1321,7 @@ export const HybridEditor = ({
                           onSnapshotChange={(snapshot) => handleCanvasSnapshot(page.id, snapshot)}
                           onLayersChange={(nextLayers) => handleLayersChange(page.id, nextLayers)}
                           onSelectionChange={(ids) => handleSelectionChange(page.id, ids)}
-                          onZoomChange={(nextZoom) => setZoom(nextZoom)}
+                          onZoomChange={applyUserZoom}
                           onToolConsumed={() => setTool('select')}
                           onPointerActivity={(point) => publishCursor(point, page.id)}
                         />
@@ -1255,6 +1363,25 @@ export const HybridEditor = ({
             </div>
           )}
         </div>
+
+        <CanvasViewportHUD
+          zoom={zoom}
+          onZoomChange={applyUserZoom}
+          onFit={() => fitDocumentZoom(true)}
+          panMode={panMode}
+          onTogglePanMode={() => setPanMode((v) => !v)}
+          wheelZoomEnabled={wheelZoomEnabled}
+          onToggleWheelZoom={() => setWheelZoomEnabled((v) => !v)}
+          showRulers={showRulers}
+          onToggleRulers={() => setShowRulers((v) => !v)}
+          snapToGrid={snapToGrid}
+          onToggleSnapToGrid={() => setSnapToGrid((v) => !v)}
+          onResetViewport={() => {
+            activeHandle()?.resetViewport();
+            applyUserZoom(1);
+          }}
+          isWhiteboard={isWhiteboard}
+        />
 
         {isWhiteboard && showMinimap && (
           <div

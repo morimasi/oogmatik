@@ -1006,30 +1006,8 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
       element.addEventListener('mouseleave', handlePointerLeave);
 
       /* ----------------------------- Zoom/pan ----------------------------- */
-      const handleWheel = (event: WheelEvent) => {
-        if (!event.ctrlKey && !event.metaKey) return;
-        event.preventDefault();
-        event.stopPropagation();
-        if (modeRef.current === 'whiteboard') {
-          const rect = element.getBoundingClientRect();
-          const nextZoom = clamp(
-            canvas.getZoom() * (event.deltaY < 0 ? 1.08 : 0.92),
-            MIN_ZOOM,
-            MAX_ZOOM
-          );
-          canvas.zoomToPoint(new Point(event.clientX - rect.left, event.clientY - rect.top), nextZoom);
-          callbacksRef.current.onZoomChange(nextZoom);
-        } else {
-          const nextZoom = clamp(
-            Math.round(zoomRef.current * (event.deltaY < 0 ? 1.08 : 0.92) * 100) / 100,
-            MIN_ZOOM,
-            MAX_ZOOM
-          );
-          callbacksRef.current.onZoomChange(nextZoom);
-        }
-      };
-      containerRef.current?.addEventListener('wheel', handleWheel, { passive: false });
-
+      // Wheel zoom tek merkezde (HybridEditor scrollStage) yönetilir; böylece
+      // çift ölçekleme, stopPropagation çatışması ve titreşim oluşmaz.
       const handleKeyDown = (event: KeyboardEvent) => {
         if (event.code !== 'Space') return;
         const target = event.target;
@@ -1052,9 +1030,7 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
       window.addEventListener('keydown', handleKeyDown);
       window.addEventListener('keyup', handleKeyUp);
 
-      const containerEl = containerRef.current;
       return () => {
-        containerEl?.removeEventListener('wheel', handleWheel);
         element.removeEventListener('mouseleave', handlePointerLeave);
         window.removeEventListener('keydown', handleKeyDown);
         window.removeEventListener('keyup', handleKeyUp);

@@ -123,6 +123,7 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
   const signatureRef = React.useRef(doc.generatorSource?.signature ?? '');
   const modeRef = React.useRef(renderMode);
   const captureRef = React.useRef(false);
+  const failedCaptureSigRef = React.useRef<string | null>(null);
   const persistTimerRef = React.useRef<number | null>(null);
 
   const counts = React.useMemo(() => countObjectsByOrigin(doc), [doc]);
@@ -187,6 +188,7 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
   /* Birebir mod: gerçek çalışma kâğıdı sayfalarını arka plana yerleştir. */
   React.useEffect(() => {
     if (renderMode !== 'fidelity' || captureRef.current) return;
+    if (failedCaptureSigRef.current === built.signature) return;
     const hasBackground = docRef.current.pages.some((page) =>
       readSnapshotObjects(page.canvas.json).some((object) => object.hxOrigin === 'generator-bg')
     );
@@ -207,6 +209,7 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
         const elements = await waitForWorksheetPages(docRef.current.pages.length);
         if (!isCurrentCapture()) return;
         if (!elements.length) {
+          failedCaptureSigRef.current = captureSignature;
           setMessage(
             'Birebir görünüm için çalışma kâğıdı sayfası bulunamadı. "Vektör" moduna geçerek düzenlemeye devam edebilirsiniz.'
           );
@@ -219,10 +222,13 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
         });
         if (!isCurrentCapture()) return;
         if (!specs.length) {
+          failedCaptureSigRef.current = captureSignature;
           setMessage('Birebir görünüm yakalanamadı; "Vektör" modunu kullanabilirsiniz.');
           return;
         }
+        failedCaptureSigRef.current = null;
         const next = attachBackgroundSpecs(docRef.current, specs);
+        docRef.current = next;
         setDoc(next);
         // Arka plan ancak yeniden mount ile tuvale düşer; yakalama açılışta,
         // kullanıcı düzenleme yapmadan önce tamamlanır.
@@ -237,7 +243,7 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
         captureRef.current = false;
       }
     })();
-  }, [renderMode, built.signature, activityType, flushDraft, captureNonce, doc]);
+  }, [renderMode, built.signature, activityType, flushDraft, captureNonce]);
 
   React.useEffect(() => {
     if (!message) return undefined;
@@ -259,17 +265,18 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
   const handleDocumentChange = React.useCallback(
     (next: HybridDocumentSchema) => {
       docRef.current = next;
-      setDoc(next);
       if (persistTimerRef.current !== null) window.clearTimeout(persistTimerRef.current);
       persistTimerRef.current = window.setTimeout(() => {
         persistTimerRef.current = null;
         flushDraft(next);
+        setDoc(next);
       }, AUTOSAVE_DELAY);
     },
     [flushDraft]
   );
 
   const refreshGeneratorLayer = React.useCallback(() => {
+    failedCaptureSigRef.current = null;
     if (renderMode === 'fidelity') {
       // Birebir modda "yenile" = gerçek sayfaları yeniden yakala.
       const detached = detachBackgroundSpecs(docRef.current);
