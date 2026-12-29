@@ -15,6 +15,7 @@ import {
 } from '../../services/hybridStudio/hybridSyncService';
 import { capturePagesToBackgroundSpecs } from '../../services/hybridStudio/strategies/buildRasterPage';
 import { HybridEditor } from './HybridEditor';
+import { HybridEditorErrorBoundary } from './components/HybridEditorErrorBoundary';
 import { getFidelityCaptureDisposition } from './fidelityCapture';
 import { parseHybridDocumentJson } from './utils/exportEngine';
 import { readSnapshotObjects, type HybridDocumentSchema } from './types/editor.types';
@@ -448,16 +449,18 @@ export const HybridStudioEmbed: React.FC<HybridStudioEmbedProps> = ({
       )}
 
       <div className="min-h-0 flex-1">
-        <HybridEditor
-          key={`${activityType}-${revision}`}
-          embedded
-          initialDocument={doc}
-          title={doc.title}
-          height="100%"
-          className="h-full"
-          onDocumentChange={handleDocumentChange}
-          generatorSync={generatorSync}
-        />
+        <HybridEditorErrorBoundary onReset={() => setRevision((value) => value + 1)}>
+          <HybridEditor
+            key={`${activityType}-${revision}`}
+            embedded
+            initialDocument={doc}
+            title={doc.title}
+            height="100%"
+            className="h-full"
+            onDocumentChange={handleDocumentChange}
+            generatorSync={generatorSync}
+          />
+        </HybridEditorErrorBoundary>
       </div>
     </div>
   );

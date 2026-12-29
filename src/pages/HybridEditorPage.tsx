@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, CheckCircle2, Clock3, Copy, Share2, Trash2, TriangleAlert, Users } from 'lucide-react';
-import { HybridEditor } from '../components/hybrid-editor';
+import { HybridEditor, HybridEditorErrorBoundary } from '../components/hybrid-editor';
 import type { HybridDocumentSchema } from '../components/hybrid-editor';
 import { createEmptyDocument } from '../components/hybrid-editor/types/editor.types';
 import { parseHybridDocumentJson } from '../components/hybrid-editor/utils/exportEngine';
@@ -327,25 +327,27 @@ const HybridEditorPage = ({ onBack }: { onBack?: () => void }) => {
       </header>
 
       <div className="min-h-0 flex-1 p-3 print:p-0">
-        <HybridEditor
-          key={`${ownerKey ?? 'anon'}-${editorResetCount}`}
-          initialDocument={activeDoc}
-          onDocumentChange={handleDocumentChange}
-          title={activeDoc.title}
-          height="100%"
-          className="h-full"
-          collaboration={
-            activeRoom
-              ? {
-                  roomId: activeRoom,
-                  userId: ownerKey ?? 'misafir',
-                  displayName: user?.name ?? 'Misafir',
-                }
-              : undefined
-          }
-          onCollaborationLeave={leaveRoom}
-          onCopyRoomLink={(roomId) => void copyRoomLink(roomId)}
-        />
+        <HybridEditorErrorBoundary onReset={handleClearDraft}>
+          <HybridEditor
+            key={`${ownerKey ?? 'anon'}-${editorResetCount}`}
+            initialDocument={activeDoc}
+            onDocumentChange={handleDocumentChange}
+            title={activeDoc.title}
+            height="100%"
+            className="h-full"
+            collaboration={
+              activeRoom
+                ? {
+                    roomId: activeRoom,
+                    userId: ownerKey ?? 'misafir',
+                    displayName: user?.name ?? 'Misafir',
+                  }
+                : undefined
+            }
+            onCollaborationLeave={leaveRoom}
+            onCopyRoomLink={(roomId) => void copyRoomLink(roomId)}
+          />
+        </HybridEditorErrorBoundary>
       </div>
     </div>
   );

@@ -7,6 +7,8 @@ import {
   buildExportPlan,
   decidePageExportMode,
 } from '../src/services/hybridStudio/vectorExportPlan';
+import { HYBRID_TEMPLATES } from '../src/components/hybrid-editor/utils/documentTemplates';
+import { VECTOR_STAMPS } from '../src/components/hybrid-editor/utils/vectorStamps';
 import type { HybridObjectSpec } from '../src/components/hybrid-editor/types/editor.types';
 
 const pageBounds = { left: 0, top: 0, width: 794, height: 1123 };
@@ -158,5 +160,35 @@ describe('decidePageExportMode (PDF metin/desen koruması)', () => {
       { objects: [vectorObject], svg: '<svg/>', captureRaster: async () => null },
     ]);
     expect(plan.map((entry) => entry.mode)).toEqual(['raster', 'vector']);
+  });
+});
+
+describe('HYBRID_TEMPLATES ve VECTOR_STAMPS bütünlüğü', () => {
+  it('tüm hazır şablonlar benzersiz kimliğe ve geçerli belge yapısına sahiptir', () => {
+    expect(HYBRID_TEMPLATES.length).toBeGreaterThanOrEqual(8);
+    const ids = HYBRID_TEMPLATES.map((tpl) => tpl.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    HYBRID_TEMPLATES.forEach((tpl) => {
+      const built = tpl.build();
+      expect(built.title.length).toBeGreaterThan(0);
+      expect(built.pages.length).toBeGreaterThanOrEqual(1);
+      expect(built.activePageId).toBe(built.pages[0].id);
+      if (tpl.mode === 'document') {
+        expect(hasRichTextContent(built.pages[0].doc)).toBe(true);
+      }
+    });
+  });
+
+  it('tüm vektör damgaları benzersiz kimliğe ve geçerli SVG içeriğine sahiptir', () => {
+    expect(VECTOR_STAMPS.length).toBeGreaterThanOrEqual(14);
+    const ids = VECTOR_STAMPS.map((stamp) => stamp.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    VECTOR_STAMPS.forEach((stamp) => {
+      expect(stamp.svg).toContain('<svg');
+      expect(stamp.svg).toContain('</svg>');
+      expect(stamp.label.trim().length).toBeGreaterThan(0);
+    });
   });
 });

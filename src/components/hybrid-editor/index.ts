@@ -24,6 +24,7 @@ export * from './utils/vectorStamps';
 export * from './utils/documentTemplates';
 export * from './utils/mathRenderer';
 export * from './utils/qrCodeGenerator';
+export { HybridEditorErrorBoundary } from './components/HybridEditorErrorBoundary';
 export { A4Ruler } from './components/A4Ruler';
 export { WhiteboardMinimap, type MinimapViewport } from './components/WhiteboardMinimap';
 export { MathFormulaModal } from './components/modals/MathFormulaModal';

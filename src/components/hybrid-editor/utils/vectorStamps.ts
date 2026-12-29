@@ -114,4 +114,76 @@ export const VECTOR_STAMPS: VectorStamp[] = [
   <line x1="10" y1="130" x2="170" y2="130" stroke="#94A3B8" stroke-width="1.5"/>
 </svg>`,
   },
+  {
+    id: 'syllable-box',
+    label: '3\'lü Hece Kutusu',
+    category: 'pedagoji',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 72" width="300" height="72">
+  <rect x="8" y="8" width="88" height="56" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2.5"/>
+  <rect x="106" y="8" width="88" height="56" rx="10" fill="#ECFDF5" stroke="#0D9488" stroke-width="2.5"/>
+  <rect x="204" y="8" width="88" height="56" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2.5"/>
+</svg>`,
+  },
+  {
+    id: 'fraction-bar',
+    label: 'Kesir Şeridi (5/5)',
+    category: 'matematik',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" width="320" height="64">
+  <rect x="10" y="10" width="300" height="44" rx="4" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+  <rect x="10" y="10" width="120" height="44" fill="#C7D2FE" stroke="#1E293B" stroke-width="1.5"/>
+  <line x1="70" y1="10" x2="70" y2="54" stroke="#1E293B" stroke-width="2"/>
+  <line x1="130" y1="10" x2="130" y2="54" stroke="#1E293B" stroke-width="2"/>
+  <line x1="190" y1="10" x2="190" y2="54" stroke="#1E293B" stroke-width="2"/>
+  <line x1="250" y1="10" x2="250" y2="54" stroke="#1E293B" stroke-width="2"/>
+</svg>`,
+  },
+  {
+    id: 'coord-plane',
+    label: 'Koordinat Düzlemi',
+    category: 'matematik',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <rect x="10" y="10" width="180" height="180" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <line x1="40" y1="10" x2="40" y2="190" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="70" y1="10" x2="70" y2="190" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="130" y1="10" x2="130" y2="190" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="160" y1="10" x2="160" y2="190" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="10" y1="40" x2="190" y2="40" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="10" y1="70" x2="190" y2="70" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="10" y1="130" x2="190" y2="130" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="10" y1="160" x2="190" y2="160" stroke="#E2E8F0" stroke-width="1"/>
+  <line x1="10" y1="100" x2="190" y2="100" stroke="#1E293B" stroke-width="2.5"/>
+  <line x1="100" y1="10" x2="100" y2="190" stroke="#1E293B" stroke-width="2.5"/>
+  <polygon points="194,100 184,95 184,105" fill="#1E293B"/>
+  <polygon points="100,6 95,16 105,16" fill="#1E293B"/>
+</svg>`,
+  },
+  {
+    id: 'venn-diagram',
+    label: 'Venn Şeması (2\'li)',
+    category: 'pedagoji',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 160" width="280" height="160">
+  <circle cx="105" cy="80" r="64" fill="#EEF2FF" fill-opacity="0.7" stroke="#4F46E5" stroke-width="3"/>
+  <circle cx="175" cy="80" r="64" fill="#ECFDF5" fill-opacity="0.7" stroke="#0D9488" stroke-width="3"/>
+</svg>`,
+  },
+  {
+    id: 'timeline-4',
+    label: '4 Adımlı Zaman Çizelgesi',
+    category: 'pedagoji',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" width="360" height="80">
+  <line x1="30" y1="40" x2="330" y2="40" stroke="#4F46E5" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="50" cy="40" r="14" fill="#EEF2FF" stroke="#4F46E5" stroke-width="3"/>
+  <circle cx="136" cy="40" r="14" fill="#ECFDF5" stroke="#0D9488" stroke-width="3"/>
+  <circle cx="222" cy="40" r="14" fill="#FFFBEB" stroke="#F59E0B" stroke-width="3"/>
+  <circle cx="308" cy="40" r="14" fill="#FFE4E6" stroke="#E11D48" stroke-width="3"/>
+</svg>`,
+  },
+  {
+    id: 'star-reward',
+    label: 'Altın Yıldız Ödül',
+    category: 'pedagoji',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <polygon points="60,10 74,42 108,45 82,68 90,102 60,84 30,102 38,68 12,45 46,42" fill="#FDE68A" stroke="#D97706" stroke-width="3.5" stroke-linejoin="round"/>
+</svg>`,
+  },
 ];
