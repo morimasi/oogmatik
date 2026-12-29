@@ -11,13 +11,15 @@ import { ACTIVITIES, ACTIVITY_CATEGORIES } from '../../../constants';
 import { STUDIO_GROUPS } from '../../../constants/studios';
 import { worksheetService } from '../../../services/worksheetService';
 import { useStudentStore } from '../../../store/useStudentStore';
+import { logError } from '../../../utils/logger';
+import { toAppError } from '../../../utils/AppError';
 
 interface AssignmentsModuleProps {
   studentId: string;
   studentName?: string;
   assignments: ActivityAssignment[];
   onUpdateAssignment?: (id: string, updates: Partial<ActivityAssignment>) => void;
-  onLoadMaterial?: (worksheet: any) => void;
+  onLoadMaterial?: (worksheet: SavedWorksheet) => void;
 }
 
 type FilterStatus = 'hepsi' | 'bekliyor' | 'devam_ediyor' | 'tamamlandi' | 'terkedi';
@@ -128,6 +130,7 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
             }
           }
         } catch (e) {
+          logError(toAppError(e), { context: 'AssignmentsModule worksheet enrichment failed' });
           cache[assignment.worksheetId] = {
             ...assignment,
             worksheetTitle: 'Yüklenemedi',
@@ -228,6 +231,7 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
          throw new Error("Çalışma sayfası bulunamadı");
       }
     } catch (e) {
+      logError(toAppError(e), { context: 'AssignmentsModule open assignment in studio failed' });
       useToastStore.getState().error("İçerik bulunamadı veya silinmiş. Bu öksüz atama sistemden kaldırılıyor.");
       // Auto-delete orphaned assignment logic based on User Feedback constraint
       deleteAssignment(assignment.id);
@@ -508,10 +512,10 @@ const STUDIO_ACTIVITY_MAP: Record<string, ActivityType> = {
 const NON_ASSIGNABLE_STUDIOS = new Set(['screening', 'curriculum', 'guide', 'tour', 'help', 'about', 'developer']);
 
 function getActivityMeta(type: ActivityType | string) {
-  return ACTIVITIES.find((a: any) => a.id === type) || null;
+  return ACTIVITIES.find((a) => a.id === type) || null;
 }
 function getCategoryForActivity(type: ActivityType | string) {
-  return ACTIVITY_CATEGORIES.find((c: any) => (c.activities as unknown as string[]).includes(type as string)) || null;
+  return ACTIVITY_CATEGORIES.find((c) => (c.activities as unknown as string[]).includes(type as string)) || null;
 }
 
 const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; studentId: string; studentName?: string }> = ({ isOpen, onClose, studentId, studentName }) => {
@@ -532,7 +536,8 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
           setLoadingArchive(false);
         }
       })
-      .catch(() => {
+      .catch((e) => {
+        logError(toAppError(e), { context: 'AssignmentsModule archive load failed' });
         if (isMounted) {
           setArchiveItems([]);
           setLoadingArchive(false);
@@ -613,7 +618,8 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
           studentName || ''
         );
         finalWorksheetId = saved.id;
-      } catch {
+      } catch (e) {
+        logError(toAppError(e), { context: 'AssignmentsModule save worksheet failed' });
         useToastStore.getState().error('Etkinlik kaydedilemedi. Lütfen tekrar deneyin.');
         setIsSaving(false);
         return;
@@ -628,7 +634,8 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
           studentId: studentId,
           studentName: studentName || ''
         });
-      } catch {
+      } catch (e) {
+        logError(toAppError(e), { context: 'AssignmentsModule link worksheet to student failed' });
         useToastStore.getState().error('Etkinlik öğrenciyle ilişkilendirilemedi. Lütfen tekrar deneyin.');
         setIsSaving(false);
         return;

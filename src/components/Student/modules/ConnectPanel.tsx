@@ -3,6 +3,7 @@ import { messagingService } from '../../../services/messagingService';
 import { Message, Attachment } from '../../../types/messaging';
 import { AdvancedStudent } from '../../../types/student-advanced';
 import { logError } from '../../../utils/logger';
+import { toAppError } from '../../../utils/AppError';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUIStore } from '../../../store/useUIStore';
 import { useToastStore } from '../../../store/useToastStore';
@@ -200,7 +201,8 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                     maxWidthOrHeight: 1600,
                     useWebWorker: true,
                 });
-            } catch {
+            } catch (e) {
+              logError(toAppError(e), { context: 'ConnectPanel operation failed' });
                 toastError('Görsel sıkıştırılamadı. Lütfen daha küçük bir dosya seçin.');
                 return;
             }
@@ -421,7 +423,7 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                             </div>
                         </div>
                     ) : (
-                        messages.map((msg: any) => (
+                        messages.map((msg) => (
                             <div key={msg.id} className={`flex flex-col ${msg.senderId === currentUser.id ? 'items-end' : 'items-start'} group/msg shrink-0`}>
                                 <div className={`flex items-center gap-2 mb-1.5 px-0.5 ${msg.senderId === currentUser.id ? 'flex-row-reverse' : ''}`}>
                                     <span className={`text-[8.5px] font-black uppercase tracking-widest ${msg.senderId === currentUser.id ? 'text-[var(--accent-color)]' : 'text-neutral-400'}`}>
@@ -464,7 +466,7 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                                                 {msg.attachment.type === 'image' ? (
                                                     <div 
                                                         className="cursor-zoom-in overflow-hidden rounded-xl border border-white/10 group/preview bg-black/20"
-                                                        onClick={() => setPreviewFile(msg.attachment.url)}
+                                                        onClick={() => setPreviewFile(msg.attachment?.url ?? null)}
                                                     >
                                                         <img src={msg.attachment.url} className="w-full h-auto max-h-48 object-cover group-hover:scale-105 transition-transform duration-700" alt="Görsel" />
                                                     </div>

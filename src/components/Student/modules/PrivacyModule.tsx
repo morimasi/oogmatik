@@ -57,7 +57,7 @@ export const PrivacyModule: React.FC<PrivacyModuleProps> = ({ student, onUpdate 
     }
   };
 
-  const handleToggleSetting = (section: keyof StudentPrivacySettings, key: string, value: any) => {
+  const handleToggleSetting = (section: keyof StudentPrivacySettings, key: string, value: unknown) => {
     setSettings(prev => ({
       ...prev,
       [section]: {

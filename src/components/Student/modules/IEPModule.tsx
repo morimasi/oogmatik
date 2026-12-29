@@ -127,7 +127,7 @@ export const IEPModule: React.FC<IEPModuleProps> = ({ student, onUpdate }) => {
         if (onUpdate) onUpdate({ ...student.iep, goals: updatedGoals });
     };
 
-    const TabButton = ({ id, icon, label }: { id: any, icon: string, label: string }) => (
+    const TabButton = ({ id, icon, label }: { id: 'dashboard' | 'analysis' | 'goals' | 'reports', icon: string, label: string }) => (
         <button
             onClick={() => setActiveTab(id)}
             className={`flex items-center gap-3 px-8 py-4 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all whitespace-nowrap

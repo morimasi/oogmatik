@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useStudentStore } from '../../store/useStudentStore';
 import { AdvancedStudent } from '../../types/student-advanced';
+import { SavedWorksheet } from '../../types';
 import type { Student } from '../../types';
 import { OverviewModule } from './modules/OverviewModule';
 import { IEPModule } from './modules/IEPModule';
@@ -127,7 +128,7 @@ const ManagerSidebar: React.FC<{
 
 export const AdvancedStudentManager: React.FC<{
   onBack: () => void;
-  onLoadMaterial?: (ws: any) => void;
+  onLoadMaterial?: (ws: SavedWorksheet) => void;
 }> = ({ onBack, onLoadMaterial }) => {
   const { activeStudent, students, setActiveStudent, updateStudent } = useStudentStore();
   const [selectedModule, setSelectedModule] = useState(() => {

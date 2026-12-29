@@ -54,7 +54,7 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
   });
   const psychometricSummary = analyzeStudentProgress(psychometricSeries);
   const chartPoints = trendData.map((d, idx) => ({
-    label: d.date,
+    label: String(d.date) as string,
     readingSpeed: psychometricSeries[idx] || 0,
     accuracy: Math.min(100, (psychometricSeries[idx] || 0) + 10),
   }));
@@ -178,7 +178,7 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
                   </div>
                   <p className="text-[10px] text-[var(--text-muted)] mt-1 line-clamp-2">{a.report.overallSummary}</p>
                   <div className="flex flex-wrap gap-1.5 mt-2">
-                    {(a.report?.chartData || []).slice(0, 4).map((d: any, j: number) => (
+                    {(a.report?.chartData || []).slice(0, 4).map((d, j: number) => (
                       <span key={j} className="text-[9px] font-medium text-[var(--text-muted)] bg-[var(--bg-secondary)] px-1.5 py-0.5 rounded">
                         {d.label}: {d.value}
                       </span>
@@ -252,7 +252,7 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
                   <i className="fa-solid fa-route text-[var(--accent-color)] text-[10px]"></i> Önerilen Yol Haritası
                 </h4>
                 <div className="space-y-2">
-                  {selectedAssessment.report.roadmap.map((r: any, i: number) => (
+                  {selectedAssessment.report.roadmap.map((r, i: number) => (
                     <div key={i} className="flex items-start gap-2 p-2 bg-[var(--bg-paper)] rounded-lg">
                       <i className="fa-solid fa-bullseye text-[var(--accent-color)] text-[10px] mt-0.5"></i>
                       <div>

@@ -62,7 +62,8 @@ export function useStudentRealtimeData(
             if (typeof raw.worksheetData === 'string') {
               try {
                 raw.worksheetData = JSON.parse(raw.worksheetData);
-              } catch {
+              } catch (e) {
+                logError(toAppError(e), { context: 'worksheetData JSON parse failed' });
                 raw.worksheetData = [];
               }
             }

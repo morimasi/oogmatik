@@ -34,7 +34,7 @@ export const StudentEffectCard: React.FC<{ student: Student; onClick?: () => voi
     }
   };
 
-  const handleFinish = async (values: any) => {
+  const handleFinish = async (values: Partial<Student>) => {
     try {
       await updateStudent(student.id, values);
       toast.success('Öğrenci güncellendi', 2000);

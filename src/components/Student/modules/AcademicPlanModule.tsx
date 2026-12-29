@@ -71,7 +71,7 @@ export const AcademicPlanModule: React.FC<AcademicPlanModuleProps> = ({
   const activePlan = localPlans.find((p: EnrichedCurriculum) => p.id === selectedPlanId) || localPlans[0];
 
   const activeProgress = activePlan
-    ? Math.round((activePlan.schedule.filter((d: CurriculumDay) => d.isCompleted || d.activities?.every((a: any) => a.status === 'completed')).length / activePlan.schedule.length) * 100)
+    ? Math.round((activePlan.schedule.filter((d: CurriculumDay) => d.isCompleted || d.activities?.every((a) => a.status === 'completed')).length / activePlan.schedule.length) * 100)
     : 0;
 
   const handlePrint = () => { window.print(); };
@@ -103,22 +103,23 @@ export const AcademicPlanModule: React.FC<AcademicPlanModuleProps> = ({
   };
 
   // Launch Activity inside Platform
-  const handleLaunchActivity = (dayNum: number, activity: any) => {
+  const handleLaunchActivity = (dayNum: number, activity: unknown) => {
+    const act = (activity && typeof activity === 'object') ? activity as Record<string, unknown> : {};
     if (onStartCurriculumActivity && activePlan) {
       onStartCurriculumActivity(
         activePlan.id,
         dayNum,
-        activity.id,
-        activity.activityId,
+        String(act.id ?? ''),
+        String(act.activityId ?? ''),
         activePlan.studentName,
-        activity.title,
-        activity.difficultyLevel || 'Medium',
-        activity.goal || '',
+        String(act.title ?? ''),
+        ((act.difficultyLevel as string) || 'Medium') as Difficulty,
+        (act.goal as string) || '',
         activePlan.studentId || undefined,
         'plans',
         activePlanTab || 'schedule'
       );
-      toast.success(`${activity.title} Aktivitesi Başlatılıyor...`);
+      toast.success(`${act.title} Aktivitesi Başlatılıyor...`);
     } else {
       toast.error('Aktivite başlatma işlevi bulunamadı. Lütfen daha sonra tekrar deneyin.');
     }
@@ -176,7 +177,7 @@ export const AcademicPlanModule: React.FC<AcademicPlanModuleProps> = ({
         return {
           ...day,
           isCompleted: nextCompleted,
-          activities: day.activities.map((act: any, idx: number) => {
+          activities: day.activities.map((act, idx: number) => {
             if (idx === 0) {
               return { ...act, status: (nextCompleted ? 'completed' : 'pending') as CurriculumActivityStatus };
             }
@@ -486,7 +487,7 @@ export const AcademicPlanModule: React.FC<AcademicPlanModuleProps> = ({
                   <div className="space-y-1.5">
                     {activePlan.goals && activePlan.goals.length > 0 ? (
                       activePlan.goals.map((g: string, i: number) => {
-                        const completedDays = activePlan.schedule.filter((d: CurriculumDay) => d.isCompleted || d.activities?.every((a: any) => a.status === 'completed')).length;
+                        const completedDays = activePlan.schedule.filter((d: CurriculumDay) => d.isCompleted || d.activities?.every((a) => a.status === 'completed')).length;
                         const isAchieved = i < completedDays;
                         const isEditingThis = editingGoal === i;
 
@@ -588,7 +589,7 @@ export const AcademicPlanModule: React.FC<AcademicPlanModuleProps> = ({
                 {activePlan.schedule.map((day: CurriculumDay, i: number) => {
                   const isEditingThis = editingDay === day.day;
                   const isChangingActivity = changingActivityDay === day.day;
-                  const isDayDone = day.isCompleted || day.activities?.every((a: any) => a.status === 'completed');
+                  const isDayDone = day.isCompleted || day.activities?.every((a) => a.status === 'completed');
                   return (
                     <div
                       key={i}
@@ -734,7 +735,7 @@ export const AcademicPlanModule: React.FC<AcademicPlanModuleProps> = ({
           <h4 className="font-bold text-xs text-[var(--text-primary)] uppercase tracking-tight">Geçmiş Planlar</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {localPlans.map((plan: EnrichedCurriculum) => {
-              const progress = Math.round((plan.schedule.filter((d: CurriculumDay) => d.isCompleted || d.activities?.every((a: any) => a.status === 'completed')).length / plan.schedule.length) * 100);
+              const progress = Math.round((plan.schedule.filter((d: CurriculumDay) => d.isCompleted || d.activities?.every((a) => a.status === 'completed')).length / plan.schedule.length) * 100);
               const isCurrentActive = plan.id === selectedPlanId;
               return (
                 <div
