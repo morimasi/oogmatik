@@ -10,15 +10,42 @@ import { agentService } from './agentService';
 import { logError } from '../utils/logger';
 
 // --- TYPES FOR AI RESULTS ---
+export interface CognitiveStrength {
+    label: string;
+    trend?: 'up' | 'down' | 'stable';
+}
+
+export interface CognitiveRadarItem {
+    subject?: string;
+    skill?: string;
+    label?: string;
+    score?: number;
+    value?: number;
+    fullMark?: number;
+}
+
+export interface CognitiveStrategy {
+    color: string;
+    icon: string;
+    title: string;
+    text: string;
+}
+
+export interface CognitiveTimelineStep {
+    isPast?: boolean;
+    title?: string;
+    desc?: string;
+}
+
 export interface CognitiveProfileResult {
     overallScore?: number;
-    radarData: { subject?: string; label?: string; value: number; fullMark?: number }[];
-    strengths: any[];
+    radarData: CognitiveRadarItem[];
+    strengths: CognitiveStrength[];
     challenges?: string[];
     recommendations?: string[];
     summary: string;
-    strategies?: string[];
-    timeline?: any[];
+    strategies?: CognitiveStrategy[];
+    timeline?: CognitiveTimelineStep[];
     suggestedIEPGoals?: {
         category: 'academic' | 'behavioral' | 'social' | 'motor' | 'speech';
         title: string;
@@ -48,7 +75,7 @@ export const aiStudentService = {
     /**
      * Öğrencinin performans verilerini analiz ederek bilişsel bir profil çıkarır.
      */
-    generateCognitiveInsight: async (student: any): Promise<any> => {
+    generateCognitiveInsight: async (student: AdvancedStudent): Promise<CognitiveProfileResult> => {
         try {
             const prompt = `[GÖREV: Bilişsel Matris Hiyerarşisi (AIInsightsModule)] Öğrenci analizi: ${student.name || ''}`;
             const schema = {
@@ -57,12 +84,12 @@ export const aiStudentService = {
                     radarData: { type: "ARRAY", items: { type: "OBJECT" } },
                     summary: { type: "STRING" },
                     strengths: { type: "ARRAY", items: { type: "OBJECT" } },
-                    strategies: { type: "ARRAY", items: { type: "STRING" } },
+                    strategies: { type: "ARRAY", items: { type: "OBJECT" } },
                     timeline: { type: "ARRAY", items: { type: "OBJECT" } }
                 }
             };
             const result = await generateWithSchema(prompt, schema);
-            return result;
+            return result as unknown as CognitiveProfileResult;
         } catch (error) {
             logError("generateCognitiveInsight error:", error as Record<string, unknown>);
             throw error;

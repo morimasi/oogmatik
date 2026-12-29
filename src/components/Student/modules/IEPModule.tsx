@@ -70,10 +70,8 @@ export const IEPModule: React.FC<IEPModuleProps> = ({ student, onUpdate }) => {
         setIsGeneratingAI(true);
         try {
             const response = await aiStudentService.generateCognitiveInsight(student);
-            if (response.success && response.data) {
-                setAiResult(response.data);
-                logInfo("AI Bilişsel Analiz tamamlandı.");
-            }
+            setAiResult(response);
+            logInfo("AI Bilişsel Analiz tamamlandı.");
         } catch (error) {
             logError("AI Analiz hatası:", { error });
         } finally {
@@ -258,7 +256,7 @@ export const IEPModule: React.FC<IEPModuleProps> = ({ student, onUpdate }) => {
                                     <div className="bg-white dark:bg-zinc-900 p-8 rounded-[3rem] border border-zinc-100 dark:border-zinc-800 flex flex-col items-center">
                                         <h4 className="text-sm font-black uppercase self-start mb-6">Bilişsel Radar</h4>
                                         <div className="w-full h-80">
-                                            <RadarChart data={aiResult.radarData.map(d => ({ label: d.subject || d.label || '', value: d.value }))} />
+                                            <RadarChart data={aiResult.radarData.map(d => ({ label: d.subject || d.label || '', value: d.value ?? 0 }))} />
                                         </div>
                                     </div>
                                     <div className="space-y-4">
@@ -267,7 +265,7 @@ export const IEPModule: React.FC<IEPModuleProps> = ({ student, onUpdate }) => {
                                             <ul className="space-y-2">
                                                 {aiResult.strengths.map((s, i) => (
                                                     <li key={i} className="text-xs font-bold flex items-start gap-2">
-                                                        <i className="fa-solid fa-check text-emerald-500 mt-1"></i> {s}
+                                                        <i className="fa-solid fa-check text-emerald-500 mt-1"></i> {s.label}
                                                     </li>
                                                 ))}
                                             </ul>

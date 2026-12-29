@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { SavedAssessment } from '../../../types';
 import { RadarChart } from '../../RadarChart';
-import { LineChart } from '../../LineChart';
+import { LineChart, DataPoint } from '../../LineChart';
 import { StudentAnalyticsCharts } from '../charts/StudentAnalyticsCharts';
 import { analyzeStudentProgress } from '../../../services/psychometricAnalytics';
 
@@ -24,7 +24,7 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
   const trendData = [...allAssessments]
     .sort((a: SavedAssessment, b: SavedAssessment) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
     .map((a: SavedAssessment) => {
-      const dataPoint: any = {
+      const dataPoint: DataPoint = {
         date: new Date(a.createdAt).toLocaleDateString('tr-TR', { month: 'short', day: 'numeric' }),
       };
       (scoreKeys as string[]).forEach((key: string) => {

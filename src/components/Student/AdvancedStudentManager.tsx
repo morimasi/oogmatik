@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStudentStore } from '../../store/useStudentStore';
-import { AdvancedStudent } from '../../types/student-advanced';
+import { AdvancedStudent, IEPPlan, FinancialProfile, StudentAIProfile } from '../../types/student-advanced';
 import { SavedWorksheet } from '../../types';
 import type { Student } from '../../types';
 import { OverviewModule } from './modules/OverviewModule';
@@ -268,15 +268,16 @@ export const AdvancedStudentManager: React.FC<{
     );
   }
 
+  const ext = activeStudent as Partial<AdvancedStudent>;
   const currentStudent: AdvancedStudent = {
     ...activeStudent,
-    iep: (activeStudent as any).iep || { goals: [], status: 'draft' },
-    financial: (activeStudent as any).financial || { balance: 0, transactions: [] },
-    attendance: (activeStudent as any).attendance || { stats: { attendanceRate: 0 } },
-    academic: (activeStudent as any).academic || { metrics: { gpa: 0 } },
-    behavior: (activeStudent as any).behavior || { score: 100, incidents: [] },
-    portfolio: (activeStudent as any).portfolio || [],
-    aiProfile: (activeStudent as any).aiProfile || {},
+    iep: ext.iep ?? ({ goals: [], status: 'draft' } as unknown as IEPPlan),
+    financial: ext.financial ?? ({ balance: 0, transactions: [] } as unknown as FinancialProfile),
+    attendance: ext.attendance ?? ({ stats: { attendanceRate: 0 } } as AdvancedStudent['attendance']),
+    academic: ext.academic ?? ({ metrics: { gpa: 0 } } as AdvancedStudent['academic']),
+    behavior: ext.behavior ?? ({ score: 100, incidents: [] } as AdvancedStudent['behavior']),
+    portfolio: ext.portfolio ?? [],
+    aiProfile: ext.aiProfile ?? ({} as unknown as StudentAIProfile),
   };
 
   const renderContent = () => {
