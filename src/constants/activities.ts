@@ -540,6 +540,20 @@ export const ACTIVITIES: Activity[] = [
   { id: ActivityType.INFOGRAPHIC_MATH_STEPS, title: 'Matematik Adım İnfografiği', description: 'Problem çözme basamaklarını görsel akışa dökme.', icon: 'fa-solid fa-stairs', defaultStyle: { columns: 1 } },
   { id: ActivityType.INFOGRAPHIC_NUMBER_LINE, title: 'Sayı Doğrusu İnfografiği', description: 'Sayı aralıklarını ve işlemleri görsel doğruya yerleştirme.', icon: 'fa-solid fa-ruler-horizontal', defaultStyle: { columns: 1 } },
   { id: ActivityType.INFOGRAPHIC_MULTIPLICATION_MAP, title: 'Çarpım Tablosu Haritası', description: 'Ritmik sayma ve çarpım örüntülerini görselleştirme.', icon: 'fa-solid fa-table', defaultStyle: { columns: 1 } },
+  {
+    id: ActivityType.KAVRAM_HARITASI,
+    title: 'Kavram Haritası',
+    description: 'Merkez kavramdan dallanan düğümlerle kavramlar arası ilişkileri haritalama çalışması.',
+    icon: 'fa-solid fa-diagram-project',
+    defaultStyle: { columns: 1 },
+  },
+  {
+    id: ActivityType.ES_ANLAMLI_KELIMELER,
+    title: 'Eş Anlamlı Kelimeler',
+    description: 'Eş anlamlı sözcükleri tanıma, eşleştirme ve cümle içinde kullanma çalışması.',
+    icon: 'fa-solid fa-language',
+    defaultStyle: { columns: 1 },
+  },
   // AUTONOM_ACTIVITIES_START
   // AUTONOM_ACTIVITIES_END
 ];

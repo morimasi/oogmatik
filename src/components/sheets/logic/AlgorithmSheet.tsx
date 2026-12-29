@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { AlgorithmData, AlgorithmStep, AlgorithmLegendItem } from '../../../types';
-import { PedagogicalHeader, FlowArrow, TeacherNoteCard } from '../common';
+import { PedagogicalHeader, FlowArrow, StandardSheetFooter } from '../common';
 import { EditableElement, EditableText } from '../../Editable';
 
 // ─── Tema Renk Haritası ─────────────────────────────────────────────────────
@@ -465,12 +465,7 @@ export const AlgorithmSheet = ({ data, settings }: { data: AlgorithmData; settin
                 </div>
             </div>
 
-            {/* Pedagojik Not (Öğretmene) */}
-            {data.pedagogicalNote && (
-                <div className="mt-4 print:mt-2">
-                    <TeacherNoteCard note={data.pedagogicalNote} />
-                </div>
-            )}
+            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as { showAnswerKey?: boolean }).showAnswerKey)} />
 
             {/* Footer */}
             <div className="mt-6 print:mt-2 pt-4 print:pt-1 flex justify-between items-center px-4 opacity-30 border-t border-zinc-100">

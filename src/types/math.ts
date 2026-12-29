@@ -538,6 +538,8 @@ export interface FinancialMarketData extends BaseActivityData {
     marketTheme?: 'grocery' | 'stationery' | 'bakery' | 'toy_store';
     taskCount?: number;
     enableDiscounts?: boolean;
+    showAnswerKey?: boolean;
+    includeSelfEval?: boolean;
   };
   content: {
     title: string;

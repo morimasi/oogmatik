@@ -1,18 +1,6 @@
 import React from 'react';
 import { GeneratorOptions } from '../../types';
-
-const CompactToggleGroup = ({ label, selected, onChange, options }: { label: string; selected: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
-    <div className="space-y-1 mt-4">
-        <label className="text-[10px] font-bold text-[var(--text-muted)] text-[var(--text-primary)] uppercase block">{label}</label>
-        <div className="flex bg-[var(--bg-secondary)] p-1 rounded-lg border border-[var(--border-color)]">
-            {options.map((opt: { value: string; label: string }) => (
-                <button key={opt.value} onClick={() => onChange(opt.value)} className={`flex-1 py-1.5 text-[10px] font-bold rounded-md transition-all ${selected === opt.value ? 'bg-[var(--bg-paper)] bg-[var(--bg-secondary)] shadow-sm text-[var(--accent-color)] dark:text-[var(--accent-color)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] dark:hover:text-[var(--text-secondary)]'}`}>
-                    {opt.label}
-                </button>
-            ))}
-        </div>
-    </div>
-);
+import { CompactToggleGroup, ConfigToggleRow } from './SharedConfigComponents';
 
 interface ConfigProps {
     options: GeneratorOptions;
@@ -107,6 +95,21 @@ export const FinancialMarketConfig: React.FC<ConfigProps> = ({ options, onChange
                             <div className={`w-4 h-4 rounded-full bg-[var(--bg-paper)] absolute top-1 transition-transform ${options.enableDiscounts ? 'left-7' : 'left-1'}`} />
                     </button>
                 </div>
+
+                <ConfigToggleRow
+                    icon="🔑"
+                    label="Cevap Anahtarı"
+                    description="Her fişin ödenecek tutar ve para üstü cevabını sayfaya ekler."
+                    checked={Boolean(options.showAnswerKey)}
+                    onChange={(v) => onChange('showAnswerKey', v)}
+                />
+                <ConfigToggleRow
+                    icon="🪞"
+                    label="Öz Değerlendirme"
+                    description="Öğrencinin kendi çalışmasını değerlendirdiği kutuyu ekler."
+                    checked={options.includeSelfEval !== false}
+                    onChange={(v) => onChange('includeSelfEval', v)}
+                />
             </div>
         </div>
     );

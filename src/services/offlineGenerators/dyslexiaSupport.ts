@@ -53,6 +53,7 @@ export const generateOfflineSyllableMasterLab = async (options: GeneratorOptions
             instruction: variant === 'scrambled' 
               ? "Karışık heceleri doğru sırayla yerine yerleştirin ve kelimeyi oluşturun." 
               : "Hece çalışmasını yönergeye göre tamamlayın.",
+            pedagogicalNote: 'Hece ustası; hece bölme, birleştirme ve sesbilgisel farkındalık becerisini güçlendirir.',
             mode: variant as any,
             items,
             settings: {
@@ -105,6 +106,7 @@ export const generateOfflineLetterVisualMatching = async (options: GeneratorOpti
         return {
             title: "Harf-Görsel Eşleme",
             instruction: "Harfleri, o harfle başlayan varlıkların görselleri ile doğru şekilde eşleştirin.",
+            pedagogicalNote: 'Harf-görsel eşleme; harf-ses ilişkisi ve görsel bellek becerisini güçlendirir.',
             pairs,
             settings: {
                 fontFamily: fontFamily || 'Lexend',
@@ -246,6 +248,7 @@ export const generateOfflineMorphologyMatrix = async (options: GeneratorOptions)
         return {
             title: "Morfolojik Kelime İnşaatı (Premium)",
             instruction: "Kök kelimeyi uygun ekle birleştir ve yeni kelimeyi yaz.",
+            pedagogicalNote: 'Morfolojik matris; kök-ek ilişkisi ve sözcük türetme becerisini güçlendirir.',
             items: shuffle(items),
             difficulty,
             settings: {
@@ -305,6 +308,7 @@ export const generateOfflineReadingPyramid = async (options: GeneratorOptions): 
         return {
             title: "Akıcı Okuma Piramidi",
             instruction: "En üstten başlayarak aşağıya doğru sesli oku. Gözlerinle satırın ortasına odaklan.",
+            pedagogicalNote: 'Okuma piramidi; satır takibi, akıcı okuma ve okuma hızını güçlendirir.',
             pyramids,
             difficulty,
             settings: {

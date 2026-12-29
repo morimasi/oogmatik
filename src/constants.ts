@@ -103,6 +103,8 @@ export const ACTIVITY_CATEGORIES: ActivityCategory[] = [
       ActivityType.KELIME_CUMLE,
       ActivityType.SINAV,
       ActivityType.SARI_KITAP_STUDIO,
+      ActivityType.KAVRAM_HARITASI,
+      ActivityType.ES_ANLAMLI_KELIMELER,
     ],
   },
   {

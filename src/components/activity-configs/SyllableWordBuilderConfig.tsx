@@ -1,38 +1,75 @@
 import React from 'react';
 import { GeneratorOptions } from '../../types';
+import {
+  CompactCounter,
+  CompactToggleGroup,
+  ConfigSection,
+  ConfigSelect,
+  ConfigToggleRow,
+} from './SharedConfigComponents';
 
-const Section = ({ title, children }: { title: string; children?: React.ReactNode }) => (
-  <div className="p-4 bg-[var(--bg-secondary)] bg-[var(--bg-secondary)] rounded-2xl border border-[var(--border-color)] mb-4">
-    <h4 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] mb-3">{title}</h4>
-    <div className="space-y-4">{children}</div>
+const DIFFICULTY_OPTIONS = [
+  { value: 'Başlangıç', label: 'Başlangıç' },
+  { value: 'Orta', label: 'Orta' },
+  { value: 'Zor', label: 'Zor' },
+];
+
+export const SyllableWordBuilderConfig = ({
+  options,
+  onChange,
+}: {
+  options: GeneratorOptions;
+  onChange: (k: keyof GeneratorOptions, v: unknown) => void;
+}) => (
+  <div className="space-y-4 animate-in fade-in duration-300">
+    <ConfigSection icon="fa-layer-group" label="Kelime Havuzu" accent>
+      <ConfigSelect
+        label="Konu"
+        value={String(options.topic || 'animals')}
+        onChange={(v) => onChange('topic', v)}
+        options={[
+          { value: 'animals', label: 'Hayvanlar' },
+          { value: 'fruits', label: 'Meyveler' },
+          { value: 'school', label: 'Okul' },
+          { value: 'nature', label: 'Doğa' },
+        ]}
+      />
+      <CompactToggleGroup
+        label="Hece Aralığı"
+        selected={String(options.syllableRange || '2-3')}
+        onChange={(v) => onChange('syllableRange', v)}
+        options={[
+          { value: '1-2', label: '1-2 Hece' },
+          { value: '2-3', label: '2-3 Hece' },
+          { value: '1-3', label: '1-3 Hece' },
+        ]}
+      />
+    </ConfigSection>
+
+    <ConfigSection icon="fa-list-ol" label="Soru Miktarı">
+      <CompactCounter
+        label="Kelime Sayısı"
+        value={options.itemCount || 8}
+        min={4}
+        max={20}
+        onChange={(v) => onChange('itemCount', v)}
+      />
+      <CompactToggleGroup
+        label="Zorluk"
+        selected={String(options.difficulty || 'Orta')}
+        onChange={(v) => onChange('difficulty', v)}
+        options={DIFFICULTY_OPTIONS}
+      />
+    </ConfigSection>
+
+    <ConfigSection icon="fa-key" label="Sayfa Düzeni">
+      <ConfigToggleRow
+        icon="🔑"
+        label="Cevap Anahtarı"
+        description="Doğru kelimeleri öğretmen kopyası için ekler."
+        checked={Boolean(options.showAnswerKey)}
+        onChange={(v) => onChange('showAnswerKey', v)}
+      />
+    </ConfigSection>
   </div>
 );
-
-export const SyllableWordBuilderConfig = ({ options, onChange }: { options: GeneratorOptions; onChange: (k: string, v: unknown) => void }) => {
-  return (
-    <div className="space-y-4 animate-in fade-in duration-300">
-      <Section title="Soru Miktarı">
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">Kelime Sayısı</span>
-            <span className="text-xs font-black text-[var(--accent-color)] bg-[var(--accent-muted)] px-2 py-0.5 rounded">{options.itemCount || 8}</span>
-          </div>
-          <input type="range" min="4" max="20" step="1" value={options.itemCount || 8}
-            onChange={(e) => onChange('itemCount', parseInt(e.target.value))}
-            className="w-full h-1.5 bg-[var(--surface-elevated)] bg-[var(--bg-secondary)] rounded-lg appearance-none cursor-pointer accent-[var(--accent-color)]" />
-        </div>
-      </Section>
-      <Section title="Zorluk">
-        <div className="grid grid-cols-2 gap-2">
-          {[{ v: 'Başlangıç', l: '2 Heceli' }, { v: 'Orta', l: '3 Heceli' }, { v: 'Zor', l: '4+ Heceli' }].map(opt => (
-            <button key={opt.v} onClick={() => onChange('difficulty', opt.v)}
-              className={`py-2 px-1 rounded-xl text-[10px] font-bold border transition-all ${options.difficulty === opt.v ? 'bg-[var(--accent-color)] text-[var(--text-primary)] border-[var(--accent-color)]' : 'bg-[var(--bg-paper)] bg-[var(--bg-secondary)] text-[var(--text-muted)] border-[var(--border-color)]'}`}>{opt.l}</button>
-          ))}
-        </div>
-      </Section>
-      <Section title="Pedagogical Note">
-        <p className="text-xs text-[var(--text-muted)]">{String(options.pedagogicalNote || 'Hece bölme; okuma ve eksen bilgini güçlendirir.')}</p>
-      </Section>
-    </div>
-  );
-};

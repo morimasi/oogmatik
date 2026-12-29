@@ -76,6 +76,7 @@ export const generateOfflineFindLetterPair = async (options: GeneratorOptions): 
         pages.push({
             title: "🔍 Harf İkilisi Dedektifi: Ultra Pro",
             instruction: "Aşağıdaki yoğun harf havuzunu dikkatle tara. Hedef ikiliyi (yan yana gelmiş hallerini) bul ve daire içine al. Unutma, harfler birbirine çok benziyor!",
+            pedagogicalNote: 'Harf ikilisi taraması; görsel dikkat, ayırt etme ve ketleme becerisini güçlendirir.',
             grids,
             settings: {
                 gridSize: Math.max(rows, cols),
@@ -106,6 +107,7 @@ export const generateOfflineFamilyRelations = async (options: GeneratorOptions):
         pages.push({
             title: "Akrabalık İlişkileri Atölyesi",
             instruction: "Aşağıdaki tanımları doğru akrabalık isimleri ile eşleştirin ve anne/baba tarafı olarak gruplandırın.",
+            pedagogicalNote: 'Akrabalık ilişkileri; sözcük dağarcığı ve aile yapısını anlamlandırma becerisini güçlendirir.',
             pairs: selection.map(s => ({ definition: s.definition, label: s.label, side: s.side as any })),
             momRelatives,
             dadRelatives,
@@ -116,26 +118,47 @@ export const generateOfflineFamilyRelations = async (options: GeneratorOptions):
 };
 
 export const generateOfflineFamilyLogicTest = async (options: GeneratorOptions): Promise<FamilyLogicTestData[]> => {
-    const { worksheetCount = 1, difficulty, itemCount = 8 } = options;
+    const { worksheetCount = 1, difficulty = 'Orta', itemCount = 8, variant = 'extended' } = options;
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
+    const shuffleStatements = options.shuffleStatements !== false && customParams.shuffleStatements !== false;
     const pages: FamilyLogicTestData[] = [];
 
-    const statements = [
+    const basicStatements = [
+        { text: "Annemin annesi benim anneannem olur.", isTrue: true },
+        { text: "Babamın babası benim dedem olur.", isTrue: true },
         { text: "Babamın erkek kardeşi benim amcam olur.", isTrue: true },
         { text: "Annemin kız kardeşi benim halam olur.", isTrue: false },
+        { text: "Babamın annesi benim babaannem olur.", isTrue: true },
+        { text: "Annemin erkek kardeşi benim amcam olur.", isTrue: false }
+    ];
+
+    const extendedStatements = [
+        ...basicStatements,
         { text: "Amcamın oğlu benim kuzenim olur.", isTrue: true },
         { text: "Teyzemin annesi benim anneannem olur.", isTrue: true },
         { text: "Dayımın babası benim dedem olur.", isTrue: true },
-        { text: "Halamın kocası benim eniştem olur.", isTrue: true },
-        { text: "Annemin erkek kardeşi benim amcam olur.", isTrue: false },
-        { text: "Babamın annesi benim babaannem olur.", isTrue: true }
+        { text: "Halamın kocası benim eniştem olur.", isTrue: true }
     ];
+
+    const complexStatements = [
+        ...extendedStatements,
+        { text: "Annemin kız kardeşinin kızı benim kuzenim olur.", isTrue: true },
+        { text: "Babamın erkek kardeşinin oğlu benim kuzenim olur.", isTrue: true },
+        { text: "Kardeşimin çocuğu benim yeğenim olur.", isTrue: true },
+        { text: "Dayımın kız kardeşi benim annem olur.", isTrue: false }
+    ];
+
+    const pool = variant === 'basic' ? basicStatements : variant === 'complex' ? complexStatements : extendedStatements;
+    const resolvedDifficulty = difficulty || 'Orta';
+    const showAnswerKey = Boolean(options.showAnswerKey ?? customParams.showAnswerKey ?? (options.customSettings as Record<string, unknown> | undefined)?.showAnswerKey);
 
     for (let p = 0; p < worksheetCount; p++) {
         pages.push({
             title: "Akrabalık Mantık Testi",
             instruction: "Aşağıdaki cümleleri okuyun. Doğru olanlar için (D), yanlış olanlar için (Y) kutusunu işaretleyin.",
-            statements: shuffle(statements).slice(0, itemCount),
-            difficulty: difficulty || 'Orta',
+            statements: (shuffleStatements ? shuffle(pool) : pool).slice(0, itemCount),
+            difficulty: resolvedDifficulty,
+            showAnswerKey,
             pedagogicalNote: 'Akrabalık mantık testi; aile yapısı ve mantıksal çıkarım becerisini güçlendirir.',
         });
     }
@@ -221,6 +244,7 @@ export const generateOfflineSyllableWordBuilder = async (options: GeneratorOptio
                 syllableRange,
                 itemCount: finalItemCount
             },
+            showAnswerKey: Boolean(options.showAnswerKey ?? (options.customParams as Record<string, unknown> | undefined)?.showAnswerKey ?? (options.customSettings as Record<string, unknown> | undefined)?.showAnswerKey),
             pedagogicalNote: 'Hece dedektifi; hece bölme ve kelime oluşturma becerisini güçlendirir.',
         };
     });

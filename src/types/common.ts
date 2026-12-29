@@ -51,6 +51,8 @@ export interface BaseActivityData {
     imageBase64?: string;
     targetedErrors?: string[];
     pedagogicalNote?: string;
+    showAnswerKey?: boolean;
+    includeSelfEval?: boolean;
 }
 
 export type CognitiveDomain =

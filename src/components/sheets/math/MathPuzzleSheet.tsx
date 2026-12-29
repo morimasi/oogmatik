@@ -2,6 +2,7 @@
 import React from 'react';
 import { MathPuzzleData } from '../../../types';
 import { EditableElement, EditableText } from '../../Editable';
+import { StandardSheetFooter } from '../common';
 
 interface Props {
   data: MathPuzzleData;
@@ -173,6 +174,7 @@ export const MathPuzzleSheet: React.FC<Props> = ({ data, settings: globalSetting
                     </div>
                 </div>
             )}
+            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as { showAnswerKey?: boolean }).showAnswerKey)} />
         </div>
     );
 };

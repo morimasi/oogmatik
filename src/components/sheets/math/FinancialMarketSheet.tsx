@@ -14,6 +14,9 @@ export const FinancialMarketSheet: React.FC<Props> = ({ data }) => {
     const walletBalance = data.content?.walletBalance || 0;
 
     const sym = currency === 'TRY' ? '₺' : currency === 'USD' ? '$' : '€';
+    const showAnswerKey = Boolean(data.settings?.showAnswerKey ?? (data as unknown as { showAnswerKey?: boolean }).showAnswerKey);
+    const includeSelfEval = data.settings?.includeSelfEval !== false;
+    const teacherNote = data.pedagogicalNote;
 
     const formatPrice = (price: number) => {
         return isCents ? price.toFixed(2) + ' ' + sym : price + ' ' + sym;
@@ -28,6 +31,16 @@ export const FinancialMarketSheet: React.FC<Props> = ({ data }) => {
     return (
         <div className="w-full flex flex-col bg-white font-['Lexend'] min-h-[297mm] p-4 print:p-2 transition-all duration-300">
             <PedagogicalHeader title={data.title} instruction={data.instruction} data={data} />
+
+            {/* ÖĞRENCİ BİLGİ ŞERİDİ */}
+            <div className="grid grid-cols-3 gap-4 px-1 mb-1 text-[11px] text-zinc-700">
+                {['Ad Soyad', 'Sınıf', 'Tarih'].map((label) => (
+                    <div key={label} className="flex items-end gap-1.5">
+                        <span className="font-bold whitespace-nowrap">{label}:</span>
+                        <span className="flex-1 border-b border-dashed border-zinc-300 h-4" />
+                    </div>
+                ))}
+            </div>
 
             {/* SHOP HEADER & WALLET BAR */}
             <div className="flex justify-between items-center bg-lime-500/10 border-2 border-lime-500/20 rounded-3xl p-3 print:p-2 my-2 shadow-xs">
@@ -134,6 +147,44 @@ export const FinancialMarketSheet: React.FC<Props> = ({ data }) => {
                     </div>
                 ))}
             </div>
+
+            {showAnswerKey && (
+                <div
+                    className="rounded-xl border-2 border-indigo-300 bg-indigo-50 p-3 break-inside-avoid mt-2"
+                    style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}
+                >
+                    <h3 className="text-[11px] font-black uppercase tracking-widest text-indigo-800 mb-2">Cevap Anahtarı</h3>
+                    <div className="grid grid-cols-3 gap-2 text-[10px] font-semibold text-indigo-900">
+                        {tasks.map((task, idx) => (
+                            <div key={task.id || idx} className="flex flex-col gap-0.5 border-b border-indigo-200/60 pb-1">
+                                <span className="font-black">Fiş #{idx + 101}</span>
+                                <span>Ödenecek: <strong>{formatPrice(task.expectedTotal)}</strong></span>
+                                <span>Para Üstü: <strong>{formatPrice(task.expectedChange)}</strong></span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {includeSelfEval && (
+                <div className="rounded-xl border-2 border-slate-300 bg-white p-3 break-inside-avoid mt-2">
+                    <h3 className="text-[11px] font-black uppercase tracking-widest text-slate-600 mb-2">Öz Değerlendirme</h3>
+                    <div className="flex flex-wrap gap-4 text-[11px] font-semibold text-slate-700">
+                        {['Kolay geldi', 'Biraz zorlandım', 'Daha çok pratik istiyorum'].map((label) => (
+                            <span key={label} className="flex items-center gap-1.5">
+                                <span className="w-3.5 h-3.5 rounded border-2 border-slate-400 inline-block" />
+                                {label}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {teacherNote && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-[10px] text-amber-900 leading-relaxed break-inside-avoid mt-2">
+                    <strong>Öğretmen Notu:</strong> {teacherNote}
+                </div>
+            )}
 
             {/* CLINICAL FOOTER */}
             <div className="mt-auto pt-2 grid grid-cols-4 gap-2 px-3 pb-3 rounded-2xl bg-zinc-900 text-white">

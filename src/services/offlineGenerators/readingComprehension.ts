@@ -34,6 +34,8 @@ const MIRROR_WORDS = ["BALIK", "DALGA", "POLAT", "OLUK", "BABA", "DADA", "KASA",
 export const generateOfflineReadingSudoku = async (options: GeneratorOptions): Promise<ReadingSudokuData[]> => {
     const { worksheetCount, difficulty, variant = 'letters', gridSize = difficulty === 'Zor' ? 6 : difficulty === 'Orta' ? 5 : 4 } = options;
     const meta = getOfflineMetadata(ActivityType.READING_SUDOKU);
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
+    const showAnswerKey = Boolean(options.showAnswerKey ?? customParams.showAnswerKey ?? (options.customSettings as Record<string, unknown> | undefined)?.showAnswerKey);
 
     const letterPool = shuffle(['B', 'D', 'P', 'Q', 'M', 'N', 'U', 'Ü', 'A', 'E', 'I', 'İ']);
     const wordPool = shuffle(['GÜNEŞ', 'YILDIZ', 'BULUT', 'YAĞMOR', 'KİTAP', 'KALEM', 'MASA', 'OKUL']);
@@ -67,12 +69,16 @@ export const generateOfflineReadingSudoku = async (options: GeneratorOptions): P
                 margins: { top: 15, bottom: 15, left: 12, right: 12 }
             },
             pedagogicalNote: 'Okuma sudokusu; sözcük tanıma ve mantıksal çıkarım becerisini güçlendirir.',
+            showAnswerKey,
         };
     });
 };
 
 export const generateOfflineSynonymAntonymMatch = async (options: GeneratorOptions): Promise<any> => {
     const { difficulty = 'Orta', itemCount, variant = 'mixed' } = options;
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
+    const showAnswerKey = Boolean(options.showAnswerKey ?? customParams.showAnswerKey ?? (options.customSettings as Record<string, unknown> | undefined)?.showAnswerKey);
+    const includeSentences = options.includeSentences !== false && customParams.includeSentences !== false;
     // Premium kompakt ayarlama
     const count = itemCount || (difficulty === 'Zor' ? 10 : difficulty === 'Orta' ? 9 : 8);
 
@@ -100,7 +106,7 @@ export const generateOfflineSynonymAntonymMatch = async (options: GeneratorOptio
         instruction: 'Kelimeleri anlamdaşları ile eşleştir ve cümleleri tamamla.',
         mode: variant,
         pairs,
-        sentences: drillSentences,
+        sentences: includeSentences ? drillSentences : [],
         insight: { title: 'Dil Bilgisi', text: 'Türkçe kelime haznesi, farklı dillerden gelen ancak aynı anlamı taşıyan zengin sözcük çiftlerine sahiptir.' },
         settings: {
             aestheticMode: 'ultra-compact',
@@ -110,11 +116,14 @@ export const generateOfflineSynonymAntonymMatch = async (options: GeneratorOptio
             itemCount: count
         },
         pedagogicalNote: 'Eş ve zıt anlamlar; sözcük haznesi ve semantik ilişki becerisini güçlendirir.',
+        showAnswerKey,
     }];
 };
 
 export const generateOfflineReadingStroop = async (options: GeneratorOptions): Promise<ReadingStroopData[]> => {
     const { worksheetCount, itemCount = 48, difficulty, variant = 'colors', gridSize } = options;
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
+    const showAnswerKey = Boolean(options.showAnswerKey ?? customParams.showAnswerKey ?? (options.customSettings as Record<string, unknown> | undefined)?.showAnswerKey);
     const meta = getOfflineMetadata(ActivityType.READING_STROOP);
 
     return Array.from({ length: worksheetCount ?? 1 }, () => {
@@ -158,6 +167,7 @@ export const generateOfflineReadingStroop = async (options: GeneratorOptions): P
         return {
             title: 'Sözel Stroop Efekti Testi',
             instruction: 'DİKKAT: Kelimeyi okuma! Kelimenin yazıldığı RENGİ yüksek sesle söyle.',
+            pedagogicalNote: 'Sözel Stroop; renk-sözcük çatışmasında dikkatini yönlendirme ve ketleme becerisini güçlendirir.',
             targetSkills: meta.targetSkills,
             grid: shuffle(grid),
             settings: {
@@ -166,7 +176,8 @@ export const generateOfflineReadingStroop = async (options: GeneratorOptions): P
                 fontSize: difficulty === 'Başlangıç' ? 32 : (difficulty === 'Orta' ? 24 : 20),
                 wordType: variant as any
             },
-            evaluationBox: true
+            evaluationBox: true,
+            showAnswerKey
         };
     });
 };
@@ -199,6 +210,8 @@ const buildBaseStory = (difficulty: string) => {
 export const generateOfflineStoryComprehension = async (options: GeneratorOptions): Promise<StoryData[]> => {
     const { worksheetCount, difficulty } = options;
     const meta = getOfflineMetadata(ActivityType.STORY_COMPREHENSION);
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
+    const showAnswerKey = Boolean(options.showAnswerKey ?? customParams.showAnswerKey ?? (options.customSettings as Record<string, unknown> | undefined)?.showAnswerKey);
     return Array.from({ length: worksheetCount ?? 1 }, () => {
         const { title, story, imagePrompt, template, chosenValues } = buildBaseStory(difficulty ?? 'Orta');
 
@@ -240,6 +253,8 @@ export const generateOfflineStoryComprehension = async (options: GeneratorOption
             title,
             story,
             instruction: "Hikayeyi 3 kez oku, yıldızları boya ve soruları cevapla.",
+            pedagogicalNote: 'Hikaye anlama; metin içi bilgiyi bulma, çıkarım yapma ve okuduğunu anlama becerisini güçlendirir.',
+            showAnswerKey,
             targetSkills: meta.targetSkills,
             imagePrompt,
             mainIdea: "Dikkatli okuma.",
@@ -302,6 +317,7 @@ export const generateOfflineStoryAnalysis = async (options: GeneratorOptions): P
         return {
             title: 'Kapsamlı Hikaye Analizi (Ultra Pro)',
             instruction: "Hikayeyi dikkatlice oku ve aşağıdaki analiz bölümlerini doldur.",
+            pedagogicalNote: 'Hikaye analizi; karakter, ortam, çatışma ve ana fikir gibi ögeleri çözümleme becerisini güçlendirir.',
             content: {
                 title,
                 story,
@@ -358,6 +374,7 @@ export const generateOfflineStorySequencing = async (options: GeneratorOptions):
         return {
             title: `Olay Sıralama: ${seq.title}`,
             instruction: "Olayları oluş sırasına göre (1-4) numaralandırarak dizin.",
+            pedagogicalNote: 'Olay sıralama; nedensellik ve kronolojik düşünme becerisini güçlendirir.',
             content: {
                 title: seq.title,
                 panels: shuffle(panels),

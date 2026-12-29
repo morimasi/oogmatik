@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { MathMemoryCardsData, MathMemoryCard } from '../../../types';
-import { PedagogicalHeader, TenFrame, Domino, Base10Visualizer } from '../common';
+import { PedagogicalHeader, StandardSheetFooter, TenFrame, Domino, Base10Visualizer } from '../common';
 import { EditableElement, EditableText } from '../../Editable';
 
 const MemoryCardUI = ({ card, showCheckCode }: { card: MathMemoryCard, showCheckCode: boolean }) => {
@@ -101,6 +101,7 @@ export const MathMemoryCardsSheet = ({ data }: { data: MathMemoryCardsData }) =>
                     </div>
                 </div>
             </div>
+            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as { showAnswerKey?: boolean }).showAnswerKey)} />
         </div>
     );
 };

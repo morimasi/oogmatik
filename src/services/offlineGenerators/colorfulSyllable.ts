@@ -9,6 +9,7 @@ export const generateOfflineColorfulSyllableReading = async (options: GeneratorO
         activityType: 'COLORFUL_SYLLABLE_READING' as any,
         title: "Renkli Hece Okuma",
         instruction: "Metni hecelerine dikkat ederek okuyun.",
+        pedagogicalNote: 'Renkli hece okuma; hece farkındalığı ve akıcı okuma becerisini güçlendirir.',
         content: {
             title: "Okul Heyecanı",
             paragraphs: [

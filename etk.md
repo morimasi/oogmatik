@@ -220,8 +220,8 @@ Yeni yükseltilecek **her etkinlik** aşağıdaki 6 adımlı sözleşmeden geçm
   - [x] `NUMBER_PATH_LOGIC`, `ABC_CONNECT`, `ODD_EVEN_SUDOKU`, `FUTOSHIKI`, `MAGIC_PYRAMID`, `CAPSULE_GAME` — ayar paritesi + `defaultOptions` (§3.10)
   - [x] `QUEUE_ORDERING`, `NUMBER_PATTERN`, `KENDOKU`, `NUMBER_PYRAMID` — ayar paritesi + `defaultOptions` (§3.10)
   - [x] `APARTMENT_LOGIC_PUZZLE`, `BRAIN_TEASERS`, `BOX_MATH` — ayar paritesi + `defaultOptions` (Paket 3)
-  - [~] Paket 2 etkinliklerinin mevcut sheet'lerinde `pedagogicalNote`/öğretmen notu, öz değerlendirme ve cevap anahtarı bloğu standardı (Paket 3) — `StandardSheetFooter` bileşeni eklendi; tam entegrasyon Faz 6 Paket 4
-  - [ ] `FinancialMarketSheet` premium A4 polish (öğrenci bilgi şeridi, öz değerlendirme, öğretmen notu, cevap anahtarı)
+  - [x] Paket 2/3 etkinliklerinin sheet'lerinde `pedagogicalNote`/öğretmen notu, öz değerlendirme ve cevap anahtarı bloğu standardı — `StandardSheetFooter` tüm eksik sheet'lere eklendi (`QueueOrderingSheet`, `AlgorithmSheet`, `BrainTeasersSheet`, `ApartmentLogicSheet`, `BoxMathSheet`, `MathPuzzleSheet`, `MathMemoryCardsSheet`)
+  - [x] `FinancialMarketSheet` premium A4 polish (öğrenci bilgi şeridi, öz değerlendirme, öğretmen notu, cevap anahtarı) — jeneratör `pedagogicalNote`/`showAnswerKey`/`includeSelfEval` destekler
   - Not: `NUMBER_LOGIC_RIDDLES` Faz 4'te tamamlandı.
 
 ### Faz 7 — Görsel & Mekansal Etkinlikler (P2) — ✅ TAMAMLANDI (defaultOptions + pedagogicalNote + StandardSheetFooter eklendi; Config→Generator→Sheet paritesi sağlandı)
@@ -229,7 +229,7 @@ Mevcut özel Sheet'leri var; Config→Generator→Sheet paritesi ve A4 taşma ko
 - `MAP_INSTRUCTION` (Harita Dedektifi), `FIND_THE_DIFFERENCE`, `VISUAL_ODD_ONE_OUT`, `GRID_DRAWING`, `SYMMETRY_DRAWING`, `WORD_SEARCH`, `SHAPE_COUNTING`, `DIRECTIONAL_TRACKING`, `DIRECTIONAL_CODE_READING`, `PATTERN_COMPLETION`, `VISUAL_INTERPRETATION`
 - Not: `INFOGRAPHIC_CONCEPT_MAP` Faz 5'te özel rotaya ve sheet'e kavuştu.
 
-### Faz 8 — Okuma, Dil & Okuduğunu Anlama (Kalan Etkinlikler — P2) — 🟡 KISMEN TAMAMLANDI (defaultOptions + 6 shallow config zenginleştirme + pedagogicalNote + 4 Sheet StandardSheetFooter eklendi; parite devam ediyor)
+### Faz 8 — Okuma, Dil & Okuduğunu Anlama (Kalan Etkinlikler — P2) — ✅ TAMAMLANDI (defaultOptions + 6 shallow config zenginleştirme + pedagogicalNote + tüm sheet'lerde StandardSheetFooter; parite tamamlandı)
 - **≤ 55 satır olan kalan dosyalar:** `SYLLABLE_WORD_BUILDER` (`SyllableWordBuilderConfig.tsx`, 35L), `FAMILY_LOGIC_TEST` (`FamilyLogicConfig.tsx`, 36L), `STORY_COMPREHENSION` (`StoryStudioConfig.tsx`, 45L), `READING_SUDOKU` (`ReadingSudokuConfig.tsx`, 51L), `READING_STROOP` (`ReadingStroopConfig.tsx`, 52L), `VerbalSkillConfig.tsx` (50L)
 - **Diğerleri:** `FIND_LETTER_PAIR`, `SYLLABLE_MASTER_LAB`, `FAMILY_RELATIONS`, `SYNONYM_ANTONYM_MATCH`, `LETTER_VISUAL_MATCHING`, `HIDDEN_PASSWORD_GRID`, `MORPHOLOGY_MATRIX`, `READING_PYRAMID`, `STORY_ANALYSIS`, `MISSING_PARTS`, `COLORFUL_SYLLABLE_READING`, `FAMILY_TREE_MATRIX`, `FIVE_W_ONE_H`, `SENTENCE_5W1H`, `LOGIC_ERROR_HUNTER`, `STORY_SEQUENCING`
 
@@ -238,8 +238,8 @@ Uygulamadan önce karar verilmesi gereken başlıklar:
 1. `Meyveli Toplama` (`MeyveliToplamaConfig.tsx`): `ACTIVITIES`'e eklenecek mi, yoksa `MATH_PUZZLE` altında mı birleştirilecek?
 2. `Sayı Dedektifi` (`SayiDedektifiConfig.tsx`, 51L): Ayrı etkinlik mi, `NUMBER_LOGIC_RIDDLES` ile mi birleşecek?
 3. `Gizemli Sayılar`: `NUMBER_LOGIC_RIDDLES` artık `GizemliSayilarConfig`/`GizemliSayilarSheet` tek kaynağına bağlı — ikinci bir menü kaydı açılmayacak.
-4. `ES_ANLAMLI_KELIMELER` (`EsAnlamliKelimelerConfig.tsx`): `SheetRenderer`'da hazır; `ACTIVITIES` menüsüne eklenip eklenmeyeceği netleştirilmeli. Aynı şekilde `ActivityConfigRegistry` (88) ile `ACTIVITIES` (86) arasındaki `KAVRAM_HARITASI` ve `ES_ANLAMLI_KELIMELER` fazlalığı temizlenmeli.
-5. `Üçgen nerede`: `SHAPE_COUNTING` ile aynı etkinlik mi, ayrı bir görsel arama etkinliği mi?
+4. `ES_ANLAMLI_KELIMELER` (`EsAnlamliKelimelerConfig.tsx`) ve `KAVRAM_HARITASI`: Karar — ikisi de `ACTIVITIES` menüsüne ve Okuma & Dil kategorisine eklendi (`ACTIVITIES` 88 = `ActivityConfigRegistry` 88).
+5. `Üçgen nerede`: Karar — ayrı etkinlik değil; `SHAPE_COUNTING` ("Kaç Tane Üçgen Var?") ile aynı etkinlik.
 6. **Test uyumu:** Bu tabanda önceden başarısız olan `ShareModal.test.tsx` ve `SharedContentPanel.test.tsx`, bekledikleri yeni paylaşım API'si (sonuç nesnesi, `allowLinkSharing`, özet dialogu) kaynağa uygulanarak yeşile çekilmeli.
 
 ---

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ApartmentLogicData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 
 interface Props {
     data: ApartmentLogicData;
@@ -201,6 +201,7 @@ export const ApartmentLogicSheet: React.FC<Props> = ({ data }) => {
                     </div>
                 ))}
             </div>
+            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as { showAnswerKey?: boolean }).showAnswerKey)} />
         </div>
     );
 };

@@ -89,7 +89,7 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     ai: aiGenerators.generateReadingSudokuFromAI,
     offline: offlineGenerators.generateOfflineReadingSudoku,
   
-    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1, variant: 'letters', gridSize: 4, fontFamily: 'OpenDyslexic', showAnswerKey: false }
   },
   [ActivityType.SYLLABLE_MASTER_LAB]: {
     ai: aiGenerators.generateSyllableMasterLabFromAI,
@@ -101,13 +101,13 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     ai: aiGenerators.generateReadingStroopFromAI,
     offline: offlineGenerators.generateOfflineReadingStroop,
   
-    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1, variant: 'colors', gridSize: 4, itemCount: 24, showAnswerKey: false }
   },
   [ActivityType.SYNONYM_ANTONYM_MATCH]: {
     ai: aiGenerators.generateSynonymAntonymMatchFromAI,
     offline: offlineGenerators.generateOfflineSynonymAntonymMatch,
   
-    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1, variant: 'mixed', itemCount: 12, includeSentences: true, showAnswerKey: false }
   },
   [ActivityType.LETTER_VISUAL_MATCHING]: {
     ai: aiGenerators.generateLetterVisualMatchingFromAI,
@@ -119,7 +119,7 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     ai: withAI(ActivityType.SYLLABLE_WORD_BUILDER),
     offline: offlineGenerators.generateOfflineSyllableWordBuilder,
   
-    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1, itemCount: 8, topic: 'animals', syllableRange: '2-3', showAnswerKey: false }
   },
   [ActivityType.FAMILY_RELATIONS]: {
     ai: withAI(ActivityType.FAMILY_RELATIONS),
@@ -131,7 +131,7 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     ai: withAI(ActivityType.FAMILY_LOGIC_TEST),
     offline: offlineGenerators.generateOfflineFamilyLogicTest,
   
-    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1, variant: 'extended', itemCount: 8, shuffleStatements: true, showAnswerKey: false }
   },
   [ActivityType.READING_PYRAMID]: {
     ai: offlineGenerators.generateOfflineReadingPyramid,
@@ -311,6 +311,23 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.FINANCIAL_MARKET_CALCULATOR]: {
     ai: aiGenerators.generateFinancialMarketCalculatorFromAI,
     offline: offlineGenerators.generateOfflineFinancialMarketCalculator,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      currency: 'TRY',
+      useCents: false,
+      budgetLimit: 100,
+      marketTheme: 'grocery',
+      taskCount: 4,
+      showAnswerKey: false,
+      includeSelfEval: true,
+      customParams: {
+        marketTheme: 'grocery',
+        taskCount: 4,
+        showAnswerKey: false,
+        includeSelfEval: true,
+      },
+    },
   },
   [ActivityType.LOGIC_GRID_PUZZLE]: {
     ai: aiGenerators.generateLogicGridPuzzleFromAI,
@@ -895,7 +912,7 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     ai: aiGenerators.generateStoryComprehensionFromAI,
     offline: offlineGenerators.generateOfflineStoryComprehension,
   
-    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1, topic: '', genre: 'Macera', tone: 'Eğlenceli', include5N1K: true, focusVocabulary: true, includeCreativeTask: true, showAnswerKey: false }
   },
   [ActivityType.STORY_ANALYSIS]: {
     ai: aiGenerators.generateStoryAnalysisFromAI,

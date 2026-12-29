@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { InteractiveStoryData } from '../../../types';
-import { ImageDisplay, PedagogicalHeader, ReadingRuler, StoryHighlighter, QUESTION_TYPES } from '../common';
+import { ImageDisplay, PedagogicalHeader, ReadingRuler, StoryHighlighter, StandardSheetFooter, QUESTION_TYPES } from '../common';
 
 const PrintQuestionBlock = ({ title, questions, type, icon }: { title: string, questions: any[] | undefined, type: string, icon?: string }) => {
     if (!questions || questions.length === 0) return null;
@@ -128,6 +128,7 @@ export const StoryComprehensionSheet = ({ data }: { data: InteractiveStoryData }
                 )}
             </div>
         </div>
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as { showAnswerKey?: boolean })?.showAnswerKey)} />
     </div>
 );
 

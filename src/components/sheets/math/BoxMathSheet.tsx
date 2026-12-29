@@ -1,7 +1,7 @@
 import React from 'react';
 import { BoxMathData } from '../../../types';
 import type { BoxMathProblem } from '../../../types/math';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 import { EditableElement } from '../../Editable';
 
 export const BoxMathSheet: React.FC<{ data: BoxMathData }> = ({ data }) => {
@@ -154,6 +154,7 @@ export const BoxMathSheet: React.FC<{ data: BoxMathData }> = ({ data }) => {
           </p>
         </div>
       </div>
+      <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as { showAnswerKey?: boolean }).showAnswerKey)} />
     </div>
   );
 };

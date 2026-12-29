@@ -80,6 +80,14 @@ export const generateOfflineFinancialMarketCalculator = async (options: Generato
         : typeof cp.enableDiscounts === 'boolean'
             ? cp.enableDiscounts
             : difficulty === 'Zor';
+    const showAnswerKey = typeof options.showAnswerKey === 'boolean'
+        ? options.showAnswerKey
+        : typeof cp.showAnswerKey === 'boolean'
+            ? cp.showAnswerKey
+            : false;
+    const includeSelfEval = typeof options.includeSelfEval === 'boolean'
+        ? options.includeSelfEval
+        : cp.includeSelfEval !== false;
 
     const activities: FinancialMarketData[] = [];
 
@@ -143,6 +151,7 @@ export const generateOfflineFinancialMarketCalculator = async (options: Generato
             activityType: 'FINANCIAL_MARKET_CALCULATOR' as any,
             title: selectedTheme.title,
             instruction: "Aşağıdaki market rafındaki ürün fiyatlarını inceleyiniz. Fişlerdeki alışveriş tutarlarını ve para üstlerini hesaplayıp kutucuklara yazınız.",
+            pedagogicalNote: 'Finansal market; bütçe planlama, para hesaplama ve para üstü bulma becerisini güçlendirir.',
             content: {
                 title: selectedTheme.title,
                 shopName: selectedTheme.shopName,
@@ -157,7 +166,9 @@ export const generateOfflineFinancialMarketCalculator = async (options: Generato
                 budgetLimit,
                 marketTheme: themeKey,
                 taskCount,
-                enableDiscounts
+                enableDiscounts,
+                showAnswerKey,
+                includeSelfEval
             }
         } as any);
     }

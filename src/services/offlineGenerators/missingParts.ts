@@ -96,6 +96,7 @@ export const generateOfflineMissingParts = async (
     activityType: ActivityType.MISSING_PARTS,
     title: `EKSİK PARÇALARI TAMAMLA: ${topic.toUpperCase()}`,
     instruction: 'Aşağıdaki metinleri dikkatlice okuyun ve kutudaki kelimeleri uygun boşluklara yerleştirin.',
+    pedagogicalNote: 'Eksik parçalar; bağlamdan anlam çıkarma ve metin bütünlüğünü koruma becerisini güçlendirir.',
     settings: {
       aestheticMode: 'ultra-compact',
       pageFormat: 'A4',

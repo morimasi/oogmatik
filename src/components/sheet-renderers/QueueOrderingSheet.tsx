@@ -1,5 +1,5 @@
 import React from 'react';
-import { PedagogicalHeader } from '../sheets/common';
+import { PedagogicalHeader, StandardSheetFooter } from '../sheets/common';
 
 interface QueueOrderingSheetProps {
   data: any;
@@ -107,6 +107,7 @@ export const QueueOrderingSheet = ({ data, settings }: QueueOrderingSheetProps) 
           </div>
         ))}
       </div>
+      <StandardSheetFooter data={targetData} showAnswerKey={Boolean(targetData?.showAnswerKey ?? settings?.showAnswerKey)} />
     </div>
   );
 };

@@ -1,6 +1,6 @@
 import React from 'react';
 import { WorksheetData, StyleSettings } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 
 interface BrainTeasersSheetProps {
   data: WorksheetData;
@@ -132,6 +132,7 @@ export const BrainTeasersSheet: React.FC<BrainTeasersSheetProps> = ({ data, sett
           </div>
         ))}
       </div>
+      <StandardSheetFooter data={activity} showAnswerKey={Boolean((activity as unknown as { showAnswerKey?: boolean }).showAnswerKey)} />
     </div>
   );
 };

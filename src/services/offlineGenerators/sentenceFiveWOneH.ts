@@ -41,6 +41,7 @@ export const generateOfflineSentenceFiveWOneH = async (
     type: 'SENTENCE_5W1H',
     title: 'Cümlede 5N1K Çalışması (Hızlı)',
     instruction: 'Aşağıdaki cümleleri okuyunuz ve ilgili 5N1K sorularını cevaplayınız.',
+    pedagogicalNote: 'Cümlede 5N1K; cümle içindeki zaman, yer, kişi ve sebep ilişkilerini ayırt etme becerisini güçlendirir.',
     items,
     settings: {
       difficulty: difficulty as any,

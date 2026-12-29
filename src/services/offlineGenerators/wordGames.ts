@@ -65,6 +65,7 @@ export const generateOfflineHiddenPasswordGrid = async (options: GeneratorOption
             results.push({
                 title: "Gizli Şifre Matrisi (Premium)",
                 instruction: "Kutuların içindeki farklı harfleri sırasıyla bularak gizli kelimeyi oluştur.",
+                pedagogicalNote: 'Gizli şifre matrisi; görsel tarama, harf ayırt etme ve dikkat sürdürme becerisini güçlendirir.',
                 targetSkills: meta.targetSkills,
                 settings: {
                 gridSize: finalGridSize,

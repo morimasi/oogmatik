@@ -89,6 +89,7 @@ export const generateOfflineLogicErrorHunter = async (options: GeneratorOptions)
             activityType: 'LOGIC_ERROR_HUNTER',
             title: template.title,
             instruction: "Aşağıdaki metinlerde bazı 'saçma' veya 'mantıksız' durumlar var. Bunları bul, altını çiz ve doğrusunu yaz.",
+            pedagogicalNote: 'Mantık hatası avcısı; metin içindeki tutarsızlıkları fark etme ve eleştirel okuma becerisini güçlendirir.',
             settings: {
                 difficulty,
                 absurdityDegree,
