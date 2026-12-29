@@ -2,7 +2,7 @@
 import React, { useRef, useLayoutEffect, useMemo, useState, useCallback } from 'react';
 // @ts-ignore
 import { MapInstructionData } from '../../../types';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 import { EditableText } from '../../Editable';
 import {
     TurkeyMapSVG,
@@ -270,6 +270,8 @@ export const MapDetectiveSheet = ({ data }: { data: MapInstructionData }) => {
                         </div>
                     ))}
                 </div>
+
+                <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
 
                 {/* Footer — kompakt */}
                 <div className="mt-4 pt-3 flex justify-between items-center px-4 border-t border-zinc-100 opacity-40 print:opacity-50">

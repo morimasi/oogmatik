@@ -58,7 +58,9 @@ export async function generateOfflineBasicOperations(
         items: puzzles
     });
 
-    return builder.build();
+    const built = builder.build() as Record<string, unknown>;
+    built.pedagogicalNote = `Bu temel işlemler etkinliği (${difficulty} seviye); işlem akıcılığı, zihinden hesaplama ve sayı algısını destekler.`;
+    return built as SingleWorksheetData;
 }
 
 export async function generateOfflineMathWordProblems(
@@ -114,5 +116,7 @@ export async function generateOfflineMathWordProblems(
         items: puzzles
     });
 
-    return builder.build();
+    const built = builder.build() as Record<string, unknown>;
+    built.pedagogicalNote = `Bu temel işlemler etkinliği (${difficulty} seviye); işlem akıcılığı, zihinden hesaplama ve sayı algısını destekler.`;
+    return built as SingleWorksheetData;
 }

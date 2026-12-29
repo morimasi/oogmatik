@@ -208,7 +208,7 @@ export const VisualOddOneOutSheet = ({
           <div className="flex gap-12 items-center relative z-10 pr-6">
               <div className="flex flex-col items-end">
                 <span className="text-[8px] font-black text-zinc-500 uppercase tracking-widest mb-1.5 opacity-50">Kayıt No</span>
-                <span className="text-[11px] font-black text-zinc-100 uppercase tracking-tighter">BDS-{Math.random().toString(36).substring(7).toUpperCase()}</span>
+                <span className="text-[11px] font-black text-zinc-100 uppercase tracking-tighter">BDS-{String((data?.rows?.length || 1) * 1047 + (data?.title?.length || 3) * 31).toUpperCase()}</span>
               </div>
               <div className="w-px h-12 bg-white/10 hidden md:block"></div>
               <div className="flex flex-col items-center">

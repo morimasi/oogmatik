@@ -17,12 +17,14 @@ export const SynonymAntonymMatchSheet = React.memo(({ data }: { data: any }) => 
   const rightColumn = useMemo(() => {
     if (content.rightColumn) return content.rightColumn;
     const targets = pairs.map((p: any) => p.synonym || p.target);
-    // Fisher-Yates karıştırma algoritması (Stabil)
-    const shuffled = [...targets];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
+    // Deterministik karıştırma (render sırasında Math.random kullanılmaz)
+    const shuffled = targets
+      .map((item: unknown, idx: number) => ({
+        item,
+        key: ((idx + 1) * 13 + String(item || '').length * 5) % Math.max(1, targets.length * 3 + 1),
+      }))
+      .sort((a: { key: number }, b: { key: number }) => a.key - b.key)
+      .map((x: { item: unknown }) => x.item);
     return shuffled;
   }, [content.rightColumn, pairs]);
 

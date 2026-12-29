@@ -39,7 +39,7 @@ export const GridDrawingSheet = ({ data }: { data: GridDrawingData }) => {
     const offset = showCoords ? 20 : 10;
 
     const renderGrid = (lines: [number, number][][] | null, label: string, isReference: boolean) => {
-        const sanitizedId = `grid-${isReference}-${label.replace(/\s+/g, '-')}-${Math.random()}`;
+        const sanitizedId = `grid-${isReference}-${label.replace(/\s+/g, '-')}-${lines ? lines.length : 0}`;
 
         return (
             <div className="flex flex-col items-center group/grid shrink-0">

@@ -40,13 +40,13 @@ export const TreasureMapSVG = ({
         {Array.from({ length: 15 }).map((_, i) => {
           const y = 20 + i * 32;
           return (
-            <path key={i} d={`M 0 ${y} Q 20 ${y - 3} 40 ${y} Q 60 ${y + 3} 80 ${y} Q 100 ${y - 3} 120 ${y} Q 140 ${y + 3} 160 ${y}`} opacity={0.3 + Math.random() * 0.4} />
+            <path key={i} d={`M 0 ${y} Q 20 ${y - 3} 40 ${y} Q 60 ${y + 3} 80 ${y} Q 100 ${y - 3} 120 ${y} Q 140 ${y + 3} 160 ${y}`} opacity={0.3 + ((i * 7) % 10) * 0.04} />
           );
         })}
         {Array.from({ length: 15 }).map((_, i) => {
           const y = 25 + i * 32;
           return (
-            <path key={`w${i}`} d={`M 800 ${y} Q 820 ${y - 2} 840 ${y} Q 860 ${y + 2} 880 ${y} Q 900 ${y - 2} 920 ${y} Q 940 ${y + 2} 960 ${y}`} opacity={0.2 + Math.random() * 0.3} />
+            <path key={`w${i}`} d={`M 800 ${y} Q 820 ${y - 2} 840 ${y} Q 860 ${y + 2} 880 ${y} Q 900 ${y - 2} 920 ${y} Q 940 ${y + 2} 960 ${y}`} opacity={0.2 + ((i * 3) % 10) * 0.03} />
           );
         })}
       </g>

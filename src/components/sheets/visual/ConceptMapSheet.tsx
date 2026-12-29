@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { PedagogicalHeader } from '../common';
+import { PedagogicalHeader, StandardSheetFooter } from '../common';
 import * as LucideIcons from 'lucide-react';
 import { Library, Info, BarChart3, Cpu } from 'lucide-react';
 
@@ -147,6 +147,8 @@ export const ConceptMapSheet: React.FC<{ data: any }> = React.memo(({ data }) =>
               </div>
           </div>
       </div>
+
+      <StandardSheetFooter data={data} showAnswerKey={Boolean(settings?.showAnswerKey)} />
 
       {/* KLİNİK FOOTER */}
       <div className="mt-6 pt-4 border-t-2 border-zinc-100 flex justify-between items-center px-6">

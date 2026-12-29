@@ -343,7 +343,7 @@ export const ChaoticNumberSearchSheet = ({ data }: { data: ChaoticNumberSearchDa
                             // Ensure good contrast for print
                             color: 'black',
                             fontSize: '1.2rem',
-                            zIndex: Math.floor(Math.random() * 10)
+                            zIndex: (i * 3) % 10
                         }}
                     >
                         {num.value}

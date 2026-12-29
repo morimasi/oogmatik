@@ -35,7 +35,7 @@ export const ChaoticNumberSearchSheet = ({ data }: { data: ChaoticNumberSearchDa
             <div className="absolute inset-0 top-16 p-8 print:p-2 print:p-3">
                 {(data.numbers || []).map((num: any, i: number) => (
                     <EditableElement key={i} className="absolute flex items-center justify-center font-black select-none leading-none hover:text-indigo-600 transition-colors"
-                        style={{ left: `${num.x}%`, top: `${num.y}%`, transform: `rotate(${num.rotation}deg) scale(${num.size})`, color: 'black', fontSize: '1.4rem', zIndex: Math.floor(Math.random() * 20) }}>
+                        style={{ left: `${num.x}%`, top: `${num.y}%`, transform: `rotate(${num.rotation}deg) scale(${num.size})`, color: 'black', fontSize: '1.4rem', zIndex: (i * 7) % 20 }}>
                         {num.value}
                     </EditableElement>
                 ))}

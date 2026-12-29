@@ -4,7 +4,14 @@ import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { EditableText } from '../../Editable';
 
 export const FamilyRelationsSheet = ({ data }: { data: FamilyRelationsData }) => {
-  const shuffledLabels = [...(data.pairs || [])].sort(() => Math.random() - 0.5);
+  const shuffledLabels = React.useMemo(() => {
+    const arr = [...(data.pairs || [])];
+    // Deterministic index-based shuffle (no Math.random in render)
+    return arr
+      .map((item, idx) => ({ item, score: ((idx + 1) * 7 + (item.label?.length || 0) * 3) % Math.max(1, arr.length + 1) }))
+      .sort((a, b) => a.score - b.score)
+      .map((x) => x.item);
+  }, [data.pairs]);
 
   return (
     <div className="flex flex-col bg-white p-3 print:p-2 text-black font-lexend overflow-visible min-h-[297mm]">

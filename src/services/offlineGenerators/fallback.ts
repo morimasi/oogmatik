@@ -95,5 +95,7 @@ export async function generateOfflineFallback(
     },
   });
 
-  return builder.addSuccessIndicator().build();
+  const built = builder.addSuccessIndicator().build() as Record<string, unknown>;
+  built.pedagogicalNote = `Bu ${title} etkinliği (${difficulty} seviye); kavramsal haritalama, sözel ifade ve çalışma belleği becerilerini adım adım destekler.`;
+  return built as SingleWorksheetData;
 }

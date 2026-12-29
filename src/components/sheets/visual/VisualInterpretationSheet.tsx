@@ -1,6 +1,6 @@
 import React from 'react';
 import { WorksheetData, StyleSettings } from '../../../types';
-import { ImageDisplay } from '../common';
+import { ImageDisplay, StandardSheetFooter } from '../common';
 import { EditableText } from '../../Editable';
 
 interface VisualInterpretationSheetProps {
@@ -96,6 +96,8 @@ export const VisualInterpretationSheet: React.FC<VisualInterpretationSheetProps>
           );
         })}
       </div>
+
+      <StandardSheetFooter data={activity} showAnswerKey={Boolean(settings?.showAnswers)} />
 
     </div>
   );

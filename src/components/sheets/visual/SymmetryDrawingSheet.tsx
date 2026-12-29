@@ -29,7 +29,7 @@ export const SymmetryDrawingSheet = ({ data }: { data: SymmetryDrawingData }) =>
     const offset = showCoords ? 20 : 10;
 
     const renderSVG = (lines: SymmetryDrawingData['drawings'][0]['lines'], dots: SymmetryDrawingData['drawings'][0]['dots'], title: string, clinicalMeta?: any) => {
-        const sanitizedId = `sym-${title.replace(/\s+/g, '-')}-${Math.random()}`;
+        const sanitizedId = `sym-${title.replace(/\s+/g, '-')}-${dots ? dots.length : 0}-${lines ? lines.length : 0}`;
 
         return (
             <div className="flex flex-col items-center group shrink-0 break-inside-avoid">
