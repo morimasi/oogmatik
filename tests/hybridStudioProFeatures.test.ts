@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest';
+import {
+  computeAlignDeltas,
+  hasRichTextContent,
+} from '../src/components/hybrid-editor/utils/objectAlignment';
+import {
+  buildExportPlan,
+  decidePageExportMode,
+} from '../src/services/hybridStudio/vectorExportPlan';
+import type { HybridObjectSpec } from '../src/components/hybrid-editor/types/editor.types';
+
+const pageBounds = { left: 0, top: 0, width: 794, height: 1123 };
+
+describe('computeAlignDeltas', () => {
+  it('boş listede boş dizi döner', () => {
+    expect(computeAlignDeltas([], 'left', pageBounds)).toEqual([]);
+  });
+
+  it('tek nesneyi sayfa sınırlarına göre hizalar', () => {
+    const box = { left: 100, top: 200, width: 100, height: 50 };
+
+    expect(computeAlignDeltas([box], 'left', pageBounds)).toEqual([{ dx: -100, dy: 0 }]);
+    expect(computeAlignDeltas([box], 'right', pageBounds)).toEqual([{ dx: 594, dy: 0 }]);
+    expect(computeAlignDeltas([box], 'center-h', pageBounds)).toEqual([{ dx: 247, dy: 0 }]);
+    expect(computeAlignDeltas([box], 'top', pageBounds)).toEqual([{ dx: 0, dy: -200 }]);
+    expect(computeAlignDeltas([box], 'bottom', pageBounds)).toEqual([{ dx: 0, dy: 873 }]);
+    expect(computeAlignDeltas([box], 'center-v', pageBounds)).toEqual([{ dx: 0, dy: 336.5 }]);
+  });
+
+  it('çoklu seçimde nesneleri ortak sınıra göre hizalar', () => {
+    const boxes = [
+      { left: 50, top: 100, width: 100, height: 40 },
+      { left: 200, top: 300, width: 60, height: 80 },
+    ];
+
+    expect(computeAlignDeltas(boxes, 'left', pageBounds)).toEqual([
+      { dx: 0, dy: 0 },
+      { dx: -150, dy: 0 },
+    ]);
+    expect(computeAlignDeltas(boxes, 'right', pageBounds)).toEqual([
+      { dx: 110, dy: 0 },
+      { dx: 0, dy: 0 },
+    ]);
+    expect(computeAlignDeltas(boxes, 'top', pageBounds)).toEqual([
+      { dx: 0, dy: 0 },
+      { dx: 0, dy: -200 },
+    ]);
+    expect(computeAlignDeltas(boxes, 'bottom', pageBounds)).toEqual([
+      { dx: 0, dy: 240 },
+      { dx: 0, dy: 0 },
+    ]);
+  });
+
+  it('yatay dağıtmada 3+ nesnenin aralıklarını eşitler', () => {
+    const boxes = [
+      { left: 0, top: 0, width: 20, height: 20 },
+      { left: 30, top: 0, width: 20, height: 20 },
+      { left: 100, top: 0, width: 20, height: 20 },
+    ];
+    // Total span: 0..120 (120px), total width: 60px, gap: 30px
+    // Expected lefts: 0, 50, 100
+    const deltas = computeAlignDeltas(boxes, 'distribute-h', pageBounds);
+    expect(deltas).toEqual([
+      { dx: 0, dy: 0 },
+      { dx: 20, dy: 0 },
+      { dx: 0, dy: 0 },
+    ]);
+  });
+
+  it('dikey dağıtmada 3+ nesnenin aralıklarını eşitler', () => {
+    const boxes = [
+      { left: 0, top: 10, width: 20, height: 20 },
+      { left: 0, top: 35, width: 20, height: 20 },
+      { left: 0, top: 110, width: 20, height: 20 },
+    ];
+    // Total span: 10..130 (120px), total height: 60px, gap: 30px
+    // Expected tops: 10, 60, 110
+    const deltas = computeAlignDeltas(boxes, 'distribute-v', pageBounds);
+    expect(deltas).toEqual([
+      { dx: 0, dy: 0 },
+      { dx: 0, dy: 25 },
+      { dx: 0, dy: 0 },
+    ]);
+  });
+
+  it('3 nesneden azsa dağıtma işleminde delta üretmez', () => {
+    const boxes = [
+      { left: 10, top: 10, width: 20, height: 20 },
+      { left: 80, top: 80, width: 20, height: 20 },
+    ];
+    expect(computeAlignDeltas(boxes, 'distribute-h', pageBounds)).toEqual([
+      { dx: 0, dy: 0 },
+      { dx: 0, dy: 0 },
+    ]);
+    expect(computeAlignDeltas(boxes, 'distribute-v', pageBounds)).toEqual([
+      { dx: 0, dy: 0 },
+      { dx: 0, dy: 0 },
+    ]);
+  });
+});
+
+describe('hasRichTextContent', () => {
+  it('boş veya sadece boşluk içeren belgelerde false döner', () => {
+    expect(hasRichTextContent(null)).toBe(false);
+    expect(hasRichTextContent(undefined)).toBe(false);
+    expect(hasRichTextContent({ type: 'doc', content: [{ type: 'paragraph' }] })).toBe(false);
+    expect(
+      hasRichTextContent({
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: '   ' }] }],
+      })
+    ).toBe(false);
+  });
+
+  it('metin, başlık, tablo veya görsel içeren belgelerde true döner', () => {
+    expect(
+      hasRichTextContent({
+        type: 'doc',
+        content: [{ type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: 'Başlık' }] }],
+      })
+    ).toBe(true);
+    expect(
+      hasRichTextContent({
+        type: 'doc',
+        content: [{ type: 'table', content: [] }],
+      })
+    ).toBe(true);
+    expect(
+      hasRichTextContent({
+        type: 'doc',
+        content: [{ type: 'image', attrs: { src: 'data:image/png;base64,abc' } }],
+      })
+    ).toBe(true);
+  });
+});
+
+describe('decidePageExportMode (PDF metin/desen koruması)', () => {
+  const vectorObject: HybridObjectSpec = {
+    type: 'rect',
+    hxId: 'r1',
+    hxKind: 'rect',
+    hxOrigin: 'user',
+  };
+
+  it('saf vektör sayfası vector modunda dışa aktarır', () => {
+    expect(decidePageExportMode([vectorObject])).toBe('vector');
+    expect(
+      decidePageExportMode([vectorObject], { hasRichText: false, hasBackgroundPattern: false })
+    ).toBe('vector');
+  });
+
+  it('Tiptap zengin metin veya kağıt deseni varsa raster moduna geçirir', () => {
+    expect(decidePageExportMode([vectorObject], { hasRichText: true })).toBe('raster');
+    expect(decidePageExportMode([vectorObject], { hasBackgroundPattern: true })).toBe('raster');
+
+    const plan = buildExportPlan([
+      { objects: [vectorObject], svg: '<svg/>', captureRaster: async () => null, hasRichText: true },
+      { objects: [vectorObject], svg: '<svg/>', captureRaster: async () => null },
+    ]);
+    expect(plan.map((entry) => entry.mode)).toEqual(['raster', 'vector']);
+  });
+});

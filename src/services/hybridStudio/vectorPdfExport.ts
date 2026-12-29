@@ -30,6 +30,10 @@ export interface VectorPdfPage {
   svg: string | null;
   objects: readonly HybridObjectSpec[];
   captureRaster?: () => Promise<string | null>;
+  /** Sayfada Tiptap zengin metin/tablo içeriği varsa raster birleşik çıktı alınır. */
+  hasRichText?: boolean;
+  /** Sayfada çizgili/kareli/noktalı kağıt deseni varsa raster birleşik çıktı alınır. */
+  hasBackgroundPattern?: boolean;
 }
 
 const A4_MM = { width: 210, height: 297 } as const;

@@ -34,6 +34,7 @@ import {
   getBackgroundPatternStyle,
   type HybridTemplate,
 } from './utils/documentTemplates';
+import { hasRichTextContent } from './utils/objectAlignment';
 import type { VectorStamp } from './utils/vectorStamps';
 import {
   A4_HEIGHT,
@@ -161,6 +162,7 @@ export const HybridEditor = ({
   const [chartModalOpen, setChartModalOpen] = React.useState(false);
   const [showMinimap, setShowMinimap] = React.useState(!embedded);
   const [minimapViewport, setMinimapViewport] = React.useState<MinimapViewport | null>(null);
+  const [isDragOver, setIsDragOver] = React.useState(false);
 
   const scrollStageRef = React.useRef<HTMLDivElement>(null);
   const pageHandles = React.useRef(new Map<string, VectorCanvasHandle | null>());
@@ -531,14 +533,11 @@ export const HybridEditor = ({
     current.pages.forEach((page, index) => {
       const handle = pageHandles.current.get(page.id);
       if (!handle) return;
-      const newGenPages = pageCountChanged
-        ? (generatorSync.pages[index] ?? [])
-        : generatorSync.pages[index];
-      handle.replaceLayerByOrigin('generator', newGenPages ?? []);
+      const newGenPages = generatorSync.pages[index];
+      if (!Array.isArray(newGenPages)) return;
+      handle.replaceLayerByOrigin('generator', newGenPages);
     });
     if (pageCountChanged) {
-      // Sayfa sayısı değişirse canvas yeniden mount edilir;
-      // mevcut sayfalara generator katmanı uygulanmaya devam eder.
       lastGeneratorSyncRef.current = generatorSync.signature;
     }
     const timer = window.setTimeout(() => {
@@ -590,6 +589,8 @@ export const HybridEditor = ({
       const pages = docRef.current.pages.map((page) => ({
         svg: pageHandles.current.get(page.id)?.exportSvg() ?? null,
         objects: readSnapshotObjects(page.canvas.json),
+        hasRichText: hasRichTextContent(page.doc),
+        hasBackgroundPattern: !!page.background && page.background !== 'blank',
         captureRaster: async (): Promise<string | null> => {
           const element = pageElements.current.get(page.id);
           if (!element) return null;
@@ -780,14 +781,102 @@ export const HybridEditor = ({
     }
   };
 
-  const handleSave = () => {
+  const handleSave = React.useCallback(() => {
     if (!onSave) {
-      setNotice({ kind: 'info', message: 'Kaydetme bağlı değil; JSON dışa aktarabilirsiniz.' });
+      setNotice({ kind: 'info', message: 'Otomatik taslak etkin; JSON olarak da dışa aktarabilirsiniz.' });
       return;
     }
     void Promise.resolve(onSave(docRef.current)).then(() =>
       setNotice({ kind: 'success', message: 'Belge kaydedildi.' })
     );
+  }, [onSave]);
+
+  /* ---------------- Klavye: Ctrl+S / Ctrl+0 / Ctrl+A + Yapıştırma ---------------- */
+  React.useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const mod = event.ctrlKey || event.metaKey;
+      if (!mod) return;
+      const key = event.key.toLowerCase();
+      if (key === 's') {
+        event.preventDefault();
+        handleSave();
+        return;
+      }
+      if (key === '0') {
+        event.preventDefault();
+        fitDocumentZoom();
+        return;
+      }
+      if (key === 'a' && !isTypingTarget(event.target) && (vectorEditing || isWhiteboard)) {
+        const handle = activeHandle();
+        if (handle) {
+          event.preventDefault();
+          handle.selectAll();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeHandle, fitDocumentZoom, handleSave, isWhiteboard, vectorEditing]);
+
+  React.useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      if (isTypingTarget(event.target)) return;
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i += 1) {
+        const item = items[i];
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            event.preventDefault();
+            handleInsertVectorImage(file);
+            return;
+          }
+        }
+      }
+      const text = event.clipboardData?.getData('text/plain') ?? '';
+      if (text.trim().startsWith('<svg') && text.includes('</svg>')) {
+        event.preventDefault();
+        const sanitized = DOMPurify.sanitize(text, { USE_PROFILES: { svg: true, svgFilters: true } });
+        if (sanitized && sanitized.includes('<svg')) {
+          activeHandle()?.addSvg(sanitized, 'svg');
+          setVectorEditing(true);
+          setNotice({ kind: 'success', message: 'SVG panodan vektör katmanına yapıştırıldı.' });
+        }
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  });
+
+  const handleStageDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    if (!isDragOver) setIsDragOver(true);
+  };
+
+  const handleStageDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+    setIsDragOver(false);
+  };
+
+  const handleStageDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragOver(false);
+    const files = Array.from(event.dataTransfer.files);
+    if (!files.length) return;
+    const file = files[0];
+    if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
+      void handleImportSvg(file);
+    } else if (file.type.startsWith('image/')) {
+      handleInsertVectorImage(file);
+    } else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+      void handleImportPdf(file);
+    } else {
+      setNotice({ kind: 'info', message: 'Desteklenen dosya türleri: PNG, JPG, WebP, SVG ve PDF.' });
+    }
   };
 
   /* ------------------------------- Katman olayları ----------------------------- */
@@ -941,8 +1030,23 @@ export const HybridEditor = ({
         <div
           ref={scrollStageRef}
           onScroll={isWhiteboard ? updateMinimapViewport : undefined}
+          onDragOver={handleStageDragOver}
+          onDragLeave={handleStageDragLeave}
+          onDrop={handleStageDrop}
           className="hybrid-scroll-stage custom-scrollbar relative flex-1 overflow-auto bg-[var(--bg-secondary)] p-6"
         >
+          {isDragOver && (
+            <div className="no-print pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-indigo-600/15 backdrop-blur-[2px]">
+              <div className="rounded-2xl border-2 border-dashed border-indigo-500 bg-[var(--bg-paper)]/95 px-6 py-4 text-center shadow-2xl">
+                <p className="text-xs font-black uppercase tracking-widest text-indigo-600">
+                  Dosyayı Buraya Bırakın
+                </p>
+                <p className="mt-1 text-[10px] font-bold text-[var(--text-muted)]">
+                  PNG, JPG, WebP, SVG veya PDF doğrudan stüdyoya eklenir
+                </p>
+              </div>
+            </div>
+          )}
           <div className="no-print pointer-events-none sticky top-0 z-30 mb-3 flex justify-center">
             <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-paper)]/95 p-1 shadow-lg backdrop-blur">
               <button
@@ -1172,6 +1276,10 @@ export const HybridEditor = ({
             selectedIds={selectedLayerIds}
             mode={doc.mode}
             onSelect={selectLayer}
+            onSelectAll={() => activeHandle()?.selectAll()}
+            onAlign={(action) => activeHandle()?.alignSelection(action)}
+            onFlip={(axis) => activeHandle()?.flipSelection(axis)}
+            onResetRotation={() => activeHandle()?.resetRotation()}
             onReorder={(action) => activeHandle()?.reorder(action)}
             onToggleLock={(id) => activeHandle()?.toggleLock(id)}
             onToggleVisible={(id) => activeHandle()?.toggleVisible(id)}
@@ -1193,8 +1301,8 @@ export const HybridEditor = ({
             : `${activePage.name} • ${doc.pages.length} sayfa • ${layers.length} katman • ${wordStats.words} kelime`}
         </span>
         <span className="flex items-center gap-3">
-          <span>Ctrl+Z geri • Ctrl+Y yinele • Ctrl+D çoğalt • Del sil • Ok tuşları kaydır</span>
-          <span>Space+sürükle pan • Ctrl+tekerlek zoom</span>
+          <span>Ctrl+Z geri • Ctrl+Y yinele • Ctrl+D çoğalt • Ctrl+A tümü • Ctrl+V yapıştır • Ctrl+S kaydet</span>
+          <span>Space+sürükle pan • Ctrl+tekerlek zoom • Ctrl+0 sığdır</span>
           <span>%{Math.round(zoom * 100)}</span>
         </span>
       </footer>

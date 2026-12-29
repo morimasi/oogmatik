@@ -22,6 +22,7 @@ import {
 } from 'fabric';
 import { attachAligningGuidelines } from '../utils/aligningGuidelines';
 import { resolveImageGeometry } from '../utils/imageGeometry';
+import { computeAlignDeltas } from '../utils/objectAlignment';
 import {
   MAX_ZOOM,
   MIN_ZOOM,
@@ -1269,7 +1270,9 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
         deleteSelection: () => {
           const canvas = canvasRef.current;
           if (!canvas) return;
-          const targets = canvas.getActiveObjects();
+          const targets = canvas
+            .getActiveObjects()
+            .filter((object) => !(object.lockMovementX === true && object.lockMovementY === true));
           if (!targets.length) return;
           targets.forEach((object) => canvas.remove(object));
           canvas.discardActiveObject();
@@ -1279,17 +1282,32 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
         duplicateSelection: () => {
           const canvas = canvasRef.current;
           if (!canvas) return;
-          const targets = canvas.getActiveObjects();
+          const targets = canvas
+            .getActiveObjects()
+            .filter((object) => !(object.lockMovementX === true && object.lockMovementY === true));
           if (!targets.length) return;
-          targets.forEach((object) => {
-            void object.clone().then((clone) => {
-              clone.set({ left: (object.left ?? 0) + 24, top: (object.top ?? 0) + 24 });
-              ensureId(clone, (object as TaggedObject).hxKind);
+          void Promise.all(
+            targets.map((object) =>
+              object.clone().then((clone) => ({ clone, source: object }))
+            )
+          ).then((pairs) => {
+            if (!canvasRef.current || !pairs.length) return;
+            isLoadingRef.current = true;
+            const clones: FabricObject[] = [];
+            pairs.forEach(({ clone, source }) => {
+              clone.set({ left: (source.left ?? 0) + 24, top: (source.top ?? 0) + 24 });
+              ensureId(clone, (source as TaggedObject).hxKind);
               canvas.add(clone);
-              canvas.setActiveObject(clone);
-              canvas.requestRenderAll();
-              emit();
+              clones.push(clone);
             });
+            isLoadingRef.current = false;
+            if (clones.length === 1) {
+              canvas.setActiveObject(clones[0]);
+            } else {
+              canvas.setActiveObject(new ActiveSelection(clones, { canvas }));
+            }
+            canvas.requestRenderAll();
+            emit();
           });
         },
         groupSelection: () => {
@@ -1395,6 +1413,85 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
           }
           canvas.requestRenderAll();
           emitSelection();
+        },
+        selectAll: () => {
+          const canvas = canvasRef.current;
+          if (!canvas) return;
+          const objects = canvas
+            .getObjects()
+            .filter(
+              (object) =>
+                object.visible !== false &&
+                !(object.lockMovementX === true && object.lockMovementY === true) &&
+                (object as TaggedObject).hxOrigin !== 'generator-bg'
+            );
+          if (!objects.length) {
+            canvas.discardActiveObject();
+          } else if (objects.length === 1) {
+            canvas.setActiveObject(objects[0]);
+          } else {
+            canvas.setActiveObject(new ActiveSelection(objects, { canvas }));
+          }
+          canvas.requestRenderAll();
+          emitSelection();
+        },
+        alignSelection: (action) => {
+          const canvas = canvasRef.current;
+          if (!canvas) return;
+          const targets = canvas
+            .getActiveObjects()
+            .filter((object) => !(object.lockMovementX === true && object.lockMovementY === true));
+          if (!targets.length) return;
+          const boxes = targets.map((object) => {
+            const rect = object.getBoundingRect();
+            return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+          });
+          const deltas = computeAlignDeltas(boxes, action, {
+            left: 0,
+            top: 0,
+            width: canvas.getWidth(),
+            height: canvas.getHeight(),
+          });
+          let changed = false;
+          targets.forEach((object, index) => {
+            const { dx, dy } = deltas[index];
+            if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return;
+            object.set({ left: (object.left ?? 0) + dx, top: (object.top ?? 0) + dy });
+            object.setCoords();
+            changed = true;
+          });
+          if (!changed) return;
+          canvas.requestRenderAll();
+          emit();
+        },
+        flipSelection: (axis) => {
+          const canvas = canvasRef.current;
+          if (!canvas) return;
+          const targets = canvas
+            .getActiveObjects()
+            .filter((object) => !(object.lockMovementX === true && object.lockMovementY === true));
+          if (!targets.length) return;
+          targets.forEach((object) => {
+            if (axis === 'horizontal') object.set({ flipX: !object.flipX });
+            else object.set({ flipY: !object.flipY });
+            object.setCoords();
+          });
+          canvas.requestRenderAll();
+          emit();
+        },
+        resetRotation: () => {
+          const canvas = canvasRef.current;
+          if (!canvas) return;
+          const targets = canvas
+            .getActiveObjects()
+            .filter((object) => !(object.lockMovementX === true && object.lockMovementY === true));
+          if (!targets.length) return;
+          targets.forEach((object) => {
+            object.set({ angle: 0 });
+            object.setCoords();
+          });
+          canvas.requestRenderAll();
+          emit();
         },
         updateSelection: (patch: LayerPatch) => {
           const canvas = canvasRef.current;
@@ -1662,7 +1759,9 @@ export const VectorCanvas = React.forwardRef<VectorCanvasHandle, VectorCanvasPro
         nudgeSelection: (dx, dy) => {
           const canvas = canvasRef.current;
           if (!canvas) return;
-          const targets = canvas.getActiveObjects();
+          const targets = canvas
+            .getActiveObjects()
+            .filter((object) => !(object.lockMovementX === true && object.lockMovementY === true));
           if (!targets.length) return;
           targets.forEach((object) => {
             object.set({ left: (object.left ?? 0) + dx, top: (object.top ?? 0) + dy });

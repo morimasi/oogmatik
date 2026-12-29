@@ -41,6 +41,16 @@ export type VectorTool =
 
 export type LayerOrderAction = 'front' | 'forward' | 'backward' | 'back';
 
+export type AlignmentAction =
+  | 'left'
+  | 'center-h'
+  | 'right'
+  | 'top'
+  | 'center-v'
+  | 'bottom'
+  | 'distribute-h'
+  | 'distribute-v';
+
 export interface PageMargins {
   top: number;
   right: number;
@@ -213,6 +223,10 @@ export interface VectorCanvasHandle {
   toggleLock: (id?: string) => void;
   toggleVisible: (id?: string) => void;
   selectByIds: (ids: string[]) => void;
+  selectAll: () => void;
+  alignSelection: (action: AlignmentAction) => void;
+  flipSelection: (axis: 'horizontal' | 'vertical') => void;
+  resetRotation: () => void;
   updateSelection: (patch: LayerPatch) => void;
   applyStyle: (style: VectorStyle) => void;
   getSnapshot: () => CanvasSnapshot;

@@ -1,20 +1,36 @@
 import React from 'react';
 import {
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
+  AlignHorizontalDistributeCenter,
+  AlignStartHorizontal,
+  AlignStartVertical,
+  AlignVerticalDistributeCenter,
   ArrowDown,
   ArrowUp,
   Copy,
   Eye,
   EyeOff,
+  FlipHorizontal2,
+  FlipVertical2,
   Group as GroupIcon,
   Layers,
   Lock,
   LockOpen,
+  RotateCcw,
   RotateCw,
   Trash2,
   Ungroup,
   X,
 } from 'lucide-react';
-import type { LayerInfo, LayerOrderAction, LayerPatch } from '../types/editor.types';
+import type {
+  AlignmentAction,
+  LayerInfo,
+  LayerOrderAction,
+  LayerPatch,
+} from '../types/editor.types';
 
 const ICONS: Record<string, string> = {
   text: 'T',
@@ -145,6 +161,10 @@ export const LayersAndPropertiesPanel = ({
   layers,
   selectedIds,
   onSelect,
+  onSelectAll,
+  onAlign,
+  onFlip,
+  onResetRotation,
   onReorder,
   onToggleLock,
   onToggleVisible,
@@ -160,6 +180,10 @@ export const LayersAndPropertiesPanel = ({
   layers: LayerInfo[];
   selectedIds: string[];
   onSelect: (id: string, additive?: boolean) => void;
+  onSelectAll?: () => void;
+  onAlign?: (action: AlignmentAction) => void;
+  onFlip?: (axis: 'horizontal' | 'vertical') => void;
+  onResetRotation?: () => void;
   onReorder: (action: LayerOrderAction) => void;
   onToggleLock: (id?: string) => void;
   onToggleVisible: (id?: string) => void;
@@ -176,9 +200,18 @@ export const LayersAndPropertiesPanel = ({
   mode: 'document' | 'whiteboard';
 }) => {
   const [contrastBoost, setContrastBoost] = React.useState(0);
+  const [activeImageFilter, setActiveImageFilter] = React.useState<
+    'none' | 'grayscale' | 'sepia' | 'invert'
+  >('none');
   const primary = layers.find((layer) => layer.id === selectedIds[0]);
   const hasSelection = selectedIds.length > 0;
   const canUngroup = !!primary?.isGroup || selectedIds.length > 1;
+  const canDistribute = selectedIds.length >= 3;
+
+  React.useEffect(() => {
+    setContrastBoost(0);
+    setActiveImageFilter('none');
+  }, [primary?.id]);
 
   return (
     <aside
@@ -278,9 +311,20 @@ export const LayersAndPropertiesPanel = ({
         </ul>
 
         <div className="border-t border-[var(--border-color)] p-2">
-          <p className="mb-1.5 text-[8px] font-black uppercase tracking-widest text-[var(--text-muted)]">
-            Sıralama ve grup
-          </p>
+          <div className="mb-1.5 flex items-center justify-between">
+            <p className="text-[8px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+              Sıralama ve grup
+            </p>
+            {onSelectAll && layers.length > 0 && (
+              <button
+                type="button"
+                onClick={onSelectAll}
+                className="text-[8px] font-black uppercase tracking-wider text-[var(--accent-color)] hover:underline"
+              >
+                Tümünü seç
+              </button>
+            )}
+          </div>
           <div className="flex flex-wrap gap-1">
             <ActionButton label="En öne" icon={<ArrowUp size={11} />} disabled={!hasSelection} onClick={() => onReorder('front')} />
             <ActionButton label="Bir öne" icon={<ArrowUp size={10} />} disabled={!hasSelection} onClick={() => onReorder('forward')} />
@@ -297,6 +341,37 @@ export const LayersAndPropertiesPanel = ({
             <ActionButton label="Sil" icon={<Trash2 size={11} />} disabled={!hasSelection} danger onClick={onDelete} />
           </div>
         </div>
+
+        {(onAlign || onFlip || onResetRotation) && (
+          <div className="border-t border-[var(--border-color)] p-2">
+            <p className="mb-1.5 text-[8px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+              Hizalama ve dönüştürme
+            </p>
+            <div className="flex flex-wrap gap-1">
+              {onAlign && (
+                <>
+                  <ActionButton label="Sola hizala" icon={<AlignStartVertical size={11} />} disabled={!hasSelection} onClick={() => onAlign('left')} />
+                  <ActionButton label="Yatay ortala" icon={<AlignCenterVertical size={11} />} disabled={!hasSelection} onClick={() => onAlign('center-h')} />
+                  <ActionButton label="Sağa hizala" icon={<AlignEndVertical size={11} />} disabled={!hasSelection} onClick={() => onAlign('right')} />
+                  <ActionButton label="Üste hizala" icon={<AlignStartHorizontal size={11} />} disabled={!hasSelection} onClick={() => onAlign('top')} />
+                  <ActionButton label="Dikey ortala" icon={<AlignCenterHorizontal size={11} />} disabled={!hasSelection} onClick={() => onAlign('center-v')} />
+                  <ActionButton label="Alta hizala" icon={<AlignEndHorizontal size={11} />} disabled={!hasSelection} onClick={() => onAlign('bottom')} />
+                  <ActionButton label="Yatay dağıt (3+)" icon={<AlignHorizontalDistributeCenter size={11} />} disabled={!canDistribute} onClick={() => onAlign('distribute-h')} />
+                  <ActionButton label="Dikey dağıt (3+)" icon={<AlignVerticalDistributeCenter size={11} />} disabled={!canDistribute} onClick={() => onAlign('distribute-v')} />
+                </>
+              )}
+              {onFlip && (
+                <>
+                  <ActionButton label="Yatay çevir" icon={<FlipHorizontal2 size={11} />} disabled={!hasSelection} onClick={() => onFlip('horizontal')} />
+                  <ActionButton label="Dikey çevir" icon={<FlipVertical2 size={11} />} disabled={!hasSelection} onClick={() => onFlip('vertical')} />
+                </>
+              )}
+              {onResetRotation && (
+                <ActionButton label="Açıyı sıfırla" icon={<RotateCcw size={11} />} disabled={!hasSelection} onClick={onResetRotation} />
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="border-t border-[var(--border-color)] p-2">
           <div className="mb-1.5 flex items-center justify-between">
@@ -344,32 +419,62 @@ export const LayersAndPropertiesPanel = ({
                   <div className="grid grid-cols-2 gap-1">
                     <button
                       type="button"
-                      onClick={() => onApplyImageFilter('grayscale', { contrast: contrastBoost })}
-                      className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] px-1.5 py-1 text-[9px] font-bold hover:border-indigo-500"
+                      aria-pressed={activeImageFilter === 'grayscale'}
+                      onClick={() => {
+                        setActiveImageFilter('grayscale');
+                        onApplyImageFilter('grayscale', { contrast: contrastBoost });
+                      }}
+                      className={`rounded-lg border px-1.5 py-1 text-[9px] font-bold ${
+                        activeImageFilter === 'grayscale'
+                          ? 'border-indigo-500 bg-indigo-500/15 text-indigo-700'
+                          : 'border-[var(--border-color)] bg-[var(--bg-paper)] hover:border-indigo-500'
+                      }`}
                     >
                       Siyah-Beyaz
                     </button>
                     <button
                       type="button"
+                      aria-pressed={activeImageFilter === 'none'}
                       onClick={() => {
                         setContrastBoost(0);
+                        setActiveImageFilter('none');
                         onApplyImageFilter('none');
                       }}
-                      className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] px-1.5 py-1 text-[9px] font-bold hover:border-indigo-500"
+                      className={`rounded-lg border px-1.5 py-1 text-[9px] font-bold ${
+                        activeImageFilter === 'none'
+                          ? 'border-indigo-500 bg-indigo-500/15 text-indigo-700'
+                          : 'border-[var(--border-color)] bg-[var(--bg-paper)] hover:border-indigo-500'
+                      }`}
                     >
                       Orijinal
                     </button>
                     <button
                       type="button"
-                      onClick={() => onApplyImageFilter('sepia', { contrast: contrastBoost })}
-                      className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] px-1.5 py-1 text-[9px] font-bold hover:border-indigo-500"
+                      aria-pressed={activeImageFilter === 'sepia'}
+                      onClick={() => {
+                        setActiveImageFilter('sepia');
+                        onApplyImageFilter('sepia', { contrast: contrastBoost });
+                      }}
+                      className={`rounded-lg border px-1.5 py-1 text-[9px] font-bold ${
+                        activeImageFilter === 'sepia'
+                          ? 'border-indigo-500 bg-indigo-500/15 text-indigo-700'
+                          : 'border-[var(--border-color)] bg-[var(--bg-paper)] hover:border-indigo-500'
+                      }`}
                     >
                       Sepia
                     </button>
                     <button
                       type="button"
-                      onClick={() => onApplyImageFilter('invert', { contrast: contrastBoost })}
-                      className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-paper)] px-1.5 py-1 text-[9px] font-bold hover:border-indigo-500"
+                      aria-pressed={activeImageFilter === 'invert'}
+                      onClick={() => {
+                        setActiveImageFilter('invert');
+                        onApplyImageFilter('invert', { contrast: contrastBoost });
+                      }}
+                      className={`rounded-lg border px-1.5 py-1 text-[9px] font-bold ${
+                        activeImageFilter === 'invert'
+                          ? 'border-indigo-500 bg-indigo-500/15 text-indigo-700'
+                          : 'border-[var(--border-color)] bg-[var(--bg-paper)] hover:border-indigo-500'
+                      }`}
                     >
                       Negatif
                     </button>
@@ -388,7 +493,7 @@ export const LayersAndPropertiesPanel = ({
                       onChange={(e) => {
                         const val = Number(e.target.value);
                         setContrastBoost(val);
-                        onApplyImageFilter('none', { contrast: val });
+                        onApplyImageFilter(activeImageFilter, { contrast: val });
                       }}
                       className="h-1 w-full accent-indigo-600"
                     />

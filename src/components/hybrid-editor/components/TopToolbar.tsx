@@ -286,6 +286,8 @@ export const TopToolbar = ({
   const [renamingPage, setRenamingPage] = React.useState(false);
   const [pageDraftName, setPageDraftName] = React.useState('');
 
+  const toolbarRef = React.useRef<HTMLDivElement>(null);
+
   React.useEffect(() => {
     setRenamingPage(false);
   }, [activePageId]);
@@ -299,8 +301,19 @@ export const TopToolbar = ({
         setStampsOpen(false);
       }
     };
+    const handlePointerDown = (event: MouseEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(event.target as Node)) {
+        setExportOpen(false);
+        setTemplatesOpen(false);
+        setStampsOpen(false);
+      }
+    };
     window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
+    window.addEventListener('mousedown', handlePointerDown);
+    return () => {
+      window.removeEventListener('keydown', handleEsc);
+      window.removeEventListener('mousedown', handlePointerDown);
+    };
   }, [exportOpen, templatesOpen, stampsOpen]);
 
   React.useEffect(() => {
@@ -354,7 +367,10 @@ export const TopToolbar = ({
   const tableActive = !!editor?.isActive('table');
 
   return (
-    <div className="no-print relative z-30 border-b border-[var(--border-color)] bg-[var(--bg-paper)]/95 backdrop-blur-md">
+    <div
+      ref={toolbarRef}
+      className="no-print relative z-30 border-b border-[var(--border-color)] bg-[var(--bg-paper)]/95 backdrop-blur-md"
+    >
       <div className="flex flex-wrap items-center gap-1.5 px-2 py-2">
         <Group label="Çalışma modu">
           {MODES.map((entry) => (

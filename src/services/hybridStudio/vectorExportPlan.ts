@@ -17,8 +17,13 @@ const isRasterBackground = (object: HybridObjectSpec): boolean =>
   object.hxOrigin === 'generator-bg';
 
 /** Sayfanın hangi yolla basılacağını söyler. */
-export const decidePageExportMode = (objects: readonly HybridObjectSpec[]): PageExportMode =>
-  objects.some(isRasterBackground) ? 'raster' : 'vector';
+export const decidePageExportMode = (
+  objects: readonly HybridObjectSpec[],
+  options?: { hasRichText?: boolean; hasBackgroundPattern?: boolean }
+): PageExportMode => {
+  if (options?.hasRichText || options?.hasBackgroundPattern) return 'raster';
+  return objects.some(isRasterBackground) ? 'raster' : 'vector';
+};
 
 export interface ExportPlanEntry {
   index: number;
@@ -34,11 +39,16 @@ export const buildExportPlan = (
     objects: readonly HybridObjectSpec[];
     svg?: string | null;
     captureRaster?: unknown;
+    hasRichText?: boolean;
+    hasBackgroundPattern?: boolean;
   }>
 ): ExportPlanEntry[] =>
   pages.map((page, index) => ({
     index,
-    mode: decidePageExportMode(page.objects),
+    mode: decidePageExportMode(page.objects, {
+      hasRichText: page.hasRichText,
+      hasBackgroundPattern: page.hasBackgroundPattern,
+    }),
     hasVectorSource: typeof page.svg === 'string' && page.svg.trim().length > 0,
     hasRasterSource: typeof page.captureRaster === 'function',
   }));
