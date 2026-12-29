@@ -147,6 +147,9 @@ import { CapsuleGameSheet } from './sheets/math/CapsuleGameSheet';
 import { ApartmentLogicSheet } from './sheets/math/ApartmentLogicSheet';
 import { FinancialMarketSheet } from './sheets/math/FinancialMarketSheet';
 import { BoxMathSheet } from './sheets/math/BoxMathSheet';
+import { KendokuSheet } from './sheets/math/KendokuSheet';
+import { QueueOrderingSheet } from './sheet-renderers/QueueOrderingSheet';
+import { SemanticLinkerSheet } from './sheets/verbal/SemanticLinkerSheet';
 import { CurriculumSheet } from './sheets/CurriculumSheet';
 
 import { UnifiedContentRenderer } from './SheetRenderer/UnifiedContentRenderer';
@@ -255,13 +258,13 @@ export const SheetRenderer = React.memo(
 
     if (activityType === ActivityType.STORY_COMPREHENSION && resolvedData && typeof resolvedData === 'object' && !Array.isArray(resolvedData) && (resolvedData as Record<string, unknown>).layout) {
       return withWrapper(
-        <ReadingStudioContentRenderer layout={(resolvedData as Record<string, unknown>).layout as never} storyData={(resolvedData as Record<string, unknown>).storyData as never} />
+        <ReadingStudioContentRenderer layout={(resolvedData as Record<string, unknown>).layout as never} storyData={(resolvedData as Record<string, unknown>).storyData as never} settings={settings as unknown as Record<string, unknown>} />
       );
     }
 
     if (activityType === ActivityType.PREMIUM_STUDIO && resolvedData && typeof resolvedData === 'object' && !Array.isArray(resolvedData) && (resolvedData as Record<string, unknown>).layout) {
       return withWrapper(
-        <ReadingStudioContentRenderer layout={(resolvedData as Record<string, unknown>).layout as never} storyData={(resolvedData as Record<string, unknown>).storyData as never} />
+        <ReadingStudioContentRenderer layout={(resolvedData as Record<string, unknown>).layout as never} storyData={(resolvedData as Record<string, unknown>).storyData as never} settings={settings as unknown as Record<string, unknown>} />
       );
     }
 
@@ -274,7 +277,7 @@ export const SheetRenderer = React.memo(
     }
 
     if (activityType === ActivityType.SARI_KITAP_STUDIO && resolvedData) {
-      return withWrapper(<SariKitapRenderer data={resolvedData as unknown as any} />);
+      return withWrapper(<SariKitapRenderer data={resolvedData as unknown as any} settings={settings} />);
     }
 
     if (activityType === ActivityType.SINAV || activityType === ActivityType.MAT_SINAV) {
@@ -333,7 +336,7 @@ export const SheetRenderer = React.memo(
     }
 
     if (activityType === ActivityType.MATH_PUZZLE && resolvedData) {
-      return withWrapper(<MathPuzzleSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<MathPuzzleSheet data={resolvedData as unknown as any} settings={settings as unknown as Record<string, unknown>} />);
     }
 
     if (activityType === ActivityType.ODD_ONE_OUT && resolvedData) {
@@ -389,7 +392,7 @@ export const SheetRenderer = React.memo(
     }
 
     if (activityType === ActivityType.CAPSULE_GAME && resolvedData) {
-      return withWrapper(<CapsuleGameSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<CapsuleGameSheet data={resolvedData as unknown as any} settings={settings} />);
     }
 
     if (activityType === ActivityType.APARTMENT_LOGIC_PUZZLE && resolvedData) {
@@ -402,6 +405,14 @@ export const SheetRenderer = React.memo(
 
     if (activityType === ActivityType.BOX_MATH && resolvedData) {
       return withWrapper(<BoxMathSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.KENDOKU && resolvedData) {
+      return withWrapper(<KendokuSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.QUEUE_ORDERING && resolvedData) {
+      return withWrapper(<QueueOrderingSheet data={resolvedData as unknown as any} settings={settings} />);
     }
 
     // ── OKUMA & DİL BECERİLERİ ETKİNLİKLERİ ──
@@ -551,11 +562,11 @@ export const SheetRenderer = React.memo(
     }
 
     if (activityType === ActivityType.VISUAL_ODD_ONE_OUT && resolvedData) {
-      return withWrapper(<VisualOddOneOutSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<VisualOddOneOutSheet data={resolvedData as unknown as any} settings={settings} />);
     }
 
     if (activityType === ActivityType.PATTERN_COMPLETION && resolvedData) {
-      return withWrapper(<PatternCompletionSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<PatternCompletionSheet data={resolvedData as unknown as any} settings={settings} />);
     }
 
     if (activityType === ActivityType.GRID_DRAWING && resolvedData) {
@@ -567,7 +578,7 @@ export const SheetRenderer = React.memo(
     }
 
     if (activityType === ActivityType.SHAPE_COUNTING && resolvedData) {
-      return withWrapper(<ShapeCountingSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<ShapeCountingSheet data={resolvedData as unknown as any} settings={settings} />);
     }
 
     if (activityType === ActivityType.DIRECTIONAL_TRACKING && resolvedData) {
@@ -632,7 +643,7 @@ export const SheetRenderer = React.memo(
     }
 
     if (activityType === ActivityType.ALGORITHM_GENERATOR && resolvedData) {
-      return withWrapper(<AlgorithmSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<AlgorithmSheet data={resolvedData as unknown as any} settings={settings as unknown as Record<string, unknown>} />);
     }
 
     if (activityType === ActivityType.VISUAL_INTERPRETATION) {
@@ -664,6 +675,10 @@ export const SheetRenderer = React.memo(
 
     if (activityType === ActivityType.ES_ANLAMLI_KELIMELER) {
       return withWrapper(<EsAnlamliKelimelerSheet data={resolvedData as unknown as any} />);
+    }
+
+    if (activityType === ActivityType.SEMANTIC_LINKER && resolvedData) {
+      return withWrapper(<SemanticLinkerSheet data={resolvedData as unknown as any} settings={settings} />);
     }
 
     if (activityType === ActivityType.LETTER_MAZE_TEST) {

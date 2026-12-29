@@ -212,7 +212,7 @@ export const generateOfflineMapInstruction = async (options: GeneratorOptions): 
     };
 
     // 4. Sayfalar
-    for (let p = 0; p < (worksheetCount || 0); p++) {
+    for (let p = 0; p < Math.max(1, Number(worksheetCount) || 1); p++) {
         const instructions: string[] = [];
         const count = itemCount || (levelCapped <= 1 ? 5 : levelCapped <= 2 ? 8 : levelCapped <= 3 ? 10 : 12);
 

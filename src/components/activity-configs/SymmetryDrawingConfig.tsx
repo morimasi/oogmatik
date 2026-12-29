@@ -90,7 +90,7 @@ export const SymmetryDrawingConfig = ({ options, onChange }: { options: Generato
                     <label className="relative inline-flex items-center cursor-pointer">
                         <input
                             type="checkbox"
-                            checked={(options as any).showGhostPoints === true}
+                            checked={Boolean(options.showGhostPoints)}
                             onChange={e => onChange('showGhostPoints', e.target.checked)}
                             className="sr-only peer"
                         />

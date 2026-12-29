@@ -146,7 +146,7 @@ export const DirectionalCodeReadingConfig: React.FC<ConfigProps> = ({ options, o
                                 <span className="text-[10px] font-black text-[var(--accent-color)] dark:text-purple-300 uppercase tracking-wider">Ultra Kompakt Mod</span>
                             </div>
                             <button
-                                onClick={() => onChange('compactMode' as any, !(options as Record<string, unknown>).compactMode)}
+                                onClick={() => onChange('compactMode', !options.compactMode)}
                                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                                     (options as Record<string, unknown>).compactMode !== false ? 'bg-purple-600' : 'bg-[var(--surface-elevated)] bg-[var(--bg-secondary)]'
                                 }`}

@@ -100,7 +100,7 @@ export const DirectionalTrackingConfig: React.FC<{
                 <button
                     key={t.id}
                     onClick={() => onChange('aestheticMode', t.id)}
-                    className={`flex items-center gap-2 p-2 rounded-xl border-2 transition-all ${((options as any).aestheticMode || 'standard') === t.id ? 'bg-[var(--bg-inset)] border-[var(--border-color)] text-[var(--text-primary)] shadow-xl scale-105' : 'bg-[var(--bg-paper)] bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-muted)] hover:border-[var(--border-color)]'}`}
+                    className={`flex items-center gap-2 p-2 rounded-xl border-2 transition-all ${(options.aestheticMode || 'standard') === t.id ? 'bg-[var(--bg-inset)] border-[var(--border-color)] text-[var(--text-primary)] shadow-xl scale-105' : 'bg-[var(--bg-paper)] bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-muted)] hover:border-[var(--border-color)]'}`}
                 >
                     <i className={`fa-solid ${t.icon} text-xs`}></i>
                     <span className="text-[9px] font-black uppercase whitespace-nowrap">{t.label}</span>

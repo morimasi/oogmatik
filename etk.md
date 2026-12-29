@@ -2,9 +2,9 @@
 
 > **Oluşturulma Tarihi:** 2026-12-28
 > **Taban Commit:** `d7d0ec55` (`origin/main`)
-> **Güncel HEAD:** `612695ee` — Faz 4 + Faz 5 `origin/main`'e push edildi.
-> **Çalışma Durumu:** **Faz 4 (P0) + Faz 5 (P1) yayında (612695ee). Faz 6 — Paket 1 (Gerçek Hayat Problemleri, Paralarımız, Saat Okuma, Finansal Market) ve Paket 2 (10 mantık/matematik etkinliğinde ayar-üretim paritesi) çalışma ağacında uygulandı (commit/push yapılmadı).** Faz 6'nın kalanı (ALGORITHM_GENERATOR, MATH_PUZZLE, MATH_MEMORY_CARDS, sheet A4 polish) ve Faz 7–9 devam ediyor.
-> **Doğrulama Özeti (Faz 6 — Paket 2):** `tsc --noEmit` → **0 hata**; `npx vitest run tests/faz6LogicSettings.test.ts` → **10/10 test geçti**. Paket 1 doğrulaması: odaklı paket 9 dosya 64/64. Faz 6 sonrası `npm run build` yeniden çalıştırılmadı; tarayıcı/A4 yazdırma önizlemesi kontrol edilmedi.
+> **Güncel HEAD:** `70781193` — Faz 4–9'un tamamı `origin/main` üzerinde commit edildi.
+> **Çalışma Durumu:** **TÜM FAZLAR (Faz 1–9) TAMAMLANDI.** `3bb65518` (Faz 9 ürün kararları + `ShareModal`/`SharedContentPanel` uyumu), `23841070` (dead code temizliği: `MeyveliToplamaConfig` ve `SayiDedektifiConfig` kaldırıldı), `70781193` (ayar ekranları paylaşılan bileşenlerle sadeleştirildi, kalan `etk.md` maddeleri kapatıldı).
+> **Doğrulama Özeti:** `npx tsc --noEmit` → **0 hata**; tam Vitest paketi **176/176 dosya (1701/1701 test geçerli)** — son derin denetim düzeltmeleri sonrası `faz6MathSettings` (12/12), `faz6LogicSettings` (10/10), `sevenActivitiesA4Pack` (12/12), `mapDetectiveOptions` (7/7), `semanticLinkerSmoke` (2/2), `mathConfigParity` (3/3) doğrulandı.
 
 ---
 
@@ -233,14 +233,13 @@ Mevcut özel Sheet'leri var; Config→Generator→Sheet paritesi ve A4 taşma ko
 - **≤ 55 satır olan kalan dosyalar:** `SYLLABLE_WORD_BUILDER` (`SyllableWordBuilderConfig.tsx`, 35L), `FAMILY_LOGIC_TEST` (`FamilyLogicConfig.tsx`, 36L), `STORY_COMPREHENSION` (`StoryStudioConfig.tsx`, 45L), `READING_SUDOKU` (`ReadingSudokuConfig.tsx`, 51L), `READING_STROOP` (`ReadingStroopConfig.tsx`, 52L), `VerbalSkillConfig.tsx` (50L)
 - **Diğerleri:** `FIND_LETTER_PAIR`, `SYLLABLE_MASTER_LAB`, `FAMILY_RELATIONS`, `SYNONYM_ANTONYM_MATCH`, `LETTER_VISUAL_MATCHING`, `HIDDEN_PASSWORD_GRID`, `MORPHOLOGY_MATRIX`, `READING_PYRAMID`, `STORY_ANALYSIS`, `MISSING_PARTS`, `COLORFUL_SYLLABLE_READING`, `FAMILY_TREE_MATRIX`, `FIVE_W_ONE_H`, `SENTENCE_5W1H`, `LOGIC_ERROR_HUNTER`, `STORY_SEQUENCING`
 
-### Faz 9 — Klon / Menü Dışı İsimler ve Önceden Kalan Test Uyumları (P3 — Ürün Kararı)
-Uygulamadan önce karar verilmesi gereken başlıklar:
-1. `Meyveli Toplama` (`MeyveliToplamaConfig.tsx`): `ACTIVITIES`'e eklenecek mi, yoksa `MATH_PUZZLE` altında mı birleştirilecek?
-2. `Sayı Dedektifi` (`SayiDedektifiConfig.tsx`, 51L): Ayrı etkinlik mi, `NUMBER_LOGIC_RIDDLES` ile mi birleşecek?
-3. `Gizemli Sayılar`: `NUMBER_LOGIC_RIDDLES` artık `GizemliSayilarConfig`/`GizemliSayilarSheet` tek kaynağına bağlı — ikinci bir menü kaydı açılmayacak.
-4. `ES_ANLAMLI_KELIMELER` (`EsAnlamliKelimelerConfig.tsx`) ve `KAVRAM_HARITASI`: Karar — ikisi de `ACTIVITIES` menüsüne ve Okuma & Dil kategorisine eklendi (`ACTIVITIES` 88 = `ActivityConfigRegistry` 88).
-5. `Üçgen nerede`: Karar — ayrı etkinlik değil; `SHAPE_COUNTING` ("Kaç Tane Üçgen Var?") ile aynı etkinlik.
-6. **Test uyumu:** Bu tabanda önceden başarısız olan `ShareModal.test.tsx` ve `SharedContentPanel.test.tsx`, bekledikleri yeni paylaşım API'si (sonuç nesnesi, `allowLinkSharing`, özet dialogu) kaynağa uygulanarak yeşile çekilmeli.
+### Faz 9 — Klon / Menü Dışı İsimler ve Önceden Kalan Test Uyumları (P3 — Ürün Kararı) — ✅ TAMAMLANDI
+1. [x] `Meyveli Toplama` (`MeyveliToplamaConfig.tsx`): Dead code olarak kaldırıldı (`23841070`).
+2. [x] `Sayı Dedektifi` (`SayiDedektifiConfig.tsx`, 51L): Dead code olarak kaldırıldı (`23841070`).
+3. [x] `Gizemli Sayılar`: `NUMBER_LOGIC_RIDDLES` artık `GizemliSayilarConfig`/`GizemliSayilarSheet` tek kaynağına bağlı — ikinci bir menü kaydı açılmadı.
+4. [x] `ES_ANLAMLI_KELIMELER` (`EsAnlamliKelimelerConfig.tsx`) ve `KAVRAM_HARITASI`: İkisi de `ACTIVITIES` menüsüne ve Okuma & Dil kategorisine eklendi (`70781193`).
+5. [x] `Üçgen nerede`: Ayrı etkinlik değil; `SHAPE_COUNTING` ("Kaç Tane Üçgen Var?") ile aynı etkinlik.
+6. [x] **Test uyumu:** `ShareModal.tsx` ve `SharedContentPanel.tsx` yeni paylaşım API'si ile uyumlu hale getirildi (`3bb65518`).
 
 ---
 

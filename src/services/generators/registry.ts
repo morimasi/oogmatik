@@ -230,6 +230,16 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.NUMBER_PATTERN]: {
     ai: aiGenerators.generateNumberPatternFromAI,
     offline: offlineGenerators.generateOfflinePremiumNumberPattern,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 6,
+      numberPattern: {
+        patternKind: 'arithmetic',
+        showRuleClue: true,
+        missingCount: 1,
+      },
+    },
   },
   [ActivityType.MATH_BASIC_OPERATIONS]: {
     ai: aiGenerators.generateBasicOperationsFromAI,
@@ -242,34 +252,109 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.ABC_CONNECT]: {
     ai: aiGenerators.generateAbcConnectFromAI,
     offline: offlineGenerators.generateOfflineAbcConnect,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      gridSize: 5,
+      variant: 'roman',
+      abcConnect: {
+        gridSize: 5,
+        variant: 'roman',
+        pairCount: 4,
+      },
+    },
   },
   [ActivityType.MAGIC_PYRAMID]: {
     ai: aiGenerators.generateMagicPyramidFromAI,
     offline: offlineGenerators.generateOfflineMagicPyramid,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      pyramidHeight: 4,
+      magicPyramid: {
+        layers: 4,
+        mode: 'addition',
+      },
+    },
   },
   [ActivityType.CAPSULE_GAME]: {
     ai: aiGenerators.generateNumberCapsuleFromAI,
     offline: offlineGenerators.generateOfflineCapsuleGame,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      gridSize: 5,
+      capsuleGame: {
+        gridSize: 5,
+        operation: 'addition',
+      },
+    },
   },
   [ActivityType.ODD_EVEN_SUDOKU]: {
     ai: aiGenerators.generateOddEvenSudokuFromAI,
     offline: offlineGenerators.generateOfflineOddEvenSudoku,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      gridSize: 4,
+      oddEvenSudoku: {
+        gridSize: 4,
+        density: 'medium',
+      },
+    },
   },
   [ActivityType.FUTOSHIKI]: {
     ai: aiGenerators.generateFutoshikiFromAI,
     offline: offlineGenerators.generateOfflineFutoshiki,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      gridSize: 4,
+      density: 'medium',
+      hintLevel: 'low',
+    },
   },
   [ActivityType.KENDOKU]: {
     ai: aiGenerators.generateKendokuFromAI,
     offline: offlineGenerators.generateOfflinePremiumKendoku,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      gridSize: 4,
+      kendoku: {
+        gridSize: 4,
+        operationSet: 'add_sub',
+        cageComplexity: 'medium',
+        showOperators: true,
+      },
+    },
   },
   [ActivityType.NUMBER_PYRAMID]: {
     ai: aiGenerators.generateNumberPyramidFromAI,
     offline: offlineGenerators.generateOfflinePremiumNumberPyramid,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      pyramidHeight: 4,
+      numberPyramid: {
+        pyramidHeight: 4,
+        operation: 'add',
+      },
+    },
   },
   [ActivityType.APARTMENT_LOGIC_PUZZLE]: {
     ai: aiGenerators.generateApartmentLogicPuzzleFromAI,
     offline: offlineGenerators.generateOfflineApartmentLogicPuzzle,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      apartmentFloors: 2,
+      apartmentRoomsPerFloor: 3,
+      buildingTheme: 'apartment',
+      puzzleCount: 1,
+      variableCount: 2,
+      negativeClues: false,
+    },
   },
   [ActivityType.NUMBER_LOGIC_RIDDLES]: {
     ai: aiGenerators.generateNumberLogicRiddlesFromAI,
@@ -283,22 +368,83 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.MATH_PUZZLE]: {
     ai: aiGenerators.generateMathPuzzleFromAI,
     offline: offlineGenerators.generateOfflinePremiumMathPuzzle,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 6,
+      puzzleType: 'mixed',
+      operationType: 'mixed',
+      numberRange: '1-20',
+      storyMode: false,
+      colorfulText: true,
+      compactLayout: true,
+      fastMode: false,
+    },
   },
   [ActivityType.CLOCK_READING]: {
     ai: aiGenerators.generateClockReadingFromAI,
     offline: offlineGenerators.generateOfflineClockReading,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 12,
+      clockType: 'analog',
+      customParams: {
+        variant: 'analog-to-digital',
+        subVariant: 'standard',
+        precision: '15-min',
+        showNumbers: true,
+        showTicks: true,
+        is24Hour: false,
+        mixedMode: false,
+        includeElapsed: false,
+        includeRoutine: false,
+        showAnswerKey: false,
+        includeSelfEval: true,
+      },
+    },
   },
   [ActivityType.MONEY_COUNTING]: {
     ai: aiGenerators.generateMoneyCountingFromAI,
     offline: offlineGenerators.generateOfflineMoneyCounting,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 8,
+      currency: 'TRY',
+      variant: 'Karışık',
+      numberRange: '1-100',
+      customParams: {
+        variant: 'Karışık',
+        numberRange: '1-100',
+        difficulty: 'Orta',
+        itemCount: 8,
+        includeSelfEval: true,
+        showAnswerKey: false,
+      },
+    },
   },
   [ActivityType.MATH_MEMORY_CARDS]: {
     ai: aiGenerators.generateMathMemoryCardsFromAI,
     offline: offlineGenerators.generateOfflineMathMemoryCards,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 8,
+      variant: 'match',
+      showNumbers: true,
+      fastMode: false,
+    },
   },
   [ActivityType.NUMBER_PATH_LOGIC]: {
     ai: aiGenerators.generateNumberPathLogicFromAI,
     offline: offlineGenerators.generateOfflineNumberPathLogic,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 4,
+      codeLength: 5,
+    },
   },
   [ActivityType.VISUAL_ARITHMETIC]: {
     ai: aiGenerators.generateVisualArithmeticFromAI,
@@ -344,6 +490,15 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.ALGORITHM_GENERATOR]: {
     ai: aiGenerators.generateAlgorithmGeneratorFromAI,
     offline: offlineGenerators.generateOfflineAlgorithmGenerator,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      algorithmType: 'sequence',
+      stepCount: 6,
+      showHints: true,
+      showTime: false,
+      showSubSteps: false,
+    },
   },
   [ActivityType.AI_WORKSHEET_CONVERTER]: {
     ai: (options) => aiGenerators.generateSmartFallbackAI(ActivityType.AI_WORKSHEET_CONVERTER, options),
@@ -352,6 +507,14 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.HIDDEN_PASSWORD_GRID]: {
     ai: aiGenerators.generateHiddenPasswordGridFromAI,
     offline: offlineGenerators.generateOfflineHiddenPasswordGrid,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      case: 'upper',
+      gridSize: 5,
+      itemCount: 9,
+      variant: 'square',
+    },
   },
 
   // 3. GÖRSEL ALGI & DİKKAT
@@ -381,6 +544,14 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.ES_ANLAMLI_KELIMELER]: {
     ai: aiGenerators.generateEsAnlamliKelimelerFromAI,
     offline: offlineGenerators.generateOfflineEsAnlamliKelimeler,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 8,
+      includeAntonyms: false,
+      includeExamples: true,
+      syllableColoring: false,
+    },
   },
   [ActivityType.DIRECTIONAL_CODE_READING]: {
     ai: aiGenerators.generateDirectionalCodeReadingFromAI,
@@ -905,6 +1076,13 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.BRAIN_TEASERS]: {
     ai: aiGenerators.generateBrainTeasersFromAI,
     offline: offlineGenerators.generateOfflineBrainTeasers,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 4,
+      topic: 'mixed',
+      hintLevel: 'low',
+    },
   },
 
   // 4. HİKAYE & SÖZEL MANTIK
@@ -977,14 +1155,52 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.BOX_MATH]: {
     ai: aiGenerators.generateBoxMathFromAI,
     offline: offlineGenerators.generateOfflineBoxMath,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 12,
+      variant: 'reverse',
+    },
   },
   [ActivityType.QUEUE_ORDERING]: {
     ai: aiGenerators.generateQueueOrderingFromAI,
     offline: offlineGenerators.generateOfflineQueueOrdering,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 1,
+      queueOrdering: {
+        locationType: 'school',
+        theme: 'indigo',
+        problemCount: 4,
+        maxQueueSize: 10,
+        showVisualClues: true,
+        showPositionNumbers: true,
+        iconStyle: 'emoji',
+      },
+    },
   },
   [ActivityType.INFOGRAPHIC_SHORT_ANSWER]: {
     ai: aiGenerators.generateShortAnswerFromAI,
     offline: offlineGenerators.generateOfflineShortAnswer,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      topic: 'Genel Kültür',
+      itemCount: 8,
+      fontSize: 'medium',
+      lineStyle: 'single',
+      answerLineCount: 3,
+      includeHints: true,
+      includePoints: true,
+      customParams: {
+        topic: 'Genel Kültür',
+        columns: '2',
+        includeHints: true,
+        includePoints: true,
+        includeSelfEval: true,
+      },
+    },
   },
   [ActivityType.INFOGRAPHIC_CONCEPT_MAP]: {
     ai: withAI(ActivityType.INFOGRAPHIC_CONCEPT_MAP),
@@ -1034,6 +1250,19 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.REAL_LIFE_MATH_PROBLEMS]: {
     ai: aiGenerators.generateRealLifeMathProblemsFromAI,
     offline: offlineGenerators.generateOfflineRealLifeMath,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 5,
+      topic: 'gunluk_hayat',
+      customParams: {
+        topic: 'gunluk_hayat',
+        showSteps: true,
+        includeHints: true,
+        includeSelfEval: true,
+        showAnswerKey: false,
+      },
+    },
   },
   [ActivityType.ATTENTION_DEVELOPMENT]: {
     ai: withAI(ActivityType.ATTENTION_DEVELOPMENT),
@@ -1080,10 +1309,22 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.HARF_BAGLAMA]: {
     ai: generateHARF_BAGLAMAFromAI,
     offline: generateOfflineHARF_BAGLAMA,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 10,
+      activityMode: 'standard',
+    },
   },
   [ActivityType.LETTER_CONNECT]: {
     ai: generateLETTER_CONNECTFromAI,
     offline: generateOfflineLETTER_CONNECT,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 10,
+      activityMode: 'standard',
+    },
   },
 
   // 6. DİĞER & EKSİKSİZ YAPILANDIRILMIŞ AKTİVİTELER

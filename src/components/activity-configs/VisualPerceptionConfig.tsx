@@ -33,12 +33,12 @@ export const VisualPerceptionConfig: React.FC<{ options: GeneratorOptions; onCha
                     <div className="space-y-2">
                         <div className="flex justify-between items-center text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest px-1">
                             <span>Satır Sayısı</span>
-                            <span className="text-[var(--accent-color)]">{(options as any).rowCount || 14}</span>
+                            <span className="text-[var(--accent-color)]">{Number(options.rowCount) || 14}</span>
                         </div>
                         <input
                             type="range" min="4" max="25"
-                            value={(options as any).rowCount || 14}
-                            onChange={e => onChange('rowCount' as any, parseInt(e.target.value))}
+                            value={Number(options.rowCount) || 14}
+                            onChange={e => onChange('rowCount', parseInt(e.target.value))}
                             className="w-full h-1.5 bg-[var(--surface-elevated)] bg-[var(--bg-secondary)] rounded-lg appearance-none cursor-pointer accent-[var(--accent-color)]"
                         />
                     </div>
