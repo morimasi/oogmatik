@@ -473,16 +473,16 @@ const escapeXml = (str: string): string =>
  * Verilen metni veya URL'yi gerçek ISO/IEC 18004 uyumlu, taranabilir SVG QR koda dönüştürür.
  */
 export const generateQrSvg = (text: string, options: QRCodeOptions = {}): string => {
-  const size = options.size ?? 200;
-  const color = options.color ?? '#1e293b';
-  const bgColor = options.backgroundColor ?? '#ffffff';
+  const safeSize = Math.max(40, Math.min(2000, Math.round(options.size ?? 200)));
+  const color = escapeXml(options.color ?? '#1e293b');
+  const bgColor = escapeXml(options.backgroundColor ?? '#ffffff');
   const margin = Math.max(2, options.margin ?? 4);
   const title = escapeXml(options.title ?? text);
 
   const { matrix } = buildQrMatrix(text, options.ecc ?? 'M');
   const modulesCount = matrix.length;
   const totalGrid = modulesCount + margin * 2;
-  const moduleSize = size / totalGrid;
+  const moduleSize = safeSize / totalGrid;
 
   const rects: string[] = [];
   for (let r = 0; r < modulesCount; r += 1) {
@@ -497,7 +497,7 @@ export const generateQrSvg = (text: string, options: QRCodeOptions = {}): string
     }
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${safeSize} ${safeSize}" width="${safeSize}" height="${safeSize}">
   <title>${title}</title>
   <rect width="100%" height="100%" fill="${bgColor}" rx="8" />
   <g>

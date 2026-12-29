@@ -13,6 +13,7 @@ import { MathFormulaModal } from './components/modals/MathFormulaModal';
 import { AIVectorModal } from './components/modals/AIVectorModal';
 import { QRCodeModal } from './components/modals/QRCodeModal';
 import { ChartDiagramModal } from './components/modals/ChartDiagramModal';
+import { ShortcutsModal } from './components/modals/ShortcutsModal';
 import { WhiteboardMinimap, type MinimapViewport } from './components/WhiteboardMinimap';
 import { importPdfToHybridPages } from './utils/pdfImportService';
 import { useEditorHistory, useEditorShortcuts } from './hooks/useEditorHistory';
@@ -160,6 +161,7 @@ export const HybridEditor = ({
   const [aiVectorModalOpen, setAiVectorModalOpen] = React.useState(false);
   const [qrModalOpen, setQrModalOpen] = React.useState(false);
   const [chartModalOpen, setChartModalOpen] = React.useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
   const [showMinimap, setShowMinimap] = React.useState(!embedded);
   const [minimapViewport, setMinimapViewport] = React.useState<MinimapViewport | null>(null);
   const [isDragOver, setIsDragOver] = React.useState(false);
@@ -324,6 +326,11 @@ export const HybridEditor = ({
     const handler = (event: KeyboardEvent) => {
       if (isTypingTarget(event.target)) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === '?') {
+        event.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+        return;
+      }
       if (event.key === 'Escape') {
         activeHandle()?.clearSelection();
         setTool('select');
@@ -1302,7 +1309,13 @@ export const HybridEditor = ({
         </span>
         <span className="flex items-center gap-3">
           <span>Ctrl+Z geri • Ctrl+Y yinele • Ctrl+D çoğalt • Ctrl+A tümü • Ctrl+V yapıştır • Ctrl+S kaydet</span>
-          <span>Space+sürükle pan • Ctrl+tekerlek zoom • Ctrl+0 sığdır</span>
+          <button
+            type="button"
+            onClick={() => setShortcutsOpen(true)}
+            className="rounded border border-[var(--border-color)] px-1.5 py-0.5 font-black text-[var(--text-secondary)] hover:border-[var(--accent-color)] hover:text-[var(--accent-color)]"
+          >
+            Kısayollar (?)
+          </button>
           <span>%{Math.round(zoom * 100)}</span>
         </span>
       </footer>
@@ -1363,6 +1376,7 @@ export const HybridEditor = ({
           setVectorEditing(true);
         }}
       />
+      <ShortcutsModal isOpen={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 };

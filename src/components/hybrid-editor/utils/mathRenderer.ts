@@ -98,7 +98,7 @@ export const QUICK_FORMULAS = [
   { label: 'Toplama & Çıkarma', latex: 'a + b = c' },
   { label: 'Çarpma & Bölme', latex: 'a \\times b \\div c' },
   { label: 'Denklem', latex: '2x + 5 = 15' },
-  { label: 'Üçgen Alanı', latex: 'A = \\frac{taban \\times yukseklik}{2}' },
+  { label: 'Üçgen Alanı', latex: 'A = \\frac{\\text{taban} \\times \\text{yükseklik}}{2}' },
   { label: 'Daire Alanı', latex: 'A = \\pi r^{2}' },
   { label: 'Pisagor', latex: 'a^{2} + b^{2} = c^{2}' },
   { label: 'Yüzde', latex: '\\%25 = \\frac{25}{100}' },

@@ -36,12 +36,53 @@ export const WhiteboardMinimap: React.FC<WhiteboardMinimapProps> = ({
   const mapRef = React.useRef<HTMLDivElement>(null);
   const draggingRef = React.useRef(false);
 
-  const navigateFromClient = (clientX: number, clientY: number) => {
-    if (!onNavigate || !mapRef.current) return;
-    const rect = mapRef.current.getBoundingClientRect();
-    const relX = Math.max(0, Math.min(rect.width, clientX - rect.left));
-    const relY = Math.max(0, Math.min(rect.height, clientY - rect.top));
-    onNavigate((relX / rect.width) * WHITEBOARD_WIDTH, (relY / rect.height) * WHITEBOARD_HEIGHT);
+  const navigateFromClient = React.useCallback(
+    (clientX: number, clientY: number) => {
+      if (!onNavigate || !mapRef.current) return;
+      const rect = mapRef.current.getBoundingClientRect();
+      const relX = Math.max(0, Math.min(rect.width, clientX - rect.left));
+      const relY = Math.max(0, Math.min(rect.height, clientY - rect.top));
+      onNavigate((relX / rect.width) * WHITEBOARD_WIDTH, (relY / rect.height) * WHITEBOARD_HEIGHT);
+    },
+    [onNavigate]
+  );
+
+  React.useEffect(() => {
+    const handleMove = (event: MouseEvent) => {
+      if (draggingRef.current) navigateFromClient(event.clientX, event.clientY);
+    };
+    const handleUp = () => {
+      draggingRef.current = false;
+    };
+    window.addEventListener('mousemove', handleMove);
+    window.addEventListener('mouseup', handleUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMove);
+      window.removeEventListener('mouseup', handleUp);
+    };
+  }, [navigateFromClient]);
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!onNavigate || !viewport) return;
+    const step = event.shiftKey ? 300 : 120;
+    const cx = viewport.left + viewport.width / 2;
+    const cy = viewport.top + viewport.height / 2;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      onNavigate(Math.max(0, cx - step), cy);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      onNavigate(Math.min(WHITEBOARD_WIDTH, cx + step), cy);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      onNavigate(cx, Math.max(0, cy - step));
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      onNavigate(cx, Math.min(WHITEBOARD_HEIGHT, cy + step));
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      onNavigate(WHITEBOARD_WIDTH / 2, WHITEBOARD_HEIGHT / 2);
+    }
   };
 
   return (
@@ -58,20 +99,12 @@ export const WhiteboardMinimap: React.FC<WhiteboardMinimapProps> = ({
         role={onNavigate ? 'button' : undefined}
         tabIndex={onNavigate ? 0 : undefined}
         aria-label="Tahta üzerinde konuma git"
+        onKeyDown={handleKeyDown}
         onMouseDown={(e) => {
           draggingRef.current = true;
           navigateFromClient(e.clientX, e.clientY);
         }}
-        onMouseMove={(e) => {
-          if (draggingRef.current) navigateFromClient(e.clientX, e.clientY);
-        }}
-        onMouseUp={() => {
-          draggingRef.current = false;
-        }}
-        onMouseLeave={() => {
-          draggingRef.current = false;
-        }}
-        className="relative cursor-crosshair overflow-hidden rounded-lg border border-[var(--border-color)] bg-slate-100"
+        className="relative cursor-crosshair overflow-hidden rounded-lg border border-[var(--border-color)] bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-color)]"
         style={{ width: mapWidth, height: mapHeight }}
       >
         {layers
