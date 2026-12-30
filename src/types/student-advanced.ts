@@ -175,6 +175,21 @@ export interface PortfolioItem {
 }
 
 // 6. AI & ANALYTICS
+export interface StudentCognitiveInsight {
+    summary: string;
+    radarData: { label: string; value: number }[];
+    strengths: string[];
+    challenges: string[];
+    suggestedIEPGoals?: {
+        category: 'academic' | 'behavioral' | 'social' | 'motor' | 'speech';
+        title: string;
+        description: string;
+        successCriteria: string;
+        priority: 'high' | 'medium' | 'low';
+    }[];
+    generatedAt: string;
+}
+
 export interface StudentAIProfile {
     learningStyle: 'visual' | 'auditory' | 'kinesthetic' | 'reading_writing';
     strengthAnalysis: string;
@@ -183,6 +198,7 @@ export interface StudentAIProfile {
     predictedGrade?: number;
     riskFactors: string[];
     lastUpdated: string;
+    cognitiveInsight?: StudentCognitiveInsight;
 }
 
 // 7. MAIN AGGREGATE TYPE

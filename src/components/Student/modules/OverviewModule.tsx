@@ -31,7 +31,7 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({ student }) => {
                 <h3 className="text-sm font-black text-zinc-900 dark:text-white tracking-tight uppercase">
                   Genel Gelişim
                 </h3>
-                <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest mt-0.5">
+                <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest mt-0.5">
                   Başarı Endeksi
                 </p>
               </div>
@@ -69,15 +69,15 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({ student }) => {
                   <span className="text-2xl font-black text-zinc-900 dark:text-white">
                     %{getCognitiveScore()}
                   </span>
-                  <span className="text-[8px] font-black uppercase text-zinc-400">Skor</span>
+                  <span className="text-[11px] font-black uppercase text-zinc-400">Skor</span>
                 </div>
               </div>
 
               <div className="flex-1 space-y-3">
                 <div className="p-3 bg-zinc-50 dark:bg-zinc-800/30 rounded-xl border border-zinc-100 dark:border-zinc-800">
                   <div className="flex justify-between items-center mb-1">
-                    <span className="text-[10px] font-bold text-zinc-500">Bilişsel Esneklik</span>
-                    <span className="text-[10px] font-black text-emerald-500">+12%</span>
+                    <span className="text-[11px] font-bold text-zinc-500">Bilişsel Esneklik</span>
+                    <span className="text-[11px] font-black text-emerald-500">+12%</span>
                   </div>
                   <div className="w-full h-1 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden">
                     <div className="h-full bg-emerald-500 w-[75%] rounded-full"></div>
@@ -85,8 +85,8 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({ student }) => {
                 </div>
                 <div className="p-3 bg-zinc-50 dark:bg-zinc-800/30 rounded-xl border border-zinc-100 dark:border-zinc-800">
                   <div className="flex justify-between items-center mb-1">
-                    <span className="text-[10px] font-bold text-zinc-500">Hafıza Kapasitesi</span>
-                    <span className="text-[10px] font-black text-indigo-500">+8%</span>
+                    <span className="text-[11px] font-bold text-zinc-500">Hafıza Kapasitesi</span>
+                    <span className="text-[11px] font-black text-indigo-500">+8%</span>
                   </div>
                   <div className="w-full h-1 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden">
                     <div className="h-full bg-indigo-500 w-[62%] rounded-full"></div>
@@ -101,25 +101,25 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({ student }) => {
         <div className="w-full lg:w-72 bg-zinc-900 dark:bg-black rounded-3xl p-6 text-white shadow-xl relative overflow-hidden flex flex-col justify-between border border-white/5">
           <div className="relative z-10">
             <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-white/10 rounded-full border border-white/10 backdrop-blur-sm mb-4">
-              <i className="fa-solid fa-sparkles text-indigo-400 text-[8px]"></i>
-              <span className="text-[8px] font-black uppercase tracking-wider text-indigo-200">
+              <i className="fa-solid fa-sparkles text-indigo-400 text-[11px]"></i>
+              <span className="text-[11px] font-black uppercase tracking-wider text-indigo-200">
                 AI Öngörüsü
               </span>
             </div>
             <h4 className="text-sm font-black mb-2 leading-tight">Yapay Zeka Modülasyonu</h4>
-            <p className="text-zinc-500 text-[10px] leading-relaxed italic border-l border-indigo-500 pl-3 py-0.5 mb-4">
+            <p className="text-zinc-500 text-[11px] leading-relaxed italic border-l border-indigo-500 pl-3 py-0.5 mb-4">
               "Sabah seanslarında performansın %15 daha yüksek olduğu saptandı."
             </p>
           </div>
 
           <div className="space-y-3 relative z-10">
             <div className="p-2.5 bg-white/5 rounded-xl border border-white/5">
-              <p className="text-[8px] font-black uppercase text-indigo-400 mb-1">Önerilen</p>
-              <p className="text-[10px] font-medium text-indigo-50">
+              <p className="text-[11px] font-black uppercase text-indigo-400 mb-1">Önerilen</p>
+              <p className="text-[11px] font-medium text-indigo-50">
                 Sabah seanslarında 'Mantık' çalışılmalı.
               </p>
             </div>
-            <button className="w-full py-2 bg-indigo-600 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-indigo-500 transition-all shadow-lg">
+            <button className="w-full py-2 bg-indigo-600 rounded-xl text-[11px] font-black uppercase tracking-widest hover:bg-indigo-500 transition-all shadow-lg">
               Uygula
             </button>
           </div>
@@ -133,7 +133,7 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({ student }) => {
             <h3 className="text-xs font-black text-zinc-900 dark:text-white tracking-tight uppercase">
               Performans Grafiği
             </h3>
-            <p className="text-[8px] font-bold text-zinc-400 uppercase tracking-widest mt-0.5">
+            <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest mt-0.5">
               Son 7 Günlük Değişim
             </p>
           </div>
@@ -193,7 +193,7 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({ student }) => {
               <i className={`fa-solid ${stat.icon}`}></i>
             </div>
             <div>
-              <p className="text-[8px] font-black text-zinc-400 uppercase tracking-widest">
+              <p className="text-[11px] font-black text-zinc-400 uppercase tracking-widest">
                 {stat.label}
               </p>
               <p className="text-sm font-black text-zinc-900 dark:text-white leading-none mt-1">

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Command } from 'cmdk';
-import { Search, User, FileText, BarChart3, BookOpen, StickyNote } from 'lucide-react';
+import { Search, User } from 'lucide-react';
 import type { Student } from '../../../types/student';
-import type { StudentDashboardTab } from '../dashboard/StudentTabNavigation';
+import { STUDENT_TABS, type StudentDashboardTab } from '../dashboard/StudentTabNavigation';
 
 interface StudentCommandPaletteProps {
   students: Student[];
@@ -35,7 +35,7 @@ export const StudentCommandPalette: React.FC<StudentCommandPaletteProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-24 bg-slate-950/50 backdrop-blur-sm font-['Lexend',sans-serif]"
+      className="fixed inset-0 z-[90] flex items-start justify-center pt-24 bg-slate-950/50 backdrop-blur-sm font-['Lexend',sans-serif]"
       onClick={() => setOpen(false)}
     >
       <div
@@ -61,46 +61,20 @@ export const StudentCommandPalette: React.FC<StudentCommandPaletteProps> = ({
               heading="Hızlı Sekme Geçişi"
               className="text-xs font-semibold text-slate-400 px-2 py-1"
             >
-              <Command.Item
-                onSelect={() => {
-                  onNavigateTab('bep');
-                  setOpen(false);
-                }}
-                className="flex items-center gap-2 px-3 py-2 text-sm rounded-xl cursor-pointer text-slate-700 dark:text-slate-200 aria-selected:bg-indigo-50 dark:aria-selected:bg-indigo-950/50"
-              >
-                <FileText className="w-4 h-4 text-indigo-500" />
-                BEP Hedefleri & Planlama
-              </Command.Item>
-              <Command.Item
-                onSelect={() => {
-                  onNavigateTab('analytics');
-                  setOpen(false);
-                }}
-                className="flex items-center gap-2 px-3 py-2 text-sm rounded-xl cursor-pointer text-slate-700 dark:text-slate-200 aria-selected:bg-indigo-50 dark:aria-selected:bg-indigo-950/50"
-              >
-                <BarChart3 className="w-4 h-4 text-teal-500" />
-                Gelişim Analitiği
-              </Command.Item>
-              <Command.Item
-                onSelect={() => {
-                  onNavigateTab('notes');
-                  setOpen(false);
-                }}
-                className="flex items-center gap-2 px-3 py-2 text-sm rounded-xl cursor-pointer text-slate-700 dark:text-slate-200 aria-selected:bg-indigo-50 dark:aria-selected:bg-indigo-950/50"
-              >
-                <StickyNote className="w-4 h-4 text-amber-500" />
-                Klinik Notlar
-              </Command.Item>
-              <Command.Item
-                onSelect={() => {
-                  onNavigateTab('assignments');
-                  setOpen(false);
-                }}
-                className="flex items-center gap-2 px-3 py-2 text-sm rounded-xl cursor-pointer text-slate-700 dark:text-slate-200 aria-selected:bg-indigo-50 dark:aria-selected:bg-indigo-950/50"
-              >
-                <BookOpen className="w-4 h-4 text-rose-500" />
-                Ödevler & Materyaller
-              </Command.Item>
+              {STUDENT_TABS.map((tab) => (
+                <Command.Item
+                  key={tab.id}
+                  value={`${tab.label} ${tab.id}`}
+                  onSelect={() => {
+                    onNavigateTab(tab.id);
+                    setOpen(false);
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 text-sm rounded-xl cursor-pointer text-slate-700 dark:text-slate-200 aria-selected:bg-indigo-50 dark:aria-selected:bg-indigo-950/50"
+                >
+                  <i className={`fa-solid ${tab.icon} w-4 text-center text-indigo-500`}></i>
+                  {tab.label}
+                </Command.Item>
+              ))}
             </Command.Group>
 
             <Command.Group

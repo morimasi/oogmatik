@@ -168,7 +168,11 @@ export const useStudentStore = create<StudentState>()((set, get) => ({
 
   updateStudent: async (id: string, updates: Partial<Student>) => {
     try {
-      await updateDoc(doc(db, 'students', id), updates as any);
+      const payload: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(updates)) {
+        if (value !== undefined) payload[key] = value;
+      }
+      await updateDoc(doc(db, 'students', id), payload);
     } catch (error) {
       logError(toAppError(error), { context: 'updateStudent Hatası' });
       throw error;

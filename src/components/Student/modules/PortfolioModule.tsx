@@ -47,7 +47,7 @@ export const PortfolioModule: React.FC<PortfolioModuleProps> = ({ student, onUpd
                     </button>
                 </div>
 
-                <div className="absolute top-4 left-4 inline-flex items-center gap-2 px-3 py-1 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md rounded-full text-[9px] font-black uppercase tracking-widest text-zinc-900 dark:text-white shadow-sm">
+                <div className="absolute top-4 left-4 inline-flex items-center gap-2 px-3 py-1 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md rounded-full text-[11px] font-black uppercase tracking-widest text-zinc-900 dark:text-white shadow-sm">
                     <span className={`w-1.5 h-1.5 rounded-full ${item.type === 'image' ? 'bg-indigo-500' : item.type === 'video' ? 'bg-amber-500' : 'bg-rose-500'}`}></span>
                     {item.type === 'image' ? 'Görüntü' : item.type === 'video' ? 'Görüntü' : 'Belge'}
                 </div>
@@ -57,19 +57,19 @@ export const PortfolioModule: React.FC<PortfolioModuleProps> = ({ student, onUpd
             <div className="p-6">
                 <div className="flex justify-between items-start mb-3">
                     <h3 className="font-black text-zinc-900 dark:text-white uppercase tracking-tight line-clamp-1">{item.title}</h3>
-                    <span className="text-[10px] font-black text-zinc-400 shrink-0 uppercase tracking-widest">{new Date(item.date).toLocaleDateString('tr-TR', { month: 'short', day: 'numeric' })}</span>
+                    <span className="text-[11px] font-black text-zinc-400 shrink-0 uppercase tracking-widest">{new Date(item.date).toLocaleDateString('tr-TR', { month: 'short', day: 'numeric' })}</span>
                 </div>
                 <p className="text-xs font-medium text-zinc-500 line-clamp-2 mb-6 leading-relaxed">
                     {item.description || "Bu materyal için açıklama girilmemiş."}
                 </p>
                 <div className="flex flex-wrap gap-2">
                     {item.tags?.map(tag => (
-                        <span key={tag} className="text-[9px] font-black uppercase tracking-widest bg-zinc-50 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 px-3 py-1 rounded-lg border border-zinc-100 dark:border-zinc-700/50">
+                        <span key={tag} className="text-[11px] font-black uppercase tracking-widest bg-zinc-50 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 px-3 py-1 rounded-lg border border-zinc-100 dark:border-zinc-700/50">
                             #{tag}
                         </span>
                     ))}
                     {(!item.tags || item.tags.length === 0) && (
-                        <span className="text-[9px] font-black uppercase tracking-widest text-zinc-300">Etiket Yok</span>
+                        <span className="text-[11px] font-black uppercase tracking-widest text-zinc-300">Etiket Yok</span>
                     )}
                 </div>
             </div>
@@ -92,7 +92,7 @@ export const PortfolioModule: React.FC<PortfolioModuleProps> = ({ student, onUpd
                         </div>
                         <div>
                             <span className="text-2xl font-black text-zinc-900 dark:text-white block leading-none">{s.value}</span>
-                            <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">{s.label}</span>
+                            <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest">{s.label}</span>
                         </div>
                     </div>
                 ))}
@@ -101,11 +101,11 @@ export const PortfolioModule: React.FC<PortfolioModuleProps> = ({ student, onUpd
             {/* Orta: Filtreleme ve Aksiyonlar */}
             <div className="flex flex-col md:flex-row justify-between items-center bg-white dark:bg-zinc-900 p-4 rounded-[2.5rem] border border-zinc-200 dark:border-zinc-800 shadow-sm gap-4">
                 <div className="flex gap-2 p-1 bg-zinc-50 dark:bg-zinc-800/50 rounded-2xl w-full md:w-auto">
-                    {['all', 'image', 'video', 'document'].map((f) => (
+                    {(['all', 'image', 'video', 'document'] as const).map((f) => (
                         <button
                             key={f}
-                            onClick={() => setFilter(f as any)}
-                            className={`flex-1 md:flex-none px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all
+                            onClick={() => setFilter(f)}
+                            className={`flex-1 md:flex-none px-6 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all
                                 ${filter === f
                                     ? 'bg-white dark:bg-zinc-700 text-indigo-600 shadow-sm'
                                     : 'text-zinc-400 hover:text-zinc-600'}`}
@@ -115,7 +115,7 @@ export const PortfolioModule: React.FC<PortfolioModuleProps> = ({ student, onUpd
                     ))}
                 </div>
                 <div className="flex gap-3 w-full md:w-auto">
-                    <button className="flex-1 md:flex-none px-8 py-3 bg-zinc-900 text-white dark:bg-white dark:text-black rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl hover:scale-105 transition-all flex items-center justify-center gap-2">
+                    <button className="flex-1 md:flex-none px-8 py-3 bg-zinc-900 text-white dark:bg-white dark:text-black rounded-2xl text-[11px] font-black uppercase tracking-widest shadow-xl hover:scale-105 transition-all flex items-center justify-center gap-2">
                         <i className="fa-solid fa-plus-circle"></i>
                         Yeni Materyal
                     </button>

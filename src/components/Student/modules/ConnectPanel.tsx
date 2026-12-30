@@ -46,7 +46,7 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
             ? { id: student.id, name: student.name, type: student.id === 'global' ? 'global' : 'student' }
             : { id: 'global', name: 'Genel Kanallar', type: 'global' }
     );
-    const [selectedContextStudent, setSelectedContextStudent] = useState<AdvancedStudent | null>(
+    const [selectedContextStudent, setSelectedContextStudent] = useState<{ id: string; name: string } | null>(
         student?.id !== 'global' ? student : null
     );
     
@@ -327,7 +327,7 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                                     </div>
                                     {/* Kişi başına okunmamış mesaj badge'i */}
                                     {(perContactUnread[contact.id] ?? 0) > 0 && (
-                                        <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[9px] font-black flex items-center justify-center rounded-full border-2 border-black shadow-lg shadow-rose-500/40 animate-bounce tabular-nums z-20">
+                                        <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[11px] font-black flex items-center justify-center rounded-full border-2 border-black shadow-lg shadow-rose-500/40 animate-bounce tabular-nums z-20">
                                             {perContactUnread[contact.id] > 99 ? '99+' : perContactUnread[contact.id]}
                                         </span>
                                     )}
@@ -363,7 +363,7 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                                     {activeChat.name}
                                 </h3>
                             </div>
-                            <p className="text-[9px] text-[var(--text-muted)] font-black uppercase tracking-[0.2em] mt-2 opacity-60">
+                            <p className="text-[11px] text-[var(--text-muted)] font-black uppercase tracking-[0.2em] mt-2 opacity-60">
                                 {activeChat.type === 'global' ? 'Herkese Açık Sohbet' : activeChat.type === 'student' ? 'Öğrenci Özel Kanalı' : 'Uçtan Uca Birebir Sohbet'}
                             </p>
                         </div>
@@ -377,15 +377,15 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                 {/* Bağlam Seçici (Özel Chat ise) */}
                 {activeChat.type !== 'student' && (
                     <div className="px-6 py-2 bg-black/10 border-b border-white/5 flex items-center gap-2 shrink-0">
-                        <i className="fa-solid fa-bullseye text-[9px] text-indigo-400"></i>
-                        <span className="text-[9px] font-black text-indigo-400/80 uppercase tracking-widest leading-none mt-0.5">ÖĞRENCİ BAĞLAMI:</span>
+                        <i className="fa-solid fa-bullseye text-[11px] text-indigo-400"></i>
+                        <span className="text-[11px] font-black text-indigo-400/80 uppercase tracking-widest leading-none mt-0.5">ÖĞRENCİ BAĞLAMI:</span>
                         <select 
                             value={selectedContextStudent?.id || ''}
                             onChange={(e) => {
                                 const s = allStudents.find(x => x.id === e.target.value);
-                                setSelectedContextStudent(s as any || null);
+                                setSelectedContextStudent(s ?? null);
                             }}
-                            className="bg-transparent border-none text-[10px] font-bold text-[var(--text-primary)] focus:ring-0 p-0 flex-1 hover:text-white transition-colors cursor-pointer"
+                            className="bg-transparent border-none text-[11px] font-bold text-[var(--text-primary)] focus:ring-0 p-0 flex-1 hover:text-white transition-colors cursor-pointer"
                         >
                             <option value="" className="bg-[var(--bg-paper)] text-[var(--text-muted)]">Genel Konu (Bağlam Yok)</option>
                             {allStudents.map(s => (
@@ -406,7 +406,7 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                                 <i className="fa-solid fa-comments text-2xl text-indigo-400"></i>
                             </div>
                             <h4 className="text-xs font-black text-[var(--text-primary)] uppercase tracking-widest mb-2 opacity-70">Sohbeti Başlatın</h4>
-                            <p className="text-[10px] font-medium text-[var(--text-muted)] leading-relaxed max-w-[220px] mb-5">
+                            <p className="text-[11px] font-medium text-[var(--text-muted)] leading-relaxed max-w-[220px] mb-5">
                                 Bu alanda henüz mesaj yok. Hızlı bir başlangıç için aşağıdaki şablonlardan birini seçebilirsiniz:
                             </p>
                             <div className="flex flex-wrap items-center justify-center gap-2 max-w-xs">
@@ -415,7 +415,7 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                                         key={chip}
                                         type="button"
                                         onClick={() => setInputText(chip)}
-                                        className="px-3 py-1.5 rounded-full text-[10px] font-bold bg-white/5 hover:bg-indigo-500/20 text-[var(--text-primary)] border border-white/10 hover:border-indigo-500/40 transition-all cursor-pointer"
+                                        className="px-3 py-1.5 rounded-full text-[11px] font-bold bg-white/5 hover:bg-indigo-500/20 text-[var(--text-primary)] border border-white/10 hover:border-indigo-500/40 transition-all cursor-pointer"
                                     >
                                         {chip}
                                     </button>
@@ -432,7 +432,7 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                                     <span className="text-[7.5px] text-[var(--text-muted)] font-bold opacity-50">{formatMessageDate(msg.createdAt)}</span>
                                     {msg.senderId === currentUser.id && (
                                         <i
-                                            className={`fa-solid fa-check-double text-[8px] ${
+                                            className={`fa-solid fa-check-double text-[11px] ${
                                                 (msg.readBy?.length ?? 0) > 1 ? 'text-emerald-400' : 'text-[var(--text-muted)] opacity-40'
                                             }`}
                                             title={(msg.readBy?.length ?? 0) > 1 ? 'Okundu' : 'Gönderildi'}
@@ -443,7 +443,7 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                                             onClick={() => handleDeleteMessage(msg.id)}
                                             className="opacity-0 group-hover/msg:opacity-100 w-5 h-5 rounded-md hover:bg-rose-500/10 text-rose-500/50 transition-all flex items-center justify-center"
                                          >
-                                            <i className="fa-solid fa-trash-alt text-[8px]"></i>
+                                            <i className="fa-solid fa-trash-alt text-[11px]"></i>
                                          </button>
                                     )}
                                 </div>
@@ -454,8 +454,8 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                                         : 'bg-[var(--bg-secondary)] text-[var(--text-primary)] border-[var(--border-color)] rounded-tl-none'}`}
                                 >
                                     {msg.contextStudentName && (
-                                         <div className="px-3 py-1.5 bg-black/20 rounded-t-[1.2rem] border-b border-white/5 text-[7px] font-black uppercase tracking-widest opacity-80 flex items-center gap-1.5">
-                                            <i className="fa-solid fa-tags text-[8px] opacity-60"></i>
+                                         <div className="px-3 py-1.5 bg-black/20 rounded-t-[1.2rem] border-b border-white/5 text-[11px] font-black uppercase tracking-widest opacity-80 flex items-center gap-1.5">
+                                            <i className="fa-solid fa-tags text-[11px] opacity-60"></i>
                                             ÖĞRENCİ: {msg.contextStudentName}
                                          </div>
                                     )}
@@ -473,10 +473,10 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({ student, currentUser
                                                 ) : (
                                                     <div className="p-3 bg-black/20 rounded-xl flex items-center gap-3 border border-white/5 hover:bg-black/30 transition-colors cursor-pointer">
                                                         <div className="w-8 h-8 rounded-lg bg-rose-500 flex items-center justify-center text-white shrink-0">
-                                                            <i className="fa-solid fa-file-pdf text-[10px]"></i>
+                                                            <i className="fa-solid fa-file-pdf text-[11px]"></i>
                                                         </div>
                                                         <div className="flex-1 min-w-0 pr-2">
-                                                            <p className="text-[10px] font-bold uppercase truncate">{msg.attachment.name}</p>
+                                                            <p className="text-[11px] font-bold uppercase truncate">{msg.attachment.name}</p>
                                                             <p className="text-[7.5px] opacity-60 font-bold mt-0.5 tracking-widest">PDF BELGESİ</p>
                                                         </div>
                                                     </div>

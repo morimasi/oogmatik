@@ -51,13 +51,13 @@ export const AIInsightsModule: React.FC<{ student: AdvancedStudent }> = ({ stude
               </div>
               <div>
                 <h2 className="text-3xl font-black tracking-tighter uppercase leading-none mb-1">Bilişsel Matris</h2>
-                <p className="text-indigo-300 text-[10px] font-black uppercase tracking-[0.2em]">Yapay Zeka Destekli Profilleme</p>
+                <p className="text-indigo-300 text-[11px] font-black uppercase tracking-[0.2em]">Yapay Zeka Destekli Profilleme</p>
               </div>
             </div>
 
             <div className="space-y-6">
               <div className="p-6 bg-white/5 rounded-3xl border border-white/10 backdrop-blur-sm">
-                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-indigo-400 mb-4">Derin Öğrenme Özeti</h3>
+                <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-indigo-400 mb-4">Derin Öğrenme Özeti</h3>
                 <p className="text-slate-300 leading-relaxed italic text-sm md:text-base">
                   "{data.summary}"
                 </p>
@@ -72,7 +72,7 @@ export const AIInsightsModule: React.FC<{ student: AdvancedStudent }> = ({ stude
                     {str.trend === 'up' && <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>}
                     {str.trend === 'stable' && <span className="w-2 h-2 rounded-full bg-amber-500"></span>}
                     {str.trend === 'down' && <span className="w-2 h-2 rounded-full bg-rose-500"></span>}
-                    <span className={`text-[10px] font-black uppercase ${str.trend === 'up' ? 'text-emerald-400' :
+                    <span className={`text-[11px] font-black uppercase ${str.trend === 'up' ? 'text-emerald-400' :
                       str.trend === 'down' ? 'text-rose-400' :
                         'text-amber-400'
                       }`}>{str.label}</span>
@@ -127,13 +127,13 @@ export const AIInsightsModule: React.FC<{ student: AdvancedStudent }> = ({ stude
               <div className={`absolute -left-[45px] top-1 w-6 h-6 rounded-full border-4 border-white dark:border-zinc-900 ${step.isPast ? 'bg-indigo-600 shadow-xl group-hover/step:scale-125 transition-transform' : 'bg-zinc-300 dark:bg-zinc-800 shadow-sm'}`}></div>
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <span className={`text-[10px] font-black uppercase tracking-widest block mb-1 ${step.isPast ? 'text-indigo-500' : 'text-zinc-400'}`}>
+                  <span className={`text-[11px] font-black uppercase tracking-widest block mb-1 ${step.isPast ? 'text-indigo-500' : 'text-zinc-400'}`}>
                     {step.title}
                   </span>
                   <h4 className="font-black text-lg text-zinc-900 dark:text-white uppercase tracking-tight">{step.desc}</h4>
                 </div>
                 {step.isPast && (
-                  <span className="px-4 py-1.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 rounded-xl text-[10px] font-black uppercase tracking-widest border border-indigo-100 dark:border-indigo-800/50">
+                  <span className="px-4 py-1.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 rounded-xl text-[11px] font-black uppercase tracking-widest border border-indigo-100 dark:border-indigo-800/50">
                     Öngörüldü
                   </span>
                 )}

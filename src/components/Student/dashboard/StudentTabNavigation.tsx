@@ -8,8 +8,7 @@ export type StudentDashboardTab =
   | 'plans'
   | 'iep'
   | 'bep'
-  | 'notes'
-  | 'settings';
+  | 'notes';
 
 interface TabItem {
   id: StudentDashboardTab;
@@ -45,13 +44,13 @@ export const StudentTabNavigation: React.FC<StudentTabNavigationProps> = ({
           <button
             key={tab.id}
             onClick={() => onSelectTab(tab.id)}
-            className={`py-3 text-[9px] font-black uppercase tracking-[0.1em] border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+            className={`py-3 text-[11px] font-black uppercase tracking-[0.1em] border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
               isActive
                 ? 'border-[var(--accent-color)] text-[var(--accent-color)]'
                 : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <i className={`fa-solid ${tab.icon} text-[10px]`}></i> {tab.label}
+            <i className={`fa-solid ${tab.icon} text-[11px]`}></i> {tab.label}
           </button>
         );
       })}

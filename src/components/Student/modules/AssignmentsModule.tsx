@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../../services/firebaseClient';
 import { ActivityAssignment } from '../../../types/assignment';
@@ -13,12 +13,24 @@ import { worksheetService } from '../../../services/worksheetService';
 import { useStudentStore } from '../../../store/useStudentStore';
 import { logError } from '../../../utils/logger';
 import { toAppError } from '../../../utils/AppError';
+import { StudentModal } from '../shared/StudentModal';
+import { ModuleHeader } from '../shared/ModuleHeader';
+import { EmptyState } from '../shared/EmptyState';
+import { anonymizeStudentId } from '../../../services/aiTelemetryService';
+import {
+  buildIsolatedDocument,
+  downloadFile,
+  escapeHtml,
+  formatTrDate,
+  KVKK_EXPORT_META,
+  printHtmlDocument,
+} from '../../../services/studentExportService';
 
 interface AssignmentsModuleProps {
   studentId: string;
   studentName?: string;
   assignments: ActivityAssignment[];
-  onUpdateAssignment?: (id: string, updates: Partial<ActivityAssignment>) => void;
+  onUpdateAssignment?: (id: string, updates: Partial<ActivityAssignment>) => Promise<boolean | void> | boolean | void;
   onLoadMaterial?: (worksheet: SavedWorksheet) => void;
 }
 
@@ -88,50 +100,38 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
   const { deleteAssignment } = useAssignmentStore();
   const { students } = useStudentStore();
   
-  // Worksheet detaylarını cache'lemek için state
+  // Worksheet detaylarını cache'lemek için state + ref (döngüyü kırmak için)
   const [worksheetCache, setWorksheetCache] = useState<Record<string, AssignmentWithWorksheet>>({});
+  const worksheetCacheRef = useRef<Record<string, AssignmentWithWorksheet>>({});
   const [loadingCache, setLoadingCache] = useState(false);
 
-  // Assignment'lar için worksheet detaylarını getir
+  // Assignment'lar için worksheet detaylarını getir (tek sefer, toplu)
   useEffect(() => {
     if (allAssignments.length === 0) return;
-    
+    let cancelled = false;
+
+    const ownerId = user?.id;
     const fetchWorksheetDetails = async () => {
+      const missing = allAssignments.filter(a => !worksheetCacheRef.current[a.worksheetId]);
+      if (missing.length === 0 || !ownerId) return;
       setLoadingCache(true);
-      const cache: Record<string, AssignmentWithWorksheet> = {};
-      
-      for (const assignment of allAssignments) {
-        if (worksheetCache[assignment.worksheetId]) {
-          cache[assignment.worksheetId] = worksheetCache[assignment.worksheetId];
-          continue;
-        }
-        
+
+      const additions: Record<string, AssignmentWithWorksheet> = {};
+      await Promise.all(missing.map(async (assignment) => {
         try {
-          if (user) {
-            const worksheet = await worksheetService.getWorksheetById(assignment.worksheetId, user.id);
-            if (worksheet) {
-              const meta = ACTIVITIES.find(a => a.id === worksheet.activityType);
-              const cat = ACTIVITY_CATEGORIES.find(c => (c.activities as unknown as string[]).includes(worksheet.activityType as string));
-              cache[assignment.worksheetId] = {
-                ...assignment,
-                worksheetTitle: worksheet.name || 'İsimsiz Etkinlik',
-                worksheetActivityType: meta?.title || worksheet.activityType,
-                worksheetCategory: cat?.title || 'Genel',
-                worksheetIcon: meta?.icon || 'fa-puzzle-piece',
-              };
-            } else {
-              cache[assignment.worksheetId] = {
-                ...assignment,
-                worksheetTitle: 'Etkinlik Bulunamadı',
-                worksheetActivityType: 'Bilinmiyor',
-                worksheetCategory: 'Genel',
-                worksheetIcon: 'fa-question-circle',
-              };
-            }
-          }
+          const worksheet = await worksheetService.getWorksheetById(assignment.worksheetId, ownerId);
+          const meta = ACTIVITIES.find(a => a.id === worksheet.activityType);
+          const cat = ACTIVITY_CATEGORIES.find(c => (c.activities as unknown as string[]).includes(worksheet.activityType as string));
+          additions[assignment.worksheetId] = {
+            ...assignment,
+            worksheetTitle: worksheet.name || 'İsimsiz Etkinlik',
+            worksheetActivityType: meta?.title || worksheet.activityType,
+            worksheetCategory: cat?.title || 'Genel',
+            worksheetIcon: meta?.icon || 'fa-puzzle-piece',
+          };
         } catch (e) {
           logError(toAppError(e), { context: 'AssignmentsModule worksheet enrichment failed' });
-          cache[assignment.worksheetId] = {
+          additions[assignment.worksheetId] = {
             ...assignment,
             worksheetTitle: 'Yüklenemedi',
             worksheetActivityType: 'Bilinmiyor',
@@ -139,14 +139,17 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
             worksheetIcon: 'fa-exclamation-triangle',
           };
         }
-      }
-      
-      setWorksheetCache(cache);
+      }));
+
+      if (cancelled) return;
+      worksheetCacheRef.current = { ...worksheetCacheRef.current, ...additions };
+      setWorksheetCache(worksheetCacheRef.current);
       setLoadingCache(false);
     };
-    
+
     fetchWorksheetDetails();
-  }, [allAssignments, user, worksheetCache]);
+    return () => { cancelled = true; };
+  }, [allAssignments, user?.id]);
 
   // Filtrelenmiş ve zenginleştirilmiş assignment listesi
   const enrichedAssignments = useMemo(() => {
@@ -196,20 +199,37 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
     terkedi: allAssignments.filter(a => a.status === 'abandoned').length,
   }), [allAssignments]);
 
-  const handleSaveEdit = () => {
-    if (selectedAssignment && onUpdateAssignment) {
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+
+  const handleSaveEdit = async () => {
+    if (isSavingEdit) return;
+    if (!selectedAssignment) {
+      setShowEditModal(false);
+      return;
+    }
+    setIsSavingEdit(true);
+    try {
       const updates: Partial<ActivityAssignment> = {};
       if (editScore !== selectedAssignment.score) updates.score = editScore;
       if (editStatus !== selectedAssignment.status) updates.status = editStatus;
       if (editDueDate !== (selectedAssignment.dueDate || '')) updates.dueDate = editDueDate;
       if (editTeacherNotes !== (selectedAssignment.teacherNotes || '')) updates.teacherNotes = editTeacherNotes;
-      
-      if (Object.keys(updates).length > 0) {
-        onUpdateAssignment(selectedAssignment.id, updates);
+
+      if (Object.keys(updates).length > 0 && onUpdateAssignment) {
+        const result = await onUpdateAssignment(selectedAssignment.id, updates);
+        if (result === false) {
+          useToastStore.getState().error('Atama güncellenemedi. Lütfen tekrar deneyin.');
+          return;
+        }
       }
+      setShowEditModal(false);
+      setSelectedAssignment(null);
+    } catch (e) {
+      logError(toAppError(e), { context: 'AssignmentsModule save edit failed' });
+      useToastStore.getState().error('Atama güncellenemedi. Lütfen tekrar deneyin.');
+    } finally {
+      setIsSavingEdit(false);
     }
-    setShowEditModal(false);
-    setSelectedAssignment(null);
   };
 
   const handleOpenEdit = (assignment: ActivityAssignment) => {
@@ -220,6 +240,9 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
     setEditTeacherNotes(assignment.teacherNotes || '');
     setShowEditModal(true);
   };
+
+  const isOverdue = (a: AssignmentWithWorksheet) =>
+    a.status !== 'completed' && a.status !== 'abandoned' && !!a.dueDate && new Date(a.dueDate).getTime() < Date.now();
 
   const handleOpenAssignmentInStudio = async (assignment: ActivityAssignment) => {
     if (!onLoadMaterial || !user) return;
@@ -238,70 +261,101 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
     }
   };
 
-  const handlePrint = () => { window.print(); };
+  const handlePrint = () => {
+    if (filtered.length === 0) {
+      useToastStore.getState().error('Yazdırılacak atama yok.');
+      return;
+    }
+    const studentRef = anonymizeStudentId(studentId);
+    const rows = filtered
+      .map(
+        (a: AssignmentWithWorksheet) => `<tr>
+          <td>${escapeHtml(a.worksheetTitle)}</td>
+          <td>${escapeHtml(STATUS_LABELS[STATUS_MAP[a.status] || 'bekliyor'])}</td>
+          <td>${a.dueDate ? escapeHtml(formatTrDate(a.dueDate)) : '-'}</td>
+          <td>${typeof a.score === 'number' ? a.score : '-'}</td>
+        </tr>`
+      )
+      .join('');
+    const html = buildIsolatedDocument(
+      `Atamalar — ${studentRef}`,
+      `<h1>Atamalar</h1>
+       <p class="meta">${escapeHtml(studentRef)} &middot; ${filtered.length} atama &middot; Tarih: ${escapeHtml(
+         formatTrDate(new Date())
+       )}</p>
+       <table><thead><tr><th>Materyal</th><th>Durum</th><th>Teslim</th><th>Skor</th></tr></thead>
+       <tbody>${rows}</tbody></table>`
+    );
+    const ok = printHtmlDocument(html);
+    if (!ok) useToastStore.getState().error('Yazdırma başlatılamadı.');
+  };
 
   const handleDownload = () => {
-    const data = filtered.map(a => ({
-      id: a.id,
-      worksheetId: a.worksheetId,
-      status: a.status,
-      dueDate: a.dueDate,
-      score: a.score,
-      assignedAt: a.assignedAt,
-    }));
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const el = document.createElement('a');
-    el.href = url;
-    el.download = 'atamalar.json';
-    el.click();
-    URL.revokeObjectURL(url);
+    const studentRef = anonymizeStudentId(studentId);
+    const data = {
+      generatedAt: new Date().toISOString(),
+      studentRef,
+      kvkk: KVKK_EXPORT_META,
+      assignments: filtered.map((a: AssignmentWithWorksheet) => ({
+        worksheetTitle: a.worksheetTitle,
+        status: a.status,
+        dueDate: a.dueDate,
+        score: a.score,
+        assignedAt: a.assignedAt,
+      })),
+    };
+    const ok = downloadFile(
+      `atamalar-${studentRef}.json`,
+      JSON.stringify(data, null, 2),
+      'application/json;charset=utf-8'
+    );
+    if (ok) useToastStore.getState().success('Anonim atama listesi indirildi.');
+    else useToastStore.getState().error('İndirme bu ortamda desteklenmiyor.');
   };
 
   const statusBadge = (status: string) => {
     const statusKey = STATUS_MAP[status] || 'bekliyor';
-    return <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${STATUS_BADGE_STYLE[statusKey] || ''}`}>{STATUS_LABELS[statusKey] || status}</span>;
+    return <span className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded-full border ${STATUS_BADGE_STYLE[statusKey] || ''}`}>{STATUS_LABELS[statusKey] || status}</span>;
   };
 
   return (
     <div className="space-y-4 animate-in fade-in duration-300">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="font-bold text-sm tracking-tight text-[var(--text-primary)] uppercase">Atamalar</h3>
-          <p className="text-[10px] font-medium text-[var(--text-muted)] uppercase tracking-widest mt-0.5">
-            {allAssignments.length} toplam atama
-          </p>
-        </div>
-        <div className="flex gap-1.5">
-          <button onClick={() => setShowNewAssignModal(true)} className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 flex items-center justify-center text-white hover:opacity-90 hover:shadow-lg hover:shadow-indigo-500/30 transition-all font-bold text-[10px] uppercase tracking-widest shadow-md shadow-indigo-500/20 border border-white/10">
-            <i className="fa-solid fa-plus mr-1.5"></i> Yeni Ata
-          </button>
-          <button onClick={handlePrint} className="w-7 h-7 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-color)] transition-all" title="Yazdır">
-            <i className="fa-solid fa-print text-[9px]"></i>
-          </button>
-          <button onClick={handleDownload} className="w-7 h-7 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-color)] transition-all" title="İndir">
-            <i className="fa-solid fa-download text-[9px]"></i>
-          </button>
-        </div>
-      </div>
+      <ModuleHeader
+        title="Atamalar"
+        subtitle={`${allAssignments.length} toplam atama`}
+        icon="fa-solid fa-tasks"
+        actions={
+          <>
+            <button onClick={() => setShowNewAssignModal(true)} className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 flex items-center justify-center text-white hover:opacity-90 hover:shadow-lg hover:shadow-indigo-500/30 transition-all font-bold text-[11px] uppercase tracking-wider shadow-md shadow-indigo-500/20 border border-white/10">
+              <i className="fa-solid fa-plus mr-1.5"></i> Yeni Ata
+            </button>
+            <button onClick={handlePrint} className="w-8 h-8 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-color)] transition-all" title="Yazdır">
+              <i className="fa-solid fa-print text-[11px]"></i>
+            </button>
+            <button onClick={handleDownload} className="w-8 h-8 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-color)] transition-all" title="İndir">
+              <i className="fa-solid fa-download text-[11px]"></i>
+            </button>
+          </>
+        }
+      />
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[140px]">
-          <i className="fa-solid fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] text-[8px]"></i>
+          <i className="fa-solid fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] text-[11px]"></i>
           <input
             type="text"
             placeholder="Atama ara..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="w-full pl-7 pr-3 py-1.5 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg text-[9px] outline-none focus:ring-1 focus:ring-[var(--accent-color)]/50 text-[var(--text-primary)]"
+            className="w-full pl-7 pr-3 py-1.5 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg text-[11px] outline-none focus:ring-1 focus:ring-[var(--accent-color)]/50 text-[var(--text-primary)]"
           />
         </div>
         <select
           value={sortBy}
           onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSortBy(e.target.value as SortBy)}
-          className="px-2 py-1.5 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg text-[8px] font-bold text-[var(--text-secondary)] outline-none cursor-pointer"
+          className="px-2 py-1.5 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg text-[11px] font-bold text-[var(--text-secondary)] outline-none cursor-pointer"
         >
           <option value="teslimTarihi">Teslim Tarihi</option>
           <option value="atamaTarihi">Atama Tarihi</option>
@@ -312,11 +366,11 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
 
       {/* Status Tabs */}
       <div className="flex bg-[var(--bg-secondary)] p-0.5 rounded-lg">
-        {(['hepsi', 'bekliyor', 'devam_ediyor', 'tamamlandi'] as FilterStatus[]).map((key) => (
+        {(['hepsi', 'bekliyor', 'devam_ediyor', 'tamamlandi', 'terkedi'] as FilterStatus[]).map((key) => (
           <button
             key={key}
             onClick={() => setFilterStatus(key)}
-            className={`flex-1 py-1.5 text-[9px] font-bold uppercase tracking-wider rounded-md transition-all flex items-center justify-center gap-1.5 ${filterStatus === key ? 'bg-[var(--bg-paper)] shadow-sm text-[var(--accent-color)]' : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'}`}
+            className={`flex-1 py-1.5 text-[11px] font-bold uppercase tracking-wider rounded-md transition-all flex items-center justify-center gap-1.5 ${filterStatus === key ? 'bg-[var(--bg-paper)] shadow-sm text-[var(--accent-color)]' : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'}`}
           >
             {STATUS_LABELS[key]} <span className="opacity-60">({statusCounts[key]})</span>
           </button>
@@ -335,30 +389,31 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5">
-                      <i className={`fa-solid ${a.worksheetIcon} text-[9px] text-[var(--accent-color)]`}></i>
+                      <i className={`fa-solid ${a.worksheetIcon} text-[11px] text-[var(--accent-color)]`}></i>
                       <h4 className="font-bold text-xs text-[var(--text-primary)] leading-tight truncate max-w-[200px]">{a.worksheetTitle}</h4>
                     </div>
                     {statusBadge(a.status)}
                     {a.score !== undefined && (
-                      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${a.score >= 80 ? 'bg-emerald-500/10 text-emerald-500' : a.score >= 60 ? 'bg-amber-500/10 text-amber-500' : 'bg-rose-500/10 text-rose-500'}`}>
+                      <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${a.score >= 80 ? 'bg-emerald-500/10 text-emerald-500' : a.score >= 60 ? 'bg-amber-500/10 text-amber-500' : 'bg-rose-500/10 text-rose-500'}`}>
                         {a.score} puan
                       </span>
                     )}
                   </div>
                   <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-                    <span className="text-[9px] text-[var(--text-muted)] font-medium">
+                    <span className="text-[11px] text-[var(--text-muted)] font-medium">
                       <i className="fa-solid fa-tag mr-1"></i>
                       {a.worksheetActivityType}
                     </span>
-                    <span className="text-[9px] text-[var(--text-muted)] font-medium">
+                    <span className="text-[11px] text-[var(--text-muted)] font-medium">
                       <i className="fa-solid fa-folder mr-1"></i>
                       {a.worksheetCategory}
                     </span>
-                    <span className="text-[9px] text-[var(--text-muted)] font-medium">
+                    <span className={`text-[11px] font-medium ${isOverdue(a) ? 'text-rose-500' : 'text-[var(--text-muted)]'}`}>
                       <i className="fa-solid fa-calendar mr-1"></i>
                       {a.dueDate ? new Date(a.dueDate).toLocaleDateString('tr-TR') : 'Süresiz'}
+                      {isOverdue(a) && <span className="ml-1 font-bold uppercase">• Gecikmiş</span>}
                     </span>
-                    <span className="text-[9px] text-[var(--text-muted)] font-medium">
+                    <span className="text-[11px] text-[var(--text-muted)] font-medium">
                       <i className="fa-solid fa-user mr-1"></i>
                       {new Date(a.assignedAt).toLocaleDateString('tr-TR')}
                     </span>
@@ -367,14 +422,14 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
               </div>
               <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 <button onClick={() => handleOpenAssignmentInStudio(a)} className="w-6 h-6 rounded-md bg-[var(--text-primary)]/5 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all" title="İçeriği Aç">
-                  <i className="fa-solid fa-up-right-from-square text-[8px]"></i>
+                  <i className="fa-solid fa-up-right-from-square text-[11px]"></i>
                 </button>
                 <button onClick={() => handleOpenEdit(a)} className="w-6 h-6 rounded-md bg-[var(--bg-secondary)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-color)] transition-all" title="Düzenle">
-                  <i className="fa-solid fa-pen text-[8px]"></i>
+                  <i className="fa-solid fa-pen text-[11px]"></i>
                 </button>
                 {a.status !== 'completed' && onUpdateAssignment && (
                   <button onClick={() => onUpdateAssignment(a.id, { status: 'completed' })} className="w-6 h-6 rounded-md bg-emerald-500/10 flex items-center justify-center text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all" title="Tamamla">
-                    <i className="fa-solid fa-check text-[8px]"></i>
+                    <i className="fa-solid fa-check text-[11px]"></i>
                   </button>
                 )}
               </div>
@@ -382,33 +437,35 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
           </div>
         ))}
         {filtered.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-12 bg-[var(--bg-paper)]/40 rounded-xl border border-dashed border-[var(--border-color)]">
-            <i className="fa-solid fa-clipboard-list text-2xl text-[var(--text-muted)] opacity-20 mb-2"></i>
-            <p className="text-[var(--text-muted)] font-bold text-[9px] uppercase tracking-widest">Atama bulunamadı</p>
-          </div>
+          <EmptyState
+            icon="fa-solid fa-clipboard-list"
+            title="Atama bulunamadı"
+            description={allAssignments.length === 0 ? 'Bu öğrenciye henüz atama yapılmadı. "Yeni Ata" ile başlayın.' : 'Seçili filtre veya aramayla eşleşen atama yok.'}
+          />
         )}
       </div>
 
-      {/* Premium Edit Modal (Dark Glassmorphism) */}
-      {showEditModal && selectedAssignment && (
-        <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[var(--bg-paper)] rounded-3xl shadow-2xl w-full max-w-lg border border-white/10 flex flex-col font-['Inter']">
-            
-            <div className="p-5 border-b border-white/5 flex justify-between items-center relative overflow-hidden rounded-t-3xl bg-gradient-to-r from-transparent via-white/5 to-transparent">
-              <h3 className="font-black text-sm text-[var(--text-primary)] uppercase tracking-widest z-10 flex items-center gap-2">
-                <i className="fa-solid fa-sliders text-[var(--accent-color)]"></i> 
-                Atama Panosu
-              </h3>
-              <button onClick={() => setShowEditModal(false)} className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[var(--text-muted)] transition-all z-10">
-                <i className="fa-solid fa-times text-[10px]"></i>
-              </button>
-            </div>
-            
-            <div className="p-6 space-y-6 flex-1 overflow-y-auto custom-scrollbar">
+      {/* Atama düzenleme modalı */}
+      <StudentModal
+        open={showEditModal && !!selectedAssignment}
+        onClose={() => { setShowEditModal(false); setSelectedAssignment(null); }}
+        title="Atama Panosu"
+        subtitle="Atama durumunu, tarihini ve notları güncelleyin"
+        icon="fa-solid fa-sliders"
+        footer={
+          <>
+            <button onClick={() => { setShowEditModal(false); setSelectedAssignment(null); }} className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] transition-all">İptal</button>
+            <button onClick={handleSaveEdit} disabled={isSavingEdit} className="px-5 py-2 bg-[var(--accent-color)] text-white font-bold uppercase tracking-wider text-[11px] rounded-xl hover:opacity-90 active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50">
+              <i className={`fa-solid ${isSavingEdit ? 'fa-spinner fa-spin' : 'fa-save'} text-xs`}></i> {isSavingEdit ? 'Kaydediliyor...' : 'Kaydet'}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-6">
               
               {/* STATUS SELECTOR: SEGMENTED CONTROL */}
               <div className="space-y-2">
-                <label className="block text-[9px] font-black tracking-widest text-[var(--text-muted)] uppercase">İlerleme Durumu</label>
+                <label className="block text-[11px] font-black tracking-widest text-[var(--text-muted)] uppercase">İlerleme Durumu</label>
                 <div className="flex bg-[var(--bg-secondary)] p-1 rounded-xl">
                   {(['pending', 'in_progress', 'completed'] as const).map(optionId => {
                     const label = STATUS_LABELS[STATUS_MAP[optionId] || 'bekliyor'];
@@ -418,7 +475,7 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
                       <button
                         key={optionId}
                         onClick={() => setEditStatus(optionId)}
-                        className={`flex-1 py-2 text-[10px] font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${editStatus === optionId ? 'bg-[var(--bg-paper)] shadow-md text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'}`}
+                        className={`flex-1 py-2 text-[11px] font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${editStatus === optionId ? 'bg-[var(--bg-paper)] shadow-md text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'}`}
                       >
                         <i className={`fa-solid ${icon} ${editStatus === optionId ? color : ''}`}></i>
                         {label}
@@ -430,7 +487,7 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
 
               {/* DATE PICKER */}
               <div className="space-y-2">
-                <label className="block text-[9px] font-black tracking-widest text-[var(--text-muted)] uppercase mt-1">Hedef Tarih (dueDate)</label>
+                <label className="block text-[11px] font-black tracking-widest text-[var(--text-muted)] uppercase mt-1">Hedef Tarih (dueDate)</label>
                 <input
                   type="date"
                   value={editDueDate}
@@ -442,10 +499,15 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
               {/* PREMIUM SCORE SLIDER */}
               <div className="space-y-2">
                  <div className="flex justify-between items-center mb-1">
-                    <label className="block text-[9px] font-black tracking-widest text-[var(--text-muted)] uppercase">Başarı Skoru</label>
-                    <span className={`text-[11px] font-black ${editScore && editScore >= 80 ? 'text-emerald-500' : editScore && editScore >= 60 ? 'text-amber-500' : editScore !== undefined ? 'text-rose-500' : 'text-[var(--text-muted)]'}`}>
-                      {editScore !== undefined ? `${editScore}%` : 'Belirsiz'}
-                    </span>
+                    <label className="block text-[11px] font-bold tracking-wider text-[var(--text-muted)] uppercase">Başarı Skoru</label>
+                    <div className="flex items-center gap-2">
+                      {editScore !== undefined && (
+                        <button type="button" onClick={() => setEditScore(undefined)} className="text-[11px] font-bold text-[var(--text-muted)] hover:text-[var(--accent-color)] underline">Belirsiz yap</button>
+                      )}
+                      <span className={`text-[12px] font-black ${editScore && editScore >= 80 ? 'text-emerald-500' : editScore && editScore >= 60 ? 'text-amber-500' : editScore !== undefined ? 'text-rose-500' : 'text-[var(--text-muted)]'}`}>
+                        {editScore !== undefined ? `${editScore}%` : 'Belirsiz'}
+                      </span>
+                    </div>
                  </div>
                  <input
                     type="range"
@@ -460,9 +522,9 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
               
               {/* CLINICAL/TEACHER NOTES AREA */}
               <div className="space-y-2">
-                 <label className="block text-[9px] font-black tracking-widest text-[var(--text-muted)] uppercase flex justify-between">
+                 <label className="block text-[11px] font-black tracking-widest text-[var(--text-muted)] uppercase flex justify-between">
                     <span>Eğitmen/Klinik Notu</span>
-                    <span className="opacity-50 font-medium font-['Lexend'] text-[8px] lowercase">Sadece siz (ve yetkililer) görebilir</span>
+                    <span className="opacity-50 font-medium font-['Lexend'] text-[11px] lowercase">Sadece siz (ve yetkililer) görebilir</span>
                  </label>
                  <textarea
                     rows={4}
@@ -473,16 +535,8 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
                  />
               </div>
 
-            </div>
-            <div className="p-5 border-t border-white/5 flex justify-end gap-3 rounded-b-3xl bg-[var(--bg-secondary)]/30">
-              <button onClick={() => setShowEditModal(false)} className="px-5 py-2.5 text-[var(--text-muted)] font-bold text-[10px] tracking-wider uppercase rounded-xl hover:bg-white/5 transition-all">İptal Edelim</button>
-              <button onClick={handleSaveEdit} className="px-5 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-black tracking-widest uppercase text-[10px] rounded-xl hover:opacity-90 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 shadow-lg shadow-indigo-500/20">
-                <i className="fa-solid fa-save text-[11px]"></i> Kaydet
-              </button>
-            </div>
-          </div>
         </div>
-      )}
+      </StudentModal>
 
       {/* New Assignment Modal */}
       <NewAssignmentModal 
@@ -495,7 +549,7 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
   );
 };
 
-// ── Studio → ActivityType mapping for assignment creation ──────────────────────
+// Katalog seçenekleri: katalogdan atama kapalı olduğundan bu blok yalnızca geriye dönük tip/derleme uyumu içindir.
 const STUDIO_ACTIVITY_MAP: Record<string, ActivityType> = {
   'reading': ActivityType.READING_COMPREHENSION,
   'math': ActivityType.MATH_STUDIO,
@@ -507,8 +561,6 @@ const STUDIO_ACTIVITY_MAP: Record<string, ActivityType> = {
   'sari-kitap-studio': ActivityType.SARI_KITAP_STUDIO,
   'kelime-cumle-studio': ActivityType.KELIME_CUMLE,
 };
-
-// Studios that are not assignable (informational only)
 const NON_ASSIGNABLE_STUDIOS = new Set(['screening', 'curriculum', 'guide', 'tour', 'help', 'about', 'developer']);
 
 function getActivityMeta(type: ActivityType | string) {
@@ -549,7 +601,8 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
   }, [isOpen, user?.id]);
 
   type SourceTab = 'catalog' | 'archive';
-  const [activeTab, setActiveTab] = useState<SourceTab>('catalog');
+  // Katalogdan atama geçici olarak kapalı: boş materyal oluşturmamak için yalnızca arşivden atama yapılır.
+  const [activeTab] = useState<SourceTab>('archive');
   const [selectedWorksheetId, setSelectedWorksheetId] = useState('');
   const [selectedCatalogType, setSelectedCatalogType] = useState<string>('');
   const [dueDate, setDueDate] = useState('');
@@ -593,135 +646,101 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
     );
   }, [archiveItems, searchQuery]);
 
+  const selectedArchiveItem = useMemo(
+    () => archiveItems.find((w) => w.id === selectedWorksheetId) || null,
+    [archiveItems, selectedWorksheetId]
+  );
+  const selectedHasContent =
+    !!selectedArchiveItem &&
+    Array.isArray(selectedArchiveItem.worksheetData) &&
+    selectedArchiveItem.worksheetData.length > 0;
+
   if (!isOpen) return null;
 
   // ── Main assign handler ──────────────────────────────────────────────────────
   const handleAssign = async () => {
-    let finalWorksheetId = selectedWorksheetId;
-
-    // When from catalog: persist a new worksheet to saved_worksheets first
-    if (activeTab === 'catalog' && selectedCatalogType) {
-      setIsSaving(true);
-      try {
-        const meta = getActivityMeta(selectedCatalogType as ActivityType);
-        const cat = getCategoryForActivity(selectedCatalogType as ActivityType);
-        const saved = await worksheetService.saveWorksheet(
-          user?.id || 'system',
-          meta?.title || selectedCatalogType,
-          selectedCatalogType as ActivityType,
-          [],
-          meta?.icon || 'fa-solid fa-puzzle-piece',
-          cat ? { id: cat.id, title: cat.title } : { id: 'uncategorized', title: 'Kategorisiz' },
-          undefined,
-          undefined,
-          studentId,
-          studentName || ''
-        );
-        finalWorksheetId = saved.id;
-      } catch (e) {
-        logError(toAppError(e), { context: 'AssignmentsModule save worksheet failed' });
-        useToastStore.getState().error('Etkinlik kaydedilemedi. Lütfen tekrar deneyin.');
-        setIsSaving(false);
-        return;
-      }
-      setIsSaving(false);
-    } else if (activeTab === 'archive' && selectedWorksheetId) {
-      // When from archive: update existing worksheet to link to student
-      setIsSaving(true);
-      try {
-        const docRef = doc(db, 'saved_worksheets', selectedWorksheetId);
-        await updateDoc(docRef, {
-          studentId: studentId,
-          studentName: studentName || ''
-        });
-      } catch (e) {
-        logError(toAppError(e), { context: 'AssignmentsModule link worksheet to student failed' });
-        useToastStore.getState().error('Etkinlik öğrenciyle ilişkilendirilemedi. Lütfen tekrar deneyin.');
-        setIsSaving(false);
-        return;
-      }
-      setIsSaving(false);
-    }
-
-    if (!finalWorksheetId) {
-      useToastStore.getState().error('Lütfen bir etkinlik seçin.');
+    if (!selectedArchiveItem) {
+      useToastStore.getState().error('Lütfen arşivinizden bir etkinlik seçin.');
       return;
     }
+    if (!selectedHasContent) {
+      useToastStore.getState().error('Bu materyalin içeriği boş. Önce stüdyoda içerik üretin.');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const docRef = doc(db, 'saved_worksheets', selectedArchiveItem.id);
+      await updateDoc(docRef, {
+        studentId: studentId,
+        studentName: studentName || ''
+      });
+    } catch (e) {
+      logError(toAppError(e), { context: 'AssignmentsModule link worksheet to student failed' });
+      useToastStore.getState().error('Etkinlik öğrenciyle ilişkilendirilemedi. Lütfen tekrar deneyin.');
+      setIsSaving(false);
+      return;
+    }
+    setIsSaving(false);
 
     const isoDueDate = dueDate ? new Date(`${dueDate}T23:59:59`).toISOString() : undefined;
     const success = await createAssignment({
       studentIds: [studentId],
-      worksheetId: finalWorksheetId,
+      worksheetId: selectedArchiveItem.id,
       dueDate: isoDueDate,
     }, user?.id || 'system');
 
     if (success) {
       onClose();
       setSelectedWorksheetId('');
-      setSelectedCatalogType('');
       setDueDate('');
       setSearchQuery('');
-      setActiveTab('catalog');
     }
   };
 
-  const hasSelection = activeTab === 'archive' ? !!selectedWorksheetId : !!selectedCatalogType;
+  const hasSelection = selectedHasContent;
   const busy = isCreating || isSaving;
 
   return (
-    <div className="fixed inset-0 z-[75] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[var(--bg-paper)] rounded-2xl shadow-2xl w-full max-w-lg border border-[var(--border-color)] flex flex-col max-h-[90vh]">
-        {/* ── Header ── */}
-        <div className="p-4 border-b border-[var(--border-color)] flex justify-between items-center shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-fuchsia-600 flex items-center justify-center shadow-md shadow-indigo-500/20">
-              <i className="fa-solid fa-paper-plane text-white text-[10px]"></i>
-            </div>
-            <div>
-              <h3 className="font-bold text-sm text-[var(--text-primary)] uppercase tracking-tight">Yeni Atama Yap</h3>
-              <p className="text-[9px] font-medium text-[var(--text-muted)] uppercase tracking-widest">Etkinlik veya stüdyo seçin</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="w-7 h-7 rounded-full hover:bg-[var(--bg-secondary)] flex items-center justify-center text-[var(--text-muted)] transition-all">
-            <i className="fa-solid fa-times text-[10px]"></i>
+    <StudentModal
+      open={isOpen}
+      onClose={onClose}
+      title="Yeni Atama Yap"
+      subtitle={studentName ? `${studentName} için hazır bir etkinlik seçin` : 'Arşivinizden hazır bir etkinlik seçin'}
+      icon="fa-solid fa-paper-plane"
+      size="md"
+      footer={
+        <div className="flex justify-end gap-2 w-full">
+          <button disabled={busy} onClick={onClose} className="px-4 py-2 text-[var(--text-muted)] font-bold text-[11px] rounded-lg hover:bg-[var(--bg-secondary)] transition-all uppercase tracking-wider">İptal</button>
+          <button
+            disabled={busy || !hasSelection}
+            onClick={handleAssign}
+            className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 text-white font-black text-[11px] rounded-xl hover:opacity-90 hover:shadow-lg hover:shadow-indigo-500/30 transition-all flex items-center gap-2 shadow-lg shadow-indigo-500/20 disabled:opacity-40 disabled:cursor-not-allowed uppercase tracking-wider border border-white/10"
+          >
+            {busy
+              ? <><i className="fa-solid fa-spinner fa-spin text-xs"></i> {isSaving ? 'Kaydediliyor...' : 'Atanıyor...'}</>
+              : <><i className="fa-solid fa-paper-plane text-xs"></i> Ata</>
+            }
           </button>
         </div>
-
-        {/* ── Tabs ── */}
-        <div className="px-4 pt-3 shrink-0">
-          <div className="flex bg-[var(--bg-secondary)] p-0.5 rounded-lg">
-            {([
-              ['catalog', 'fa-layer-group', 'Tüm Etkinlikler & Stüdyolar'],
-              ['archive', 'fa-archive', 'Arşivim'],
-            ] as [SourceTab, string, string][]).map(([key, icon, label]) => (
-              <button
-                key={key}
-                onClick={() => { setActiveTab(key); setSearchQuery(''); setSelectedCatalogType(''); setSelectedWorksheetId(''); }}
-                className={`flex-1 py-2 text-[10px] font-bold uppercase tracking-wider rounded-md transition-all flex items-center justify-center gap-1.5 ${activeTab === key ? 'bg-[var(--bg-paper)] shadow-sm text-[var(--accent-color)]' : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'}`}
-              >
-                <i className={`fa-solid ${icon} text-[8px]`}></i> {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* ── Scrollable Content ── */}
-        <div className="p-4 space-y-4 overflow-y-auto flex-1">
+      }
+    >
+      <div className="space-y-4">
 
           {/* Search Bar */}
           <div>
             <div className="relative">
-              <i className="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] text-[8px]"></i>
+              <i className="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] text-[11px]"></i>
               <input
                 type="text"
-                placeholder={activeTab === 'catalog' ? 'Etkinlik, stüdyo veya kategori ara...' : 'Arşivimde ara...'}
+                placeholder="Arşivimde ara..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-8 py-2 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-xl text-[9px] outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500/50 text-[var(--text-primary)] font-medium transition-all"
+                className="w-full pl-8 pr-8 py-2 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-xl text-[11px] outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500/50 text-[var(--text-primary)] font-medium transition-all"
               />
               {searchQuery && (
                 <button onClick={() => setSearchQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-                  <i className="fa-solid fa-times-circle text-[9px]"></i>
+                  <i className="fa-solid fa-times-circle text-[11px]"></i>
                 </button>
               )}
             </div>
@@ -733,7 +752,7 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
 
               {/* Activities grouped by category */}
               <div>
-                <p className="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-2">
+                <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-2">
                   <i className="fa-solid fa-puzzle-piece mr-1 text-indigo-500"></i>
                   Etkinlikler
                   <span className="ml-1.5 opacity-60">({filteredCatalog.length})</span>
@@ -746,8 +765,8 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
                     if (catActivities.length === 0) return null;
                     return (
                       <div key={cat.id}>
-                        <p className="text-[9px] font-bold text-[var(--text-secondary)] uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
-                          <i className={`${cat.icon} text-[9px] text-indigo-400`}></i>
+                        <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
+                          <i className={`${cat.icon} text-[11px] text-indigo-400`}></i>
                           {cat.title}
                           <span className="opacity-50">({catActivities.length})</span>
                         </p>
@@ -759,14 +778,14 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
                               className={`p-2.5 rounded-xl border cursor-pointer transition-all group/card flex items-center gap-2.5 ${selectedCatalogType === activity.id ? 'border-indigo-500 bg-indigo-500/5 shadow-sm' : 'border-[var(--border-color)] bg-[var(--bg-secondary)] hover:border-indigo-500/30 hover:bg-[var(--bg-paper)]'}`}
                             >
                               <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all ${selectedCatalogType === activity.id ? 'bg-indigo-500/20 text-indigo-600' : 'bg-[var(--bg-paper)] text-[var(--text-muted)] group-hover/card:text-indigo-500'}`}>
-                                <i className={`${activity.icon || 'fa-solid fa-puzzle-piece'} text-[9px]`}></i>
+                                <i className={`${activity.icon || 'fa-solid fa-puzzle-piece'} text-[11px]`}></i>
                               </div>
                               <div className="min-w-0 flex-1">
-                                <h4 className="font-semibold text-[10px] text-[var(--text-primary)] leading-tight truncate">{activity.title}</h4>
-                                <p className="text-[9px] text-[var(--text-muted)] mt-0.5 truncate">{activity.description}</p>
+                                <h4 className="font-semibold text-[11px] text-[var(--text-primary)] leading-tight truncate">{activity.title}</h4>
+                                <p className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">{activity.description}</p>
                               </div>
                               <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${selectedCatalogType === activity.id ? 'border-indigo-500 bg-indigo-500' : 'border-[var(--border-color)]'}`}>
-                                {selectedCatalogType === activity.id && <i className="fa-solid fa-check text-white text-[6px]"></i>}
+                                {selectedCatalogType === activity.id && <i className="fa-solid fa-check text-white text-[11px]"></i>}
                               </div>
                             </div>
                           ))}
@@ -782,8 +801,8 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
                     if (uncategorised.length === 0) return null;
                     return (
                       <div>
-                        <p className="text-[9px] font-bold text-[var(--text-secondary)] uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
-                          <i className="fa-solid fa-shapes text-[9px] text-indigo-400"></i>
+                        <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
+                          <i className="fa-solid fa-shapes text-[11px] text-indigo-400"></i>
                           Diğer Etkinlikler
                           <span className="opacity-50">({uncategorised.length})</span>
                         </p>
@@ -795,14 +814,14 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
                               className={`p-2.5 rounded-xl border cursor-pointer transition-all group/card flex items-center gap-2.5 ${selectedCatalogType === activity.id ? 'border-indigo-500 bg-indigo-500/5 shadow-sm' : 'border-[var(--border-color)] bg-[var(--bg-secondary)] hover:border-indigo-500/30 hover:bg-[var(--bg-paper)]'}`}
                             >
                               <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all ${selectedCatalogType === activity.id ? 'bg-indigo-500/20 text-indigo-600' : 'bg-[var(--bg-paper)] text-[var(--text-muted)] group-hover/card:text-indigo-500'}`}>
-                                <i className={`${activity.icon || 'fa-solid fa-puzzle-piece'} text-[9px]`}></i>
+                                <i className={`${activity.icon || 'fa-solid fa-puzzle-piece'} text-[11px]`}></i>
                               </div>
                               <div className="min-w-0 flex-1">
-                                <h4 className="font-semibold text-[10px] text-[var(--text-primary)] leading-tight truncate">{activity.title}</h4>
-                                <p className="text-[9px] text-[var(--text-muted)] mt-0.5 truncate">{activity.description}</p>
+                                <h4 className="font-semibold text-[11px] text-[var(--text-primary)] leading-tight truncate">{activity.title}</h4>
+                                <p className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">{activity.description}</p>
                               </div>
                               <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${selectedCatalogType === activity.id ? 'border-indigo-500 bg-indigo-500' : 'border-[var(--border-color)]'}`}>
-                                {selectedCatalogType === activity.id && <i className="fa-solid fa-check text-white text-[6px]"></i>}
+                                {selectedCatalogType === activity.id && <i className="fa-solid fa-check text-white text-[11px]"></i>}
                               </div>
                             </div>
                           ))}
@@ -814,7 +833,7 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
                   {filteredCatalog.length === 0 && (
                     <div className="flex flex-col items-center justify-center py-6">
                       <i className="fa-solid fa-magnifying-glass text-2xl text-[var(--text-muted)] opacity-20 mb-2"></i>
-                      <p className="text-[9px] font-bold text-[var(--text-muted)]">Aramayla eşleşen etkinlik bulunamadı.</p>
+                      <p className="text-[11px] font-bold text-[var(--text-muted)]">Aramayla eşleşen etkinlik bulunamadı.</p>
                     </div>
                   )}
                 </div>
@@ -822,7 +841,7 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
 
               {/* Studios */}
               <div>
-                <p className="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-2">
+                <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-2">
                   <i className="fa-solid fa-wand-magic-sparkles mr-1 text-fuchsia-500"></i>
                   Stüdyolar
                   <span className="ml-1.5 opacity-60">({filteredStudios.length})</span>
@@ -840,9 +859,9 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
                           <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${selectedCatalogType === type ? 'bg-fuchsia-500/20 text-fuchsia-600' : 'bg-[var(--bg-paper)] text-[var(--text-muted)] group-hover/card:text-fuchsia-500'}`}>
                             <i className={`fa-solid ${studio.icon} text-[11px]`}></i>
                           </div>
-                          <p className="text-[10px] font-bold text-[var(--text-primary)] leading-tight">{studio.label}</p>
+                          <p className="text-[11px] font-bold text-[var(--text-primary)] leading-tight">{studio.label}</p>
                           {selectedCatalogType === type && (
-                            <span className="text-[8px] font-bold text-fuchsia-600 uppercase tracking-widest">Seçili</span>
+                            <span className="text-[11px] font-bold text-fuchsia-600 uppercase tracking-widest">Seçili</span>
                           )}
                         </div>
                       </div>
@@ -850,7 +869,7 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
                   })}
                   {filteredStudios.length === 0 && (
                     <div className="col-span-2 flex flex-col items-center py-4">
-                      <p className="text-[9px] font-bold text-[var(--text-muted)]">Aramayla eşleşen stüdyo bulunamadı.</p>
+                      <p className="text-[11px] font-bold text-[var(--text-muted)]">Aramayla eşleşen stüdyo bulunamadı.</p>
                     </div>
                   )}
                 </div>
@@ -864,11 +883,11 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
               {loadingArchive ? (
                 <div className="p-6 flex flex-col items-center justify-center gap-2">
                   <i className="fa-solid fa-spinner fa-spin text-xl text-[var(--accent-color)]"></i>
-                  <span className="text-[9px] font-bold text-[var(--text-muted)]">İçerikleriniz Yükleniyor...</span>
+                  <span className="text-[11px] font-bold text-[var(--text-muted)]">İçerikleriniz Yükleniyor...</span>
                 </div>
               ) : (
                 <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
-                  <p className="text-[7px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1">
+                  <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1">
                     {filteredArchive.length} kayıtlı içerik
                   </p>
                   {filteredArchive.map((w: SavedWorksheet) => {
@@ -881,18 +900,18 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
                         <div className="flex justify-between items-start gap-2">
                           <div className="flex items-start gap-2.5 min-w-0 flex-1">
                             <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all ${selectedWorksheetId === w.id ? 'bg-indigo-500/20 text-indigo-600' : 'bg-[var(--bg-paper)] text-[var(--text-muted)] group-hover/card:text-indigo-500'}`}>
-                              <i className={`${meta?.icon || 'fa-solid fa-file-lines'} text-[9px]`}></i>
+                              <i className={`${meta?.icon || 'fa-solid fa-file-lines'} text-[11px]`}></i>
                             </div>
                             <div className="min-w-0 flex-1">
-                              <h4 className="font-bold text-[10px] text-[var(--text-primary)] leading-tight truncate">{w.name || 'İsimsiz İçerik'}</h4>
+                              <h4 className="font-bold text-[11px] text-[var(--text-primary)] leading-tight truncate">{w.name || 'İsimsiz İçerik'}</h4>
                               <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-[7px] font-black text-[var(--text-muted)] uppercase tracking-wider bg-[var(--bg-paper)] px-1.5 py-0.5 rounded border border-[var(--border-color)]">{meta?.title || w.activityType || 'Genel'}</span>
-                                <span className="text-[7px] text-[var(--text-muted)] font-bold">{new Date(w.createdAt).toLocaleDateString('tr-TR')}</span>
+                                <span className="text-[11px] font-black text-[var(--text-muted)] uppercase tracking-wider bg-[var(--bg-paper)] px-1.5 py-0.5 rounded border border-[var(--border-color)]">{meta?.title || w.activityType || 'Genel'}</span>
+                                <span className="text-[11px] text-[var(--text-muted)] font-bold">{new Date(w.createdAt).toLocaleDateString('tr-TR')}</span>
                               </div>
                             </div>
                           </div>
                           <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${selectedWorksheetId === w.id ? 'border-indigo-500 bg-indigo-500' : 'border-[var(--border-color)]'}`}>
-                            {selectedWorksheetId === w.id && <i className="fa-solid fa-check text-white text-[7px]"></i>}
+                            {selectedWorksheetId === w.id && <i className="fa-solid fa-check text-white text-[11px]"></i>}
                           </div>
                         </div>
                       </div>
@@ -901,14 +920,12 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
                   {filteredArchive.length === 0 && (
                     <div className="flex flex-col items-center justify-center py-8">
                       <i className="fa-solid fa-folder-open text-2xl text-[var(--text-muted)] opacity-20 mb-2"></i>
-                      <p className="text-[9px] font-bold text-[var(--text-muted)] text-center">
+                      <p className="text-[11px] font-bold text-[var(--text-muted)] text-center">
                         {searchQuery ? 'Aramayla eşleşen içerik bulunamadı.' : 'Arşivinizde kayıtlı etkinlik bulunmuyor.'}
                       </p>
-                      {!searchQuery && (
-                        <button onClick={() => setActiveTab('catalog')} className="mt-2 text-[8px] font-bold text-indigo-500 hover:text-indigo-600 uppercase tracking-widest">
-                          Katalogdan Seç →
-                        </button>
-                      )}
+                      <p className="mt-2 text-[11px] text-[var(--text-muted)] text-center max-w-xs">
+                        Yeni bir etkinlik için önce ilgili stüdyoda içerik üretin. Üretilen içerikler burada listelenir.
+                      </p>
                     </div>
                   )}
                 </div>
@@ -918,35 +935,19 @@ const NewAssignmentModal: React.FC<{ isOpen: boolean; onClose: () => void; stude
 
           {/* ── Due Date ── */}
           <div>
-            <label className="block text-[8px] font-bold text-[var(--text-muted)] uppercase mb-1.5">
+            <label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase mb-1.5">
               <i className="fa-solid fa-calendar-day mr-1 text-indigo-500"></i>Teslim Tarihi (Opsiyonel)
             </label>
             <input
               type="date"
               value={dueDate}
               onChange={e => setDueDate(e.target.value)}
-              className="w-full p-2.5 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-xl text-[9px] outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500/50 text-[var(--text-primary)] font-bold transition-all"
+              className="w-full p-2.5 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-xl text-[11px] outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500/50 text-[var(--text-primary)] font-bold transition-all"
             />
           </div>
 
-        </div>
-
-        {/* ── Footer ── */}
-        <div className="p-4 border-t border-[var(--border-color)] flex justify-end gap-2 shrink-0">
-          <button disabled={busy} onClick={onClose} className="px-4 py-2 text-[var(--text-muted)] font-bold text-[9px] rounded-lg hover:bg-[var(--bg-secondary)] transition-all uppercase tracking-widest">İptal</button>
-          <button
-            disabled={busy || !hasSelection}
-            onClick={handleAssign}
-            className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 text-white font-black text-[9px] rounded-xl hover:opacity-90 hover:shadow-lg hover:shadow-indigo-500/30 transition-all flex items-center gap-2 shadow-lg shadow-indigo-500/20 disabled:opacity-40 disabled:cursor-not-allowed uppercase tracking-widest border border-white/10"
-          >
-            {busy
-              ? <><i className="fa-solid fa-spinner fa-spin text-[10px]"></i> {isSaving ? 'Kaydediliyor...' : 'Atanıyor...'}</>
-              : <><i className="fa-solid fa-paper-plane text-[10px]"></i> Ata</>
-            }
-          </button>
-        </div>
       </div>
-    </div>
+    </StudentModal>
   );
 };
 

@@ -513,6 +513,8 @@ export interface SavedAssessment {
   sharedMessage?: string;
   originalAssessmentId?: string;
   isArchived?: boolean;
+  linkedGoalId?: string;
+  linkedGoalTitle?: string;
 }
 
 export interface AssessmentReport {
@@ -626,6 +628,15 @@ export interface CurriculumActivity {
   kazanimDesc?: string;
 }
 
+export interface CurriculumRevision {
+  id: string;
+  date: string;
+  author: string;
+  changeDescription: string;
+  previousValue: string;
+  newValue: string;
+}
+
 export interface Curriculum {
   id: string;
   userId?: string;
@@ -646,6 +657,9 @@ export interface Curriculum {
   planType?: 'clinical' | 'meb' | 'hybrid';
   selectedKazanimlar?: string[];
   subject?: string;
+  revisions?: CurriculumRevision[];
+  lastReviewed?: string;
+  nextReview?: string;
 }
 
 export interface CurriculumBepGoal {

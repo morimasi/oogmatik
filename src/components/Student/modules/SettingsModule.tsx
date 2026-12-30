@@ -68,11 +68,11 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ student, onUpdat
           <button
             key={item.id}
             onClick={() => setActiveSection(item.id)}
-            className={`w-full text-left px-1.5 md:px-2 py-1 md:py-1.5 rounded-md text-[9px] font-black flex items-center justify-center md:justify-start gap-1.5 transition-all
+            className={`w-full text-left px-1.5 md:px-2 py-1 md:py-1.5 rounded-md text-[11px] font-black flex items-center justify-center md:justify-start gap-1.5 transition-all
                             ${activeSection === item.id ? 'bg-[var(--accent-color)] text-white shadow-sm' : 'text-[var(--text-muted)] hover:bg-[var(--surface-elevated)]'}`}
             title={item.label}
           >
-            <i className={`fa-solid ${item.icon} text-[10px] md:text-[9px]`} />
+            <i className={`fa-solid ${item.icon} text-[11px] md:text-[11px]`} />
             <span className="hidden md:inline uppercase tracking-tighter">{item.label}</span>
           </button>
         ))}
@@ -84,10 +84,10 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ student, onUpdat
           {activeSection === 'profile' && (
             <div className="space-y-1.5 animate-in fade-in duration-200">
               <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-1 mb-1">
-                <h3 className="text-[9px] font-black text-[var(--text-primary)] uppercase tracking-wider">
+                <h3 className="text-[11px] font-black text-[var(--text-primary)] uppercase tracking-wider">
                   Profil
                 </h3>
-                <span className="text-[7px] px-1 py-0.5 bg-[var(--bg-secondary)] text-[var(--text-muted)] rounded font-bold">
+                <span className="text-[11px] px-1 py-0.5 bg-[var(--bg-secondary)] text-[var(--text-muted)] rounded font-bold">
                   ID: {student.id}
                 </span>
               </div>
@@ -102,14 +102,14 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ student, onUpdat
                   <input
                     type="text"
                     placeholder="Ad Soyad"
-                    className="px-1.5 py-0.5 rounded bg-[var(--bg-paper)] border border-[var(--border-color)] text-[9px] font-bold text-[var(--text-primary)] w-full outline-none focus:ring-1 focus:ring-[var(--accent-color)]"
+                    className="px-1.5 py-0.5 rounded bg-[var(--bg-paper)] border border-[var(--border-color)] text-[11px] font-bold text-[var(--text-primary)] w-full outline-none focus:ring-1 focus:ring-[var(--accent-color)]"
                     value={profileData.name}
                     onChange={(e) => handleProfileChange('name', e.target.value)}
                   />
                   <input
                     type="text"
                     placeholder="Sınıf"
-                    className="px-1.5 py-0.5 rounded bg-[var(--bg-paper)] border border-[var(--border-color)] text-[9px] font-bold text-[var(--text-primary)] w-full outline-none focus:ring-1 focus:ring-[var(--accent-color)]"
+                    className="px-1.5 py-0.5 rounded bg-[var(--bg-paper)] border border-[var(--border-color)] text-[11px] font-bold text-[var(--text-primary)] w-full outline-none focus:ring-1 focus:ring-[var(--accent-color)]"
                     value={profileData.grade}
                     onChange={(e) => handleProfileChange('grade', e.target.value)}
                   />
@@ -118,25 +118,25 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ student, onUpdat
 
               <div className="grid grid-cols-2 gap-1 mt-1">
                 <div className="space-y-0.5">
-                  <label className="text-[7px] font-black text-[var(--text-muted)] uppercase ml-1 opacity-50">
+                  <label className="text-[11px] font-black text-[var(--text-muted)] uppercase ml-1 opacity-50">
                     Veli
                   </label>
                   <input
                     type="text"
                     placeholder="Ad"
-                    className="px-1.5 py-0.5 rounded bg-[var(--bg-paper)] border border-[var(--border-color)] text-[9px] font-bold text-[var(--text-primary)] w-full outline-none"
+                    className="px-1.5 py-0.5 rounded bg-[var(--bg-paper)] border border-[var(--border-color)] text-[11px] font-bold text-[var(--text-primary)] w-full outline-none"
                     value={profileData.parentName}
                     onChange={(e) => handleProfileChange('parentName', e.target.value)}
                   />
                 </div>
                 <div className="space-y-0.5">
-                  <label className="text-[7px] font-black text-[var(--text-muted)] uppercase ml-1 opacity-50">
+                  <label className="text-[11px] font-black text-[var(--text-muted)] uppercase ml-1 opacity-50">
                     Tel
                   </label>
                   <input
                     type="tel"
                     placeholder="No"
-                    className="px-1.5 py-0.5 rounded bg-[var(--bg-paper)] border border-[var(--border-color)] text-[9px] font-bold text-[var(--text-primary)] w-full outline-none"
+                    className="px-1.5 py-0.5 rounded bg-[var(--bg-paper)] border border-[var(--border-color)] text-[11px] font-bold text-[var(--text-primary)] w-full outline-none"
                     value={profileData.parentPhone}
                     onChange={(e) => handleProfileChange('parentPhone', e.target.value)}
                   />
@@ -147,7 +147,7 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ student, onUpdat
 
           {activeSection === 'notifications' && (
             <div className="space-y-1.5 animate-in fade-in duration-200">
-              <h3 className="text-[9px] font-black text-[var(--text-primary)] uppercase border-b border-[var(--border-color)] pb-1">
+              <h3 className="text-[11px] font-black text-[var(--text-primary)] uppercase border-b border-[var(--border-color)] pb-1">
                 Bildirim
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-1 mt-1">
@@ -157,7 +157,7 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ student, onUpdat
                     className="flex items-center justify-between px-2 py-1 bg-[var(--bg-inset)]/10 hover:bg-[var(--surface-elevated)] rounded-md cursor-pointer border border-transparent transition-all"
                     onClick={() => handleToggle('notifications', key)}
                   >
-                    <h4 className="font-bold text-[8px] text-[var(--text-secondary)] uppercase tracking-tight">
+                    <h4 className="font-bold text-[11px] text-[var(--text-secondary)] uppercase tracking-tight">
                       {key}
                     </h4>
                     {renderToggle(value)}
@@ -169,7 +169,7 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ student, onUpdat
 
           {activeSection === 'privacy' && (
             <div className="space-y-1.5 animate-in fade-in duration-200">
-              <h3 className="text-[9px] font-black text-[var(--text-primary)] uppercase border-b border-[var(--border-color)] pb-1">
+              <h3 className="text-[11px] font-black text-[var(--text-primary)] uppercase border-b border-[var(--border-color)] pb-1">
                 Gizlilik
               </h3>
               <div className="space-y-1 mt-1">
@@ -179,7 +179,7 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ student, onUpdat
                     className="flex items-center justify-between px-2 py-1 bg-[var(--bg-inset)]/10 rounded-md cursor-pointer transition-colors"
                     onClick={() => handleToggle('privacy', key)}
                   >
-                    <h4 className="font-bold text-[8px] text-[var(--text-secondary)] uppercase">
+                    <h4 className="font-bold text-[11px] text-[var(--text-secondary)] uppercase">
                       {key}
                     </h4>
                     {renderToggle(value)}
@@ -192,7 +192,7 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ student, onUpdat
           {activeSection === 'modules' && (
             <div className="space-y-1.5 animate-in fade-in duration-200">
               <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-1">
-                <h3 className="text-[9px] font-black text-[var(--text-primary)] uppercase">
+                <h3 className="text-[11px] font-black text-[var(--text-primary)] uppercase">
                   Modüller
                 </h3>
               </div>
@@ -208,7 +208,7 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ student, onUpdat
                     onClick={() => handleToggle('modules', key)}
                   >
                     <i
-                      className={`fa-solid text-[9px] ${
+                      className={`fa-solid text-[11px] ${
                         key === 'iep'
                           ? 'fa-hands-holding-child'
                           : key === 'financial'
@@ -220,7 +220,7 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ student, onUpdat
                                 : 'fa-scale-balanced'
                       }`}
                     />
-                    <p className="text-[8px] font-black uppercase truncate">
+                    <p className="text-[11px] font-black uppercase truncate">
                       {key === 'iep' ? 'BEP' : key}
                     </p>
                   </div>
@@ -234,9 +234,9 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ student, onUpdat
         <div className="mt-2 pt-1.5 border-t border-[var(--border-color)] flex justify-end gap-1.5 shrink-0">
           <button
             onClick={handleSave}
-            className="px-3 py-1 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white rounded-md text-[8px] font-black uppercase tracking-widest shadow-sm transition-colors flex items-center gap-1"
+            className="px-3 py-1 bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white rounded-md text-[11px] font-black uppercase tracking-widest shadow-sm transition-colors flex items-center gap-1"
           >
-            <i className="fa-solid fa-check text-[7px]"></i>
+            <i className="fa-solid fa-check text-[11px]"></i>
             KAYDET
           </button>
         </div>

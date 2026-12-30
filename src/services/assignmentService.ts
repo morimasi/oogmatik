@@ -15,6 +15,7 @@ import {
   CreateAssignmentPayload, 
   AssignmentUpdatePayload 
 } from '../types/assignment';
+import { deleteField } from 'firebase/firestore';
 import { DatabaseError, ValidationError } from '../utils/AppError';
 import { wrapAsync } from '../utils/errorHandler';
 
@@ -123,6 +124,7 @@ export const assignmentService = {
         throw new DatabaseError(`Atama bulunamadı: ${assignmentId}`);
       }
 
+      const scoreCleared = Object.prototype.hasOwnProperty.call(payload, 'score') && payload.score === undefined;
       const updateData: Partial<ActivityAssignment> = {
         ...payload,
         statusUpdatedAt: new Date().toISOString()
@@ -135,7 +137,10 @@ export const assignmentService = {
         }
       });
 
-      await updateDoc(docRef, updateData).catch((err: any) => {
+      const firestoreUpdate: Record<string, unknown> = { ...updateData };
+      if (scoreCleared) firestoreUpdate.score = deleteField();
+
+      await updateDoc(docRef, firestoreUpdate).catch((err: any) => {
          throw new DatabaseError("Atama güncellenirken bir veritabanı hatası oluştu.", err);
       });
     }) as (...args: unknown[]) => Promise<unknown>,

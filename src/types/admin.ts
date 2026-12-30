@@ -26,7 +26,7 @@ export type AdminTab =
 export interface RecycleBinItem {
   id: string;
   originalId: string;
-  entityType: 'teacher' | 'student';
+  entityType: 'teacher' | 'student' | 'material';
   name: string;
   email?: string;
   avatar?: string;

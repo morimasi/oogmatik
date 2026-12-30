@@ -71,7 +71,7 @@ export const StudentDashboardSidebar: React.FC<StudentDashboardSidebarProps> = (
             <button
               key={mode}
               onClick={() => onGroupingModeChange(mode)}
-              className={`flex-1 py-1 text-[8px] font-black uppercase tracking-widest rounded-md transition-all ${
+              className={`flex-1 py-1 text-[11px] font-black uppercase tracking-widest rounded-md transition-all ${
                 groupingMode === mode
                   ? 'bg-[var(--bg-paper)] shadow-sm text-[var(--accent-color)]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
@@ -90,13 +90,13 @@ export const StudentDashboardSidebar: React.FC<StudentDashboardSidebarProps> = (
             {groupingMode !== 'all' && (
               <button
                 onClick={() => onToggleGroup(groupKey)}
-                className="w-full flex items-center justify-between px-2 py-1 text-[9px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] hover:text-[var(--text-secondary)] transition-colors"
+                className="w-full flex items-center justify-between px-2 py-1 text-[11px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] hover:text-[var(--text-secondary)] transition-colors"
               >
                 <span>
                   {groupKey} ({groupedStudents[groupKey]?.length || 0})
                 </span>
                 <i
-                  className={`fa-solid fa-chevron-down text-[8px] transition-transform ${
+                  className={`fa-solid fa-chevron-down text-[11px] transition-transform ${
                     openGroups[groupKey] ? 'rotate-180' : ''
                   }`}
                 ></i>
@@ -125,12 +125,12 @@ export const StudentDashboardSidebar: React.FC<StudentDashboardSidebarProps> = (
             <div className="w-12 h-12 bg-[var(--bg-secondary)] rounded-2xl flex items-center justify-center mb-3 border border-[var(--border-color)]">
               <i className="fa-solid fa-user-plus text-[var(--text-muted)] text-xl"></i>
             </div>
-            <p className="text-[var(--text-muted)] font-black text-[10px] uppercase tracking-wider">
+            <p className="text-[var(--text-muted)] font-black text-[11px] uppercase tracking-wider">
               Henüz Kayıt Yok
             </p>
             <button
               onClick={onOpenAddModal}
-              className="mt-3 text-[var(--accent-color)] font-black text-[9px] uppercase tracking-widest hover:underline"
+              className="mt-3 text-[var(--accent-color)] font-black text-[11px] uppercase tracking-widest hover:underline"
             >
               Hemen Ekle
             </button>

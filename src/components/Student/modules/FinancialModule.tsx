@@ -69,7 +69,7 @@ export const FinancialModule: React.FC<FinancialModuleProps> = ({ student, onUpd
                                     <p className="text-sm font-bold text-zinc-900 dark:text-white">
                                         {plan.amount.toLocaleString('tr-TR')} ₺
                                     </p>
-                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full 
+                                    <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full 
                                         ${plan.status === 'paid' ? 'bg-emerald-100 text-emerald-700' :
                                             plan.status === 'overdue' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}`}>
                                         {plan.status === 'paid' ? 'Ödendi' : plan.status === 'overdue' ? 'Gecikmiş' : 'Bekliyor'}

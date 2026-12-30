@@ -51,9 +51,9 @@ export const BehaviorModule: React.FC<BehaviorModuleProps> = ({ student, onUpdat
                     <div className="flex justify-between items-center mb-10">
                         <div>
                             <h3 className="text-2xl font-black text-zinc-900 dark:text-white uppercase tracking-tighter">Klinik Gözlem Günlüğü</h3>
-                            <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest mt-1">Davranışsal Veri Akışı</p>
+                            <p className="text-[11px] font-black text-zinc-400 uppercase tracking-widest mt-1">Davranışsal Veri Akışı</p>
                         </div>
-                        <button onClick={handleAddFakeIncident} className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl hover:scale-105 transition-all">
+                        <button onClick={handleAddFakeIncident} className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 px-8 py-3 rounded-2xl text-[11px] font-black uppercase tracking-widest shadow-xl hover:scale-105 transition-all">
                             <i className="fa-solid fa-plus-circle mr-2"></i>
                             Yeni Kayıt
                         </button>
@@ -79,7 +79,7 @@ export const BehaviorModule: React.FC<BehaviorModuleProps> = ({ student, onUpdat
                                                             }`}></i>
                                                     </div>
                                                     <div>
-                                                        <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400 block mb-1">
+                                                        <span className="text-[11px] font-black uppercase tracking-widest text-zinc-400 block mb-1">
                                                             {incident.category === 'participation' ? 'Derse Katılım' :
                                                                 incident.category === 'respect' ? 'Sosyal Uyum' :
                                                                     incident.category === 'responsibility' ? 'Sorumluluk Bilinci' : incident.category}
@@ -99,7 +99,7 @@ export const BehaviorModule: React.FC<BehaviorModuleProps> = ({ student, onUpdat
                                             </p>
 
                                             {incident.actionTaken && (
-                                                <div className="mt-6 p-4 bg-white dark:bg-zinc-900 rounded-2xl text-[10px] font-bold border border-zinc-100 dark:border-zinc-800 text-zinc-400 flex items-center gap-3">
+                                                <div className="mt-6 p-4 bg-white dark:bg-zinc-900 rounded-2xl text-[11px] font-bold border border-zinc-100 dark:border-zinc-800 text-zinc-400 flex items-center gap-3">
                                                     <i className="fa-solid fa-reply-all text-indigo-500"></i>
                                                     <span className="font-black text-indigo-600 uppercase tracking-widest">Müdahale:</span> {incident.actionTaken}
                                                 </div>
@@ -108,7 +108,7 @@ export const BehaviorModule: React.FC<BehaviorModuleProps> = ({ student, onUpdat
                                             <div className="mt-6 flex justify-between items-center opacity-0 group-hover/item:opacity-100 transition-opacity">
                                                 <div className="flex items-center gap-2">
                                                     <div className="w-6 h-6 rounded-full bg-zinc-200"></div>
-                                                    <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">{incident.reportedBy}</span>
+                                                    <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest">{incident.reportedBy}</span>
                                                 </div>
                                                 <div className="flex gap-2">
                                                     <button className="w-8 h-8 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-indigo-500"><i className="fa-solid fa-pen-nib"></i></button>
@@ -131,7 +131,7 @@ export const BehaviorModule: React.FC<BehaviorModuleProps> = ({ student, onUpdat
                     <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 rounded-full -mr-40 -mt-40 blur-3xl animate-pulse"></div>
                     <div className="relative z-10 flex flex-col items-center">
                         <div className="px-4 py-1.5 bg-white/10 backdrop-blur-md rounded-full border border-white/10 mb-8">
-                            <span className="text-[9px] font-black uppercase tracking-[0.3em] text-indigo-300">Kümülatif Davranış Skoru</span>
+                            <span className="text-[11px] font-black uppercase tracking-[0.3em] text-indigo-300">Kümülatif Davranış Skoru</span>
                         </div>
 
                         <div className="flex items-baseline gap-2 mb-2">
@@ -145,7 +145,7 @@ export const BehaviorModule: React.FC<BehaviorModuleProps> = ({ student, onUpdat
 
                         <div className="flex items-center gap-3 py-3 px-6 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl">
                             <i className="fa-solid fa-arrow-trend-up text-emerald-500"></i>
-                            <span className="text-[10px] font-black uppercase text-emerald-400 tracking-widest">Haftalık Artış: +12</span>
+                            <span className="text-[11px] font-black uppercase text-emerald-400 tracking-widest">Haftalık Artış: +12</span>
                         </div>
                     </div>
                 </div>
@@ -173,7 +173,7 @@ export const BehaviorModule: React.FC<BehaviorModuleProps> = ({ student, onUpdat
                                     ${badge.active ? `bg-${badge.color}-50 dark:bg-${badge.color}-900/20 text-${badge.color}-500` : 'bg-transparent text-zinc-300'}`}>
                                     <i className={`fa-solid ${badge.active ? badge.icon : 'fa-lock'}`}></i>
                                 </div>
-                                <span className="text-[8px] font-black uppercase leading-tight tracking-tighter text-zinc-400">
+                                <span className="text-[11px] font-black uppercase leading-tight tracking-tighter text-zinc-400">
                                     {badge.active ? badge.label : 'Kilitli'}
                                 </span>
                             </div>
@@ -186,7 +186,7 @@ export const BehaviorModule: React.FC<BehaviorModuleProps> = ({ student, onUpdat
                     <h3 className="text-lg font-black text-zinc-900 dark:text-white uppercase tracking-tighter mb-8">Davranış Spektrumu</h3>
                     <div className="space-y-8">
                         <div>
-                            <div className="flex justify-between items-end text-[10px] font-black uppercase tracking-widest mb-3">
+                            <div className="flex justify-between items-end text-[11px] font-black uppercase tracking-widest mb-3">
                                 <span className="text-zinc-400">Adaptif Uyum</span>
                                 <span className="text-emerald-500">%85</span>
                             </div>
@@ -195,7 +195,7 @@ export const BehaviorModule: React.FC<BehaviorModuleProps> = ({ student, onUpdat
                             </div>
                         </div>
                         <div>
-                            <div className="flex justify-between items-end text-[10px] font-black uppercase tracking-widest mb-3">
+                            <div className="flex justify-between items-end text-[11px] font-black uppercase tracking-widest mb-3">
                                 <span className="text-zinc-400">Reaktif Tepki</span>
                                 <span className="text-rose-500">%15</span>
                             </div>
@@ -204,7 +204,7 @@ export const BehaviorModule: React.FC<BehaviorModuleProps> = ({ student, onUpdat
                             </div>
                         </div>
                         <div className="p-6 bg-indigo-50 dark:bg-indigo-900/10 rounded-[2rem] border border-indigo-100 dark:border-indigo-800/30 mt-4">
-                            <p className="text-[10px] font-bold text-indigo-600 leading-relaxed italic">
+                            <p className="text-[11px] font-bold text-indigo-600 leading-relaxed italic">
                                 "Öğrencinin olumlu pekiştireçlere yanıtı son 14 günde %30 artış gösterdi. Ödül mekanizması etkili çalışıyor."
                             </p>
                         </div>

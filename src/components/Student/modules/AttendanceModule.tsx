@@ -51,7 +51,7 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({ student, onU
             newRecords.push({
                 id: crypto.randomUUID(),
                 date: dateStr,
-                status: nextStatus as any,
+                status: nextStatus as unknown as NonNullable<AdvancedStudent['attendance']>['records'][number]['status'],
                 type: 'school',
                 notifiedParent: false
             });
@@ -130,19 +130,19 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({ student, onU
                         if (status === 'present') {
                             bgClass = "bg-emerald-100 dark:bg-emerald-900/30 border-emerald-200 dark:border-emerald-800";
                             textClass = "text-emerald-700 dark:text-emerald-400 font-bold";
-                            icon = <i className="fa-solid fa-check text-[10px]"></i>;
+                            icon = <i className="fa-solid fa-check text-[11px]"></i>;
                         } else if (status === 'absent') {
                             bgClass = "bg-rose-100 dark:bg-rose-900/30 border-rose-200 dark:border-rose-800";
                             textClass = "text-rose-700 dark:text-rose-400 font-bold";
-                            icon = <i className="fa-solid fa-xmark text-[10px]"></i>;
+                            icon = <i className="fa-solid fa-xmark text-[11px]"></i>;
                         } else if (status === 'late') {
                             bgClass = "bg-amber-100 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800";
                             textClass = "text-amber-700 dark:text-amber-400 font-bold";
-                            icon = <i className="fa-solid fa-clock text-[10px]"></i>;
+                            icon = <i className="fa-solid fa-clock text-[11px]"></i>;
                         } else if (status === 'excused') {
                             bgClass = "bg-blue-100 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800";
                             textClass = "text-blue-700 dark:text-blue-400 font-bold";
-                            icon = <i className="fa-solid fa-file-medical text-[10px]"></i>;
+                            icon = <i className="fa-solid fa-file-medical text-[11px]"></i>;
                         }
 
                         return (
@@ -157,7 +157,7 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({ student, onU
 
                                 {/* Tooltip Mockup */}
                                 {status !== 'none' && (
-                                    <div className="absolute bottom-full mb-2 bg-black text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
+                                    <div className="absolute bottom-full mb-2 bg-black text-white text-[11px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
                                         {status === 'present' ? 'Geldi' : status === 'absent' ? 'Gelmedi' : status === 'late' ? 'Geç Kaldı' : 'İzinli'}
                                     </div>
                                 )}

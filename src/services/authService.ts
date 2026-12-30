@@ -37,6 +37,7 @@ const mapDbUserToAppUser = (docData: Record<string, unknown>, uid: string, email
         status: ((d.status as string) || 'active') as UserStatus,
         subscriptionPlan: ((d.subscriptionPlan as string) || 'free') as 'free' | 'pro',
         favorites: (d.favorites as string[]) || [],
+        materialFavorites: (d.materialFavorites as string[]) || [],
         lastActiveActivity: d.lastActiveActivity as { id: string; title: string; date: string } | undefined,
         profession: (d.profession as string) || '',
         institution: (d.institution as string) || '',
@@ -320,6 +321,7 @@ export const authService = {
         if (updates.avatar) dbUpdates.avatar = updates.avatar;
         if (updates.worksheetCount !== undefined) dbUpdates.worksheetCount = updates.worksheetCount;
         if (updates.favorites) dbUpdates.favorites = updates.favorites;
+        if (updates.materialFavorites !== undefined) dbUpdates.materialFavorites = updates.materialFavorites;
         if (updates.profession !== undefined) dbUpdates.profession = updates.profession;
         if (updates.institution !== undefined) dbUpdates.institution = updates.institution;
         if (updates.phone !== undefined) dbUpdates.phone = updates.phone;

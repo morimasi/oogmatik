@@ -1,4 +1,4 @@
-import { SavedWorksheet, Curriculum } from '../../../types';
+import { SavedWorksheet, Curriculum, CurriculumRevision } from '../../../types';
 
 export interface ClinicalNote {
   id: string;
@@ -11,14 +11,7 @@ export interface ClinicalNote {
   priority: 'low' | 'medium' | 'high';
 }
 
-export interface PlanRevision {
-  id: string;
-  date: string;
-  author: string;
-  changeDescription: string;
-  previousValue: string;
-  newValue: string;
-}
+export type PlanRevision = CurriculumRevision;
 
 export interface EnrichedCurriculum extends Curriculum {
   revisions: PlanRevision[];

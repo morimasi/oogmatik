@@ -1,11 +1,39 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Edit, Trash2, CheckCircle, User, Tag, FileText } from 'lucide-react';
+import { Edit, Trash2, User, Tag, FileText } from 'lucide-react';
 import { Student } from '../../types';
 import { useStudentStore } from '../../store/useStudentStore';
 import { useToastStore } from '../../store/useToastStore';
 import { logError } from '../../utils/logger';
+import { StudentModal } from './shared/StudentModal';
+import {
+  StudentForm,
+  sanitizeStudentFormValue,
+  useStudentForm,
+} from './shared/StudentForm';
+
+const StudentEditForm: React.FC<{
+  student: Student;
+  busy: boolean;
+  onCancel: () => void;
+  onSubmit: (values: Partial<Student>) => void;
+}> = ({ student, busy, onCancel, onSubmit }) => {
+  const { value, setValue, addTag, removeTag } = useStudentForm(student);
+  return (
+    <StudentForm
+      value={value}
+      onChange={setValue}
+      addTag={addTag}
+      removeTag={removeTag}
+      compact
+      busy={busy}
+      submitLabel="Kaydet"
+      onSubmit={() => onSubmit(sanitizeStudentFormValue(value))}
+      onCancel={onCancel}
+    />
+  );
+};
 
 /**
  * Ultra-compact list row with hover preview popup.
@@ -14,6 +42,7 @@ export const StudentEffectCard: React.FC<{ student: Student; onClick?: () => voi
   const { updateStudent, deleteStudent } = useStudentStore();
   const toast = useToastStore();
   const [isEditOpen, setEditOpen] = useState(false);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [popupPos, setPopupPos] = useState<{ top: number; left: number } | null>(null);
   const rowRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -35,6 +64,8 @@ export const StudentEffectCard: React.FC<{ student: Student; onClick?: () => voi
   };
 
   const handleFinish = async (values: Partial<Student>) => {
+    if (isSavingEdit) return;
+    setIsSavingEdit(true);
     try {
       await updateStudent(student.id, values);
       toast.success('Öğrenci güncellendi', 2000);
@@ -42,6 +73,8 @@ export const StudentEffectCard: React.FC<{ student: Student; onClick?: () => voi
     } catch (e) {
       logError('Öğrenci güncellenemedi', { error: e });
       toast.error('Güncelleme hatası', 3000);
+    } finally {
+      setIsSavingEdit(false);
     }
   };
 
@@ -82,7 +115,7 @@ export const StudentEffectCard: React.FC<{ student: Student; onClick?: () => voi
         </span>
 
         {/* Sınıf */}
-        <span className="text-[10px] text-[var(--text-muted)] whitespace-nowrap opacity-50 ml-2 flex-shrink-0">
+        <span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap opacity-50 ml-2 flex-shrink-0">
           {student.grade}
         </span>
 
@@ -115,12 +148,12 @@ export const StudentEffectCard: React.FC<{ student: Student; onClick?: () => voi
             >
               {/* Başlık */}
               <div className="flex items-center gap-2 mb-2.5">
-                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[var(--accent-color)]/70 to-[var(--accent-color)]/30 flex items-center justify-center text-[9px] font-bold text-white flex-shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[var(--accent-color)]/70 to-[var(--accent-color)]/30 flex items-center justify-center text-[11px] font-bold text-white flex-shrink-0">
                   {(student.name || '?').split(' ').slice(0, 2).map((w: string) => w[0]).join('').toUpperCase()}
                 </div>
                 <div className="min-w-0">
                   <p className="text-[12px] font-semibold text-[var(--text-primary)] leading-tight truncate">{student.name}</p>
-                  <p className="text-[10px] text-[var(--accent-color)] opacity-80">{student.grade}</p>
+                  <p className="text-[11px] text-[var(--accent-color)] opacity-80">{student.grade}</p>
                 </div>
               </div>
 
@@ -152,55 +185,20 @@ export const StudentEffectCard: React.FC<{ student: Student; onClick?: () => voi
       )}
 
       {/* Edit Modal */}
-      <AnimatePresence>
-        {isEditOpen && (
-          <motion.div
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            onClick={closeEdit}
-          >
-            <motion.div
-              className="bg-[var(--bg-paper)] w-full max-w-lg rounded-2xl p-6 shadow-xl"
-              initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
-              onClick={e => e.stopPropagation()}
-            >
-              <h3 className="text-xl font-bold mb-4">Öğrenci Düzenle</h3>
-              <form onSubmit={e => { e.preventDefault(); handleFinish(Object.fromEntries(new FormData(e.currentTarget))); }} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1">Ad Soyad</label>
-                  <input name="name" defaultValue={student.name} required className="w-full p-2 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Yaş</label>
-                  <input type="number" name="age" defaultValue={student.age} min={1} max={30} required className="w-full p-2 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Sınıf</label>
-                  <select name="grade" defaultValue={student.grade} className="w-full p-2 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded">
-                    {['Okul Öncesi', '1. Sınıf', '2. Sınıf', '3. Sınıf', '4. Sınıf', '5. Sınıf', '6. Sınıf', '7. Sınıf', '8. Sınıf', 'Lise Hazırlık', '9. Sınıf'].map(g => (
-                      <option key={g} value={g}>{g}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Tanı / Özel Durum</label>
-                  <input name="diagnosis" defaultValue={diagnosisText} placeholder="Disleksi, DEHB" className="w-full p-2 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Notlar</label>
-                  <textarea name="notes" defaultValue={student.notes} rows={3} className="w-full p-2 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded" />
-                </div>
-                <div className="flex justify-end space-x-2">
-                  <button type="button" onClick={closeEdit} className="px-4 py-2 bg-gray-500 text-white rounded">İptal</button>
-                  <button type="submit" className="px-4 py-2 bg-[var(--accent-color)] text-white rounded flex items-center gap-2">
-                    <CheckCircle size={14} /> Kaydet
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <StudentModal
+        open={isEditOpen}
+        onClose={closeEdit}
+        title="Öğrenci Düzenle"
+        icon="fa-solid fa-user-pen"
+        size="md"
+      >
+        <StudentEditForm
+          student={student}
+          busy={isSavingEdit}
+          onCancel={closeEdit}
+          onSubmit={handleFinish}
+        />
+      </StudentModal>
     </>
   );
 };

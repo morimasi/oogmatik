@@ -14,6 +14,7 @@ export interface User {
   status: UserStatus;
   subscriptionPlan: 'free' | 'pro';
   favorites: string[];
+  materialFavorites?: string[];
   lastActiveActivity?: {
     id: string;
     title: string;

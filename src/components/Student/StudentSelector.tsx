@@ -52,7 +52,7 @@ export const StudentSelector = () => {
             <h1 className="text-xl font-black tracking-tight leading-none uppercase" style={{ color: 'var(--text-primary)' }}>
               ÖĞRENCİ SEÇİMİ
             </h1>
-            <p className="text-[10px] mt-1.5 font-medium uppercase tracking-widest" style={{ color: 'var(--text-secondary)' }}>
+            <p className="text-[11px] mt-1.5 font-medium uppercase tracking-widest" style={{ color: 'var(--text-secondary)' }}>
               {isAdmin ? 'Tüm öğrenciler' : 'Sistemdeki öğrencilerinizi yönetin'}
             </p>
           </div>
@@ -62,7 +62,7 @@ export const StudentSelector = () => {
               className="px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider hover:scale-105 transition-transform shadow-md flex items-center gap-2 hover:opacity-90 text-white"
               style={{ backgroundColor: 'var(--accent-color)' }}
             >
-              <i className="fa-solid fa-plus text-[10px]"></i>
+              <i className="fa-solid fa-plus text-[11px]"></i>
               YENİ EKLE
             </button>
           )}
@@ -101,20 +101,20 @@ export const StudentSelector = () => {
                   style={{ borderColor: 'var(--bg-default)' }}
                 />
                 <div className="absolute -bottom-1 -right-1 w-5 h-5 text-white rounded-md flex items-center justify-center shadow-md border-2" style={{ backgroundColor: 'var(--accent-color)', borderColor: 'var(--bg-paper)' }}>
-                  <i className="fa-solid fa-chevron-right text-[8px]"></i>
+                  <i className="fa-solid fa-chevron-right text-[11px]"></i>
                 </div>
               </div>
 
               <h3 className="font-bold text-xs mb-0.5 text-center line-clamp-1 w-full" style={{ color: 'var(--text-primary)' }}>
                 {student.name}
               </h3>
-              <span className="text-[9px] font-bold uppercase tracking-widest mb-3" style={{ color: 'var(--text-muted)' }}>
+              <span className="text-[11px] font-bold uppercase tracking-widest mb-3" style={{ color: 'var(--text-muted)' }}>
                 {student.grade || 'Öğrenci'}
               </span>
 
               <div className="w-full flex gap-1 mt-auto">
                 <div className="flex-1 py-1 rounded-md text-center" style={{ backgroundColor: 'var(--surface-elevated)' }}>
-                  <span className="block text-[8px] font-black truncate px-1" style={{ color: 'var(--text-secondary)' }}>
+                  <span className="block text-[11px] font-black truncate px-1" style={{ color: 'var(--text-secondary)' }}>
                     {(student.diagnosis as string[])?.[0] || 'Genel'}
                   </span>
                 </div>

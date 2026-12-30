@@ -718,6 +718,7 @@ const AppContent = () => {
                         <StudentDashboard
                           onBack={handleGoBack}
                           onLoadMaterial={loadSavedWorksheet}
+                          onCreatePlan={() => navigateTo('curriculum')}
                           onStartCurriculumActivity={handleStartCurriculumActivity}
                         />
                       </ProtectedRoute>

@@ -43,7 +43,7 @@ const ContentWrapper: React.FC<{
           <h2 className="text-[11px] font-black text-[var(--text-primary)] tracking-tight uppercase leading-none">
             {title}
           </h2>
-          <p className="text-[var(--text-muted)] text-[8px] font-bold uppercase tracking-widest opacity-60 mt-0.5">
+          <p className="text-[var(--text-muted)] text-[11px] font-bold uppercase tracking-widest opacity-60 mt-0.5">
             {subtitle}
           </p>
         </div>
@@ -74,7 +74,7 @@ const ManagerSidebar: React.FC<{
       <h3 className="mt-3 font-black text-[var(--text-primary)] text-[11px] text-center tracking-tight truncate w-full px-1">
         {student.name}
       </h3>
-      <p className="text-[8px] font-black uppercase tracking-widest mt-1 text-[var(--accent-color)] opacity-80">
+      <p className="text-[11px] font-black uppercase tracking-widest mt-1 text-[var(--accent-color)] opacity-80">
         {student.grade || 'Öğrenci'}
       </p>
     </div>
@@ -87,7 +87,7 @@ const ManagerSidebar: React.FC<{
           <button
             key={key}
             onClick={() => onSelectModule(key)}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all duration-300 group ${
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all duration-300 group ${
               isActive
                 ? 'bg-[var(--accent-color)] text-white shadow-lg shadow-indigo-500/20 translate-x-1'
                 : 'text-[var(--text-muted)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]'
@@ -113,8 +113,8 @@ const ManagerSidebar: React.FC<{
 
     <div className="p-4 border-t border-[var(--border-color)] bg-black/5">
       <div className="flex items-center justify-between mb-1.5 px-1">
-        <span className="text-[8px] font-bold text-[var(--text-muted)] uppercase tracking-widest">BEP İlerleme</span>
-        <span className="text-[8px] font-black text-[var(--accent-color)]">88%</span>
+        <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-widest">BEP İlerleme</span>
+        <span className="text-[11px] font-black text-[var(--accent-color)]">88%</span>
       </div>
       <div className="w-full h-1 bg-[var(--bg-secondary)] rounded-full overflow-hidden">
         <div
@@ -190,7 +190,7 @@ export const AdvancedStudentManager: React.FC<{
               </div>
               <button
                 onClick={onBack}
-                className="px-6 py-2.5 bg-[var(--surface-elevated)] text-[var(--text-primary)] rounded-xl font-black text-[10px] uppercase tracking-[0.2em] transition-all hover:bg-[var(--accent-color)] hover:text-white hover:shadow-lg shadow-indigo-500/20 active:scale-95"
+                className="px-6 py-2.5 bg-[var(--surface-elevated)] text-[var(--text-primary)] rounded-xl font-black text-[11px] uppercase tracking-[0.2em] transition-all hover:bg-[var(--accent-color)] hover:text-white hover:shadow-lg shadow-indigo-500/20 active:scale-95"
               >
                 Geri Dön
               </button>
@@ -229,7 +229,7 @@ export const AdvancedStudentManager: React.FC<{
                         <h3 className="font-black text-[var(--text-primary)] text-sm tracking-tight truncate mb-1">
                           {student.name}
                         </h3>
-                        <div className="px-2 py-0.5 rounded-lg bg-[var(--accent-muted)] text-[var(--accent-color)] text-[8px] font-black uppercase tracking-widest inline-block leading-tight">
+                        <div className="px-2 py-0.5 rounded-lg bg-[var(--accent-muted)] text-[var(--accent-color)] text-[11px] font-black uppercase tracking-widest inline-block leading-tight">
                            {student.grade || 'GRADUATE'}
                         </div>
                       </div>
@@ -237,25 +237,25 @@ export const AdvancedStudentManager: React.FC<{
 
                     <div className="grid grid-cols-2 gap-2 relative z-10">
                        <div className="p-2.5 rounded-2xl bg-[var(--bg-inset)]/50 border border-[var(--border-color)]/50">
-                          <p className="text-[7px] font-black text-[var(--text-muted)] uppercase mb-1">Akademik</p>
-                          <p className="text-[10px] font-black text-indigo-400">92/100</p>
+                          <p className="text-[11px] font-black text-[var(--text-muted)] uppercase mb-1">Akademik</p>
+                          <p className="text-[11px] font-black text-indigo-400">92/100</p>
                        </div>
                        <div className="p-2.5 rounded-2xl bg-[var(--bg-inset)]/50 border border-[var(--border-color)]/50">
-                          <p className="text-[7px] font-black text-[var(--text-muted)] uppercase mb-1">BEP</p>
-                          <p className="text-[10px] font-black text-emerald-400">AKTİF</p>
+                          <p className="text-[11px] font-black text-[var(--text-muted)] uppercase mb-1">BEP</p>
+                          <p className="text-[11px] font-black text-emerald-400">AKTİF</p>
                        </div>
                     </div>
 
                     <div className="flex items-center justify-between pt-1 relative z-10">
                       <div className="flex -space-x-2">
                         {[1,2,3].map(i => (
-                          <div key={i} className="w-5 h-5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-color)] flex items-center justify-center text-[8px] text-[var(--text-muted)] font-black">
+                          <div key={i} className="w-5 h-5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-color)] flex items-center justify-center text-[11px] text-[var(--text-muted)] font-black">
                             <i className="fa-solid fa-folder"></i>
                           </div>
                         ))}
                       </div>
                       <div className="w-7 h-7 rounded-full bg-[var(--bg-inset)] flex items-center justify-center group-hover:bg-[var(--accent-color)] group-hover:text-white transition-all shadow-sm">
-                        <i className="fa-solid fa-chevron-right text-[10px]"></i>
+                        <i className="fa-solid fa-chevron-right text-[11px]"></i>
                       </div>
                     </div>
                   </button>
@@ -288,7 +288,7 @@ export const AdvancedStudentManager: React.FC<{
             title="Özet"
             subtitle="Genel durum."
             actions={
-              <button className="bg-indigo-600 text-white px-3 py-1 rounded-lg text-[10px] font-black uppercase">
+              <button className="bg-indigo-600 text-white px-3 py-1 rounded-lg text-[11px] font-black uppercase">
                 PDF
               </button>
             }

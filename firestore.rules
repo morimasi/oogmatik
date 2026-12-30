@@ -191,9 +191,40 @@ service cloud.firestore {
     }
 
     match /saved_curriculums/{curriculumId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow update, delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+    }
+
+    // Geri Dönüşüm Kutusu: yedek yazmayı öğretmen/yonetici yapar, okuma ve geri yükleme yalnızca yönetici.
+    match /recycle_bin/{itemId} {
+      allow create: if isAdmin() || isTeacher();
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Klinik Notlar: yalnızca yönetici veya öğrenciye atanmış öğretmen erişebilir; veli okuyamaz.
+    match /clinical_notes/{noteId} {
+      function isAssignedTeacherForStudent() {
+        return isTeacher()
+          && 'studentId' in resource.data
+          && resource.data.studentId is string
+          && exists(/databases/$(database)/documents/students/$(resource.data.studentId))
+          && ((('assignedTeachers' in get(/databases/$(database)/documents/students/$(resource.data.studentId)).data)
+              && request.auth.uid in get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.assignedTeachers)
+            || get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.teacherId == request.auth.uid);
+      }
+      function canCreateForStudent() {
+        return isTeacher()
+          && 'studentId' in request.resource.data
+          && request.resource.data.studentId is string
+          && exists(/databases/$(database)/documents/students/$(request.resource.data.studentId))
+          && ((('assignedTeachers' in get(/databases/$(database)/documents/students/$(request.resource.data.studentId)).data)
+              && request.auth.uid in get(/databases/$(database)/documents/students/$(request.resource.data.studentId)).data.assignedTeachers)
+            || get(/databases/$(database)/documents/students/$(request.resource.data.studentId)).data.teacherId == request.auth.uid);
+      }
+      allow read: if isAdmin() || isAssignedTeacherForStudent();
+      allow create: if isAdmin() || canCreateForStudent();
+      allow update, delete: if isAdmin() || isAssignedTeacherForStudent();
     }
 
     match /saved_screenings/{screeningId} {

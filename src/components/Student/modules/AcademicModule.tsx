@@ -28,12 +28,12 @@ export const AcademicModule: React.FC<AcademicModuleProps> = ({ student, onUpdat
                 {/* GPA Kartı */}
                 <div className="bg-white dark:bg-zinc-900 p-8 rounded-[3rem] border border-zinc-200 dark:border-zinc-800 shadow-sm relative overflow-hidden group">
                     <div className="absolute -right-4 -top-4 w-24 h-24 bg-indigo-500/5 rounded-full blur-2xl group-hover:bg-indigo-500/10 transition-colors"></div>
-                    <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block mb-4">Genel Ortalama</span>
+                    <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest block mb-4">Genel Ortalama</span>
                     <div className="flex items-baseline gap-2">
                         <span className="text-5xl font-black text-indigo-600 dark:text-indigo-400">{gpa}</span>
                         <span className="text-sm font-bold text-zinc-400">/ 100</span>
                     </div>
-                    <div className="mt-6 flex items-center gap-2 text-[10px] font-black uppercase text-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 w-fit px-3 py-1 rounded-full">
+                    <div className="mt-6 flex items-center gap-2 text-[11px] font-black uppercase text-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 w-fit px-3 py-1 rounded-full">
                         <i className="fa-solid fa-arrow-trend-up"></i>
                         <span>+4.2 Puan Artış</span>
                     </div>
@@ -41,34 +41,34 @@ export const AcademicModule: React.FC<AcademicModuleProps> = ({ student, onUpdat
 
                 {/* Ödev Tamamlama */}
                 <div className="bg-white dark:bg-zinc-900 p-8 rounded-[3rem] border border-zinc-200 dark:border-zinc-800 shadow-sm group">
-                    <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block mb-4">Ödev Sadakati</span>
+                    <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest block mb-4">Ödev Sadakati</span>
                     <div className="text-5xl font-black text-zinc-900 dark:text-white mb-6">%{homeworkRate}</div>
                     <div className="w-full h-2 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
                         <div className="h-full bg-gradient-to-r from-blue-600 to-indigo-500 rounded-full" style={{ width: `${homeworkRate}%` }}></div>
                     </div>
-                    <p className="text-[10px] font-bold text-zinc-500 mt-3">Son 12 ödev eksiksiz teslim edildi.</p>
+                    <p className="text-[11px] font-bold text-zinc-500 mt-3">Son 12 ödev eksiksiz teslim edildi.</p>
                 </div>
 
                 {/* Güçlü Ders */}
                 <div className="bg-white dark:bg-zinc-900 p-8 rounded-[3rem] border border-zinc-200 dark:border-zinc-800 shadow-sm">
-                    <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block mb-4">Liderlik Alanı</span>
+                    <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest block mb-4">Liderlik Alanı</span>
                     <div className="flex items-center gap-4">
                         <div className="w-14 h-14 bg-amber-100 dark:bg-amber-900/20 text-amber-600 rounded-2xl flex items-center justify-center text-2xl">
                             <i className="fa-solid fa-award"></i>
                         </div>
                         <div>
                             <span className="text-xl font-black text-zinc-900 dark:text-white block leading-tight">Matematik</span>
-                            <span className="text-[10px] font-bold text-zinc-500">92/100 Ort.</span>
+                            <span className="text-[11px] font-bold text-zinc-500">92/100 Ort.</span>
                         </div>
                     </div>
                     <div className="mt-8 pt-4 border-t border-zinc-100 dark:border-zinc-800">
-                        <span className="text-[10px] font-bold text-zinc-400 italic">"Mantıksal çıkarım hızı çok yüksek."</span>
+                        <span className="text-[11px] font-bold text-zinc-400 italic">"Mantıksal çıkarım hızı çok yüksek."</span>
                     </div>
                 </div>
 
                 {/* Sınıf Sıralaması */}
                 <div className="bg-white dark:bg-zinc-900 p-8 rounded-[3rem] border border-zinc-200 dark:border-zinc-800 shadow-sm relative overflow-hidden">
-                    <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block mb-4">Global Sıralama</span>
+                    <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest block mb-4">Global Sıralama</span>
                     <div className="text-5xl font-black text-zinc-900 dark:text-white">#4</div>
                     <span className="text-xs font-bold text-zinc-500">28 Öğrenci Arasında</span>
 
@@ -77,7 +77,7 @@ export const AcademicModule: React.FC<AcademicModuleProps> = ({ student, onUpdat
                             {[1, 2, 3].map(i => (
                                 <img key={i} className="w-8 h-8 rounded-full border-2 border-white dark:border-zinc-900" src={`https://api.dicebear.com/7.x/avataaars/svg?seed=rank${i}`} alt="avatar" />
                             ))}
-                            <div className="w-8 h-8 rounded-full border-2 border-white dark:border-zinc-900 bg-zinc-100 flex items-center justify-center text-[8px] font-bold">+24</div>
+                            <div className="w-8 h-8 rounded-full border-2 border-white dark:border-zinc-900 bg-zinc-100 flex items-center justify-center text-[11px] font-bold">+24</div>
                         </div>
                     </div>
                 </div>
@@ -92,11 +92,11 @@ export const AcademicModule: React.FC<AcademicModuleProps> = ({ student, onUpdat
                         <div className="flex items-center gap-6">
                             <div className="flex items-center gap-2">
                                 <span className="w-3 h-3 rounded-full bg-indigo-600"></span>
-                                <span className="text-[10px] font-black text-zinc-400 uppercase">Öğrenci</span>
+                                <span className="text-[11px] font-black text-zinc-400 uppercase">Öğrenci</span>
                             </div>
                             <div className="flex items-center gap-2">
                                 <span className="w-3 h-3 rounded-full bg-zinc-200"></span>
-                                <span className="text-[10px] font-black text-zinc-400 uppercase">Ortalama</span>
+                                <span className="text-[11px] font-black text-zinc-400 uppercase">Ortalama</span>
                             </div>
                         </div>
                     </div>
@@ -133,7 +133,7 @@ export const AcademicModule: React.FC<AcademicModuleProps> = ({ student, onUpdat
                                     </div>
                                     <div>
                                         <h4 className="font-black text-sm text-zinc-900 dark:text-white uppercase tracking-tight">{g.subject}</h4>
-                                        <p className="text-[10px] font-bold text-zinc-400 mt-0.5 uppercase tracking-widest">
+                                        <p className="text-[11px] font-bold text-zinc-400 mt-0.5 uppercase tracking-widest">
                                             {g.type === 'exam' ? 'Vize/Final' : 'Egzersiz'} • {new Date(g.date).toLocaleDateString('tr-TR')}
                                         </p>
                                     </div>
@@ -145,11 +145,11 @@ export const AcademicModule: React.FC<AcademicModuleProps> = ({ student, onUpdat
                         {(!student.academic?.grades || student.academic.grades.length === 0) && (
                             <div className="h-full flex flex-col items-center justify-center opacity-30">
                                 <i className="fa-solid fa-clipboard-list text-4xl mb-4"></i>
-                                <span className="text-[10px] font-black uppercase tracking-widest text-center">Henüz kayıt yok</span>
+                                <span className="text-[11px] font-black uppercase tracking-widest text-center">Henüz kayıt yok</span>
                             </div>
                         )}
                     </div>
-                    <button className="w-full mt-8 py-4 bg-zinc-50 dark:bg-zinc-800 rounded-2xl text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-indigo-600 transition-all">
+                    <button className="w-full mt-8 py-4 bg-zinc-50 dark:bg-zinc-800 rounded-2xl text-[11px] font-black uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-indigo-600 transition-all">
                         Transkript İndir
                     </button>
                 </div>

@@ -4,7 +4,7 @@ import { useStudentStore } from '../../store/useStudentStore';
 import { useAssignmentStore } from '../../store/useAssignmentStore';
 import { useToastStore } from '../../store/useToastStore';
 import { Student, SavedWorksheet, AdvancedStudent, Difficulty } from '../../types';
-import { createAdvancedStudent } from '../../types/student-advanced';
+import { createAdvancedStudent, IEPPlan, StudentCognitiveInsight } from '../../types/student-advanced';
 
 // Custom Hooks & Sub-components
 import { useStudentRealtimeData } from './hooks/useStudentRealtimeData';
@@ -16,6 +16,7 @@ import { StudentDetailHeader } from './dashboard/StudentDetailHeader';
 import {
   StudentTabNavigation,
   StudentDashboardTab,
+  STUDENT_TABS,
 } from './dashboard/StudentTabNavigation';
 import { StudentAddEditModal } from './dashboard/StudentAddEditModal';
 import { StudentCommandPalette } from './shared/StudentCommandPalette';
@@ -33,6 +34,7 @@ import { ClinicalNotesModule } from './modules/ClinicalNotesModule';
 export interface StudentDashboardProps {
   onBack: () => void;
   onLoadMaterial?: (ws: SavedWorksheet) => void;
+  onCreatePlan?: () => void;
   onStartCurriculumActivity?: (
     planId: string,
     day: number,
@@ -48,9 +50,14 @@ export interface StudentDashboardProps {
   ) => void;
 }
 
+const VALID_STUDENT_TABS = STUDENT_TABS.map((tab) => tab.id);
+const isValidStudentTab = (value: string | null | undefined): value is StudentDashboardTab =>
+  !!value && (VALID_STUDENT_TABS as string[]).includes(value);
+
 export function StudentDashboard({
-  onBack: _onBack,
+  onBack,
   onLoadMaterial,
+  onCreatePlan,
   onStartCurriculumActivity,
 }: StudentDashboardProps) {
   const { user } = useAuthStore();
@@ -63,37 +70,40 @@ export function StudentDashboard({
     updateStudent,
   } = useStudentStore();
 
-  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('student');
+    return fromUrl || null;
+  });
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Active Tab with LocalStorage & legacy window bridge
+  // Active Tab: URL > legacy window bridge > localStorage (geçersiz değerler 'overview'a düşer)
   const [activeTab, setActiveTab] = useState<StudentDashboardTab>(() => {
-    const defaultTab = (window as unknown as { studentDashboardDefaultTab?: StudentDashboardTab })
-      .studentDashboardDefaultTab;
-    if (defaultTab) {
-      delete (window as unknown as { studentDashboardDefaultTab?: StudentDashboardTab })
-        .studentDashboardDefaultTab;
-      return defaultTab;
+    const fromUrl = new URLSearchParams(window.location.search).get('tab');
+    if (isValidStudentTab(fromUrl)) return fromUrl;
+    const bridgeWindow = window as unknown as { studentDashboardDefaultTab?: string };
+    const defaultTab = bridgeWindow.studentDashboardDefaultTab;
+    if (defaultTab !== undefined) {
+      delete bridgeWindow.studentDashboardDefaultTab;
+      if (isValidStudentTab(defaultTab)) return defaultTab;
     }
     const saved = localStorage.getItem('student_dashboard_active_tab');
-    const validTabs: StudentDashboardTab[] = [
-      'overview',
-      'assignments',
-      'materials',
-      'analytics',
-      'plans',
-      'iep',
-      'bep',
-      'notes',
-      'settings',
-    ];
-    return saved && validTabs.includes(saved as StudentDashboardTab)
-      ? (saved as StudentDashboardTab)
-      : 'overview';
+    return isValidStudentTab(saved) ? saved : 'overview';
   });
 
   useEffect(() => {
     localStorage.setItem('student_dashboard_active_tab', activeTab);
   }, [activeTab]);
+
+  // Aktif öğrenci ve sekmeyi URL'de tut (yenilemede aynı yer açılır)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (selectedStudentId) params.set('student', selectedStudentId);
+    else params.delete('student');
+    params.set('tab', activeTab);
+    const query = params.toString();
+    const next = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
+    window.history.replaceState(null, '', next);
+  }, [selectedStudentId, activeTab]);
 
   // Sidebar Grouping & Search
   const [groupingMode, setGroupingMode] = useState<GroupingMode>('all');
@@ -120,6 +130,31 @@ export function StudentDashboard({
     [students, selectedStudentId]
   );
 
+  const selectedAdvancedStudent = useMemo<AdvancedStudent | null>(() => {
+    if (!selectedStudent) return null;
+    return (selectedStudent as unknown as { iep?: unknown }).iep
+      ? (selectedStudent as AdvancedStudent)
+      : createAdvancedStudent(selectedStudent);
+  }, [selectedStudent]);
+
+  // BEP/IEP güncellemeleri: await + hata iletme (panel geri almayı yönetir)
+  const handleIEPUpdate = async (updatedIEP: IEPPlan): Promise<void> => {
+    if (!selectedStudent) throw new Error('Öğrenci seçilmedi.');
+    await updateStudent(selectedStudent.id, { iep: updatedIEP } as unknown as Partial<Student>);
+    useToastStore.getState().success('BEP planı güncellendi.');
+  };
+
+  const handleSaveAIInsight = async (insight: StudentCognitiveInsight): Promise<void> => {
+    if (!selectedStudent || !selectedAdvancedStudent) throw new Error('Öğrenci seçilmedi.');
+    await updateStudent(selectedStudent.id, {
+      aiProfile: {
+        ...selectedAdvancedStudent.aiProfile,
+        cognitiveInsight: insight,
+        lastUpdated: new Date().toISOString(),
+      },
+    } as unknown as Partial<Student>);
+  };
+
   // Bidirectional sync: activeStudent <-> selectedStudentId
   useEffect(() => {
     if (activeStudent?.id && !selectedStudentId) {
@@ -136,9 +171,15 @@ export function StudentDashboard({
 
   // Grouping logic for Sidebar
   const groupedStudents = useMemo(() => {
-    const filtered = students.filter((s: Student) =>
-      (s.name || '').toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const q = searchQuery.toLowerCase();
+    const filtered = students.filter((s: Student) => {
+      const diagnosisMatch = (s.diagnosis || []).some((d) => String(d).toLowerCase().includes(q));
+      return (
+        (s.name || '').toLowerCase().includes(q) ||
+        (s.grade || '').toLowerCase().includes(q) ||
+        diagnosisMatch
+      );
+    });
 
     if (groupingMode === 'all') return { 'Tüm Öğrenciler': filtered };
 
@@ -162,15 +203,23 @@ export function StudentDashboard({
   };
 
   useEffect(() => {
-    const initialGroups: Record<string, boolean> = {};
-    sortedGroupKeys.forEach((k) => (initialGroups[k] = true));
-    setOpenGroups(initialGroups);
+    setOpenGroups((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      sortedGroupKeys.forEach((k) => {
+        if (next[k] === undefined) {
+          next[k] = true;
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
   }, [sortedGroupKeys]);
 
   // Student Actions
   const handleSaveStudent = async (data: Partial<Student>) => {
     if (!data.name?.trim()) {
-      alert('Lütfen öğrenci adını giriniz.');
+      useToastStore.getState().error('Lütfen öğrenci adını giriniz.');
       return;
     }
 
@@ -200,35 +249,57 @@ export function StudentDashboard({
 
   return (
     <div className="h-full w-full bg-[var(--bg-primary)] flex flex-col md:flex-row font-['Lexend'] overflow-hidden">
-      {/* 1. Modüler Sol Kenar Çubuğu */}
-      <StudentDashboardSidebar
-        students={students}
-        selectedStudentId={selectedStudentId}
-        onSelectStudent={setSelectedStudentId}
-        onOpenAddModal={() => {
-          setEditingStudent(undefined);
-          setShowAddForm(true);
-        }}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        groupingMode={groupingMode}
-        onGroupingModeChange={setGroupingMode}
-        openGroups={openGroups}
-        onToggleGroup={toggleGroup}
-        groupedStudents={groupedStudents}
-        sortedGroupKeys={sortedGroupKeys}
-      />
+      {/* 1. Modüler Sol Kenar Çubuğu (mobilde çekmece) */}
+      <div
+        className={`${sidebarOpen ? 'flex' : 'hidden'} lg:flex absolute lg:static inset-y-0 left-0 z-40`}
+      >
+        <StudentDashboardSidebar
+          students={students}
+          selectedStudentId={selectedStudentId}
+          onSelectStudent={(id) => {
+            setSelectedStudentId(id);
+            setSidebarOpen(false);
+          }}
+          onOpenAddModal={() => {
+            setEditingStudent(undefined);
+            setShowAddForm(true);
+          }}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          groupingMode={groupingMode}
+          onGroupingModeChange={setGroupingMode}
+          openGroups={openGroups}
+          onToggleGroup={toggleGroup}
+          groupedStudents={groupedStudents}
+          sortedGroupKeys={sortedGroupKeys}
+        />
+      </div>
+      <button
+        type="button"
+        onClick={() => setSidebarOpen((open) => !open)}
+        aria-label={sidebarOpen ? 'Öğrenci listesini kapat' : 'Öğrenci listesini aç'}
+        className="lg:hidden fixed bottom-4 left-4 z-30 w-11 h-11 rounded-2xl bg-[var(--accent-color)] text-white shadow-lg flex items-center justify-center active:scale-95"
+      >
+        <i className={`fa-solid ${sidebarOpen ? 'fa-times' : 'fa-users'} text-sm`}></i>
+      </button>
 
       {/* 2. Ana Detay Alanı */}
       {!selectedStudent ? (
-        <div className="flex-1 flex flex-col items-center justify-center bg-[var(--bg-secondary)]/30 backdrop-blur-sm text-[var(--text-muted)]">
+        <div className="flex-1 flex flex-col items-center justify-center bg-[var(--bg-secondary)]/30 backdrop-blur-sm text-[var(--text-muted)] relative">
+          <button
+            type="button"
+            onClick={onBack}
+            className="absolute top-4 left-4 px-3 py-2 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--accent-muted)] hover:text-[var(--accent-color)] transition-all flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider active:scale-95"
+          >
+            <i className="fa-solid fa-arrow-left text-xs"></i> Geri
+          </button>
           <div className="w-16 h-16 bg-[var(--bg-secondary)] rounded-2xl flex items-center justify-center mb-4 border border-[var(--border-color)]">
             <i className="fa-solid fa-user-graduate text-2xl opacity-30"></i>
           </div>
           <h3 className="text-lg font-black text-[var(--text-secondary)] uppercase tracking-tight">
             Öğrenci Seçiniz
           </h3>
-          <p className="text-[10px] mt-2 font-bold uppercase tracking-widest opacity-60">
+          <p className="text-[11px] mt-2 font-bold uppercase tracking-widest opacity-60">
             Detaylar için sol menüyü kullanın
           </p>
         </div>
@@ -238,6 +309,7 @@ export function StudentDashboard({
           <StudentDetailHeader
             student={selectedStudent}
             isActive={activeStudent?.id === selectedStudent.id}
+            onBack={onBack}
             onActivate={() => setActiveStudent(selectedStudent)}
             onEdit={() => {
               setEditingStudent(selectedStudent);
@@ -257,7 +329,7 @@ export function StudentDashboard({
             {loadingDetails ? (
               <div className="flex flex-col items-center justify-center h-full opacity-40">
                 <i className="fa-solid fa-loader fa-spin text-4xl mb-4 text-[var(--accent-color)]"></i>
-                <p className="font-black text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+                <p className="font-black text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
                   Veriler Senkronize Ediliyor...
                 </p>
               </div>
@@ -304,6 +376,7 @@ export function StudentDashboard({
                     <AnalyticsModule
                       studentId={selectedStudent.id}
                       assessments={studentAssessments}
+                      goals={selectedAdvancedStudent?.iep?.goals ?? []}
                     />
                   </div>
                 )}
@@ -313,45 +386,25 @@ export function StudentDashboard({
                     <AcademicPlanModule
                       studentId={selectedStudent.id}
                       curriculums={studentCurriculums}
-                      onRefresh={() => {}}
+                      onCreatePlan={onCreatePlan}
                       onStartCurriculumActivity={onStartCurriculumActivity}
                     />
                   </div>
                 )}
 
-                {activeTab === 'iep' && (
+                {activeTab === 'iep' && selectedAdvancedStudent && (
                   <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
                     <IEPModule
-                      student={
-                        (selectedStudent as unknown as { iep?: unknown }).iep
-                          ? (selectedStudent as AdvancedStudent)
-                          : createAdvancedStudent(selectedStudent)
-                      }
-                      onUpdate={(updatedIEP) => {
-                        updateStudent(selectedStudent.id, {
-                          iep: updatedIEP,
-                        } as unknown as Partial<Student>);
-                        useToastStore.getState().success('BEP planı başarıyla güncellendi.');
-                      }}
+                      student={selectedAdvancedStudent}
+                      onUpdate={handleIEPUpdate}
+                      onSaveAIInsight={handleSaveAIInsight}
                     />
                   </div>
                 )}
 
-                {activeTab === 'bep' && (
+                {activeTab === 'bep' && selectedAdvancedStudent && (
                   <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                    <BEPModule
-                      student={
-                        (selectedStudent as unknown as { iep?: unknown }).iep
-                          ? (selectedStudent as AdvancedStudent)
-                          : createAdvancedStudent(selectedStudent)
-                      }
-                      onUpdate={(updatedIEP) => {
-                        updateStudent(selectedStudent.id, {
-                          iep: updatedIEP,
-                        } as unknown as Partial<Student>);
-                        useToastStore.getState().success('BEP hedefleri güncellendi.');
-                      }}
-                    />
+                    <BEPModule student={selectedAdvancedStudent} onUpdate={handleIEPUpdate} />
                   </div>
                 )}
 

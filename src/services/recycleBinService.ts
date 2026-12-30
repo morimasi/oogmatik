@@ -168,6 +168,49 @@ export const recycleBinService = {
   },
 
   /**
+   * Bir materyali (çalışma kağıdı veya değerlendirme) yedekleyip geri dönüşüm kutusuna taşır.
+   */
+  archiveMaterial: async (
+    collectionName: 'saved_worksheets' | 'saved_assessments',
+    itemId: string,
+    name: string,
+    deletedBy = 'Bilinmeyen'
+  ): Promise<RecycleBinItem> => {
+    try {
+      const itemRef = doc(db, collectionName, itemId);
+      const itemSnap = await getDoc(itemRef);
+      if (!itemSnap.exists()) {
+        throw new AppError('Materyal bulunamadı.', 'NOT_FOUND', 404);
+      }
+      const itemData = itemSnap.data();
+      const backupId = `rec_material_${itemId}_${Date.now()}`;
+      const backupItem: RecycleBinItem = {
+        id: backupId,
+        originalId: itemId,
+        entityType: 'material',
+        name: name || 'İsimsiz Materyal',
+        grade: '',
+        age: 0,
+        diagnosis: [],
+        deletedAt: new Date().toISOString(),
+        deletedBy,
+        status: 'archived',
+        originalData: {
+          material: { ...itemData, id: itemId, collectionName },
+        },
+      };
+      await setDoc(doc(db, RECYCLE_COLLECTION, backupId), backupItem);
+      await deleteDoc(itemRef);
+      logInfo(`Materyal geri dönüşüm kutusuna taşındı: ${name} (${itemId})`);
+      return backupItem;
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      logError(error instanceof Error ? error : String(error), { source: 'archiveMaterial', itemId });
+      throw new AppError('Materyal arşivlenirken hata oluştu.', 'INTERNAL_ERROR', 500);
+    }
+  },
+
+  /**
    * Geri dönüşüm kutusundaki tüm arşivlenmiş kayıtları getirir.
    */
   getAllRecycleBinItems: async (): Promise<RecycleBinItem[]> => {
@@ -228,6 +271,13 @@ export const recycleBinService = {
         }
 
         logInfo(`Öğretmen geri yüklendi: ${backupItem.name} (${backupItem.originalId})`);
+      } else if (backupItem.entityType === 'material') {
+        const material = backupItem.originalData?.material as Record<string, unknown> | undefined;
+        if (material && typeof material.collectionName === 'string' && typeof material.id === 'string') {
+          const { collectionName, ...materialData } = material;
+          await setDoc(doc(db, collectionName, material.id as string), materialData, { merge: true });
+          logInfo(`Materyal geri yüklendi: ${backupItem.name} (${backupItem.originalId})`);
+        }
       } else if (backupItem.entityType === 'student') {
         // Öğrenci verilerini geri yükle
         const originalStudent = backupItem.originalData?.student;
@@ -287,6 +337,11 @@ export const recycleBinService = {
             for (const s of backupItem.originalData.students) {
               await deleteDoc(doc(db, 'students', s.id)).catch(() => {});
             }
+          }
+        } else if (backupItem.entityType === 'material') {
+          const material = backupItem.originalData?.material as Record<string, unknown> | undefined;
+          if (material && typeof material.collectionName === 'string' && typeof material.id === 'string') {
+            await deleteDoc(doc(db, material.collectionName, material.id as string)).catch(() => {});
           }
         } else if (backupItem.entityType === 'student') {
           await deleteDoc(doc(db, 'students', backupItem.originalId)).catch(() => {});

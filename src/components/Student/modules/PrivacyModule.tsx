@@ -58,13 +58,17 @@ export const PrivacyModule: React.FC<PrivacyModuleProps> = ({ student, onUpdate 
   };
 
   const handleToggleSetting = (section: keyof StudentPrivacySettings, key: string, value: unknown) => {
-    setSettings(prev => ({
-      ...prev,
-      [section]: {
-        ...(prev as any)[section],
-        [key]: value
-      }
-    }));
+    setSettings(prev => {
+      const sectionValue = prev[section];
+      if (typeof sectionValue !== 'object' || sectionValue === null) return prev;
+      return {
+        ...prev,
+        [section]: {
+          ...(sectionValue as unknown as Record<string, unknown>),
+          [key]: value
+        }
+      };
+    });
   };
 
   const handleToggleDataClassification = (
@@ -110,13 +114,13 @@ export const PrivacyModule: React.FC<PrivacyModuleProps> = ({ student, onUpdate 
               checked={settings.profileVisibility === opt.key}
               onChange={(e) => setSettings(prev => ({
                 ...prev,
-                profileVisibility: e.target.value as any
+                profileVisibility: e.target.value as StudentPrivacySettings['profileVisibility']
               }))}
               className="mt-1"
             />
             <div>
               <span className="font-bold text-sm text-[var(--text-primary)]">{opt.label}</span>
-              <p className="text-[10px] text-[var(--text-muted)] mt-0.5">{opt.desc}</p>
+              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">{opt.desc}</p>
             </div>
           </label>
         ))}
@@ -143,7 +147,7 @@ export const PrivacyModule: React.FC<PrivacyModuleProps> = ({ student, onUpdate 
             <div className="flex justify-between items-start mb-2">
               <div>
                 <span className="font-bold text-sm text-[var(--text-primary)]">{item.label}</span>
-                <p className="text-[10px] text-[var(--text-muted)] mt-0.5">{item.desc}</p>
+                <p className="text-[11px] text-[var(--text-muted)] mt-0.5">{item.desc}</p>
               </div>
             </div>
             <div className="flex gap-2 mt-3">
@@ -154,8 +158,8 @@ export const PrivacyModule: React.FC<PrivacyModuleProps> = ({ student, onUpdate 
               ].map(opt => (
                 <button
                   key={opt.value}
-                  onClick={() => handleToggleDataClassification(item.key as any, opt.value as any)}
-                  className={`flex-1 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all ${
+                  onClick={() => handleToggleDataClassification(item.key as keyof StudentPrivacySettings['sensitiveDataHandling'], opt.value as 'encrypted' | 'local_only' | 'standard')}
+                  className={`flex-1 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all ${
                     settings.sensitiveDataHandling[item.key as keyof typeof settings.sensitiveDataHandling] === opt.value
                       ? `${opt.color} text-white`
                       : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'
@@ -189,7 +193,7 @@ export const PrivacyModule: React.FC<PrivacyModuleProps> = ({ student, onUpdate 
           >
             <div>
               <span className="font-bold text-sm text-[var(--text-primary)]">{item.label}</span>
-              <p className="text-[10px] text-[var(--text-muted)] mt-0.5">{item.desc}</p>
+              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">{item.desc}</p>
             </div>
             <div
               onClick={(e) => {
@@ -214,7 +218,7 @@ export const PrivacyModule: React.FC<PrivacyModuleProps> = ({ student, onUpdate 
         <h5 className="font-bold text-xs text-[var(--accent-color)] uppercase mb-2">Veri Hariç Tutma Listesi</h5>
         <div className="flex flex-wrap gap-2">
           {settings.aiProcessing.excludedDataTypes.map(type => (
-            <span key={type} className="px-2 py-1 bg-[var(--bg-paper)] text-[10px] font-bold rounded-full text-[var(--text-muted)] border border-[var(--border-color)]">
+            <span key={type} className="px-2 py-1 bg-[var(--bg-paper)] text-[11px] font-bold rounded-full text-[var(--text-muted)] border border-[var(--border-color)]">
               {type}
             </span>
           ))}
@@ -229,12 +233,12 @@ export const PrivacyModule: React.FC<PrivacyModuleProps> = ({ student, onUpdate 
       <div className="flex items-center justify-between mb-6">
         <div>
           <h3 className="font-bold text-sm text-[var(--text-primary)] uppercase tracking-tight">Gizlilik & KVKK</h3>
-          <p className="text-[10px] text-[var(--text-muted)] mt-0.5">Kişisel verilerin korunması ayarları</p>
+          <p className="text-[11px] text-[var(--text-muted)] mt-0.5">Kişisel verilerin korunması ayarları</p>
         </div>
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className="px-4 py-2 bg-[var(--accent-color)] text-white rounded-xl text-[10px] font-bold uppercase tracking-widest shadow-lg hover:opacity-90 disabled:opacity-50 transition-all flex items-center gap-1.5"
+          className="px-4 py-2 bg-[var(--accent-color)] text-white rounded-xl text-[11px] font-bold uppercase tracking-widest shadow-lg hover:opacity-90 disabled:opacity-50 transition-all flex items-center gap-1.5"
         >
           <i className={`fa-solid ${isSaving ? 'fa-spinner fa-spin' : 'fa-save'}`}></i>
           {isSaving ? 'Kaydediliyor...' : 'Kaydet'}
@@ -250,8 +254,8 @@ export const PrivacyModule: React.FC<PrivacyModuleProps> = ({ student, onUpdate 
         ].map(tab => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
-            className={`px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all whitespace-nowrap flex items-center gap-1.5 ${
+            onClick={() => setActiveTab(tab.id as 'profile' | 'data' | 'ai')}
+            className={`px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap flex items-center gap-1.5 ${
               activeTab === tab.id
                 ? 'bg-[var(--accent-color)] text-white shadow-lg'
                 : 'bg-[var(--bg-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -278,7 +282,7 @@ export const PrivacyModule: React.FC<PrivacyModuleProps> = ({ student, onUpdate 
           </div>
           <div>
             <h5 className="font-bold text-xs text-amber-700 dark:text-amber-400 uppercase tracking-wider">KVKK Uyumluluğu</h5>
-            <p className="text-[10px] text-amber-600/80 dark:text-amber-300/70 mt-1">
+            <p className="text-[11px] text-amber-600/80 dark:text-amber-300/70 mt-1">
               6698 sayılı Kişisel Verilerin Korunması Kanunu uyarınca tüm verileriniz güvenli şekilde saklanmaktadır. 
               İstediğiniz zaman verilerinize erişim, düzeltme veya silme talebinde bulunabilirsiniz.
             </p>
