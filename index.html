@@ -117,7 +117,7 @@
         --accent-hover: #4f46e5;
         --accent-muted: rgba(99, 102, 241, 0.1);
 
-        --radius-premium: 24px; /* v3 Premium standard */
+        --radius-premium: var(--app-border-radius, 24px); /* v3 Premium standard */
         --shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.5);
         --blur-premium: 24px; /* v3 Premium standard */
         --bg-viewport: rgb(22, 22, 26);
@@ -128,6 +128,7 @@
         --ui-spacing: var(--app-letter-spacing, normal);
         --ui-line-height: var(--app-line-height, 1.6);
         --ui-saturation: var(--app-saturation, 100%);
+        --ui-contrast: var(--app-contrast, 100%);
         --sidebar-width: 320px;
 
         /* Transition */
@@ -332,6 +333,58 @@
         --bg-viewport-dot: rgba(14, 165, 233, 0.05);
       }
 
+      :root.theme-slate-pro {
+        --bg-primary-rgb: 30, 41, 59;
+        --bg-paper-rgb: 15, 23, 42;
+        --bg-secondary-rgb: 15, 23, 42;
+        --accent-color: #6366f1;
+        --accent-hover: #4f46e5;
+        --text-primary: #f1f5f9;
+        --border-color: rgba(99, 102, 241, 0.15);
+        --accent-muted: rgba(99, 102, 241, 0.1);
+        --bg-viewport: rgb(10, 15, 30);
+        --bg-viewport-dot: rgba(99, 102, 241, 0.04);
+      }
+
+      :root.theme-midnight {
+        --bg-primary-rgb: 11, 17, 32;
+        --bg-paper-rgb: 15, 23, 42;
+        --bg-secondary-rgb: 2, 6, 23;
+        --accent-color: #22d3ee;
+        --accent-hover: #06b6d4;
+        --text-primary: #e2e8f0;
+        --border-color: rgba(34, 211, 238, 0.15);
+        --accent-muted: rgba(34, 211, 238, 0.08);
+        --bg-viewport: rgb(4, 10, 24);
+        --bg-viewport-dot: rgba(34, 211, 238, 0.04);
+      }
+
+      :root.theme-graphite {
+        --bg-primary-rgb: 24, 24, 27;
+        --bg-paper-rgb: 39, 39, 42;
+        --bg-secondary-rgb: 9, 9, 11;
+        --accent-color: #a78bfa;
+        --accent-hover: #8b5cf6;
+        --text-primary: #fafafa;
+        --border-color: rgba(167, 139, 250, 0.15);
+        --accent-muted: rgba(167, 139, 250, 0.1);
+        --bg-viewport: rgb(18, 18, 20);
+        --bg-viewport-dot: rgba(167, 139, 250, 0.04);
+      }
+
+      :root.theme-pearl {
+        --bg-primary-rgb: 248, 250, 252;
+        --bg-paper-rgb: 255, 255, 255;
+        --bg-secondary-rgb: 241, 245, 249;
+        --accent-color: #475569;
+        --accent-hover: #334155;
+        --text-primary: #0f172a;
+        --border-color: rgba(71, 85, 105, 0.12);
+        --accent-muted: rgba(71, 85, 105, 0.08);
+        --bg-viewport: rgb(226, 232, 240);
+        --bg-viewport-dot: rgba(71, 85, 105, 0.04);
+      }
+
       /* Viewport surface pattern (the desk area around A4) */
       .viewport-surface {
         background-color: var(--bg-viewport);
@@ -358,6 +411,7 @@
         font-size: calc(16px * var(--ui-scale)) !important;
         letter-spacing: var(--ui-spacing) !important;
         line-height: var(--ui-line-height) !important;
+        filter: saturate(var(--ui-saturation, 100%)) contrast(var(--ui-contrast, 100%));
         background-color: var(--bg-primary);
         color: var(--text-primary);
         margin: 0;

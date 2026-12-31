@@ -13,7 +13,8 @@
   body {
     font-family: 'Lexend', sans-serif;
     font-weight: var(--app-font-weight, 400);
-    transition:
+    filter: saturate(var(--ui-saturation, 100%)) contrast(var(--ui-contrast, 100%));
+    transition:
       background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
       color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     background-color: var(--bg-primary);
@@ -40,6 +41,23 @@
   /* Messaging Module Active State - Hide Sidebar definitively */
   .messaging-active aside {
     display: none !important;
+  }
+
+  /* Compact Mode — Görünüm ayarlarından kontrol edilir */
+  .ui-compact .p-6 { padding: 0.85rem !important; }
+  .ui-compact .p-8 { padding: 1.25rem !important; }
+  .ui-compact .gap-6 { gap: 1rem !important; }
+  .ui-compact .space-y-6 > * + * { margin-top: 1rem !important; }
+
+  /* Animation Level — Görünüm ayarlarından kontrol edilir */
+  .motion-reduce,
+  .motion-reduce * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .motion-reduced * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 
   /* Global Font Weight Override — Görünüm ayarlarından kontrol edilir */

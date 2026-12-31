@@ -10,6 +10,9 @@ const DARK_THEMES: AppTheme[] = [
     'oled-black',
     'ocean',
     'nature',
+    'slate-pro',
+    'midnight',
+    'graphite',
 ];
 
 const isDarkTheme = (t: AppTheme): boolean =>
@@ -31,7 +34,7 @@ export const useGlobalSettings = (
         const weightMap: Record<string, string> = { thin: '300', normal: '400', medium: '500', bold: '700', black: '900' };
         document.documentElement.style.setProperty('--app-font-weight', weightMap[uiSettings.fontWeight] || '400');
         document.documentElement.style.setProperty('--app-saturation', `${uiSettings.saturation}%`);
-        document.documentElement.style.setProperty('--app-contrast', `${uiSettings.contrastLevel}%`);
+        document.documentElement.style.setProperty('--app-contrast', `${100 + uiSettings.contrastLevel}%`);
 
         if (uiSettings.compactMode) {
             document.documentElement.classList.add('ui-compact');
@@ -42,6 +45,8 @@ export const useGlobalSettings = (
         // Apply premium intensity (glass blur effect)
         const blurValue = (uiSettings.premiumIntensity / 100) * 20; // Max 20px blur
         document.documentElement.style.setProperty('--premium-blur', `${blurValue}px`);
+        document.documentElement.style.setProperty('--surface-glass-blur', `${blurValue}px`);
+        document.documentElement.style.setProperty('--blur-premium', `${blurValue}px`);
         document.documentElement.style.setProperty(
             '--premium-opacity', 
             `${0.5 + (uiSettings.premiumIntensity / 100) * 0.4}`
@@ -101,6 +106,7 @@ export const useGlobalSettings = (
             if (isDarkTheme(theme)) {
                 document.documentElement.classList.add('dark');
             }
+            document.body.style.filter = '';
         };
 
         window.addEventListener('beforeprint', handleBeforePrint);

@@ -374,7 +374,11 @@ export type AppTheme =
   | 'anthracite-cyber'
   | 'oled-black'
   | 'dyslexia-cream'
-  | 'dyslexia-mint';
+  | 'dyslexia-mint'
+  | 'slate-pro'
+  | 'midnight'
+  | 'graphite'
+  | 'pearl';
 
 export interface HistoryItem {
   id: string;

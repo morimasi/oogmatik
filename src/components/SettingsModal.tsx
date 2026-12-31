@@ -35,6 +35,9 @@ const THEME_GROUPS: { label: string; themes: ThemeEntry[] }[] = [
       { id: 'anthracite-gold', name: 'Imperial Stone', color: '#1C1917', accent: '#F59E0B', desc: 'Prestijli' },
       { id: 'anthracite-cyber', name: 'Cyber Punk', color: '#020202', accent: '#F43F5E', desc: 'Dinamik' },
       { id: 'oled-black', name: 'OLED Black', color: '#000000', accent: '#3B82F6', desc: 'OLED', premium: true },
+      { id: 'slate-pro', name: 'Slate Pro', color: '#1E293B', accent: '#6366F1', desc: 'Kurumsal', premium: true },
+      { id: 'midnight', name: 'Midnight', color: '#0B1120', accent: '#22D3EE', desc: 'Gece', premium: true },
+      { id: 'graphite', name: 'Graphite', color: '#18181B', accent: '#A78BFA', desc: 'Nötr', premium: true },
     ],
   },
   {
@@ -46,6 +49,7 @@ const THEME_GROUPS: { label: string; themes: ThemeEntry[] }[] = [
       { id: 'light-rose', name: 'Yumuşak Gül', color: '#FFF5F7', accent: '#E11D48', desc: 'Zarif', premium: true },
       { id: 'light-lavender', name: 'Lavanta', color: '#F8F6FF', accent: '#7C3AED', desc: 'Huzurlu', premium: true },
       { id: 'light-sage', name: 'Adaçayı', color: '#F4F9F5', accent: '#059669', desc: 'Doğal', premium: true },
+      { id: 'pearl', name: 'Pearl', color: '#F8FAFC', accent: '#475569', desc: 'Profesyonel', premium: true },
     ],
   },
   {
@@ -352,7 +356,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <section key={group.label}>
                       <h3 className="text-[10px] font-bold text-[var(--text-muted)] tracking-[0.2em] uppercase mb-2 flex items-center gap-2">
                         {group.label}
-                        {group.themes.some((t) => t.premium) && (
+                        {group.label !== 'Premium' && group.themes.some((t) => t.premium) && (
                           <span className="px-1.5 py-0.5 rounded text-[8px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20">
                             Premium
                           </span>
@@ -655,7 +659,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 Varsayılana Dön
               </button>
               <span className="text-[9px] text-[var(--text-muted)]">
-                {Object.values(THEME_GROUPS).flat().length} tema · 11 ayar
+                {THEME_GROUPS.reduce((acc, g) => acc + g.themes.length, 0)} tema · 11 ayar
               </span>
             </div>
           </motion.div>
