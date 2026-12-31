@@ -39,7 +39,14 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ data, onShare }) =
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const saveNote = useCallback(async (assessmentId: string) => {
-    if (!noteText.trim()) return;
+    if (!noteText.trim()) {
+      // Boş kaydetme rapor notunu tek yazımla temizler.
+      await fsSaveReportNote(assessmentId, null);
+      setExpandedNote(null);
+      setNoteText('');
+      success('Rapor notu silindi.');
+      return;
+    }
     // Tek yazım: aynı raporun eski notu değiştirilir, sil+ekle sırası bozulmaz.
     await fsSaveReportNote(assessmentId, noteText);
     setExpandedNote(null);
@@ -52,6 +59,7 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ data, onShare }) =
     setDeletingId(assessmentId);
     try {
       await assessmentService.deleteAssessment(assessmentId, user.id);
+      await fsSaveReportNote(assessmentId, null);
       success('Değerlendirme silindi.');
       refreshData();
     } catch (e) {
@@ -85,7 +93,7 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ data, onShare }) =
   }, [assessments]);
 
   const uniqueStudentCount = useMemo(() =>
-    new Set(assessments.map((a) => a.studentName)).size,
+    new Set(assessments.map((a) => a.studentId || a.studentName || 'anonim')).size,
     [assessments]
   );
 
@@ -208,13 +216,13 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({ data, onShare }) =
                   {/* Avatar */}
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-black text-sm flex-shrink-0 shadow-sm ${isSelected ? 'bg-indigo-600' : 'bg-gradient-to-br from-zinc-400 to-zinc-600'
                     }`}>
-                    {assessment.studentName?.[0]?.toUpperCase() || '?'}
+                    {'Ö'}
                   </div>
 
                   {/* Info */}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-black text-[var(--text-primary)] truncate">
-                      'Anonim Öğrenci'
+                      Anonim Öğrenci
                     </p>
                     <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
                       {new Date(assessment.createdAt).toLocaleDateString('tr-TR')}

@@ -13,8 +13,8 @@ import { SettingsModule } from './modules/SettingsModule';
 import { SharedContentPanel } from './components/SharedContentPanel';
 import { useStudentStore } from '../../store/useStudentStore';
 import { useRBAC } from '../../hooks/useRBAC';
-import { PermissionModule } from '../../types/rbac-advanced';
 import { useProfileShare } from './hooks/useProfileShare';
+import { buildProfileShareSnapshot, resolveAllowedTabs, resolveInitialTab } from './utils/profileAccess';
 import { ShareModal } from '../ShareModal';
 import { SharedModuleType } from '../../services/profileShareService';
 import { useSharedContentHub } from './hooks/useSharedContentHub';
@@ -46,21 +46,30 @@ export const Profile: React.FC<ProfileProps> = ({
   onOpenSettingsModal,
   onNavigateToCurriculum,
 }) => {
-  const [activeTab, setActiveTab] = useState<ProfileTabId>(() => {
-    const saved = localStorage.getItem('profile_active_tab') as ProfileTabId | null;
-    const validTabs: ProfileTabId[] = ['overview', 'students', 'analysis', 'plans', 'reports', 'settings', 'shared'];
-    return saved && validTabs.includes(saved) ? saved : 'overview';
-  });
+  const { canAccess, role } = useRBAC();
+  const allowedTabs = [...resolveAllowedTabs(role, canAccess, data.isReadOnly)] as typeof PROFILE_TABS[number][];
+  const [activeTab, setActiveTab] = useState<ProfileTabId>(() =>
+    resolveInitialTab(localStorage.getItem('profile_active_tab'), allowedTabs)
+  );
+
+  // İzinli olmayan sekme (kayıtlı localStorage değeri, rol değişimi veya salt-okunur
+  // profile geçiş) her zaman Özet'e düşer; yetkisiz modül render edilmez.
+  useEffect(() => {
+    if (!allowedTabs.some((tab) => tab.id === activeTab)) {
+      setActiveTab(resolveInitialTab(null, allowedTabs));
+    }
+  }, [allowedTabs, activeTab]);
 
   useEffect(() => {
-    localStorage.setItem('profile_active_tab', activeTab);
-  }, [activeTab]);
+    if (allowedTabs.some((tab) => tab.id === activeTab)) {
+      localStorage.setItem('profile_active_tab', activeTab);
+    }
+  }, [activeTab, allowedTabs]);
   const [targetAssessmentId, setTargetAssessmentId] = useState<string | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [sharingModule, setSharingModule] = useState<SharedModuleType>('overview');
   const [isSharing, setIsSharing] = useState(false);
   const { setActiveStudent: setActiveStudentInStore } = useStudentStore();
-  const { canAccess, role } = useRBAC();
   const { shareModule } = useProfileShare();
   const {
     unifiedItems,
@@ -70,24 +79,17 @@ export const Profile: React.FC<ProfileProps> = ({
     removeShare: removeHubShare,
   } = useSharedContentHub();
 
-  const tabPermissions: Record<ProfileTabId, PermissionModule | null> = {
-    overview: null,
-    students: 'students',
-    analysis: 'analytics',
-    plans: 'planning',
-    reports: 'reports',
-    shared: null,
-    settings: 'settings',
+  const changeTab = (tab: string) => {
+    if (allowedTabs.some((allowed) => allowed.id === tab)) {
+      setActiveTab(tab as ProfileTabId);
+    }
   };
 
-  const allowedTabs = PROFILE_TABS.filter((tab: { id: ProfileTabId }) => {
-    // Öğretmen ve admin rolleri için tüm sekmeler tamamen kullanıma açık olmalı
-    if (role === 'teacher' || role === 'admin' || role === 'superadmin') {
-      return true;
-    }
-    const perm = tabPermissions[tab.id];
-    return !perm || canAccess(perm);
-  });
+  const openShare = (moduleType: SharedModuleType) => {
+    if (data.isReadOnly) return;
+    setSharingModule(moduleType);
+    setShareModalOpen(true);
+  };
 
   const renderActiveModule = () => {
     switch (activeTab) {
@@ -97,8 +99,8 @@ export const Profile: React.FC<ProfileProps> = ({
             data={data}
             activeStudent={activeStudent}
             onLoadSaved={onLoadSaved}
-            onTabChange={(tab: string) => setActiveTab(tab as ProfileTabId)}
-            onShare={() => { setSharingModule('overview'); setShareModalOpen(true); }}
+            onTabChange={changeTab}
+            onShare={data.isReadOnly ? undefined : () => openShare('overview')}
           />
         );
       case 'students':
@@ -115,7 +117,7 @@ export const Profile: React.FC<ProfileProps> = ({
         return (
           <AnalysisModule
             data={data}
-            onShare={() => { setSharingModule('analysis'); setShareModalOpen(true); }}
+            onShare={() => openShare('analysis')}
             targetAssessmentId={targetAssessmentId}
           />
         );
@@ -123,7 +125,7 @@ export const Profile: React.FC<ProfileProps> = ({
         return (
           <PlansModule
             data={data}
-            onShare={() => { setSharingModule('plans'); setShareModalOpen(true); }}
+            onShare={() => openShare('plans')}
             onNavigateToCurriculum={onNavigateToCurriculum}
           />
         );
@@ -131,7 +133,7 @@ export const Profile: React.FC<ProfileProps> = ({
         return (
           <ReportsModule
             data={data}
-            onShare={() => { setSharingModule('reports'); setShareModalOpen(true); }}
+            onShare={() => openShare('reports')}
           />
         );
       case 'shared':
@@ -141,7 +143,7 @@ export const Profile: React.FC<ProfileProps> = ({
             loading={hubLoading}
             onOpenModule={(moduleType, contentId) => {
               if (contentId) setTargetAssessmentId(contentId);
-              setActiveTab(moduleType as ProfileTabId);
+              changeTab(moduleType);
             }}
             onLoadWorksheet={onLoadSaved}
             onRemoveShare={removeHubShare}
@@ -189,13 +191,9 @@ export const Profile: React.FC<ProfileProps> = ({
         isOpen={shareModalOpen}
         onClose={() => setShareModalOpen(false)}
         onShare={async (ids, _permission, message) => {
-          if (!ids.length) return;
+          if (!ids.length || data.isReadOnly) return;
           setIsSharing(true);
-          const snapshot = {
-            title: PROFILE_TABS.find(t => t.id === sharingModule)?.label || 'Profil Özeti',
-            summary: 'Profil içeriği paylaşımı',
-            metrics: {},
-          };
+          const snapshot = buildProfileShareSnapshot(sharingModule, data);
           for (const id of ids) {
             await shareModule(id, sharingModule, snapshot, message);
           }

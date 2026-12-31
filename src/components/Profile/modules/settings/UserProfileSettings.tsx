@@ -2,9 +2,13 @@ import React, { ChangeEvent, useState } from 'react';
 import { useProfileSettings } from '../../hooks/useProfileSettings';
 import type { UserProfileSettingsProps } from '../../types';
 
-export const UserProfileSettings: React.FC<UserProfileSettingsProps> = ({ data: _data }) => {
+const isSafeHttpUrl = (value: string): boolean => /^https?:\/\//i.test(value.trim());
+
+export const UserProfileSettings: React.FC<UserProfileSettingsProps> = ({ data }) => {
     const { profileFields, setProfileFields, saveProfile, debouncedSave, isSaving, profileCompletion } = useProfileSettings();
     const [showAvatarInput, setShowAvatarInput] = useState(false);
+    const isPro = data.user?.subscriptionPlan === 'pro';
+    const safeAvatar = isSafeHttpUrl(profileFields.avatar) ? profileFields.avatar.trim() : '';
 
     const update = (field: string, value: string) => {
         setProfileFields((prev: typeof profileFields) => ({ ...prev, [field]: value }));
@@ -23,7 +27,7 @@ export const UserProfileSettings: React.FC<UserProfileSettingsProps> = ({ data: 
                     <div className="relative group cursor-pointer">
                         <div className="w-28 h-28 rounded-[2.5rem] p-1 bg-gradient-to-tr from-indigo-600 via-purple-500 to-pink-500 shadow-2xl transition-transform duration-500 group-hover:scale-105 group-hover:rotate-2">
                             <img
-                                src={profileFields.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(profileFields.name || 'U')}
+                                src={safeAvatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(profileFields.name || 'U')}
                                 className="w-full h-full rounded-[2.3rem] object-cover bg-white"
                                 alt="Avatar"
                             />
@@ -40,7 +44,9 @@ export const UserProfileSettings: React.FC<UserProfileSettingsProps> = ({ data: 
                     <div className="text-center md:text-left flex-1">
                         <div className="flex items-center justify-center md:justify-start gap-3 mb-2">
                             <h3 className="text-2xl font-black text-[var(--text-primary)] tracking-tight">{profileFields.name || 'İsimsiz Eğitmen'}</h3>
-                            <span className="px-3 py-1 bg-indigo-500 text-white text-[8px] font-black uppercase tracking-[0.2em] rounded-lg shadow-lg shadow-indigo-500/40">Premium Pro</span>
+                            <span className={`px-3 py-1 text-[8px] font-black uppercase tracking-[0.2em] rounded-lg shadow-lg ${isPro ? 'bg-indigo-500 text-white shadow-indigo-500/40' : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300 shadow-transparent'}`}>
+                                {isPro ? 'Pro' : 'Ücretsiz'}
+                            </span>
                         </div>
                         <div className="flex flex-wrap justify-center md:justify-start gap-2">
                             {profileFields.profession && (
@@ -78,6 +84,9 @@ export const UserProfileSettings: React.FC<UserProfileSettingsProps> = ({ data: 
                         placeholder="https://..."
                         className="w-full px-4 py-3 bg-white dark:bg-black/30 border border-indigo-200 dark:border-indigo-500/20 rounded-xl focus:outline-none focus:ring-4 focus:ring-indigo-500/10 text-sm font-bold shadow-inner"
                     />
+                    {profileFields.avatar && !isSafeHttpUrl(profileFields.avatar) && (
+                        <p className="mt-2 text-[10px] font-bold text-rose-500">Avatar bağlantısı http:// veya https:// ile başlamalıdır; aksi halde varsayılan avatar gösterilir.</p>
+                    )}
                 </div>
             )}
 
@@ -126,20 +135,25 @@ const FormField: React.FC<{
     value: string;
     onChange: (value: string) => void;
     type?: string;
-    accentColor?: string;
-}> = ({ icon, label, value, onChange, type = 'text', accentColor = 'indigo' }) => (
-    <div className="space-y-2">
-        <label className="block text-[10px] font-black text-zinc-400 uppercase tracking-widest ml-1">{label}</label>
-        <div className="relative group">
-            <div className={`absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-zinc-400 group-focus-within:text-${accentColor}-500 transition-colors`}>
-                <i className={`fa-solid ${icon} text-xs`} />
+    accentColor?: 'indigo' | 'emerald';
+}> = ({ icon, label, value, onChange, type = 'text', accentColor = 'indigo' }) => {
+    const accent = accentColor === 'emerald'
+        ? { icon: 'group-focus-within:text-emerald-500', ring: 'focus:ring-emerald-500/10' }
+        : { icon: 'group-focus-within:text-indigo-500', ring: 'focus:ring-indigo-500/10' };
+    return (
+        <div className="space-y-2">
+            <label className="block text-[10px] font-black text-zinc-400 uppercase tracking-widest ml-1">{label}</label>
+            <div className="relative group">
+                <div className={`absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-zinc-400 ${accent.icon} transition-colors`}>
+                    <i className={`fa-solid ${icon} text-xs`} />
+                </div>
+                <input
+                    type={type}
+                    value={value}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
+                    className={`w-full pl-11 pr-4 py-3.5 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-2xl focus:outline-none focus:ring-4 ${accent.ring} font-bold transition-all text-sm`}
+                />
             </div>
-            <input
-                type={type}
-                value={value}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
-                className={`w-full pl-11 pr-4 py-3.5 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-2xl focus:outline-none focus:ring-4 focus:ring-${accentColor}-500/10 font-bold transition-all text-sm`}
-            />
         </div>
-    </div>
-);
+    );
+};

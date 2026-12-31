@@ -21,7 +21,7 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
   onTabChange,
   onShare,
 }) => {
-  const { stats, performanceTrends, worksheets, assessments, loading } = data;
+  const { stats, performanceTrends, worksheets, assessments, loading, isReadOnly } = data;
   const { notes, addNote: fsAddNote, editNote: fsEditNote, deleteNote: fsDeleteNote } = useFirestoreNotes('overview');
   const [newNote, setNewNote] = useState('');
   const [editingNoteIdx, setEditingNoteIdx] = useState<number | null>(null);
@@ -71,7 +71,7 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
   return (
     <div className="space-y-6">
       {/* Share Button */}
-      {onShare && (
+      {onShare && !isReadOnly && (
         <div className="flex justify-end">
           <button onClick={onShare} className="flex items-center gap-2 px-4 py-2 bg-[var(--bg-paper)] border border-[var(--border-color)] rounded-xl text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--accent-color)] hover:border-[var(--accent-color)]/30 transition-all">
             <i className="fa-solid fa-share-nodes" /> Paylaş
@@ -208,7 +208,8 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
         )}
       </BentoCard>
 
-      {/* Notlar Widget */}
+      {/* Notlar Widget — salt-okunur profilde notlar gösterilmez/yazılmaz */}
+      {!isReadOnly && (
       <BentoCard title="Özel Notlarım" icon="fa-note-sticky" iconColor="bg-amber-50 dark:bg-amber-900/20 text-amber-500">
         <div className="space-y-3">
           {notes.map((note, idx) => (
@@ -258,6 +259,7 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
           </div>
         </div>
       </BentoCard>
+      )}
     </div>
   );
 };

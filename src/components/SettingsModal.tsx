@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { UiSettings, AppTheme } from '../types';
+import { useAuthStore } from '../store/useAuthStore';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { themeIntelligence, ThemeRecommendation } from '../services/themeIntelligence';
 
@@ -109,24 +110,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [themeRecommendation, setThemeRecommendation] = useState<ThemeRecommendation | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const prefersReducedMotion = useReducedMotion();
+  const { user } = useAuthStore();
   const modalRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  // Theme Intelligence
+  // Theme Intelligence — kullanıcıya özgü yerel veri kullanılır; anonim ortak anahtar yok.
   useEffect(() => {
-    if (isOpen) {
-      themeIntelligence
-        .recommendTheme('system')
-        .then((rec) => {
-          if (rec && rec.theme !== theme && rec.confidence >= 0.6) {
-            setThemeRecommendation(rec);
-          } else {
-            setThemeRecommendation(null);
-          }
-        })
-        .catch(() => {});
+    if (!isOpen || !user?.id) {
+      setThemeRecommendation(null);
+      return;
     }
-  }, [isOpen, theme]);
+    themeIntelligence
+      .recommendTheme(user.id)
+      .then((rec) => {
+        if (rec && rec.theme !== theme && rec.confidence >= 0.6) {
+          setThemeRecommendation(rec);
+        } else {
+          setThemeRecommendation(null);
+        }
+      })
+      .catch(() => {});
+  }, [isOpen, theme, user?.id]);
 
   // Focus trap & Escape
   useEffect(() => {
@@ -290,7 +294,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           style={{ fontSize: `${12 * uiSettings.fontSizeScale}px` }}
                         >
                           Görsel hiyerarşi ve doğru boşluklandırma, disleksi desteği alan çocukların{' '}
-                          <span className="text-[var(--accent-color)] font-bold">metinleri %35 daha hızlı</span> anlamlandırmasını sağlar.
+                          <span className="text-[var(--accent-color)] font-bold">okumayı kolaylaştırır</span>.
                         </p>
                       </div>
                     </motion.div>
@@ -320,7 +324,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <button
                         onClick={() => {
                           onUpdateTheme(themeRecommendation.theme);
-                          themeIntelligence.trackRecommendationAcceptance('system', themeRecommendation.theme, true);
+                          if (user?.id) themeIntelligence.trackRecommendationAcceptance(user.id, themeRecommendation.theme, true);
                           setThemeRecommendation(null);
                         }}
                         className="px-2 py-1 rounded-lg text-[10px] font-bold bg-[var(--accent-color)] text-white hover:opacity-90 transition-opacity"
@@ -329,7 +333,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </button>
                       <button
                         onClick={() => {
-                          themeIntelligence.trackRecommendationAcceptance('system', themeRecommendation.theme, false);
+                          if (user?.id) themeIntelligence.trackRecommendationAcceptance(user.id, themeRecommendation.theme, false);
                           setThemeRecommendation(null);
                         }}
                         className="px-2 py-1 rounded-lg text-[10px] font-bold text-[var(--text-muted)] hover:bg-[var(--bg-paper)] transition-colors"

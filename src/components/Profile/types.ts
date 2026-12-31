@@ -41,14 +41,6 @@ export interface BentoCardProps {
     compact?: boolean;
 }
 
-export interface ToggleSwitchProps {
-    enabled: boolean;
-    onChange: (value: boolean) => void;
-    size?: 'sm' | 'md' | 'lg';
-    color?: string;
-    disabled?: boolean;
-}
-
 export interface StatCardProps {
     value: string | number;
     label: string;

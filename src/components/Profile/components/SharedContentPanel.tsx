@@ -322,6 +322,7 @@ export const SharedContentPanel: React.FC<SharedContentPanelProps> = ({
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
+                          if (!window.confirm('Bu paylaşımı kaldırılsın mı?')) return;
                           onRemoveShare(item.id, item.type);
                         }}
                         className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-900/40 flex items-center justify-center transition-all cursor-pointer"

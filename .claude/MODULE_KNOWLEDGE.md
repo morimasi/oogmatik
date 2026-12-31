@@ -523,10 +523,12 @@ KVKK Madde 6 sınırları içinde çalışır.
 - `index.tsx` — orkestratör: 7 sekme (Özet, Öğrenciler, Analiz, Planlar, Raporlar,
   Benimle Paylaşılanlar, Ayarlar), RBAC sekme filtresi, paylaşım modalı. `data.isReadOnly`
   doğruysa yalnızca salt-okunur bilgi ekranı render edilir; hiçbir modül yazma yüzeyi açılmaz.
+  Salt-okunur modda paylaşım düğmesi, notlar widget'ı ve ayarlar sekmesi kapalıdır.
 - `hooks/useProfileData.ts` — öğrenci/çalışma/değerlendirme/müfredat verisini toplar.
 - `hooks/useProfileSettings.ts` + `modules/settings/ProfileSettingsProvider.tsx` — ayar
   state'inin TEK sahibi. Sağlayıcı `SettingsModule` düzeyinde kurulur; kategori değişimi
   state'i sıfırlamaz. 2 saniyelik debounce, unmount sırasında `flushPendingSave` ile kaydedilir.
+  Debounce zamanlayıcısı güncel alanları ref üzerinden kaydeder (stale closure yok).
 - `modules/settings/` — `UserProfileSettings` (kimlik), `AppearanceSettings` (tema için tek
   kaynak: genel `SettingsModal`), `SecuritySettings` (şifre, KVKK JSON dışa aktarma, hesap silme).
 - `components/sharedStudio/` — Paylaşım Stüdyosu yardımcıları: `sharedStudioUtils.ts` (birleşik
@@ -535,10 +537,21 @@ KVKK Madde 6 sınırları içinde çalışır.
 - `hooks/useSharedContentHub.ts` — gelen paylaşımların TEK gerçek zamanlı aboneliği
   (`shared_profile_content`) + materyal/değerlendirme paylaşımları; okundu ve kaldırma işlemleri.
   Okundu durumu: modül paylaşımında Firestore `readAt`; materyal/değerlendirmede kullanıcı
-  bazlı localStorage anahtarı (`bdmind_shared_read_{uid}`). Kaldırma başarısızsa `false` döner.
+  bazlı localStorage anahtarı (`bdmind_shared_read_{uid}`) ve `sharedReadState` yardımcıları.
+  `markAsRead`/`markAllAsRead` materyal ve değerlendirmeler için de çalışır. Kaldırma başarısızsa `false` döner.
 - `utils/profileUtils.ts` — filtreler, dışa aktarma izin listesi (`buildProfileExport`),
   HTML kaçışlı PDF üreticisi (`buildAssessmentPdfHtml`), JSON indirme,
   rapor notu için tek yazımlı `upsertPrefixedNote`.
+- `utils/profileAccess.ts` — salt-okunur sekmeleri sınırlar (`resolveAllowedTabs`),
+  kayıtlı yetkisiz sekmeyi Özet'e düşürür (`resolveInitialTab`), paylaşım snapshot'ını
+  toplu metriklerden üretir (`buildProfileShareSnapshot`).
+- `ProfileHeader` — rol rozeti rol bazlı etiket kullanır; hesap durumu `user.status`
+  değerinden üretilir (aktif / onay bekliyor / askıya alındı).
+- `UserProfileSettings` — plan rozeti gerçek `subscriptionPlan` değerinden üretilir
+  (Pro / Ücretsiz); avatar URL yalnızca http(s) bağlantısıysa kullanılır; form alanları
+  statik Tailwind sınıfları kullanır.
+- `SettingsModal` — canlı önizlemede kanıtsız sayısal iddia kullanmaz; tema önerisi
+  kullanıcıya özgü yerel veriden üretilir.
 - Silme işlemleri onay ister: değerlendirme kaydı, plan hedefi ve paylaşım kaldırma.
   Rapor notu `savePrefixedNote` ile tek Firestore yazımında güncellenir.
 
@@ -564,8 +577,9 @@ Hata aşaması (`stage: 'data' | 'auth'`) hata bağlamında raporlanır.
 
 **Test**: `tests/profileModules.smoke.test.ts`, `tests/profileShareUtils.test.ts`,
 `tests/profileSmartGoals.test.ts`, `tests/ProfileAppearanceSettings.test.tsx`,
-`tests/useProfileData.test.tsx`, `tests/useProfileSettings.test.tsx`,
-`tests/useProfileShare.test.tsx`, `tests/profileFirestoreRules.test.ts` (emülatör varsa çalışır,
+`tests/profileAccess.test.ts`, `tests/useProfileData.test.tsx`,
+`tests/useProfileSettings.test.tsx`, `tests/useProfileShare.test.tsx`,
+`tests/useSharedContentHub.test.tsx`, `tests/profileFirestoreRules.test.ts` (emülatör varsa çalışır,
 yoksa atlanır).
 
 ---

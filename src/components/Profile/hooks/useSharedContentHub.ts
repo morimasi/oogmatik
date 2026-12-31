@@ -6,6 +6,13 @@ import { assessmentService } from '../../../services/assessmentService';
 import { SavedWorksheet, SavedAssessment } from '../../../types';
 import { useToastStore } from '../../../store/useToastStore';
 import { logError } from '../../../utils/logger';
+import {
+  isSharedRead,
+  loadSharedReadState,
+  saveSharedReadState,
+  sharedReadEntryKey,
+  withSharedRead,
+} from '../../sharedStudio/sharedReadState';
 
 export interface UnifiedSharedItem {
   id: string;
@@ -26,13 +33,18 @@ export interface UnifiedSharedItem {
 export const useSharedContentHub = () => {
   const { user } = useAuthStore();
   const { info, success, error: toastError } = useToastStore();
-  
+
   const [moduleItems, setModuleItems] = useState<SharedContent[]>([]);
   const [sentItems, setSentItems] = useState<SharedContent[]>([]);
   const [worksheets, setWorksheets] = useState<SavedWorksheet[]>([]);
   const [assessments, setAssessments] = useState<SavedAssessment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [readState, setReadState] = useState<Record<string, string>>(() => loadSharedReadState(user?.id));
   const prevUnreadCountRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setReadState(loadSharedReadState(user?.id));
+  }, [user?.id]);
 
   // 1. Modül Paylaşımları (Realtime onSnapshot)
   useEffect(() => {
@@ -44,7 +56,7 @@ export const useSharedContentHub = () => {
 
     const unsub = profileShareService.subscribeToSharedWithMe(user.id, (items) => {
       setModuleItems(items);
-      
+
       const unreadCount = items.filter(i => !i.readAt).length;
       if (prevUnreadCountRef.current !== null && unreadCount > prevUnreadCountRef.current) {
         const newest = items.find(i => !i.readAt);
@@ -86,7 +98,7 @@ export const useSharedContentHub = () => {
   const unifiedItems: UnifiedSharedItem[] = [
     // Modül Paylaşımları
     ...moduleItems.map((m): UnifiedSharedItem => ({
-      id: m.id || `mod_${Math.random()}`,
+      id: m.id || `mod_${m.ownerId}_${m.moduleType}_${m.createdAt}`,
       type: 'module',
       title: m.moduleType === 'analysis' ? 'Bilişsel Analiz Raporu' :
              m.moduleType === 'reports' ? 'Özel Eğitim Raporu' :
@@ -103,7 +115,7 @@ export const useSharedContentHub = () => {
       contentId: m.contentId,
     })),
 
-    // Materyal Paylaşımları (Worksheets)
+    // Materyal Paylaşımları (Worksheets) — okundu durumu kullanıcı bazlı localStorage'da
     ...worksheets.map((w): UnifiedSharedItem => {
       const isFascicle = w.category?.id === 'fascicle' || w.name?.toLowerCase().includes('fasikül');
       return {
@@ -114,7 +126,7 @@ export const useSharedContentHub = () => {
         senderName: w.sharedByName || 'Öğretmen',
         senderId: w.sharedBy,
         createdAt: w.createdAt,
-        readAt: new Date().toISOString(), // Materyaller varsayılan okundu
+        readAt: readState[sharedReadEntryKey('worksheet', w.id)],
         permission: 'view',
         originalItem: w,
       };
@@ -129,7 +141,7 @@ export const useSharedContentHub = () => {
       senderName: a.sharedByName || 'Uzman',
       senderId: a.sharedBy,
       createdAt: a.createdAt,
-      readAt: new Date().toISOString(),
+      readAt: readState[sharedReadEntryKey('assessment', a.id)],
       permission: 'view',
       originalItem: a,
       contentId: a.id,
@@ -138,21 +150,47 @@ export const useSharedContentHub = () => {
 
   const unreadCount = unifiedItems.filter(i => !i.readAt).length;
 
+  const markLocalRead = useCallback((type: 'worksheet' | 'assessment', id: string) => {
+    if (!user?.id) return;
+    setReadState(prev => {
+      if (isSharedRead(prev, type, id)) return prev;
+      const next = withSharedRead(prev, type, id, new Date().toISOString());
+      saveSharedReadState(user.id, next);
+      return next;
+    });
+  }, [user?.id]);
+
   const markAsRead = useCallback(async (id: string, type: UnifiedSharedItem['type']) => {
     if (type === 'module') {
       await profileShareService.markAsRead(id);
       setModuleItems(prev => prev.map(m => m.id === id ? { ...m, readAt: new Date().toISOString() } : m));
+    } else {
+      markLocalRead(type, id);
     }
-  }, []);
+  }, [markLocalRead]);
 
   const markAllAsRead = useCallback(async () => {
-    const unreadModules = moduleItems.filter(m => !m.readAt && m.id);
-    if (unreadModules.length === 0) return;
-    await Promise.all(unreadModules.map(m => profileShareService.markAsRead(m.id!)));
     const now = new Date().toISOString();
-    setModuleItems(prev => prev.map(m => m.readAt ? m : { ...m, readAt: now }));
+    const unreadModules = moduleItems.filter(m => !m.readAt && m.id);
+    const unreadWorksheets = worksheets.filter(w => !isSharedRead(readState, 'worksheet', w.id));
+    const unreadAssessments = assessments.filter(a => !isSharedRead(readState, 'assessment', a.id));
+    if (unreadModules.length === 0 && unreadWorksheets.length === 0 && unreadAssessments.length === 0) return;
+
+    await Promise.all(unreadModules.map(m => profileShareService.markAsRead(m.id!)));
+    if (unreadModules.length > 0) {
+      setModuleItems(prev => prev.map(m => m.readAt ? m : { ...m, readAt: now }));
+    }
+    if (user?.id && (unreadWorksheets.length > 0 || unreadAssessments.length > 0)) {
+      setReadState(prev => {
+        let next = prev;
+        for (const w of unreadWorksheets) next = withSharedRead(next, 'worksheet', w.id, now);
+        for (const a of unreadAssessments) next = withSharedRead(next, 'assessment', a.id, now);
+        saveSharedReadState(user.id, next);
+        return next;
+      });
+    }
     success('Tüm okunmamış paylaşımlar okundu olarak işaretlendi.');
-  }, [moduleItems, success]);
+  }, [moduleItems, worksheets, assessments, readState, user?.id, success]);
 
   const removeShare = useCallback(async (id: string, type: UnifiedSharedItem['type']): Promise<boolean> => {
     if (type === 'module') {

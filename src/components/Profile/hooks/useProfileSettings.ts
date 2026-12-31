@@ -55,13 +55,15 @@ export const useProfileSettingsState = () => {
     const saveProfileRef = useRef(saveProfile);
     saveProfileRef.current = saveProfile;
 
+    // Ref üzerinden çağrılır: debounce zamanlayıcısı eski render kapanışını
+    // kullansa bile son tuş vuruşunu içeren güncel alanlar kaydedilir.
     const flushPendingSave = useCallback(async () => {
         if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
         if (!hasPendingSaveRef.current) return;
         hasPendingSaveRef.current = false;
-        await saveProfile();
-    }, [saveProfile]);
+        await saveProfileRef.current();
+    }, []);
 
     // Debounced auto-save (2 saniye)
     const debouncedSave = useCallback(() => {

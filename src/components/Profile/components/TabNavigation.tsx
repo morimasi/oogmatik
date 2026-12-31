@@ -17,9 +17,11 @@ export const TabNavigation: React.FC<TabNavigationProps> = ({
   unreadCount = 0,
 }) => {
   return (
-    <div className="flex gap-1 p-1 bg-[var(--bg-secondary)] rounded-2xl">
+    <div role="tablist" className="flex gap-1 p-1 bg-[var(--bg-secondary)] rounded-2xl">
       {allowedTabs.map((tab) => (
         <button
+          role="tab"
+          aria-selected={activeTab === tab.id}
           key={tab.id}
           onClick={() => onTabChange(tab.id)}
           className={`flex-1 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 flex items-center justify-center gap-2 ${

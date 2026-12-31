@@ -1,6 +1,23 @@
 import React from 'react';
 import { User } from '../../../types';
 
+const ROLE_LABELS: Record<User['role'], string> = {
+  superadmin: 'Süper Yönetici',
+  admin: 'Yönetici',
+  teacher: 'Eğitmen',
+  student: 'Öğrenci',
+  parent: 'Veli',
+  editor: 'Editör',
+  guest: 'Misafir',
+  user: 'Kullanıcı',
+};
+
+const STATUS_META: Record<User['status'], { label: string; dot: string; text: string }> = {
+  active: { label: 'Aktif', dot: 'bg-emerald-500', text: 'text-emerald-500' },
+  pending: { label: 'Onay Bekliyor', dot: 'bg-amber-500', text: 'text-amber-500' },
+  suspended: { label: 'Askıya Alındı', dot: 'bg-rose-500', text: 'text-rose-500' },
+};
+
 interface ProfileHeaderProps {
   user: User | null;
   isReadOnly: boolean;
@@ -12,6 +29,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   isReadOnly,
   onBack,
 }) => {
+  const roleLabel = user ? (ROLE_LABELS[user.role] ?? 'Kullanıcı') : 'Kullanıcı';
+  const status = STATUS_META[user?.status ?? 'pending'] ?? STATUS_META.pending;
+
   return (
     <div className="relative overflow-hidden bg-[var(--bg-paper)] border-b border-[var(--border-color)]">
       {/* Premium Background Decor */}
@@ -44,7 +64,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                   )}
                 </div>
               </div>
-              <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-emerald-500 border-4 border-[var(--bg-paper)] rounded-full shadow-lg"></div>
+              <div className={`absolute -bottom-1 -right-1 w-6 h-6 ${status.dot} border-4 border-[var(--bg-paper)] rounded-full shadow-lg`}></div>
             </div>
 
             <div className="space-y-1">
@@ -53,7 +73,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                   {user?.name || 'bdmind Kullanıcısı'}
                 </h1>
                 <span className="px-3 py-1 bg-[var(--accent-muted)] text-[var(--accent-color)] text-[10px] font-black uppercase tracking-widest rounded-lg border border-[var(--accent-color)]/20">
-                  {user?.role === 'admin' ? 'Yönetici' : 'Eğitmen'}
+                  {roleLabel}
                 </span>
               </div>
               <div className="flex items-center gap-4 text-sm font-bold text-[var(--text-muted)]">
@@ -75,7 +95,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         <div className="hidden md:flex items-center gap-3">
           <div className="text-right mr-4">
             <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Hesap Durumu</p>
-            <p className="text-xs font-bold text-emerald-500 uppercase tracking-wider">Aktif & Güvenli</p>
+            <p className={`text-xs font-bold uppercase tracking-wider ${status.text}`}>{status.label}</p>
           </div>
           {isReadOnly && (
             <div className="px-5 py-2 bg-amber-500/10 text-amber-600 text-[10px] font-black uppercase tracking-widest rounded-xl border border-amber-500/20">
