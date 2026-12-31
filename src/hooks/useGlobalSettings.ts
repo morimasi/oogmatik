@@ -13,6 +13,7 @@ const DARK_THEMES: AppTheme[] = [
     'slate-pro',
     'midnight',
     'graphite',
+    'anthracite-pro',
 ];
 
 const isDarkTheme = (t: AppTheme): boolean =>

@@ -58,6 +58,7 @@ export const THEME_GROUPS: { label: string; themes: ThemeEntry[] }[] = [
       { id: 'slate-pro', name: 'Slate Pro', color: '#1E293B', accent: '#6366F1', desc: 'Kurumsal', premium: true },
       { id: 'midnight', name: 'Midnight', color: '#0B1120', accent: '#22D3EE', desc: 'Gece', premium: true },
       { id: 'graphite', name: 'Graphite', color: '#18181B', accent: '#A78BFA', desc: 'Nötr', premium: true },
+      { id: 'anthracite-pro', name: 'Anthracite Pro', color: '#0C0D12', accent: '#6366F1', desc: 'Modern Prof', premium: true },
     ],
   },
   {
@@ -209,7 +210,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       readingRuler: false,
       autoOsSettings: true,
     });
-    onUpdateTheme('anthracite');
+    onUpdateTheme('anthracite-pro');
   }, [onUpdateUiSettings, onUpdateTheme]);
 
   const updateSetting = useCallback(

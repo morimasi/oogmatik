@@ -45,10 +45,7 @@ export interface SingleWorksheetData extends BaseActivityData {
     cols?: number;
     gap?: number;
     blocks: WorksheetBlock[];
-    /**
-     * Ayna katman: bloklar özel şablonun ham alanlarından türetilir ve sayfa
-     * yine şablonla çizilir. Tasarımcı düzenlemeleri ham alanlara yazılır.
-     */
+    /** Ayna katman: bloklar özel şablonun ham alanlarından türetilir ve sayfa yine şablonla çizilir. Tasarımcı düzenlemeleri ham alanlara yazılır. */
     legacyMirror?: boolean;
   };
   metadata?: Record<string, unknown>;
@@ -123,15 +120,15 @@ export interface GeneratorOptions {
   hintLevel?: 'low' | 'medium' | 'high' | 'none';
   textLength?: 'kısa' | 'orta' | 'uzun';
   questionStyle?:
-  | 'test_and_open'
-  | 'only_test'
-  | 'only_open_ended'
-  | 'mixed'
-  | '5n1k'
-  | 'detail'
-  | 'inference'
-  | 'true_false'
-  | 'open_ended';
+    | 'test_and_open'
+    | 'only_test'
+    | 'only_open_ended'
+    | 'mixed'
+    | '5n1k'
+    | 'detail'
+    | 'inference'
+    | 'true_false'
+    | 'open_ended';
   generationMode?: 'fast' | 'ai';
   premiumMode?: boolean;
   syllableColoring?: boolean;
@@ -170,7 +167,6 @@ export interface GeneratorOptions {
   includeMultiStep?: boolean;
   includeModular?: boolean;
   includeDigitClue?: boolean;
-  layoutStyle?: 'ipucu-liste' | 'matris' | 'kartezyen';
   // Yeni Aktiviteler - Meyveli Toplama
   fruitTypes?: string[];
   maxSum?: number;
@@ -249,7 +245,6 @@ export interface GeneratorOptions {
   showProgress?: boolean;
   lineHeight?: 'tight' | 'normal' | 'relaxed';
   columnLayout?: 'single' | 'two-column' | '2-col' | '3-col' | '4-col';
-  maxParagraphsPerPage?: number;
 
   // Resim Yorumlama Analiz
   itemCountVisual?: number;
@@ -277,12 +272,6 @@ export interface GeneratorOptions {
   marginSize?: 'narrow' | 'normal' | 'wide';
   showBorders?: boolean;
   colorTheme?: 'classic' | 'blue' | 'green' | 'purple' | 'amber';
-  isPreschoolMode?: boolean;
-  usePictures?: boolean;
-  largeButtons?: boolean;
-  simpleWords?: boolean;
-  isElementaryMode?: boolean;
-  vocabularySupport?: boolean;
 
   // Ek aktivite config özellikleri
   selectedCategories?: string[];
@@ -378,7 +367,8 @@ export type AppTheme =
   | 'slate-pro'
   | 'midnight'
   | 'graphite'
-  | 'pearl';
+  | 'pearl'
+  | 'anthracite-pro';
 
 export interface HistoryItem {
   id: string;
@@ -567,8 +557,6 @@ export interface FeedbackItem {
   attachments?: string[];
 }
 
-
-
 export interface AssessmentProfile {
   studentName: string;
   age: number;
@@ -616,7 +604,6 @@ export interface CurriculumDay {
   isCompleted: boolean;
   notes?: string;
   kazanimKod?: string;
-  theme?: string;
   date?: string;
 }
 
@@ -688,30 +675,19 @@ export type OCRDetectedType =
   | 'OTHER';
 
 export interface OCRBlueprintComponentRequirements {
-  /** Grafik, şekil veya geometrik çizim gerekiyor mu? */
   requiresGraphic: boolean;
-  /** Tablo veya ızgara yapısı gerekiyor mu? */
   requiresTable: boolean;
-  /** Cevap kutuları veya yazma alanları gerekiyor mu? */
   requiresAnswerBoxes: boolean;
-  /** Kelime bankası kutusu gerekiyor mu? */
   requiresWordBank: boolean;
-  /** Eşleştirme sütunları gerekiyor mu? */
   requiresMatchingColumns: boolean;
-  /** Çoktan seçmeli format (A/B/C/D) gerekiyor mu? */
   requiresMultipleChoice: boolean;
 }
 
 export interface OCRBlueprintDensityHints {
-  /** Sayfanın doluluk oranı 0-100 */
   densityScore: number;
-  /** Tahmini font boyutu (pt) */
   estimatedFontSize: number;
-  /** Tahmini satır aralığı katsayısı */
   estimatedLineHeight: number;
-  /** Önerilen sütun sayısı (1-3) */
   recommendedColumns: number;
-  /** A4'ü doldurmak için minimum madde/soru sayısı */
   recommendedItemCount: number;
 }
 
@@ -729,9 +705,7 @@ export interface OCRBlueprint {
     aciklama: string;
     veri?: Array<{ etiket: string; deger?: number; birim?: string }>;
   }>;
-  /** Hangi UI bileşenlerinin gerektiğini belirtir (analiz sırasında otomatik çıkarılır) */
   componentRequirements?: OCRBlueprintComponentRequirements;
-  /** Sayfa yoğunluk analizi (A4 doluluk optimizasyonu için) */
   densityHints?: OCRBlueprintDensityHints;
 }
 
@@ -770,14 +744,13 @@ export interface VariantContext {
   estimatedCompletionMinutes: number;
 }
 
-
 export interface VariantGenerationConfig {
   baseActivity: SingleWorksheetData;
   variantCount: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   difficultyProgression: 'static' | 'gradual' | 'adaptive';
   progressionRate: number; // 0.10 - 0.15 (her varyant için zorluk artış oranı)
 
-  // Disleksi/ADHD güvenlik
+  // Disleksi/ADHD güvenliği
   avoidConfusableDigits: boolean; // 6/9, 2/5, 3/8 gibi karıştırılabilir rakamları kullanma
   maxCognitiveSteps: number; // ADHD için maksimum adım sayısı
   estimatedCompletionMinutes: number; // Tahmini tamamlanma süresi

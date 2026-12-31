@@ -951,3 +951,39 @@ input[type="radio"] {
     break-before: page !important;
   }
 }
+
+
+/* ----------------------------------------------------------------
+ * ANTHRACITE PRO — Modern Professional (Premium Dark)
+ * ---------------------------------------------------------------- */
+:root.theme-anthracite-pro {
+  --accent-h: 234;
+  --accent-s: 85%;
+  --accent-l: 60%;
+  --accent-color: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
+  --accent-hover: hsl(var(--accent-h), 80%, 50%);
+  --accent-muted: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.1);
+
+  --bg-primary-rgb: 12, 13, 18;
+  --bg-secondary-rgb: 8, 8, 12;
+  --bg-paper-rgb: 18, 20, 28;
+  --bg-inset-rgb: 2, 4, 10;
+
+  --bg-primary: rgb(var(--bg-primary-rgb));
+  --bg-secondary: rgb(var(--bg-secondary-rgb));
+  --bg-paper: rgb(var(--bg-paper-rgb));
+  --bg-inset: rgb(var(--bg-inset-rgb));
+
+  --surface-glass: rgba(255, 255, 255, 0.04);
+  --surface-glass-blur: 20px;
+  --surface-elevated: rgba(255, 255, 255, 0.06);
+
+  --text-primary: #e8eaed;
+  --text-secondary: #a0a5b8;
+  --text-muted: #6b7080;
+  --border-color: rgba(255, 255, 255, 0.06);
+
+  --shadow-premium: 0 10px 30px -5px rgba(0, 0, 0, 0.5), 0 4px 10px -4px rgba(0, 0, 0, 0.3);
+  --bg-viewport: rgb(6, 8, 12);
+  --bg-viewport-dot: rgba(255, 255, 255, 0.02);
+}
