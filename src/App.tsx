@@ -142,6 +142,7 @@ import { useStudentStore } from './store/useStudentStore';
 
 import { logInfo, logError, logWarn } from './utils/logger.js';
 import { worksheetService } from './services/worksheetService';
+import { authService } from './services/authService';
 import { ConnectPanel } from './components/Student/modules/ConnectPanel';
 import { LoadingSpinner as LoadingPlaceholder } from './components/shared/LoadingSpinner';
 
@@ -178,6 +179,14 @@ const AppContent = () => {
     return () => unsubscribeStudents();
   }, [authStore.user, studentStore.fetchStudents]);
   const { user } = authStore;
+
+  // Kullanıcıya özgü görünüm ayarlarını oturum açıldığında yükle.
+  useEffect(() => {
+    const u = authStore.user;
+    if (!u) return;
+    if (u.theme) setTheme(u.theme);
+    if (u.uiSettings) updateUiSettings(u.uiSettings);
+  }, [authStore.user?.id]);
   const { activeStudent, setActiveStudent, students } = studentStore;
 
   const {
@@ -219,6 +228,22 @@ const AppContent = () => {
     showConnect,
     setShowConnect
   } = useUIStore();
+
+  const handleUpdateUiSettings = (s: UiSettings) => {
+    updateUiSettings(s);
+    const uid = authStore.user?.id;
+    if (uid) {
+      authService.updateProfile(uid, { uiSettings: s }).catch(() => {});
+    }
+  };
+
+  const handleUpdateTheme = (t: AppTheme) => {
+    setTheme(t);
+    const uid = authStore.user?.id;
+    if (uid) {
+      authService.updateProfile(uid, { theme: t }).catch(() => {});
+    }
+  };
 
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
   const [openModal, setOpenModal] = useState(null as ModalType | null);
@@ -708,8 +733,8 @@ const AppContent = () => {
                         onLoadSaved={loadSavedWorksheet}
                         theme={theme}
                         uiSettings={uiSettings}
-                        onUpdateTheme={(t: AppTheme) => setTheme(t)}
-                        onUpdateUiSettings={(s: UiSettings) => updateUiSettings(s)}
+                        onUpdateTheme={handleUpdateTheme}
+                        onUpdateUiSettings={handleUpdateUiSettings}
                         onOpenSettingsModal={() => setOpenModal('settings')}
                         onNavigateToCurriculum={() => navigateTo('curriculum')}
                       />
@@ -832,9 +857,9 @@ const AppContent = () => {
         isOpen={openModal === 'settings'}
         onClose={() => setOpenModal(null)}
         uiSettings={uiSettings}
-        onUpdateUiSettings={(s: UiSettings) => updateUiSettings(s)}
+        onUpdateUiSettings={handleUpdateUiSettings}
         theme={theme}
-        onUpdateTheme={(t: AppTheme) => setTheme(t)}
+        onUpdateTheme={handleUpdateTheme}
       />
       <DeveloperModal isOpen={openModal === 'developer'} onClose={() => setOpenModal(null)} />
       <AssessmentReportViewer

@@ -11,7 +11,7 @@ import {
 } from "firebase/auth";
 import type { UserCredential } from "firebase/auth";
 import * as firestore from "firebase/firestore";
-import { User, UserRole, UserStatus } from '../types.js';
+import { User, UserRole, UserStatus, AppTheme, UiSettings } from '../types.js';
 
 import { logInfo, logError, logWarn } from '../utils/logger.js';
 import { activityLogService } from './activityLogService';
@@ -43,6 +43,8 @@ const mapDbUserToAppUser = (docData: Record<string, unknown>, uid: string, email
         institution: (d.institution as string) || '',
         phone: (d.phone as string) || '',
         bio: (d.bio as string) || '',
+        theme: (d.theme as AppTheme) || undefined,
+        uiSettings: (d.uiSettings as UiSettings) || undefined,
     };
 };
 
@@ -327,6 +329,8 @@ export const authService = {
         if (updates.phone !== undefined) dbUpdates.phone = updates.phone;
         if (updates.bio !== undefined) dbUpdates.bio = updates.bio;
         if (updates.subscriptionPlan) dbUpdates.subscriptionPlan = updates.subscriptionPlan;
+        if (updates.theme !== undefined) dbUpdates.theme = updates.theme;
+        if (updates.uiSettings !== undefined) dbUpdates.uiSettings = updates.uiSettings;
 
         await updateDoc(userDocRef, dbUpdates as Record<string, unknown>);
 

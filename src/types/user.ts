@@ -1,3 +1,5 @@
+import type { AppTheme, UiSettings } from './core';
+
 export type UserRole = 'superadmin' | 'admin' | 'teacher' | 'student' | 'editor' | 'parent' | 'guest' | 'user';
 export type UserRoleType = UserRole | 'student' | 'parent' | 'guest' | 'editor' | 'user';
 export type UserStatus = 'active' | 'suspended' | 'pending';
@@ -24,4 +26,6 @@ export interface User {
   institution?: string;
   phone?: string;
   bio?: string;
+  theme?: AppTheme;
+  uiSettings?: UiSettings;
 }
