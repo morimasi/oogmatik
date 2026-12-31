@@ -675,3 +675,25 @@
     }
   }
 }
+
+/* Color blindness filters */
+.colorblind-protanopia { filter: saturate(0.85) hue-rotate(-25deg); }
+.colorblind-deuteranopia { filter: saturate(0.85) hue-rotate(25deg); }
+.colorblind-tritanopia { filter: saturate(0.85) hue-rotate(180deg); }
+.colorblind-achromatopsia { filter: grayscale(1); }
+.high-contrast { filter: contrast(1.35) saturate(1.1); }
+
+/* Reading ruler */
+.reading-ruler body::after {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--reading-ruler-y, 50vh);
+  height: 2.5rem;
+  transform: translateY(-50%);
+  background: rgba(250, 204, 21, 0.18);
+  pointer-events: none;
+  z-index: 9999;
+  mix-blend-mode: multiply;
+}

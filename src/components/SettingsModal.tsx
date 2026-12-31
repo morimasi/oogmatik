@@ -25,7 +25,27 @@ interface ThemeEntry {
   premium?: boolean;
 }
 
-const THEME_GROUPS: { label: string; themes: ThemeEntry[] }[] = [
+function hexToRgb(hex: string): [number, number, number] {
+  const h = hex.replace('#', '');
+  const n = parseInt(h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function relativeLuminance([r, g, b]: [number, number, number]): number {
+  const toLin = (v: number) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+}
+function contrastRatio(a: string, b: string): number {
+  const la = relativeLuminance(hexToRgb(a));
+  const lb = relativeLuminance(hexToRgb(b));
+  const l1 = Math.max(la, lb);
+  const l2 = Math.min(la, lb);
+  return (l1 + 0.05) / (l2 + 0.05);
+}
+
+export const THEME_GROUPS: { label: string; themes: ThemeEntry[] }[] = [
   {
     label: 'Karanlık',
     themes: [
@@ -115,6 +135,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [previewOpen, setPreviewOpen] = useState(false);
   const prefersReducedMotion = useReducedMotion();
   const { user } = useAuthStore();
+  const isAdmin = user?.role === 'admin' || user?.role === 'superadmin';
   const modalRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -184,6 +205,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       contrastLevel: 50,
       borderRadius: 'xl',
       animationLevel: 'full',
+      colorBlindnessMode: 'none',
+      readingRuler: false,
+      autoOsSettings: true,
     });
     onUpdateTheme('anthracite');
   }, [onUpdateUiSettings, onUpdateTheme]);
@@ -227,13 +251,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               <nav className="flex items-center gap-1" role="tablist" aria-label="Ayar sekmeleri">
-                {TABS.map((tab) => (
+                {TABS.map((tab, idx) => (
                   <button
                     key={tab.id}
                     role="tab"
                     aria-selected={activeTab === tab.id}
                     aria-controls={`panel-${tab.id}`}
                     onClick={() => setActiveTab(tab.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        setActiveTab(TABS[(idx + 1) % TABS.length].id);
+                      } else if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        setActiveTab(TABS[(idx - 1 + TABS.length) % TABS.length].id);
+                      }
+                    }}
                     className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold uppercase tracking-tight transition-all duration-200 flex items-center gap-1.5 ${
                       activeTab === tab.id
                         ? 'bg-[var(--accent-color)] text-white shadow-md'
@@ -382,6 +415,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             <span className="text-[9px] font-bold text-[var(--text-primary)] block text-center truncate leading-tight">
                               {t.name}
                             </span>
+                            {contrastRatio(t.color, t.accent) < 3 && (
+                              <span className="block text-[8px] text-amber-500 text-center" title="Düşük kontrast">⚠</span>
+                            )}
                           </button>
                         ))}
                       </div>
@@ -645,19 +681,158 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       className="w-full h-1 bg-[var(--bg-paper)] rounded-full appearance-none accent-[var(--accent-color)]"
                     />
                   </div>
+
+                  {/* Color blindness mode */}
+                  <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)]">
+                    <h4 className="font-bold text-[11px] uppercase text-[var(--text-primary)] mb-2">Renk Körlüğü Filtresi</h4>
+                    <div className="flex gap-1 flex-wrap">
+                      {(
+                        [
+                          { id: 'none', label: 'Yok' },
+                          { id: 'protanopia', label: 'Protanopi' },
+                          { id: 'deuteranopia', label: 'Deuteranopi' },
+                          { id: 'tritanopia', label: 'Tritanopi' },
+                          { id: 'achromatopsia', label: 'Akromatopsi' },
+                        ] as { id: NonNullable<UiSettings['colorBlindnessMode']>; label: string }[]
+                      ).map((m) => (
+                        <button
+                          key={m.id}
+                          onClick={() => updateSetting('colorBlindnessMode', m.id)}
+                          aria-pressed={uiSettings.colorBlindnessMode === m.id}
+                          className={`px-2 py-1 rounded-lg text-[9px] font-bold transition-all ${
+                            uiSettings.colorBlindnessMode === m.id
+                              ? 'bg-[var(--accent-color)] text-white'
+                              : 'bg-[var(--bg-paper)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Reading ruler */}
+                  <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] flex items-center justify-between">
+                    <div>
+                      <h4 className="font-bold text-[11px] uppercase text-[var(--text-primary)]">Okuma Cetveli</h4>
+                      <p className="text-[9px] text-[var(--text-muted)] mt-0.5">İmleci takip eden vurgu bandı</p>
+                    </div>
+                    <button
+                      role="switch"
+                      aria-checked={!!uiSettings.readingRuler}
+                      aria-label="Okuma cetveli"
+                      onClick={() => updateSetting('readingRuler', !uiSettings.readingRuler)}
+                      className={`w-10 h-6 rounded-full relative transition-colors ${
+                        uiSettings.readingRuler ? 'bg-[var(--accent-color)]' : 'bg-[var(--bg-paper)] border border-[var(--border-color)]'
+                      }`}
+                    >
+                      <div
+                        className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${
+                          uiSettings.readingRuler ? 'left-5' : 'left-1 shadow-sm'
+                        }`}
+                      ></div>
+                    </button>
+                  </div>
+
+                  {/* Auto OS settings */}
+                  <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] flex items-center justify-between">
+                    <div>
+                      <h4 className="font-bold text-[11px] uppercase text-[var(--text-primary)]">OS Tercihlerini Uygula</h4>
+                      <p className="text-[9px] text-[var(--text-muted)] mt-0.5">Hareket/kontrast tercihlerini otomatik uygula</p>
+                    </div>
+                    <button
+                      role="switch"
+                      aria-checked={!!uiSettings.autoOsSettings}
+                      aria-label="OS tercihlerini uygula"
+                      onClick={() => updateSetting('autoOsSettings', !uiSettings.autoOsSettings)}
+                      className={`w-10 h-6 rounded-full relative transition-colors ${
+                        uiSettings.autoOsSettings ? 'bg-[var(--accent-color)]' : 'bg-[var(--bg-paper)] border border-[var(--border-color)]'
+                      }`}
+                    >
+                      <div
+                        className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${
+                          uiSettings.autoOsSettings ? 'left-5' : 'left-1 shadow-sm'
+                        }`}
+                      ></div>
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
 
             {/* Footer */}
             <div className="flex items-center justify-between px-4 py-2 border-t border-[var(--border-color)] bg-[var(--bg-secondary)]">
-              <button
-                onClick={handleReset}
-                className="py-1.5 px-3 rounded-lg text-[9px] font-bold text-rose-500 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all uppercase tracking-widest"
-                aria-label="Tüm ayarları varsayılana döndür"
-              >
-                Varsayılana Dön
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleReset}
+                  className="py-1.5 px-3 rounded-lg text-[9px] font-bold text-rose-500 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all uppercase tracking-widest"
+                  aria-label="Tüm ayarları varsayılana döndür"
+                >
+                  Varsayılana Dön
+                </button>
+                <button
+                  onClick={() => window.print()}
+                  className="py-1.5 px-3 rounded-lg text-[9px] font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-paper)] border border-transparent hover:border-[var(--border-color)] transition-all uppercase tracking-widest"
+                  aria-label="Yazdırma önizleme"
+                >
+                  Yazdır
+                </button>
+                <button
+                  onClick={() => {
+                    const blob = new Blob([JSON.stringify({ theme, uiSettings }, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'appearance-settings.json';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="py-1.5 px-3 rounded-lg text-[9px] font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-paper)] border border-transparent hover:border-[var(--border-color)] transition-all uppercase tracking-widest"
+                  aria-label="Ayarları dışa aktar"
+                >
+                  Dışa Aktar
+                </button>
+                <label className="py-1.5 px-3 rounded-lg text-[9px] font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-paper)] border border-transparent hover:border-[var(--border-color)] transition-all uppercase tracking-widest cursor-pointer">
+                  İçe Aktar
+                  <input
+                    type="file"
+                    accept="application/json"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        try {
+                          const parsed = JSON.parse(String(reader.result));
+                          if (parsed?.uiSettings) onUpdateUiSettings(parsed.uiSettings);
+                          if (parsed?.theme) onUpdateTheme(parsed.theme);
+                        } catch {
+                          /* ignore */
+                        }
+                      };
+                      reader.readAsText(file);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+              {isAdmin && (
+                <button
+                  onClick={() => {
+                    try {
+                      localStorage.setItem('bdmind-admin-default-theme', theme);
+                      localStorage.setItem('bdmind-admin-default-ui', JSON.stringify(uiSettings));
+                    } catch {
+                      /* ignore */
+                    }
+                  }}
+                  className="py-1.5 px-3 rounded-lg text-[9px] font-bold text-[var(--accent-color)] hover:bg-[var(--accent-muted)] border border-transparent hover:border-[var(--accent-color)]/20 transition-all uppercase tracking-widest"
+                  aria-label="Varsayılan tema olarak kaydet"
+                >
+                  Varsayılan Yap
+                </button>
+              )}
               <span className="text-[9px] text-[var(--text-muted)]">
                 {THEME_GROUPS.reduce((acc, g) => acc + g.themes.length, 0)} tema · 11 ayar
               </span>

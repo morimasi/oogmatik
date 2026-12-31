@@ -69,6 +69,9 @@ const initialUiSettings: UiSettings = {
   contrastLevel: 50,
   borderRadius: 'xl',
   animationLevel: 'full',
+  colorBlindnessMode: 'none',
+  readingRuler: false,
+  autoOsSettings: true,
 };
 
 // theme, sidebarWidth ve uiSettings gibi değerleri persist edeceğiz.

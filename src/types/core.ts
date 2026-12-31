@@ -432,6 +432,9 @@ export interface UiSettings {
   contrastLevel: number; // 0-100
   borderRadius?: 'none' | 'sm' | 'xl' | 'full';
   animationLevel?: 'full' | 'reduced' | 'none';
+  colorBlindnessMode?: 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
+  readingRuler?: boolean;
+  autoOsSettings?: boolean;
 }
 
 export interface CollectionItem {

@@ -66,7 +66,55 @@ export const useGlobalSettings = (
         const animationLevel = uiSettings.animationLevel ?? 'full';
         document.documentElement.classList.toggle('motion-reduce', animationLevel === 'none');
         document.documentElement.classList.toggle('motion-reduced', animationLevel === 'reduced');
+
+        // Color blindness filter class
+        ['colorblind-protanopia', 'colorblind-deuteranopia', 'colorblind-tritanopia', 'colorblind-achromatopsia'].forEach((c) =>
+            document.documentElement.classList.remove(c)
+        );
+        const cb = uiSettings.colorBlindnessMode;
+        if (cb && cb !== 'none') {
+            document.documentElement.classList.add(`colorblind-${cb}`);
+        }
+
+        // Reading ruler
+        if (uiSettings.readingRuler) {
+            document.documentElement.classList.add('reading-ruler');
+        } else {
+            document.documentElement.classList.remove('reading-ruler');
+        }
     }, [uiSettings]);
+
+    // OS preference auto-apply
+    useEffect(() => {
+        if (!uiSettings.autoOsSettings) {
+            document.documentElement.classList.remove('high-contrast');
+            return;
+        }
+        const mqMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const mqContrast = window.matchMedia('(prefers-contrast: high)');
+        const apply = () => {
+            const reduce = mqMotion.matches || uiSettings.animationLevel === 'none';
+            document.documentElement.classList.toggle('motion-reduce', reduce);
+            document.documentElement.classList.toggle('high-contrast', mqContrast.matches);
+        };
+        apply();
+        mqMotion.addEventListener('change', apply);
+        mqContrast.addEventListener('change', apply);
+        return () => {
+            mqMotion.removeEventListener('change', apply);
+            mqContrast.removeEventListener('change', apply);
+        };
+    }, [uiSettings.autoOsSettings, uiSettings.animationLevel]);
+
+    // Reading ruler mouse tracking
+    useEffect(() => {
+        if (!uiSettings.readingRuler) return;
+        const handler = (e: MouseEvent) => {
+            document.documentElement.style.setProperty('--reading-ruler-y', `${e.clientY}px`);
+        };
+        window.addEventListener('mousemove', handler);
+        return () => window.removeEventListener('mousemove', handler);
+    }, [uiSettings.readingRuler]);
 
     // Handle basic dark/light theme classes
     useEffect(() => {

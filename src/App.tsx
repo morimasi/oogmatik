@@ -184,8 +184,26 @@ const AppContent = () => {
   useEffect(() => {
     const u = authStore.user;
     if (!u) return;
-    if (u.theme) setTheme(u.theme);
-    if (u.uiSettings) updateUiSettings(u.uiSettings);
+    if (u.theme) {
+      setTheme(u.theme);
+    } else {
+      try {
+        const def = localStorage.getItem('bdmind-admin-default-theme');
+        if (def) setTheme(def as AppTheme);
+      } catch {
+        /* ignore */
+      }
+    }
+    if (u.uiSettings) {
+      updateUiSettings(u.uiSettings);
+    } else {
+      try {
+        const defUi = localStorage.getItem('bdmind-admin-default-ui');
+        if (defUi) updateUiSettings(JSON.parse(defUi));
+      } catch {
+        /* ignore */
+      }
+    }
   }, [authStore.user?.id]);
   const { activeStudent, setActiveStudent, students } = studentStore;
 
