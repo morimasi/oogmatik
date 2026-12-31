@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 
 import { User, ActivityStats, AdminTab } from '../../types';
+import { ADMIN_TABS } from '../../types/admin';
 import { authService } from '../../services/authService';
 import { statsService } from '../../services/statsService';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -75,27 +76,7 @@ export const AdminDashboard = ({ onBack }: AdminDashboardProps) => {
 
   const [activeTab, setActiveTab] = useState<AdminTab>(() => {
     const saved = localStorage.getItem('admin_active_tab') as AdminTab | null;
-    const validTabs: AdminTab[] = [
-      'dashboard',
-      'content_engine',
-      'users',
-      'teachers',
-      'students',
-      'activities',
-      'prompts',
-      'static_content',
-      'feedbacks',
-      'drafts',
-      'approvals',
-      'permissions',
-      'user_ops',
-      'analytics',
-      'system_health',
-      'ad_studio',
-      'audit_log',
-      'recycle_bin',
-    ];
-    return saved && validTabs.includes(saved) ? saved : 'dashboard';
+    return saved && ADMIN_TABS.includes(saved) ? saved : 'dashboard';
   });
 
   useEffect(() => {
@@ -170,8 +151,14 @@ export const AdminDashboard = ({ onBack }: AdminDashboardProps) => {
                   <p className="text-xs text-zinc-400 uppercase tracking-widest mb-4">{inspectingUser.email}</p>
                   <div className="flex justify-center gap-2 mb-4">
                     <span className="px-3 py-1 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-lg text-[10px] font-black uppercase tracking-wider">{inspectingUser.role || 'teacher'}</span>
+                    <span className="px-3 py-1 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-lg text-[10px] font-black uppercase tracking-wider">{inspectingUser.status || 'active'}</span>
                   </div>
-                  <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">Detaylı profil görünümü geliştirme aşamasında</p>
+                  <dl className="text-left text-[11px] divide-y divide-zinc-100 dark:divide-zinc-800">
+                    <div className="flex justify-between py-2"><dt className="text-zinc-400 font-bold">Kayıt Tarihi</dt><dd className="text-zinc-700 dark:text-zinc-200 font-bold">{inspectingUser.createdAt ? new Date(inspectingUser.createdAt).toLocaleDateString('tr-TR') : '—'}</dd></div>
+                    <div className="flex justify-between py-2"><dt className="text-zinc-400 font-bold">Son Giriş</dt><dd className="text-zinc-700 dark:text-zinc-200 font-bold">{inspectingUser.lastLogin ? new Date(inspectingUser.lastLogin).toLocaleString('tr-TR') : '—'}</dd></div>
+                    <div className="flex justify-between py-2"><dt className="text-zinc-400 font-bold">Çalışma Sayısı</dt><dd className="text-zinc-700 dark:text-zinc-200 font-bold">{inspectingUser.worksheetCount ?? 0}</dd></div>
+                    <div className="flex justify-between py-2"><dt className="text-zinc-400 font-bold">Plan</dt><dd className="text-zinc-700 dark:text-zinc-200 font-bold">{inspectingUser.subscriptionPlan || 'free'}</dd></div>
+                  </dl>
                 </div>
               </div>
             )}
@@ -258,7 +245,7 @@ export const AdminDashboard = ({ onBack }: AdminDashboardProps) => {
               {activeTab === 'ad_studio' && 'Reklam Stüdyosu'}
               {activeTab === 'recycle_bin' && 'Geri Dönüşüm Kutusu & Arşiv'}
             </h1>
-            <span className="px-2 py-0.5 rounded bg-[var(--bg-secondary)] text-[10px] font-mono text-[var(--text-muted)] border border-[var(--border-color)]">v1.3.0</span>
+            <span className="px-2 py-0.5 rounded bg-[var(--bg-secondary)] text-[10px] font-mono text-[var(--text-muted)] border border-[var(--border-color)]">v1.4.0</span>
           </div>
           <div className="flex items-center gap-4">
             <div

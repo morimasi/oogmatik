@@ -23,6 +23,29 @@ export type AdminTab =
   | 'audit_log'
   | 'recycle_bin';
 
+/** Yönetim paneli sekmeleri — tek kaynak (doğrulama ve yönlendirme bu listeyi kullanır). */
+export const ADMIN_TABS: readonly AdminTab[] = [
+  'dashboard',
+  'content_engine',
+  'users',
+  'teachers',
+  'students',
+  'activities',
+  'prompts',
+  'static_content',
+  'feedbacks',
+  'drafts',
+  'approvals',
+  'vision_approvals',
+  'permissions',
+  'user_ops',
+  'analytics',
+  'system_health',
+  'ad_studio',
+  'audit_log',
+  'recycle_bin',
+] as const;
+
 export interface RecycleBinItem {
   id: string;
   originalId: string;
@@ -259,11 +282,6 @@ export interface AdminStats {
   totalWorksheets: number;
   exportsToday: number;
   exportsThisWeek?: number;
-  activeSessionsCount?: number;
-  avgResponseMs?: number;
-  errorRatePercent?: number;
-  storageUsedMb?: number;
-  systemUptime?: number;
 }
 export interface AdminStatTrend {
   date: string;

@@ -184,30 +184,44 @@ export const adminService = {
     },
 
     // --- ADMIN METRICS ---
+    // Tüm değerler gerçek Firestore kayıtlarından hesaplanır; tahmini değer döndürülmez.
     getAdminMetrics: async () => {
         try {
-            const usersSnap = await getDocs(collection(db, "users"));
+            const [usersSnap, worksheetsSnap] = await Promise.all([
+                getDocs(collection(db, "users")),
+                getDocs(collection(db, "saved_worksheets")).catch(() => null),
+            ]);
             const totalUsers = usersSnap.size;
             let activeUsers = 0;
             let totalWorksheets = 0;
 
-            usersSnap.forEach((doc) => {
-                const data = doc.data();
+            usersSnap.forEach((docSnap) => {
+                const data = docSnap.data();
                 if (data.status === 'active') activeUsers++;
-                if (data.worksheetCount) totalWorksheets += data.worksheetCount;
+                if (typeof data.worksheetCount === 'number') totalWorksheets += data.worksheetCount;
+            });
+
+            const now = new Date();
+            const todayKey = now.toISOString().slice(0, 10);
+            const weekStart = now.getTime() - 6 * 86400000;
+            let exportsToday = 0;
+            let exportsThisWeek = 0;
+
+            worksheetsSnap?.forEach((docSnap) => {
+                const createdAt = docSnap.data().createdAt;
+                if (typeof createdAt !== 'string') return;
+                const parsed = Date.parse(createdAt);
+                if (Number.isNaN(parsed)) return;
+                if (createdAt.slice(0, 10) === todayKey) exportsToday++;
+                if (parsed >= weekStart) exportsThisWeek++;
             });
 
             return {
                 totalUsers,
                 activeUsers,
                 totalWorksheets,
-                exportsToday: Math.floor(totalWorksheets * 0.05) || 12,
-                exportsThisWeek: Math.floor(totalWorksheets * 0.3) || 84,
-                storageUsedMb: 1240,
-                systemUptime: 99.9,
-                errorRatePercent: 0.1,
-                avgResponseMs: 142,
-                activeSessionsCount: 24
+                exportsToday,
+                exportsThisWeek,
             };
         } catch (error) {
             logError(error instanceof Error ? error : String(error));

@@ -12,6 +12,7 @@ export function filterDraftsBySource(drafts: ActivityDraft[], filter: ApprovalSo
   return drafts.filter((d) => (d as unknown as { source?: string }).source !== 'activity-studio');
 }
 import { useToastStore } from '../../store/useToastStore';
+import { useAuthStore } from '../../store/useAuthStore';
 import { logError } from '../../utils/logger';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -30,6 +31,8 @@ const SOURCE_FILTERS: { id: ApprovalSourceFilter; label: string }[] = [
 
 export const AdminActivityApproval: React.FC = () => {
   const toast = useToastStore();
+  const { user } = useAuthStore();
+  const actorId = user?.id ?? '';
   const [drafts, setDrafts] = useState<ActivityDraft[]>([]);
   const [selectedDraft, setSelectedDraft] = useState<ActivityDraft | null>(null);
   const [rejectReason, setRejectReason] = useState('');
@@ -59,8 +62,12 @@ export const AdminActivityApproval: React.FC = () => {
   const filteredDrafts = useMemo(() => filterDraftsBySource(drafts, sourceFilter), [drafts, sourceFilter]);
 
   const handleApprove = async (draftId: string) => {
+    if (!actorId) {
+      toast.error('Onay için oturum bulunamadı');
+      return;
+    }
     try {
-      await activityApprovalService.approve(draftId, 'admin-user');
+      await activityApprovalService.approve(draftId, actorId);
       await loadDrafts();
       setSelectedDraft(null);
       toast.success('İçerik onaylandı');
@@ -71,8 +78,12 @@ export const AdminActivityApproval: React.FC = () => {
 
   const handleBatchApprove = async () => {
     if (selectedIds.length === 0) return;
+    if (!actorId) {
+      toast.error('Onay için oturum bulunamadı');
+      return;
+    }
     try {
-      await Promise.all(selectedIds.map(id => activityApprovalService.approve(id, 'admin-user')));
+      await Promise.all(selectedIds.map(id => activityApprovalService.approve(id, actorId)));
       await loadDrafts();
       setSelectedIds([]);
       setIsSelectionMode(false);
@@ -84,8 +95,12 @@ export const AdminActivityApproval: React.FC = () => {
 
   const handleReject = async (draftId: string) => {
     if (!rejectReason.trim()) return;
+    if (!actorId) {
+      toast.error('Red için oturum bulunamadı');
+      return;
+    }
     try {
-      await activityApprovalService.reject(draftId, 'admin-user', rejectReason);
+      await activityApprovalService.reject(draftId, actorId, rejectReason);
       setRejectReason('');
       setShowRejectForm(false);
       await loadDrafts();
@@ -105,8 +120,12 @@ export const AdminActivityApproval: React.FC = () => {
       toast.error('Toplu red için bir gerekçe yazın');
       return;
     }
+    if (!actorId) {
+      toast.error('Red için oturum bulunamadı');
+      return;
+    }
     try {
-      await Promise.all(selectedIds.map(id => activityApprovalService.reject(id, 'admin-user', reason)));
+      await Promise.all(selectedIds.map(id => activityApprovalService.reject(id, actorId, reason)));
       await loadDrafts();
       setSelectedIds([]);
       setIsSelectionMode(false);

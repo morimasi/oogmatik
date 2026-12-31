@@ -425,6 +425,19 @@ Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) mode
 
 ---
 
+### 2.5 Admin Panel Güvenlik ve Veri Bütünlüğü (31 Aralık 2026)
+
+- **Sekme listesi**: `ADMIN_TABS` (`src/types/admin.ts`) tek kaynaktır; `vision_approvals` dahil tüm sekmeler kayıtlı sekme doğrulamasında kullanılır.
+- **Platform Özeti (`AdminAnalytics`)**: sahte/temsilî veri kaldırıldı. `useAdminStats` gerçek `saved_worksheets` verisini, `activity_stats` üretim sayılarını kullanır; "Raporu İndir" JSON raporu indirir.
+- **`adminService.getAdminMetrics`**: yalnızca gerçek Firestore kayıtlarından hesaplanan kullanıcı/çalışma/üretim sayıları döner. Uydurma depolama, uptime ve hata oranı alanları kaldırıldı.
+- **`AdminActivityApproval`**: onay/red işlemleri oturumdaki yönetici kimliğiyle kaydedilir; oturum yoksa işlem yapılmaz.
+- **`AdminUserManagement`**: yönetici kendi rolünü, durumunu ve arşivini değiştiremez.
+- **Firestore kuralları**: `users` belgesinde sahip `role/status/email/createdAt` alanlarını değiştiremez, yeni kullanıcı yalnızca yetkisiz rol ile kayıt oluşturabilir; `saved_worksheets` okuması yöneticiye açıktır; `activity_stats` tüm oturumlara okunur, öğretmen/yönetici yazar.
+- **Silinen ölü dosyalar**: `src/components/Admin/AdminCommunication.tsx`, `AdvancedRBACPanel.tsx`, `ActivityManagerPanel.tsx` (import edilmiyordu; ilki sahte rapor listesi içeriyordu).
+- **Plan belgesi**: `docs/superpowers/plans/2026-12-31-admin-panel-hardening.md`
+
+---
+
 ## 3. Öğrenci Yönetim Modülleri {#öğrenci-yönetim-modülleri}
 
 ### 3.1 AdvancedStudentManager — Gelişmiş Öğrenci Yönetimi

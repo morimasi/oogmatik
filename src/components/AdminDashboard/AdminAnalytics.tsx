@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { ActivityStats } from '../../types';
 import { AdminStatCard } from '../../types/admin';
+import { useAdminStats } from '../../hooks/useAdminStats';
 
 interface AdminAnalyticsProps {
   stats: ActivityStats[];
@@ -15,7 +16,6 @@ const Sparkline = ({ data, color }: { data: number[]; color: string }) => {
   const min = Math.min(...data);
   const range = max - min || 1;
 
-  // SVG Dimensions
   const width = 120;
   const height = 40;
   const step = width / (data.length - 1);
@@ -29,7 +29,7 @@ const Sparkline = ({ data, color }: { data: number[]; color: string }) => {
     .join(' ');
 
   return (
-    <svg width={width} height={height} className="overflow-visible">
+    <svg width={width} height={height} className="overflow-visible" aria-hidden="true">
       <polyline
         points={points}
         fill="none"
@@ -49,177 +49,263 @@ const Sparkline = ({ data, color }: { data: number[]; color: string }) => {
 };
 
 const StatCard: React.FC<{ item: AdminStatCard }> = ({ item }) => (
-  <div className="bg-white dark:bg-zinc-800 p-6 rounded-2xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden group">
+  <div className="bg-[var(--bg-paper)] p-6 rounded-[2rem] border border-[var(--border-color)] shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden group">
     <div className="flex justify-between items-start mb-4 relative z-10">
       <div>
-        <p className="text-zinc-500 dark:text-zinc-400 text-[10px] font-bold uppercase tracking-widest mb-1">
+        <p className="text-[var(--text-muted)] text-[10px] font-bold uppercase tracking-widest mb-1">
           {item.label}
         </p>
-        <h3 className="text-3xl font-black text-zinc-900 dark:text-white tracking-tight">
+        <h3 className="text-3xl font-black text-[var(--text-primary)] tracking-tight tabular-nums">
           {item.value}
         </h3>
       </div>
-      <div
-        className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg ${item.color}`}
-      >
+      <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg ${item.color}`}>
         <i className={item.icon}></i>
       </div>
     </div>
 
     <div className="flex items-end justify-between relative z-10">
       {item.trend && (
-        <div
-          className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-lg ${item.trendUp ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-900/20' : 'text-rose-600 bg-rose-50 dark:bg-rose-900/20'}`}
-        >
-          <i
-            className={`fa-solid ${item.trendUp ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'}`}
-          ></i>
+        <div className="flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-lg text-[var(--text-secondary)] bg-[var(--bg-secondary)]">
           {item.trend}
         </div>
       )}
       {item.chartData && (
-        <div className="opacity-50 group-hover:opacity-100 transition-opacity">
-          <Sparkline
-            data={item.chartData}
-            color={item.trendUp ? 'var(--accent-color)' : '#f43f5e'}
-          />
+        <div className="opacity-70 group-hover:opacity-100 transition-opacity">
+          <Sparkline data={item.chartData} color="var(--accent-color)" />
         </div>
       )}
     </div>
 
-    {/* Background Decoration */}
     <div className="absolute -bottom-4 -right-4 w-24 h-24 bg-gradient-to-br from-zinc-100 to-transparent dark:from-zinc-700/30 rounded-full opacity-50 z-0 pointer-events-none"></div>
   </div>
 );
 
-const UsageBarChart = ({ data }: { data: { label: string, value: number, color: string }[] }) => {
-    const maxVal = Math.max(...data.map(d => d.value), 1);
-    
+const UsageBarChart = ({ data }: { data: { label: string; value: number; color: string }[] }) => {
+  const maxVal = Math.max(...data.map((d) => d.value), 1);
+
+  if (data.length === 0) {
     return (
-        <div className="w-full h-64 flex items-end justify-between gap-2 md:gap-4 mt-6">
-            {data.map((item, i) => (
-                <div key={i} className="flex-1 flex flex-col items-center group relative">
-                    {/* Tooltip */}
-                    <div className="absolute bottom-full mb-2 bg-zinc-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
-                        {item.value} Üretim
-                    </div>
-                    
-                    <div 
-                        className="w-full rounded-t-lg relative overflow-hidden transition-all duration-500 hover:opacity-80"
-                        style={{ 
-                            height: `${(item.value / maxVal) * 100}%`,
-                            backgroundColor: 'var(--accent-muted)'
-                        }}
-                    >
-                        <div className={`absolute bottom-0 left-0 w-full h-1 ${item.color}`}></div>
-                        <div className="w-full h-full" style={{ opacity: 0.25, backgroundColor: 'var(--accent-color)' }}></div>
-                    </div>
-                    <span className="text-[10px] font-bold text-zinc-400 mt-2 uppercase tracking-wide truncate w-full text-center">
-                        {item.label.substring(0, 3)}
-                    </span>
-                </div>
-            ))}
+      <div className="h-64 flex items-center justify-center text-xs font-bold text-[var(--text-muted)]">
+        Henüz üretim kaydı yok.
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full h-64 flex items-end justify-between gap-2 md:gap-4 mt-6">
+      {data.map((item, i) => (
+        <div key={i} className="flex-1 flex flex-col items-center group relative" title={item.label}>
+          <div className="absolute bottom-full mb-2 bg-zinc-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
+            {item.value} Üretim
+          </div>
+          <div
+            className="w-full rounded-t-lg relative overflow-hidden transition-all duration-500 hover:opacity-80"
+            style={{
+              height: `${(item.value / maxVal) * 100}%`,
+              backgroundColor: 'var(--accent-muted)',
+            }}
+          >
+            <div className={`absolute bottom-0 left-0 w-full h-1 ${item.color}`}></div>
+            <div className="w-full h-full" style={{ opacity: 0.25, backgroundColor: 'var(--accent-color)' }}></div>
+          </div>
+          <span className="text-[10px] font-bold text-[var(--text-muted)] mt-2 uppercase tracking-wide truncate w-full text-center">
+            {item.label.substring(0, 12)}
+          </span>
         </div>
+      ))}
+    </div>
+  );
+};
+
+const DailyTrendChart = ({ data }: { data: { date: string; value: number }[] }) => {
+  const maxVal = Math.max(...data.map((d) => d.value), 1);
+  if (data.length === 0) return null;
+
+  return (
+    <div className="w-full h-40 flex items-end gap-1 mt-4" aria-label="Son 14 günlük çalışma üretimi">
+      {data.map((entry) => (
+        <div
+          key={entry.date}
+          className="flex-1 rounded-t"
+          style={{
+            height: `${Math.max((entry.value / maxVal) * 100, entry.value > 0 ? 4 : 2)}%`,
+            backgroundColor: 'var(--accent-color)',
+            opacity: entry.value > 0 ? 0.8 : 0.15,
+          }}
+          title={`${entry.date}: ${entry.value} çalışma`}
+        />
+      ))}
+    </div>
   );
 };
 
 export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({ stats, totalUsers }) => {
-    const totalGenerations = stats.reduce((acc, curr) => acc + (curr.generationCount || 0), 0);
-    const avgTime = stats.length > 0 ? Math.round(stats.reduce((a,b) => a + (b.avgCompletionTime || 0), 0) / stats.length) : 0;
-    
-    // Simulated Time Series Data
-    const generateTimeSeries = (points: number, min: number, max: number) => 
-        Array.from({length: points}, (_, i) => Math.round(min + ((Math.sin((i + min) * 0.8) + 1) / 2) * (max - min)));
+  const {
+    stats: worksheetStats,
+    productionTrend,
+    worksheetAnalytics,
+    categoryBreakdown,
+    loading,
+    error,
+    lastUpdatedAt,
+  } = useAdminStats();
 
-    const metrics: AdminStatCard[] = [
-        { 
-            label: 'Toplam Kullanıcı', value: totalUsers, 
-            trend: '%12', trendUp: true, icon: 'fa-users', color: 'bg-blue-100 text-blue-600',
-            chartData: generateTimeSeries(10, 80, 120)
-        },
-        { 
-            label: 'Üretilen İçerik', value: totalGenerations, 
-            trend: '%24', trendUp: true, icon: 'fa-wand-magic-sparkles', color: 'bg-purple-100 text-purple-600',
-            chartData: generateTimeSeries(10, 200, 500)
-        },
-        { 
-            label: 'Ort. Süre (sn)', value: avgTime, 
-            trend: '%5', trendUp: true, icon: 'fa-clock', color: 'bg-amber-100 text-amber-600',
-            chartData: generateTimeSeries(10, 8, 15)
-        },
-        { 
-            label: 'Başarı Oranı (tahmini)', value: '%98', 
-            trend: '%1', trendUp: true, icon: 'fa-check-circle', color: 'bg-emerald-100 text-emerald-600',
-            chartData: [90, 92, 91, 94, 95, 96, 95, 97, 98, 98]
-        },
-    ];
+  const totalGenerations = stats.reduce((acc, curr) => acc + (curr.generationCount || 0), 0);
+  const avgTime = stats.length > 0
+    ? Math.round(stats.reduce((a, b) => a + (b.avgCompletionTime || 0), 0) / stats.length)
+    : 0;
 
-    const topActivities = useMemo(() => 
-        [...stats].sort((a, b) => b.generationCount - a.generationCount).slice(0, 7)
-    , [stats]);
+  const trendValues = useMemo(
+    () => productionTrend.map((entry) => entry.value),
+    [productionTrend]
+  );
 
-    const chartData = topActivities.map((act, i) => ({
-        label: act.title,
-        value: act.generationCount,
-        color: i % 2 === 0 ? 'bg-[var(--accent-color)]' : 'bg-[var(--accent-hover)]'
-    }));
+  const metrics: AdminStatCard[] = [
+    {
+      label: 'Toplam Kullanıcı',
+      value: totalUsers,
+      trend: worksheetStats ? `${worksheetStats.activeUsers} aktif` : undefined,
+      icon: 'fa-users',
+      color: 'bg-blue-100 text-blue-600',
+    },
+    {
+      label: 'Üretilen İçerik',
+      value: totalGenerations,
+      trend: worksheetStats ? `${worksheetStats.totalWorksheets} kayıtlı çalışma` : undefined,
+      icon: 'fa-wand-magic-sparkles',
+      color: 'bg-purple-100 text-purple-600',
+    },
+    {
+      label: 'Ort. Süre (dk)',
+      value: avgTime,
+      trend: `${stats.length} etkinlik`,
+      icon: 'fa-clock',
+      color: 'bg-amber-100 text-amber-600',
+    },
+    {
+      label: 'Bugün Üretilen',
+      value: worksheetStats?.exportsToday ?? 0,
+      trend: worksheetStats ? `Son 7 gün: ${worksheetStats.exportsThisWeek ?? 0}` : undefined,
+      icon: 'fa-check-circle',
+      color: 'bg-emerald-100 text-emerald-600',
+      chartData: trendValues.length >= 2 ? trendValues : undefined,
+    },
+  ];
 
-    return (
-        <div className="space-y-8 animate-in fade-in duration-500">
-            {/* Header Section */}
-            <div className="flex flex-col md:flex-row justify-between items-end gap-4">
-                <div>
-                    <h2 className="text-2xl font-black text-zinc-900 dark:text-white">Platform Özeti</h2>
-                    <p className="text-zinc-500 text-sm">Son 30 günlük performans özeti · trend ve seriler temsilîdir.</p>
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-zinc-700 dark:text-zinc-200">API Latency (temsilî)</p>
-                  <p className="text-[10px] text-zinc-500">Google Gemini</p>
-                  <span className="text-sm font-mono font-bold text-green-600">120ms</span>
-                </div>
-            </div>
+  const topActivities = useMemo(
+    () => [...stats].sort((a, b) => b.generationCount - a.generationCount).slice(0, 7),
+    [stats]
+  );
 
-            {/* Metrics Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                {metrics.map((m, i) => <StatCard key={i} item={m} />)}
-            </div>
+  const chartData = topActivities.map((act, i) => ({
+    label: act.title || act.activityId,
+    value: act.generationCount,
+    color: i % 2 === 0 ? 'bg-[var(--accent-color)]' : 'bg-[var(--accent-hover)]',
+  }));
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Main Usage Chart */}
-                <div className="lg:col-span-2 bg-white dark:bg-zinc-800 p-8 rounded-3xl border border-zinc-200 dark:border-zinc-700 shadow-sm relative overflow-hidden">
-                    <div className="flex justify-between items-center">
-                        <h3 className="font-bold text-zinc-800 dark:text-zinc-100">En Popüler İçerikler</h3>
-                        <button className="text-xs font-bold hover:underline" style={{ color: 'var(--accent-color)' }}>Raporu İndir</button>
-                    </div>
-                    
-                    <UsageBarChart data={chartData} />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-zinc-700 dark:text-zinc-200">Veritabanı</p>
-                  <p className="text-[10px] text-zinc-500">Firebase Firestore</p>
-                  <span className="text-sm font-mono font-bold text-blue-600">Aktif</span>
-                </div>
-            </div>
+  const totalProduced = worksheetAnalytics.reduce((sum, entry) => sum + entry.count, 0);
 
-            <div className="border-t border-zinc-100 dark:border-zinc-700 pt-4">
-              <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-3">
-                Temsilî Son Aktiviteler
-              </p>
-              <div className="space-y-3">
-                {[
-                  { user: 'Ahmet Y.', action: 'Matematik Bulmacası', time: '2 dk' },
-                  { user: 'Elif K.', action: 'Kayıt Oldu', time: '5 dk' },
-                  { user: 'Mehmet T.', action: 'Rapor Oluşturdu', time: '12 dk' },
-                ].map((log, i) => (
-                  <div key={i} className="flex gap-2 items-center text-xs">
-                    <div className="w-1.5 h-1.5 rounded-full bg-zinc-300"></div>
-                    <span className="font-bold text-zinc-700 dark:text-zinc-300">{log.user}</span>
-                    <span className="text-zinc-500 truncate flex-1">{log.action}</span>
-                    <span className="text-zinc-400 font-mono text-[10px]">{log.time}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+  const handleExportReport = () => {
+    const report = {
+      exportedAt: new Date().toISOString(),
+      totalUsers,
+      metricsByActivity: stats,
+      worksheetStats,
+      productionTrend,
+      categoryBreakdown,
+      topWorksheets: worksheetAnalytics.slice(0, 50),
+    };
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `platform-raporu-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+      {/* Header Section */}
+      <div className="flex flex-col md:flex-row justify-between items-end gap-4">
+        <div>
+          <h2 className="text-2xl font-black text-[var(--text-primary)]">Platform Özeti</h2>
+          <p className="text-[var(--text-muted)] text-sm">
+            Gerçek kayıtlar · activity_stats ve saved_worksheets koleksiyonları
+            {lastUpdatedAt ? ` · son güncelleme ${new Date(lastUpdatedAt).toLocaleTimeString('tr-TR')}` : ''}
+          </p>
         </div>
+        <button
+          onClick={handleExportReport}
+          className="px-4 py-2.5 rounded-xl bg-[var(--accent-color)] text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 hover:opacity-90 transition-all"
+        >
+          <i className="fa-solid fa-file-export" /> Raporu İndir
+        </button>
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 text-rose-700 px-4 py-3 text-xs font-bold">
+          Analitik veriler yüklenemedi: {error}
+        </div>
+      )}
+
+      {/* Metrics Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {metrics.map((m, i) => (
+          <StatCard key={i} item={m} />
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Usage Chart */}
+        <div className="lg:col-span-2 bg-[var(--bg-paper)] p-8 rounded-3xl border border-[var(--border-color)] shadow-sm relative overflow-hidden">
+          <h3 className="font-bold text-[var(--text-primary)]">En Popüler Etkinlikler</h3>
+          <p className="text-[10px] text-[var(--text-muted)] mt-1">activity_stats üretim sayılarına göre</p>
+          <UsageBarChart data={chartData} />
+        </div>
+
+        {/* Daily Production Trend */}
+        <div className="bg-[var(--bg-paper)] p-8 rounded-3xl border border-[var(--border-color)] shadow-sm">
+          <h3 className="font-bold text-[var(--text-primary)]">Günlük Üretim (14 gün)</h3>
+          <p className="text-[10px] text-[var(--text-muted)] mt-1">saved_worksheets kayıt tarihine göre</p>
+          {loading ? (
+            <div className="h-40 flex items-center justify-center text-xs text-[var(--text-muted)]">Yükleniyor...</div>
+          ) : (
+            <DailyTrendChart data={productionTrend} />
+          )}
+        </div>
+      </div>
+
+      {/* Category Distribution */}
+      <div className="bg-[var(--bg-paper)] p-8 rounded-3xl border border-[var(--border-color)] shadow-sm">
+        <h3 className="font-bold text-[var(--text-primary)] mb-4">Kategori Dağılımı</h3>
+        {categoryBreakdown.length === 0 ? (
+          <p className="text-xs text-[var(--text-muted)]">Henüz kayıtlı çalışma yok.</p>
+        ) : (
+          <div className="space-y-3">
+            {categoryBreakdown.map((slice) => {
+              const percent = totalProduced > 0 ? Math.round((slice.count / totalProduced) * 100) : 0;
+              return (
+                <div key={slice.title}>
+                  <div className="flex justify-between text-[11px] font-bold mb-1">
+                    <span className="text-[var(--text-secondary)]">{slice.title}</span>
+                    <span className="text-[var(--text-muted)]">{slice.count} · %{percent}</span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-[var(--bg-secondary)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{ width: `${percent}%`, background: 'var(--accent-color)' }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
   );
 };

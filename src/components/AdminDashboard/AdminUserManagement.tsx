@@ -29,6 +29,7 @@ import { recycleBinService } from '../../services/recycleBinService';
 import { UserFilter, ManagedUser } from '../../types/admin';
 import type { TeacherListItem } from '../../types/teacher';
 import { useToastStore } from '../../store/useToastStore';
+import { useAuthStore } from '../../store/useAuthStore';
 import { TeacherEditModal } from './teachers/TeacherEditModal';
 import { db } from '../../services/firebaseClient';
 import * as firestore from 'firebase/firestore';
@@ -73,6 +74,7 @@ export const AdminUserManagement: React.FC = () => {
   const [archivingId, setArchivingId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const toast = useToastStore();
+  const { user: currentUser } = useAuthStore();
 
   const SUPER_ADMIN_EMAIL = 'morimasi@gmail.com';
   const PAGE_SIZE = 20;
@@ -167,6 +169,10 @@ export const AdminUserManagement: React.FC = () => {
 
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
     const user = users.find(u => u.id === userId);
+    if (userId === currentUser?.id) {
+      toast.error('Kendi rolünüzü bu panelden değiştiremezsiniz.');
+      return;
+    }
     if (user?.email === SUPER_ADMIN_EMAIL) {
       toast.error('Kritik: Super Admin rolü değiştirilemez!');
       return;
@@ -188,6 +194,10 @@ export const AdminUserManagement: React.FC = () => {
 
   const handleStatusChange = async (userId: string, currentStatus: string) => {
     const user = users.find(u => u.id === userId);
+    if (userId === currentUser?.id) {
+      toast.error('Kendi hesap durumunuzu bu panelden değiştiremezsiniz.');
+      return;
+    }
     if (user?.email === SUPER_ADMIN_EMAIL) {
       toast.error('Kritik: Super Admin hesabı askıya alınamaz!');
       return;
@@ -220,6 +230,10 @@ export const AdminUserManagement: React.FC = () => {
    * Tüm veriler yedeklenip geri dönüşüm kutusuna gönderilir.
    */
   const handleArchiveAndDelete = async (user: ManagedUser) => {
+    if (user.id === currentUser?.id) {
+      toast.error('Kendi hesabınızı arşivleyemezsiniz.');
+      return;
+    }
     if (user.email === SUPER_ADMIN_EMAIL) {
       toast.error('Super Admin silinemez!');
       return;
@@ -244,6 +258,10 @@ export const AdminUserManagement: React.FC = () => {
 
   const handleArchiveUser = async (userId: string, isArchived: boolean) => {
     const user = users.find(u => u.id === userId);
+    if (userId === currentUser?.id) {
+      toast.error('Kendi hesabınızı arşivleyemezsiniz.');
+      return;
+    }
     if (user?.email === SUPER_ADMIN_EMAIL) {
       toast.error('Super Admin arşivlenemez!');
       return;

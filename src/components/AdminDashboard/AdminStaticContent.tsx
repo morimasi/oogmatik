@@ -95,6 +95,7 @@ export const AdminStaticContent = () => {
     a.href = url;
     a.download = `${selectedContent.id}_backup.json`;
     a.click();
+    URL.revokeObjectURL(url);
     toast.success('Dosya dışa aktarıldı');
   };
 

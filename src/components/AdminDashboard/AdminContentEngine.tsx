@@ -190,7 +190,7 @@ export const AdminContentEngine: React.FC<AdminContentEngineProps> = ({ onNaviga
       label: 'Kullanıcı & Paylaşım',
       status: 'operational',
       metric: `${adminMetrics?.activeUsers ?? 0}/${adminMetrics?.totalUsers ?? 0} aktif`,
-      detail: `Bugün ~${adminMetrics?.exportsToday ?? 0} dışa aktarım`,
+      detail: `Bugün ${adminMetrics?.exportsToday ?? 0} yeni çalışma`,
     },
   ];
 

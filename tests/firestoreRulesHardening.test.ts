@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { beforeAll, beforeEach, afterAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, afterAll, describe, it } from 'vitest';
 import {
   assertFails,
   assertSucceeds,
@@ -13,7 +13,8 @@ import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
  *   npm run test:rules
  */
 
-const projectId = 'demo-hardening-rules';
+// Diğer emülatör test dosyalarından ayrı proje kimliği: paralel testler birbirinin verisini silmesin.
+const projectId = 'demo-hardening-core';
 
 let testEnv: RulesTestEnvironment | null = null;
 
@@ -56,6 +57,8 @@ beforeEach(async () => {
     });
     await setDoc(doc(db, 'workbooks/workbook-1'), { userId: 'teacher-1', title: 'Defter' });
     await setDoc(doc(db, 'workbook_pages/page-1'), { userId: 'teacher-1', content: 'Sayfa' });
+    await setDoc(doc(db, 'saved_worksheets/worksheet-1'), { userId: 'teacher-1', name: 'Çalışma' });
+    await setDoc(doc(db, 'activity_stats/MATH_PUZZLE'), { title: 'Bulmaca', generationCount: 3 });
   });
 });
 
@@ -198,6 +201,43 @@ describe('messages Firestore rules', () => {
   itRules('blocks deleting another user’s message', async () => {
     await assertFails(deleteDoc(doc(dbFor('teacher-2'), 'messages/student-message')));
     await assertSucceeds(deleteDoc(doc(dbFor('teacher-1'), 'messages/student-message')));
+  });
+});
+
+describe('admin panel Firestore rules', () => {
+  itRules('lets an admin read and delete any saved worksheet, but blocks other teachers', async () => {
+    await assertSucceeds(getDoc(doc(dbFor('admin-1'), 'saved_worksheets/worksheet-1')));
+    await assertSucceeds(deleteDoc(doc(dbFor('admin-1'), 'saved_worksheets/worksheet-1')));
+    await assertFails(getDoc(doc(dbFor('teacher-2'), 'saved_worksheets/worksheet-1')));
+  });
+
+  itRules('blocks a user from promoting themselves to admin', async () => {
+    await assertFails(updateDoc(doc(dbFor('teacher-1'), 'users/teacher-1'), { role: 'admin' }));
+    await assertFails(updateDoc(doc(dbFor('teacher-1'), 'users/teacher-1'), { status: 'active', role: 'admin' }));
+  });
+
+  itRules('lets a user update their own profile fields and lets an admin change roles', async () => {
+    await assertSucceeds(updateDoc(doc(dbFor('teacher-1'), 'users/teacher-1'), { name: 'Yeni Ad' }));
+    await assertSucceeds(updateDoc(doc(dbFor('admin-1'), 'users/teacher-1'), { role: 'admin' }));
+  });
+
+  itRules('blocks a new user from creating a privileged profile', async () => {
+    await assertFails(
+      setDoc(doc(dbFor('new-user'), 'users/new-user'), { role: 'admin', status: 'active' })
+    );
+    await assertSucceeds(
+      setDoc(doc(dbFor('new-user'), 'users/new-user'), { role: 'teacher', status: 'pending' })
+    );
+  });
+
+  itRules('lets teachers write activity stats and blocks parents from writing', async () => {
+    await assertSucceeds(
+      setDoc(doc(dbFor('teacher-1'), 'activity_stats/READING_FLOW'), { title: 'Akış', generationCount: 1 })
+    );
+    await assertSucceeds(getDoc(doc(dbFor('parent-1'), 'activity_stats/MATH_PUZZLE')));
+    await assertFails(
+      setDoc(doc(dbFor('parent-1'), 'activity_stats/FAKE'), { title: 'Sahte', generationCount: 99 })
+    );
   });
 });
 
