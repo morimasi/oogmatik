@@ -5,6 +5,7 @@ import {
   SymmetryDrawingData,
   ShapeCountingData,
   DirectionalTrackingData,
+  ShapeType,
 } from '../../types';
 import { GeneratorOptions } from '../../types/core';
 import {
@@ -92,18 +93,18 @@ export const generateOfflineShapeCounting = async (
   };
   const config = difficultyConfigs[difficulty] || difficultyConfigs['Orta'];
 
-  const targetShape = (options as any).targetShape || 'triangle';
+  const targetShape = (options.targetShape as string) || 'triangle';
 
   for (let p = 0; p < worksheetCount; p++) {
-    const puzzles: any[] = [];
+    const puzzles: unknown[] = [];
 
     // Tek bir ana geniş saha (Görsel Tarama için)
     for (let section = 0; section < 1; section++) {
-      const searchField: any[] = [];
+      const searchField: unknown[] = [];
       let targetCount = 0;
       
       // Örtüşme (overlapping) kontrolü - her durumda aktif ama yoğunluk arttıkça görsel yük artmalı
-      const isOverlapping = (options as any).overlapping !== false;
+      const isOverlapping = (options.overlapping as boolean) !== false;
 
       for (let i = 0; i < itemCount; i++) {
         const isTarget = Math.random() < config.targetRatio;
@@ -119,7 +120,7 @@ export const generateOfflineShapeCounting = async (
         // Koordinatları yoğunluk arttıkça merkeze veya dağınık yay ( item sayısına göre dengele )
         searchField.push({
           id: `shape-${p}-${section}-${i}`,
-          type: type as any,
+          type: type as unknown as ShapeType,
           x: getRandomInt(15, 85),
           y: getRandomInt(15, 85),
           rotation: getRandomInt(0, 360),
@@ -132,7 +133,7 @@ export const generateOfflineShapeCounting = async (
       // Güvenlik: Eğer hiç hedef üretilmemişse (itemCount çok düşükken olabilir), zorla ekle
       if (targetCount === 0 && itemCount > 0) {
         const idx = getRandomInt(0, searchField.length - 1);
-        searchField[idx].type = targetShape as any;
+        (searchField[idx] as { type: ShapeType }).type = targetShape as unknown as ShapeType;
         targetCount = 1;
       }
 
@@ -159,12 +160,12 @@ export const generateOfflineShapeCounting = async (
         difficulty: mapDifficulty(difficulty || 'Orta'),
         targetShape: targetShape,
         layout: 'single',
-        overlapping: (options as any).overlapping !== false,
+        overlapping: (options.overlapping as boolean) !== false,
         isProfessionalMode: true,
         showClinicalNotes: true,
         itemCount: itemCount
-      } as any,
-      sections: puzzles as any,
+      } as unknown as ShapeCountingData['settings'],
+      sections: puzzles as unknown as ShapeCountingData['sections'],
       pedagogicalNote: 'Görsel tarama; şekil-ayrıt etme ve dikkat becerisini güçlendirir.',
     });
   }
@@ -177,19 +178,19 @@ export const generateOfflineVisualOddOneOut = async (
   const worksheetCount = options.worksheetCount || 1;
   const difficulty = options.difficulty || 'Orta';
   const puzzleCount = options.puzzleCount || 1; // Yeni: Kaç farklı bulmaca seti olacağı
-  const rowCount = (options as any).rowCount || (difficulty === 'Zor' ? 12 : 8);
+  const rowCount = (options.rowCount as number) || (difficulty === 'Zor' ? 12 : 8);
   const itemsPerRow = options.itemCount || 6;
   const visualType = options.visualType || 'character';
-  const cognitiveLoad = (options as any).cognitiveLoad || 5;
+  const _cognitiveLoad = (options.cognitiveLoad as number) || 5;
 
   const results: VisualOddOneOutData[] = [];
 
   const EMOJI_POOL = ['🍎', '🚗', '🏠', '⭐', '🎈', '📚', '⚽', '☀️', '🌙', '🌲', '🌺', '🎁', '🐱', '🐶', '🦁', '🐢', '🦋', '🐝', '🏀', '🚁', '🍔', '🍕', '🍦', '🍩', '🚲', '🚀', '🛸', '🌈', '🔥', '💧'];
-  const MATH_SYMBOLS = ['+', '-', '×', '÷', '=', '√', 'π', '∞', '%', '<', '>', '±', '≠', '≈'];
+  const _MATH_SYMBOLS = ['+', '-', '×', '÷', '=', '√', 'π', '∞', '%', '<', '>', '±', '≠', '≈'];
   const ABSTRACT_SYMBOLS = ['▲', '▼', '◀', '▶', '●', '○', '■', '□', '◆', '◇', '⬢', '⬣', '◈', '◉', '◎', '★', '☆', '✦', '✧', '⚛'];
 
   for (let p = 0; p < worksheetCount; p++) {
-    const puzzles = [];
+    const puzzles: unknown[] = [];
     
     // Her görev seti için döngü
     for (let c = 0; c < puzzleCount; c++) {
@@ -232,15 +233,15 @@ export const generateOfflineVisualOddOneOut = async (
       settings: {
         difficulty: mapDifficulty(difficulty),
         layout: puzzleCount > 1 ? 'grid_compact' : 'single',
-        itemType: visualType as any,
+        itemType: visualType as unknown as NonNullable<VisualOddOneOutData['settings']>['itemType'],
         isProfessionalMode: true,
         showClinicalNotes: options.includeClinicalNotes,
         puzzleCount: puzzleCount,
         rowCount: rowCount,
         itemsPerRow: itemsPerRow,
-        aestheticMode: (options as any).aestheticMode || 'premium'
+        aestheticMode: ((options.aestheticMode as string) || 'premium') as unknown as NonNullable<VisualOddOneOutData['settings']>['aestheticMode']
       },
-      puzzles: puzzles as any,
+      puzzles: puzzles as unknown as VisualOddOneOutData['puzzles'],
       pedagogicalNote: 'Görsel farklıyı bul; ayrıntı algılama ve dikkat becerisini güçlendirir.',
     });
   }
@@ -275,7 +276,7 @@ export const generateOfflineGridDrawing = async (
     }));
 
     // Layout belirleme: Varyasyon sayısına göre akıllı yerleşim
-    let layout: any = 'grid_2x2';
+    let layout: 'side_by_side' | 'stacked' | 'grid_2x2' = 'grid_2x2';
     if (puzzleCount === 1) layout = 'stacked';
     else if (puzzleCount === 2) layout = 'stacked'; // 2 tane alt alta daha iyi durur
     else if (puzzleCount > 2) layout = 'grid_2x2';
@@ -289,15 +290,15 @@ export const generateOfflineGridDrawing = async (
         difficulty: mapDifficulty(difficulty || 'Orta'),
         layout,
         gridType: 'dots',
-        transformMode: (options.concept as any) || 'copy',
+        transformMode: ((options.concept as string) || 'copy') as unknown as NonNullable<GridDrawingData['settings']>['transformMode'],
         showCoordinates: options.showCoordinates !== false,
         isProfessionalMode: true,
         showClinicalNotes: true,
         puzzleCount,
-      } as any,
-      drawings: drawings as any,
+      } as unknown as GridDrawingData['settings'],
+      drawings: drawings as unknown as GridDrawingData['drawings'],
       pedagogicalNote: 'Kare kopyalama; görsel-motor koordinasyon becerisini güçlendirir.',
-    } as any);
+    } as unknown as GridDrawingData);
   }
   return results;
 };
@@ -314,7 +315,7 @@ export const generateOfflineSymmetryDrawing = async (
   const results: SymmetryDrawingData[] = [];
 
   for (let p = 0; p < worksheetCount; p++) {
-    const drawings = [];
+    const drawings: unknown[] = [];
     
     for (let d = 0; d < puzzleCount; d++) {
         // Zorluk seviyesine göre çizgi sayısı ve bükülme (node) sayısı
@@ -350,16 +351,16 @@ export const generateOfflineSymmetryDrawing = async (
       gridDim: gridSize,
       settings: {
         difficulty: mapDifficulty(difficulty || 'Orta'),
-        axis: (axis === 'mirror_h' ? 'horizontal' : axis === 'diagonal' ? 'diagonal' : axis === 'both' ? 'both' : 'vertical') as any,
+        axis: axis === 'mirror_h' ? 'horizontal' : axis === 'diagonal' ? 'diagonal' : axis === 'both' ? 'both' : 'vertical',
         gridType: 'dots',
-        layout: layout as any,
-        showGhostPoints: (options as any).showGhostPoints || false,
+        layout: layout as NonNullable<SymmetryDrawingData['settings']>['layout'],
+        showGhostPoints: (options.showGhostPoints as boolean) || false,
         showCoordinates: options.showCoordinates !== false,
         isProfessionalMode: true,
         puzzleCount,
         colorMode: 'premium'
       },
-      drawings: drawings as any,
+      drawings: drawings as unknown as SymmetryDrawingData['drawings'],
       pedagogicalNote: 'Simetri tamamlama; görsel akıl yürütme becerisini güçlendirir.',
     });
   }
@@ -399,8 +400,8 @@ export const generateOfflineFindTheDifference = async (
       else if (diffType === 'word') pool = difficulty === 'Başlangıç' ? TURKISH_WORDS_EASY : (difficulty === 'Orta' ? TURKISH_WORDS_MEDIUM : TURKISH_WORDS_HARD);
 
       // Grid Üretimi
-      const gridA: any[][] = Array.from({ length: size }, () => 
-        Array.from({ length: size }, () => getRandomItems(pool, 1)[0])
+      const gridA: string[][] = Array.from({ length: size }, () =>
+        Array.from({ length: size }, () => getRandomItems(pool, 1)[0] as string)
       );
 
       const gridB = gridA.map(row => [...row]);
@@ -444,9 +445,9 @@ export const generateOfflineFindTheDifference = async (
       instruction: 'Birinci tablo ile ikinci tablo arasındaki farkları bulup sağdakinde işaretleyin.',
       settings: {
         difficulty: mapDifficulty(difficulty || 'Orta'),
-        layout: layout as any,
-        itemType: (diffType === 'mirror' ? 'char' : diffType as any),
-        differenceType: diffType as any,
+        layout: layout as NonNullable<FindTheDifferenceData['settings']>['layout'],
+        itemType: (diffType === 'mirror' ? 'char' : diffType) as NonNullable<FindTheDifferenceData['settings']>['itemType'],
+        differenceType: diffType as NonNullable<FindTheDifferenceData['settings']>['differenceType'],
         isProfessionalMode: true,
         showClinicalNotes: true,
         puzzleCount,
@@ -454,7 +455,7 @@ export const generateOfflineFindTheDifference = async (
         differenceCount: puzzles[0].diffCount,
         aestheticMode: 'premium'
       },
-      puzzles: puzzles as any,
+      puzzles: puzzles as unknown as FindTheDifferenceData['puzzles'],
       pedagogicalNote: 'Fark bul; görsel tarama ve dikkat becerisini güçlendirir.',
     });
   }
@@ -488,7 +489,7 @@ export const generateOfflineDirectionalTracking = async (
   const { worksheetCount = 1, difficulty = 'Orta', concept = 'letters' } = options;
   const itemCount = options.itemCount || 1; // Sayfa başına puzzle sayısı
   const codeLength = options.codeLength || (difficulty === 'Zor' ? 8 : 5);
-  const aestheticMode = (options as any).aestheticMode || 'standard';
+  const aestheticMode = (options.aestheticMode as string) || 'standard';
   
   const results: DirectionalTrackingData[] = [];
   const rows = options.gridRows || 8;
@@ -496,7 +497,7 @@ export const generateOfflineDirectionalTracking = async (
   const alphabet = turkishAlphabet.split('');
 
   for (let p = 0; p < worksheetCount; p++) {
-    const puzzles: any[] = [];
+    const puzzles: unknown[] = [];
     
     for (let q = 0; q < itemCount; q++) {
       // Pick a word based on difficulty and codeLength
@@ -521,7 +522,8 @@ export const generateOfflineDirectionalTracking = async (
       // Start position (avoid edges for better path growth)
       let cr = getRandomInt(1, rows - 2);
       let cc = getRandomInt(1, cols - 2);
-      const path: any[] = [];
+      type PathStep = { r: number; c: number; char: string; direction: string };
+      const path: PathStep[] = [];
       
       // Place first char
       grid[cr][cc] = targetWord[0];
@@ -582,14 +584,14 @@ export const generateOfflineDirectionalTracking = async (
         layout: itemCount > 2 ? 'grid_compact' : 'grid_2x1',
         aestheticMode,
         gridSize: rows,
-        contentType: concept as any,
+        contentType: concept as unknown as NonNullable<DirectionalTrackingData['settings']>['contentType'],
         isProfessionalMode: true,
         showClinicalNotes: true,
         itemCount
-      } as any,
-      puzzles,
+      } as unknown as DirectionalTrackingData['settings'],
+      puzzles: puzzles as unknown as DirectionalTrackingData['puzzles'],
       pedagogicalNote: 'Yönsel iz sürme ve algoritmik dikkat; başlangıçtan sona okakaydı ve şifre kutusuna yaz.',
-    } as any);
+    } as unknown as DirectionalTrackingData);
   }
   return results;
 };

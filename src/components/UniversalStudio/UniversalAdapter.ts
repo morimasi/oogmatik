@@ -1,4 +1,5 @@
-import { ActivityType, SingleWorksheetData, LayoutItem, WorksheetBlock } from '../../types';
+import { ActivityType, SingleWorksheetData, LayoutItem, LayoutSectionId, WorksheetBlock } from '../../types';
+import { StyleSettings } from '../../types/common';
 import { A4_WIDTH_PX, A4_HEIGHT_PX } from '../../utils/layoutConstants';
 
 interface Rect {
@@ -87,13 +88,13 @@ class LayoutEngine {
 export const convertToLayoutItems = (
   activityType: ActivityType | null,
   worksheetData: SingleWorksheetData[],
-  settings?: any
+  settings?: StyleSettings | Record<string, unknown>
 ): LayoutItem[] => {
   const layout: LayoutItem[] = [];
 
   if (!worksheetData || worksheetData.length === 0) return layout;
 
-  const orientation = settings?.orientation || 'portrait';
+  const orientation = (settings?.orientation as 'portrait' | 'landscape') || 'portrait';
   const engine = new LayoutEngine(orientation);
   const canvasWidth = orientation === 'landscape' ? A4_HEIGHT_PX : A4_WIDTH_PX;
   const canvasHeight = orientation === 'landscape' ? A4_WIDTH_PX : A4_HEIGHT_PX;
@@ -159,9 +160,9 @@ export const convertToLayoutItems = (
           w = contentWidth / 2 - 10;
           h = 250; // Yarı genişlik resim
         } else if (block.type === 'grid') {
-          const content: any = block.content;
-          w = Math.min(contentWidth, (content.cols || 4) * 60 + 40); // Sütun sayısına göre dinamik genişlik
-          const rows = Math.ceil((content.cells?.length || 0) / (content.cols || 4));
+          const content = block.content as Record<string, unknown>;
+          w = Math.min(contentWidth, ((content.cols as number) || 4) * 60 + 40); // Sütun sayısına göre dinamik genişlik
+          const rows = Math.ceil(((content.cells as unknown[])?.length || 0) / (((content.cols as number) || 4)));
           h = Math.min(500, rows * 60 + 40);
         } else if (block.type === 'logic_card') {
           w = contentWidth / 2 - 10;
@@ -178,7 +179,7 @@ export const convertToLayoutItems = (
         const pos = engine.findSpace(w, h);
 
         layout.push({
-          id: block.type as any,
+          id: block.type as LayoutSectionId,
           label: (block.type || 'BLOCK').toUpperCase(),
           instanceId: `univ_block_${Date.now()}_${pIdx}_${bIdx}`,
           isVisible: true,
@@ -297,9 +298,8 @@ export const convertToLayoutItems = (
 
       if (shouldSplitArray && arrayKeys.length > 0) {
         const mainKey = arrayKeys[0];
-        const items = pageData[mainKey] as any[];
-
-        items.forEach((item: any, i: number) => {
+        const items = pageData[mainKey] as Record<string, unknown>[];
+        items.forEach((item: Record<string, unknown>, i: number) => {
           const groupId = `group_${Date.now()}_${pIdx}_${i}`;
 
           // Alt elemanlar için mantıklı genişlik/yükseklik

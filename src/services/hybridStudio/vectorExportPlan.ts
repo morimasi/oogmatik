@@ -57,7 +57,7 @@ export const buildExportPlan = (
 export const sanitizePdfMetadata = (value: unknown, fallback = 'Hibrit Belge'): string => {
   if (typeof value !== 'string') return fallback;
   const cleaned = value
-    // eslint-disable-next-line no-control-regex
+     
     .replace(/[\u0000-\u001F\u007F]+/g, ' ')
     .replace(/[<>]/g, '')
     .replace(/\s+/g, ' ')

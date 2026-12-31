@@ -97,7 +97,7 @@ export const useAuthStore = create<AuthState>()(
         }),
         {
             name: 'auth-storage',
-            partialize: (state) => ({ user: state.user }) as any,
+            partialize: (state) => ({ user: state.user }) as never,
         }
     )
 );

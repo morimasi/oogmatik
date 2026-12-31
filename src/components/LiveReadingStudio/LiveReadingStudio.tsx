@@ -658,7 +658,7 @@ export const LiveReadingStudio: React.FC<LiveReadingStudioProps> = ({
                   {selectedPassage.comprehensionQuestions?.map((q, idx) => {
                     const selectedIdx = userAnswers[q.id];
                     const isAnswered = selectedIdx !== undefined;
-                    const isCorrect = isAnswered && selectedIdx === q.correctIndex;
+                    const _isCorrect = isAnswered && selectedIdx === q.correctIndex;
 
                     return (
                       <div key={q.id} className="p-3.5 rounded-2xl bg-zinc-900 border border-white/5 space-y-2">

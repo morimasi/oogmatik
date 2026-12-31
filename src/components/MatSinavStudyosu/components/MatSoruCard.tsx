@@ -29,7 +29,7 @@ export const MatSoruCard: React.FC<MatSoruCardProps> = ({
   onRefresh,
   isRefreshing = false,
   isPrinting = false,
-  showAnswers = false,
+  showAnswers: _showAnswers = false,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(soru.soruMetni);
@@ -111,11 +111,11 @@ export const MatSoruCard: React.FC<MatSoruCardProps> = ({
             {index + 1}
           </span>
           <span
-            className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${ZORLUK_RENKLERI[(soru as any).seviye || soru.zorluk] || 'bg-gray-100 text-gray-600'}`}
+            className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${ZORLUK_RENKLERI[(soru as unknown as Record<string, unknown>).seviye as string || soru.zorluk] || 'bg-gray-100 text-gray-600'}`}
           >
-            {String((soru as any).seviye || soru.zorluk)
+            {String((soru as unknown as Record<string, unknown>).seviye || soru.zorluk)
               .charAt(0)
-              .toUpperCase() + String((soru as any).seviye || soru.zorluk).slice(1)}
+              .toUpperCase() + String((soru as unknown as Record<string, unknown>).seviye || soru.zorluk).slice(1)}
           </span>
           <span className="text-[9px] text-gray-400">
             {soru.puan} puan · ~{Math.ceil(soru.tahminiSure / 60)} dk

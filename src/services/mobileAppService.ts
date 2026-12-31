@@ -16,7 +16,7 @@ import { logInfo, logError } from '../utils/logger.js';
 export interface OfflineAction {
   id: string;
   type: 'activity_complete' | 'progress_update' | 'worksheet_generate' | 'note_add';
-  payload: any;
+  payload: unknown;
   timestamp: string;
   retryCount: number;
 }
@@ -86,7 +86,7 @@ export class MobileAppService {
    */
   queueOfflineAction(
     type: OfflineAction['type'],
-    payload: any
+    payload: unknown
   ): OfflineAction {
     const action: OfflineAction = {
       id: `action_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
@@ -163,7 +163,7 @@ export class MobileAppService {
   async scheduleNotification(notification: Omit<PushNotification, 'id'>): Promise<string> {
     const notificationId = `notif_${Date.now()}`;
     
-    const fullNotification: PushNotification = {
+    const _fullNotification: PushNotification = {
       ...notification,
       id: notificationId,
     };
@@ -185,7 +185,7 @@ export class MobileAppService {
     deviceToken: string,
     title: string,
     body: string,
-    data?: Record<string, unknown>
+    _data?: Record<string, unknown>
   ): Promise<void> {
     try {
       // TODO: Integrate with FCM/APNs
@@ -299,7 +299,7 @@ export class MobileAppService {
     try {
       // TODO: Load from AsyncStorage / localStorage
       this.offlineQueue = [];
-    } catch (error) {
+    } catch  {
       logError(new AppError('Offline queue load failed', 'QUEUE_LOAD_FAILED', 500));
     }
   }
@@ -311,7 +311,7 @@ export class MobileAppService {
     try {
       // TODO: Save to AsyncStorage / localStorage
       logInfo('Offline queue saved', { size: this.offlineQueue.length });
-    } catch (error) {
+    } catch  {
       logError(new AppError('Offline queue save failed', 'QUEUE_SAVE_FAILED', 500));
     }
   }

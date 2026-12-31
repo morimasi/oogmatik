@@ -63,9 +63,9 @@ export const ColorfulSyllableReadingSheet = ({ data }: Props) => {
             </div>
 
             <div className="flex-1 flex flex-col items-center justify-start mt-1.5 print:mt-1 px-2 print:px-1">
-                {data.content?.paragraphs?.map((paragraph: any, pIdx: number) => (
-                    <div key={pIdx} className="mb-2 print:mb-1 w-full text-justify" style={{ lineHeight: paragraph.syllabified?.length > 10 ? '1.9' : '2.5' }}>
-                        {paragraph.syllabified?.map((wordObj: any, wIdx: number) => renderWord(wordObj, wIdx))}
+                {data.content?.paragraphs?.map((paragraph: Record<string, unknown>, pIdx: number) => (
+                    <div key={pIdx} className="mb-2 print:mb-1 w-full text-justify" style={{ lineHeight: (paragraph.syllabified as unknown[])?.length > 10 ? '1.9' : '2.5' }}>
+                        {(paragraph.syllabified as unknown[])?.map((wordObj: unknown, wIdx: number) => renderWord(wordObj as never, wIdx))}
                     </div>
                 ))}
             </div>
@@ -86,7 +86,7 @@ export const ColorfulSyllableReadingSheet = ({ data }: Props) => {
                 <span>Neuro-bdmind</span>
                 <span>Renkli Hece • {data.settings?.difficulty?.toUpperCase() || 'ORTA'}</span>
             </div>
-            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
   </div>
   );
 };

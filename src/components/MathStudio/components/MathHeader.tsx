@@ -4,7 +4,7 @@ import React from 'react';
 import { MathMode } from '../../../types/math';
 import { useFascicleStore } from '../../../store/useFascicleStore';
 import { useAuthStore } from '../../../store/useAuthStore';
-import { ActivityType } from '../../../types';
+import { ActivityType, FascicleDifficulty } from '../../../types';
 import toast from 'react-hot-toast';
 
 interface MathHeaderProps {
@@ -25,11 +25,11 @@ interface MathHeaderProps {
     isSidebarOpen: boolean;
     learningProfile?: string;
     // Data for Fascicle
-    drillConfig?: any;
-    problemConfig?: any;
-    pageConfig?: any;
-    generatedDrills?: any[];
-    generatedProblems?: any[];
+    drillConfig?: import('../../../types/math').MathDrillConfig;
+    problemConfig?: import('../../../types/math').MathProblemConfig;
+    pageConfig?: import('../../../types/math').MathPageConfig;
+    generatedDrills?: import('../../../types/math').MathOperation[];
+    generatedProblems?: import('../../../types/math').MathProblem[];
 }
 
 export const MathHeader: React.FC<MathHeaderProps> = ({
@@ -205,7 +205,7 @@ export const MathHeader: React.FC<MathHeaderProps> = ({
                         addItem({
                             id: crypto.randomUUID(),
                             type: ActivityType.MATH_STUDIO,
-                            difficulty: activeConfig?.difficulty || 'Orta',
+                            difficulty: (activeConfig?.difficulty as FascicleDifficulty) || 'Orta',
                             pageCount: 1,
                             order: fascicleItems.length,
                             content: {

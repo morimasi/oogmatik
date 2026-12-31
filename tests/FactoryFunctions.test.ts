@@ -66,7 +66,7 @@ describe('Factory Functions — Sprint 3', () => {
         it('should have undefined lastTransactionDate initially', () => {
             const financial = createDefaultFinancial('student-456');
 
-            expect(financial.lastTransactionDate).toBeUndefined();
+            expect((financial as any).lastTransactionDate).toBeUndefined();
         });
     });
 

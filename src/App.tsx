@@ -18,6 +18,7 @@ import {
   Difficulty,
 } from './types';
 import { Clock, UserMinus as UserX } from 'lucide-react';
+import { AdvancedStudent } from './types/student-advanced';
 import Sidebar from './components/Sidebar';
 const ContentArea = lazy(() => import('./components/ContentArea').then(m => ({ default: m.default })));
 import { ACTIVITIES } from './constants';
@@ -181,9 +182,9 @@ const AppContent = () => {
 
   const {
     currentView,
-    setCurrentView,
-    addHistoryView,
-    popHistoryView,
+    setCurrentView: _setCurrentView,
+    addHistoryView: _addHistoryView,
+    popHistoryView: _popHistoryView,
     selectedActivity,
     setSelectedActivity,
     worksheetData,
@@ -196,8 +197,8 @@ const AppContent = () => {
     error,
     setError,
     studioData,
-    setStudioData,
-    resetGeneratorContext,
+    setStudioData: _setStudioData,
+    resetGeneratorContext: _resetGeneratorContext,
     viewHistory,
     forwardHistory,
   } = useWorksheetStore();
@@ -235,7 +236,7 @@ const AppContent = () => {
   // Onboarding Modules State
   const [activeOnboardingModule, setActiveOnboardingModule] = useState<'guide' | 'tour' | 'help' | 'about' | 'developer' | null>(null);
   const [isAdvancedScreeningOpen, setIsAdvancedScreeningOpen] = useState(false);
-  const [isScreeningOpen, setIsScreeningOpen] = useState(false);
+  const [_isScreeningOpen, _setIsScreeningOpen] = useState(false);
 
   // Automatically open GuideModule for first-time login
   useEffect(() => {
@@ -291,7 +292,7 @@ const AppContent = () => {
 
   const { historyItems, addToHistory, clearHistory, deleteHistoryItem, handleRestoreFromHistory, handleSaveHistoryItem } = useHistoryManager(
     addSavedWorksheet,
-    loadSavedWorksheet,
+    (worksheet: Partial<SavedWorksheet> & Record<string, unknown>) => loadSavedWorksheet(worksheet as SavedWorksheet),
     setOpenModal,
     setIsAuthModalOpen
   );
@@ -392,7 +393,7 @@ const AppContent = () => {
       setActiveCurriculumSession(null);
       navigateTo('curriculum');
       toast.success('Harika! Aktivite tamamlandı ve plana işlendi.');
-    } catch (_e) {
+    } catch  {
       toast.error('Bir hata oluştu. Lütfen tekrar deneyin.');
     } finally {
       setIsLoading(false);
@@ -601,7 +602,7 @@ const AppContent = () => {
                 if (currentView !== 'generator') handleGoBack();
                 else {
                   setSelectedActivity(null);
-                  setWorksheetData(null as any);
+                  setWorksheetData(null);
                   setActiveCurriculumSession(null);
                 }
               }}
@@ -658,7 +659,7 @@ const AppContent = () => {
                       <ProtectedRoute module="curriculum" onBack={handleGoBack}>
                         <CurriculumView
                           onBack={handleGoBack}
-                          onSelectActivity={handleSelectActivity as any}
+                          onSelectActivity={handleSelectActivity as (type: string) => void}
                           onStartCurriculumActivity={handleStartCurriculumActivity}
                           initialPlan={loadedCurriculum}
                           preFillData={screeningPlanData}
@@ -669,7 +670,7 @@ const AppContent = () => {
                       <ProtectedRoute module="reading-studio" onBack={handleGoBack}>
                         <ReadingStudio
                           onBack={handleGoBack}
-                          initialData={studioData}
+                          initialData={studioData ?? undefined}
                         />
                       </ProtectedRoute>
                     )}
@@ -677,7 +678,7 @@ const AppContent = () => {
                       <ProtectedRoute module="math-studio" onBack={handleGoBack}>
                         <MathStudio
                           onBack={handleGoBack}
-                          initialData={studioData}
+                          initialData={studioData ?? undefined}
                         />
                       </ProtectedRoute>
                     )}
@@ -741,20 +742,20 @@ const AppContent = () => {
                     )}
                     {currentView === 'sinav-studyosu' && (
                       <ProtectedRoute module="sinav-studyosu" onBack={handleGoBack}>
-                        <SinavStudyosu initialData={studioData} />
+                        <SinavStudyosu initialData={studioData ?? undefined} />
                       </ProtectedRoute>
                     )}
                     {currentView === 'mat-sinav-studyosu' && (
                       <ProtectedRoute module="math-studio" onBack={handleGoBack}>
                         <MatSinavStudyosu
-                          initialData={studioData}
+                          initialData={studioData ?? undefined}
                         />
                       </ProtectedRoute>
                     )}
                     {currentView === 'mat-problem-studyosu' && (
                       <ProtectedRoute module="mat-problem-studyosu" onBack={handleGoBack}>
                         <MatProblemStudyosu
-                          initialData={studioData}
+                          initialData={studioData ?? undefined}
                         />
                       </ProtectedRoute>
                     )}
@@ -763,7 +764,7 @@ const AppContent = () => {
                         <SariKitapStudio
                           onBack={handleGoBack}
                           onAddToWorkbook={() => handleAddToWorkbookGeneral(ActivityType.SARI_KITAP_STUDIO, worksheetData as unknown as Record<string, unknown>)}
-                          initialData={studioData}
+                          initialData={studioData ?? undefined}
                         />
                       </ProtectedRoute>
                     )}
@@ -999,11 +1000,11 @@ const AppContent = () => {
             className="fixed right-0 top-[88px] bottom-0 w-full sm:w-[540px] md:w-[620px] z-[1000] shadow-[-20px_0_50px_rgba(0,0,0,0.5)]"
           >
             <ConnectPanel
-              student={activeStudent || { id: 'global', name: 'Genel Kanallar' } as any}
+              student={(activeStudent || { id: 'global', name: 'Genel Kanallar' }) as AdvancedStudent | null}
               currentUser={{
                 id: authStore.user?.id || 'guest',
                 name: authStore.user?.name || 'Misafir',
-                role: (authStore.user?.role === 'admin' ? 'admin' : 'teacher') as any
+                role: (authStore.user?.role === 'admin' ? 'admin' : 'teacher') as 'admin' | 'teacher'
               }}
               onClose={() => setShowConnect(false)}
             />

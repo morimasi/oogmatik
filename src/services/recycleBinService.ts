@@ -247,7 +247,8 @@ export const recycleBinService = {
 
       if (backupItem.entityType === 'teacher') {
         // Öğretmen verilerini geri yükle
-        const originalUser = backupItem.originalData?.user;
+        const od = backupItem.originalData as Record<string, unknown>;
+        const originalUser = od.user as Record<string, unknown> | undefined;
         if (originalUser) {
           const userId = backupItem.originalId;
           // setDoc (merge) ile belgeyi yeniden oluştur veya güncelle
@@ -260,8 +261,8 @@ export const recycleBinService = {
         }
 
         // İlgili öğrencileri de aktif yap
-        if (backupItem.originalData?.students) {
-          for (const s of backupItem.originalData.students) {
+        if (Array.isArray(od.students)) {
+          for (const s of od.students as { id: string }[]) {
             await setDoc(doc(db, 'students', s.id), {
               ...s,
               status: 'active',
@@ -272,7 +273,7 @@ export const recycleBinService = {
 
         logInfo(`Öğretmen geri yüklendi: ${backupItem.name} (${backupItem.originalId})`);
       } else if (backupItem.entityType === 'material') {
-        const material = backupItem.originalData?.material as Record<string, unknown> | undefined;
+        const material = (backupItem.originalData as Record<string, unknown>).material as Record<string, unknown> | undefined;
         if (material && typeof material.collectionName === 'string' && typeof material.id === 'string') {
           const { collectionName, ...materialData } = material;
           await setDoc(doc(db, collectionName, material.id as string), materialData, { merge: true });
@@ -280,7 +281,8 @@ export const recycleBinService = {
         }
       } else if (backupItem.entityType === 'student') {
         // Öğrenci verilerini geri yükle
-        const originalStudent = backupItem.originalData?.student;
+        const od2 = backupItem.originalData as Record<string, unknown>;
+        const originalStudent = od2.student as Record<string, unknown> | undefined;
         if (originalStudent) {
           const studentId = backupItem.originalId;
           await setDoc(doc(db, 'students', studentId), {
@@ -292,8 +294,8 @@ export const recycleBinService = {
         }
 
         // BEP hedeflerini geri yükle
-        if (backupItem.originalData?.bepGoals) {
-          for (const bep of backupItem.originalData.bepGoals) {
+        if (Array.isArray(od2.bepGoals)) {
+          for (const bep of od2.bepGoals as { id: string }[]) {
             await setDoc(doc(db, 'bep_goals', bep.id), bep, { merge: true }).catch(() => {});
           }
         }
@@ -333,13 +335,14 @@ export const recycleBinService = {
         if (backupItem.entityType === 'teacher') {
           await deleteDoc(doc(db, 'users', backupItem.originalId)).catch(() => {});
           // İlişkili öğrencileri de sil
-          if (backupItem.originalData?.students) {
-            for (const s of backupItem.originalData.students) {
+          const od3 = backupItem.originalData as Record<string, unknown>;
+          if (Array.isArray(od3.students)) {
+            for (const s of od3.students as { id: string }[]) {
               await deleteDoc(doc(db, 'students', s.id)).catch(() => {});
             }
           }
         } else if (backupItem.entityType === 'material') {
-          const material = backupItem.originalData?.material as Record<string, unknown> | undefined;
+          const material = (backupItem.originalData as Record<string, unknown>).material as Record<string, unknown> | undefined;
           if (material && typeof material.collectionName === 'string' && typeof material.id === 'string') {
             await deleteDoc(doc(db, material.collectionName, material.id as string)).catch(() => {});
           }

@@ -17,7 +17,7 @@ interface AppHeaderProps {
     onOpenStudio: (viewName: View) => void;
     onOpenKelimeCumleStudio?: () => void;
     onOpenFascicleStudio?: () => void;
-    activeCurriculumSession?: any | null;
+    activeCurriculumSession?: unknown | null;
     onGoBack?: () => void;
     canGoBack?: boolean;
     onGoForward?: () => void;
@@ -176,8 +176,8 @@ export const AppHeader = ({
 }: AppHeaderProps) => {
     const { user, logout } = useAuthStore();
     const { isAdmin, canAccess } = useRBAC();
-    const { setIsSidebarOpen, showConnect, toggleConnect, unreadMessageCount, setUnreadMessageCount, styleSettings, updateStyleSettings } = useUIStore();
-    const { currentView, setCurrentView, addHistoryView, viewHistory, setSelectedActivity, setWorksheetData, setActiveCurriculumSession: _setSession } = useWorksheetStore();
+    const { setIsSidebarOpen, showConnect, toggleConnect, unreadMessageCount, setUnreadMessageCount, styleSettings: _styleSettings, updateStyleSettings: _updateStyleSettings } = useUIStore();
+    const { currentView, setCurrentView, addHistoryView, viewHistory: _viewHistory, setSelectedActivity, setWorksheetData, setActiveCurriculumSession: _setSession } = useWorksheetStore();
     const { activeStudent } = useStudentStore();
 
     useEffect(() => {
@@ -343,11 +343,11 @@ export const AppHeader = ({
                         >
                             <i className="fa-solid fa-layer-group text-[15px] leading-none group-hover/nav:scale-105 transition-transform"></i>
                         </button>
-                        {(activeStudent || activeCurriculumSession) && (
+                        {Boolean(activeStudent || activeCurriculumSession) && (
                             <button
                                 onClick={() => {
-                                    (window as any).studentDashboardDefaultTab = 'plans';
-                                    (window as any).academicPlanDefaultTab = 'schedule';
+                                    (window as unknown as { studentDashboardDefaultTab?: string }).studentDashboardDefaultTab = 'plans';
+                                    (window as unknown as { academicPlanDefaultTab?: string }).academicPlanDefaultTab = 'schedule';
                                     if (typeof onOpenStudio === 'function') onOpenStudio('students');
                                 }}
                                 className="flex shrink-0 items-center justify-center w-9 h-9 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-all shadow-md hover:shadow-lg active:scale-[0.96] border border-white/10 group/nav animate-pulse"

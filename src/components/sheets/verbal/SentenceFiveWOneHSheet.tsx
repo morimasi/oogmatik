@@ -95,7 +95,7 @@ export const SentenceFiveWOneHSheet: React.FC<Props> = ({ data }) => {
                       <span className="text-[8px] font-black text-zinc-400 uppercase tracking-tighter shrink-0">
                           {getLabel(q.type)}
                       </span>
-                      {((data.settings?.showPredicate) || (data as any).showPredicate) && item?.predicate && (
+                      {Boolean((data.settings?.showPredicate) || (data as unknown as Record<string, unknown>).showPredicate) && item?.predicate && (
                         <span className="text-[7px] font-bold text-indigo-400 bg-indigo-50 px-1 py-0.5 rounded border border-indigo-100/50">
                            → {item.predicate as string}
                         </span>
@@ -108,7 +108,7 @@ export const SentenceFiveWOneHSheet: React.FC<Props> = ({ data }) => {
                 </div>
               ))}
             </div>
-              <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+              <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
   </div>
   );
         })}

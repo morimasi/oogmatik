@@ -5,14 +5,14 @@ import { ACTIVITY_CATEGORIES } from '../../../constants';
 import { DynamicActivity } from '../../../types/admin';
 
 interface ActivityPublisherProps {
-    blueprint: any;
+    blueprint: Record<string, unknown>;
     onClose: () => void;
     onSuccess: () => void;
 }
 
 export const ActivityPublisher: React.FC<ActivityPublisherProps> = ({ blueprint, onClose, onSuccess }) => {
     const [config, setConfig] = useState<Partial<DynamicActivity>>({
-        title: blueprint.title || "Yeni Aktivite",
+        title: (blueprint.title as string) || "Yeni Aktivite",
         description: "Kişiselleştirilmiş klinik çalışma.",
         category: 'visual-perception',
         icon: 'fa-wand-magic-sparkles',
@@ -43,7 +43,7 @@ export const ActivityPublisher: React.FC<ActivityPublisherProps> = ({ blueprint,
                 updatedAt: new Date().toISOString()
             } as DynamicActivity);
             onSuccess();
-        } catch (_e) {
+        } catch  {
             alert("Yayınlama başarısız.");
         } finally {
             setIsSaving(false);

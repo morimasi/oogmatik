@@ -3,7 +3,7 @@ import { GeneratorOptions } from '../../types/core';
 
 export const generateEsAnlamliKelimelerFromAI = async (
   options: GeneratorOptions
-): Promise<any> => {
+): Promise<Record<string, unknown>> => {
   const opts = options as unknown as Record<string, unknown>;
   const topic = (opts.topic as string) || 'Genel Türkçe';
   const difficulty = options.difficulty || 'Orta';
@@ -61,7 +61,7 @@ ZORUNLU: Sadece JSON döndür.
 };
 
 export class EsAnlamliKelimelerGenerator {
-  generate(options: any) {
+  generate(options: Record<string, unknown>) {
     return generateEsAnlamliKelimelerFromAI(options);
   }
 }

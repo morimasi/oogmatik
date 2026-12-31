@@ -47,7 +47,7 @@ export const OperationCardVertical: React.FC<OperationCardProps> = ({
 
   if (op.symbol === '÷' || op.symbol === '/') {
     // ── Türk klasik bölme algoritması — taşmayan + BASKI DOSTU yerleşim ──
-    const { leftCh, rightCh, effFontSize, leftWidthEm, rightWidthEm } =
+    const { leftCh, rightCh: _rightCh, effFontSize, leftWidthEm, rightWidthEm } =
       getDivisionCardLayout(op.num1, op.num2, op.answer, fontSize);
 
     return (

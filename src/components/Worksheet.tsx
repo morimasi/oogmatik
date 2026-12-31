@@ -13,8 +13,8 @@ interface WorksheetProps {
   showQR?: boolean;
 }
 
-const Worksheet = ({ activityType, data, settings, studentProfile, showQR }: WorksheetProps) => {
-  const { isEditMode } = useEditable();
+const Worksheet = ({ activityType, data, settings, studentProfile, showQR: _showQR }: WorksheetProps) => {
+  const { isEditMode: _isEditMode } = useEditable();
 
   const variableStyle = useMemo(() => {
     const userCols = Math.max(1, settings.columns || 1);

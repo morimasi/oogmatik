@@ -18,7 +18,7 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({
 
   const isAppError = error instanceof AppError;
   const userMessage: string = isAppError ? (error as AppError).userMessage : error.message;
-  const errorCode: string = isAppError ? error.code : 'UNKNOWN_ERROR';
+  const _errorCode: string = isAppError ? error.code : 'UNKNOWN_ERROR';
   const isRetryable = isAppError ? error.isRetryable : false;
 
   // Determine icon and color based on error type

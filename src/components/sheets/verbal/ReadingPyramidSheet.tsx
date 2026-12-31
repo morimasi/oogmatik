@@ -3,7 +3,7 @@ import { ReadingPyramidData } from '../../../types';
 import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { EditableElement, EditableText } from '../../Editable';
 
-export const ReadingPyramidSheet = ({ data, settings: globalSettings }: { data: ReadingPyramidData; settings?: any }) => {
+export const ReadingPyramidSheet = ({ data, settings: _globalSettings }: { data: ReadingPyramidData; settings?: unknown }) => {
   const { settings } = data;
   const count = data.pyramids?.length || 0;
   
@@ -13,7 +13,7 @@ export const ReadingPyramidSheet = ({ data, settings: globalSettings }: { data: 
     ? (count > 2 ? 'grid-cols-2' : 'grid-cols-1') 
     : 'grid-cols-1';
   
-  const gapClass = settings?.layoutDensity === 'relaxed' ? 'gap-12 mt-8' : (isCompact ? 'gap-4 mt-2' : 'gap-8 mt-4');
+  const _gapClass = settings?.layoutDensity === 'relaxed' ? 'gap-12 mt-8' : (isCompact ? 'gap-4 mt-2' : 'gap-8 mt-4');
   
   // Renk paleti haritası
   const paletteMap: Record<string, { bg: string; border: string; text: string; header: string }> = {
@@ -45,7 +45,7 @@ export const ReadingPyramidSheet = ({ data, settings: globalSettings }: { data: 
       />
 
       <div className={`grid ${gridClass} gap-4 print:gap-2 mt-3 print:mt-2 content-start flex-grow overflow-visible`}>
-        {(data.pyramids || []).map((pyramid: any, pIdx: number) => {
+        {(data.pyramids || []).map((pyramid: Record<string, unknown>, pIdx: number) => {
             // Renkli modda her piramit farklı renk alabilir veya seçilen rengi kullanır
             const palette = settings?.colorPalette === 'colorful' 
                 ? Object.values(paletteMap)[pIdx % (Object.values(paletteMap).length - 1)] 
@@ -54,12 +54,12 @@ export const ReadingPyramidSheet = ({ data, settings: globalSettings }: { data: 
             return (
                 <EditableElement key={pIdx} className={`flex flex-col items-center break-inside-avoid border ${palette.border} rounded-xl p-3 print:p-1.5 shadow-sm bg-white`}>
                     <div className={`${palette.header} text-white px-4 py-0.5 rounded-full font-black text-[8px] uppercase tracking-widest mb-3 shadow-md`}>
-                        <EditableText value={pyramid.title} tag="span" />
+                        <EditableText value={pyramid.title as string} tag="span" />
                     </div>
 
                     <div className={`flex flex-col items-center gap-0.5 print:gap-0.3 w-full`}>
-                        {pyramid.levels.map((line: string, lIdx: number) => {
-                            const isLast = lIdx === pyramid.levels.length - 1;
+                        {(pyramid.levels as string[]).map((line: string, lIdx: number) => {
+                            const isLast = lIdx === (pyramid.levels as string[]).length - 1;
                             return (
                                 <div
                                     key={lIdx}
@@ -72,7 +72,7 @@ export const ReadingPyramidSheet = ({ data, settings: globalSettings }: { data: 
                                     <p className={`${fontSizeClass} ${isLast ? palette.text : 'text-zinc-600'} leading-snug tracking-tight`}>
                                         <EditableText value={line} tag="span" />
                                     </p>
-                                    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+                                    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
   </div>
   );
                         })}

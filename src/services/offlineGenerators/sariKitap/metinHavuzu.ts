@@ -240,7 +240,7 @@ export function getCiftMetinCifti(): CiftMetinCifti {
 export function getCiftMetinCiftiByTopic(
   konu: string,
   difficulty: SariKitapDifficulty,
-  ageGroup: AgeGroup
+  _ageGroup: AgeGroup
 ): CiftMetinCifti {
   const havuz = METIN_HAVUZU[konu as Konu];
   if (havuz && havuz[difficulty] && havuz[difficulty].length > 0) {

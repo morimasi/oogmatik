@@ -312,7 +312,7 @@ export const AdminStaticContent = () => {
                         <div className="flex gap-2">
                           <button
                             onClick={() => {
-                              const oldData = snap.data;
+                              const _oldData = snap.data;
                               if (showDiff === snap) {
                                 setShowDiff(null);
                               } else {

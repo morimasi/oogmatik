@@ -1,4 +1,4 @@
-import type { MatSinavAyarlari, MatSinav, MatSoru, MatCevapAnahtari } from '../types/matSinav';
+import type { MatSinavAyarlari, MatSinav, MatSoru, MatCevapAnahtari, MatZorluk } from '../types/matSinav';
 import { generateMathExam, regenerateSingleQuestion } from './generators/mathSinavGenerator';
 
 const createOfflineQuestion = (id: number, sinif: number): MatSoru => {
@@ -88,7 +88,7 @@ const createOfflineSinav = (settings: MatSinavAyarlari): MatSinav => {
       kazanimKodu: s.kazanimKodu,
       cozumAciklamasi: s.cozum_anahtari,
       gercekYasamBaglantisi: s.gercek_yasam_baglantisi,
-      seviye: s.zorluk as any
+      seviye: s.zorluk as MatZorluk
     }))
   };
 

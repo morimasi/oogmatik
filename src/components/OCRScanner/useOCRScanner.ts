@@ -2,13 +2,25 @@ import { AppError } from '../../utils/AppError';
 import { DEFAULT_BLUEPRINT, getBlueprintOrFallback } from '../../utils/blueprint';
 import { useState, useRef, useCallback } from 'react';
 import { ocrService } from '../../services/ocrService';
-import { StyleSettings, WorksheetData, Student } from '../../types';
+import { StyleSettings, WorksheetData, Student, User } from '../../types';
 import { useStudentStore } from '../../store/useStudentStore';
-import { useReadingStore } from '../../store/useReadingStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { validateBase64Image } from '../../utils/imageValidator';
 import { logError } from '../../utils/logger.js';
 import { ToastType } from './OCRToast';
+
+interface OCRBlueprint {
+  detectedType?: string;
+  worksheetBlueprint?: string;
+  title?: string;
+  layoutHints?: { columns?: number; questionCount?: number; hasImages?: boolean };
+  [key: string]: unknown;
+}
+
+interface OCRVariationResults {
+  variations: WorksheetData;
+  metadata?: { requestedCount: number; successfulCount: number; quality: 'medium' | 'low' | 'high'; warnings?: string[]; processingTimeMs: number };
+}
 
 export type DifficultyLevel = 'Başlangıç' | 'Orta' | 'Zor';
 
@@ -101,7 +113,7 @@ export interface OCRScannerState {
   step: OCRStep;
   images: string[];
   activeImageIndex: number;
-  blueprintData: any;
+  blueprintData: OCRBlueprint | null;
   editedTitle: string;
   editedBlueprint: string;
   isEditingBlueprint: boolean;
@@ -116,16 +128,16 @@ export interface OCRScannerState {
   isDragOver: boolean;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   dropZoneRef: React.RefObject<HTMLDivElement | null>;
-  variationResults: any;
+  variationResults: OCRVariationResults | null;
   variationCount: number;
   activeStudent: Student | null;
   students: Student[];
-  user: any;
+  user: User | null;
 }
 
 export interface OCRScannerActions {
   setStep: (step: OCRStep) => void;
-  setBlueprintData: (data: any) => void;
+  setBlueprintData: (data: OCRBlueprint | null) => void;
   setEditedTitle: (title: string) => void;
   setEditedBlueprint: (bp: string) => void;
   setIsEditingBlueprint: (editing: boolean) => void;
@@ -137,28 +149,28 @@ export interface OCRScannerActions {
   setVariationCount: (count: number) => void;
   setActiveStudent: (s: Student | null) => void;
   showToast: (message: string, type?: ToastType) => void;
-  handleFile: (e: any) => void;
-  handleDragOver: (e: any) => void;
-  handleDragLeave: (e: any) => void;
-  handleDrop: (e: any) => void;
+  handleFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleDragOver: (e: React.DragEvent<Element>) => void;
+  handleDragLeave: (e: React.DragEvent<Element>) => void;
+  handleDrop: (e: React.DragEvent<Element>) => void;
   removeImage: (index: number) => void;
   analyzeImageAt: (index: number) => void;
   startAnalysis: (img: string, attemptNumber?: number) => Promise<void>;
   handleGenerateVariations: () => Promise<void>;
   onBack: () => void;
-  onResult: (data: any) => void;
+  onResult: (data: unknown) => void;
 }
 
 export const useOCRScanner = (
   onBack: () => void,
-  onResult: (data: any) => void
+  onResult: (data: unknown) => void
 ): OCRScannerState & OCRScannerActions => {
   const { activeStudent, students, setActiveStudent } = useStudentStore();
   const { user } = useAuthStore();
   const [step, setStep] = useState<OCRStep>('upload');
   const [images, setImages] = useState<string[]>([]);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [blueprintData, setBlueprintData] = useState<any>(null);
+  const [blueprintData, setBlueprintData] = useState<OCRBlueprint | null>(null);
   const [editedTitle, setEditedTitle] = useState('');
   const [editedBlueprint, setEditedBlueprint] = useState('');
   const [isEditingBlueprint, setIsEditingBlueprint] = useState(false);
@@ -167,14 +179,13 @@ export const useOCRScanner = (
   const [itemCount, setItemCount] = useState(8);
   const [concept, setConcept] = useState('');
   const [finalData, setFinalData] = useState<WorksheetData | null>(null);
-  const { _layout, _setLayout } = useReadingStore() as any;
   const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [progressStartTime, setProgressStartTime] = useState(0);
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const dropZoneRef = useRef<HTMLDivElement | null>(null);
-  const [variationResults, setVariationResults] = useState<any>(null);
+  const [variationResults, setVariationResults] = useState<OCRVariationResults | null>(null);
   const [variationCount, setVariationCount] = useState(3);
 
   const showToast = useCallback((message: string, type: ToastType = 'error') => {
@@ -242,8 +253,8 @@ export const useOCRScanner = (
       const rawStruct = result.structuredData as unknown as Record<string, unknown>;
       const safeBlueprint = getBlueprintOrFallback(rawStruct, DEFAULT_BLUEPRINT);
       setBlueprintData(safeBlueprint);
-      setEditedTitle(rawStruct?.title ?? safeBlueprint?.title ?? '');
-      setEditedBlueprint(rawStruct?.worksheetBlueprint ?? safeBlueprint?.worksheetBlueprint ?? '');
+      setEditedTitle((rawStruct?.title ?? safeBlueprint?.title ?? '') as string);
+      setEditedBlueprint((rawStruct?.worksheetBlueprint ?? safeBlueprint?.worksheetBlueprint ?? '') as string);
 
       if (result.warnings && result.warnings.length > 0) {
         result.warnings.forEach((warning: string) => {
@@ -430,20 +441,20 @@ export const useOCRScanner = (
     [images, showToast]
   );
 
-  const handleFile = (e: any) => {
+  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []) as unknown as File[];
     if (files.length > 0) processFiles(files);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleDragOver = useCallback((e: any) => {
+  const handleDragOver = useCallback((e: React.DragEvent<Element>) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragOver(true);
   }, []);
 
   const handleDragLeave = useCallback(
-    (e: any) => {
+    (e: React.DragEvent<Element>) => {
       e.preventDefault();
       e.stopPropagation();
       if (dropZoneRef.current && !dropZoneRef.current.contains(e.relatedTarget as unknown as Node)) {
@@ -454,7 +465,7 @@ export const useOCRScanner = (
   );
 
   const handleDrop = useCallback(
-    (e: any) => {
+    (e: React.DragEvent<Element>) => {
       e.preventDefault();
       e.stopPropagation();
       setIsDragOver(false);
@@ -490,8 +501,8 @@ export const useOCRScanner = (
 
       const blueprintToUse = isEditingBlueprint
         ? editedBlueprint
-        : blueprintData.worksheetBlueprint;
-      const titleToUse = editedTitle || blueprintData.title;
+        : blueprintData?.worksheetBlueprint;
+      const titleToUse = editedTitle || blueprintData?.title || '';
 
       const response = await fetch('/api/ocr/generate-variations', {
         method: 'POST',
@@ -509,9 +520,9 @@ export const useOCRScanner = (
             },
           },
           count: variationCount,
-          userId: (user as any)?.uid || user?.id || 'anonymous',
+          userId: (user as unknown as { uid?: string } | null)?.uid || user?.id || 'anonymous',
           config: {
-            targetProfile: (activeStudent as any)?.learningDisabilities?.[0] || 'mixed',
+            targetProfile: (activeStudent as unknown as { learningDisabilities?: string[] } | null)?.learningDisabilities?.[0] || 'mixed',
             ageGroup: activeStudent?.age
               ? activeStudent.age <= 7
                 ? '5-7'

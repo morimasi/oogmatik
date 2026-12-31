@@ -27,9 +27,9 @@ describe('Faz 6 Paket 2 — mantık ayarları ve üretim paritesi', () => {
       problemCount: 4,
       customParams: { patternKind: 'subtract', showRuleClue: false, problemCount: 4 },
     });
-    expect(page.patterns).toHaveLength(4);
-    expect(page.showRuleClue).toBe(false);
-    expect(page.patterns.some(p => p.ruleType === 'subtract')).toBe(true);
+    expect( (page as any).patterns).toHaveLength(4);
+    expect( (page as any).showRuleClue).toBe(false);
+    expect( (page as any).patterns.some((p: any) => p.ruleType === 'subtract')).toBe(true);
   });
 
   it('NumberPyramid operation ve pyramidHeight ayarlarını uygular', async () => {
@@ -37,9 +37,9 @@ describe('Faz 6 Paket 2 — mantık ayarları ve üretim paritesi', () => {
       difficulty: 'Orta',
       customParams: { operation: 'subtraction', pyramidHeight: 5, puzzleCount: 2 },
     });
-    expect(page.operation).toBe('subtraction');
-    expect(page.baseSize).toBe(5);
-    expect(page.pyramids).toHaveLength(2);
+    expect( (page as any).operation).toBe('subtraction');
+    expect( (page as any).baseSize).toBe(5);
+    expect( (page as any).pyramids).toHaveLength(2);
   });
 
   it('Kendoku operationSet ve showOperators ayarlarını uygular', async () => {
@@ -47,9 +47,9 @@ describe('Faz 6 Paket 2 — mantık ayarları ve üretim paritesi', () => {
       difficulty: 'Orta',
       customParams: { gridSize: 4, operationSet: 'all_ops', showOperators: false, puzzleCount: 1 },
     });
-    expect(page.gridSize).toBe(4);
-    expect(page.puzzles).toHaveLength(1);
-    const ops = (page.puzzles[0] as { cages: { op: string }[] }).cages.map(c => c.op);
+    expect( (page as any).gridSize).toBe(4);
+    expect( (page as any).puzzles).toHaveLength(1);
+    const ops = ( (page as any).puzzles[0] as { cages: { op: string }[] }).cages.map(c => c.op);
     expect(ops.every(op => op === '')).toBe(true);
   });
 
@@ -60,7 +60,7 @@ describe('Faz 6 Paket 2 — mantık ayarları ve üretim paritesi', () => {
       customParams: { variant: 'dots', gridSize: 4, density: 'medium' },
     });
     expect(pages[0].variant).toBe('dots');
-    expect(pages[0].paths.some(p => String(p.matchValue).startsWith('dots-'))).toBe(true);
+    expect(pages[0].paths.some((p: any) => String(p.matchValue).startsWith('dots-'))).toBe(true);
   });
 
   it('Futoshiki gridSize ve density ayarlarını uygular', async () => {
@@ -110,7 +110,7 @@ describe('Faz 6 Paket 2 — mantık ayarları ve üretim paritesi', () => {
       problemCount: 4,
       customParams: { locationType: 'school', problemCount: 4, showVisualClues: false },
     });
-    expect(page.problemCount).toBe(4);
-    expect(page.settings.showVisualClues).toBe(false);
+    expect( (page as any).problemCount).toBe(4);
+    expect( (page as any).settings.showVisualClues).toBe(false);
   });
 });

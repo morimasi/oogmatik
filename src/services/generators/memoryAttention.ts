@@ -52,19 +52,20 @@ export const generateWordMemoryFromAI = async (options: GeneratorOptions): Promi
     const schema = { type: 'ARRAY', description: 'Kelime hafıza test sayfaları', items: singleSchema };
     
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Kelime Hafıza Testi',
         wordsToMemorize: Array.isArray(p.wordsToMemorize) ? p.wordsToMemorize : [],
         testWords: Array.isArray(p.testWords) ? p.testWords : []
-    })) as any;
+    })));
 };
 
 export const generateVisualMemoryFromAI = async (options: GeneratorOptions): Promise<VisualMemoryData[]> => {
-    const { topic, itemCount, difficulty, worksheetCount } = options;
+    const { topic, _itemCount, difficulty, worksheetCount } = options;
     
     // UNIQUE CONTENT GENERATION
     const generationSeed = Date.now() + Math.random();
@@ -106,19 +107,20 @@ export const generateVisualMemoryFromAI = async (options: GeneratorOptions): Pro
     const schema = { type: 'ARRAY', description: 'Görsel hafıza test sayfaları', items: singleSchema };
     
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Görsel Hafıza Testi',
         itemsToMemorize: Array.isArray(p.itemsToMemorize) ? p.itemsToMemorize : [],
         testItems: Array.isArray(p.testItems) ? p.testItems : []
-    })) as any;
+    })));
 };
 
 export const generateNumberSearchFromAI = async (options: GeneratorOptions): Promise<NumberSearchData[]> => {
-    const { difficulty, worksheetCount } = options;
+    const { difficulty, _worksheetCount } = options;
     const prompt = `"${difficulty}" seviyesinde Sayı Avı. ${PEDAGOGICAL_PROMPT}`;
     const singleSchema = {
         type: 'OBJECT',
@@ -141,18 +143,19 @@ export const generateNumberSearchFromAI = async (options: GeneratorOptions): Pro
     const schema = { type: 'ARRAY', description: 'Sayı avı sayfaları', items: singleSchema };
     
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Sayı Avı',
         numbers: Array.isArray(p.numbers) ? p.numbers : []
-    })) as any;
+    })));
 };
 
 export const generateFindTheDuplicateInRowFromAI = async (options: GeneratorOptions): Promise<FindDuplicateData[]> => {
-    const { difficulty, worksheetCount } = options;
+    const { difficulty, _worksheetCount } = options;
     const prompt = `"${difficulty}" seviyesinde 'İkiliyi Bul'. Her satırda bir karakteri tekrar et. ${PEDAGOGICAL_PROMPT}`;
     const singleSchema = {
         type: 'OBJECT',
@@ -169,18 +172,19 @@ export const generateFindTheDuplicateInRowFromAI = async (options: GeneratorOpti
     const schema = { type: 'ARRAY', description: 'İkili bul sayfaları', items: singleSchema };
     
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'İkiliyi Bul',
         rows: Array.isArray(p.rows) ? p.rows : []
-    })) as any;
+    })));
 };
 
 export const generateLetterGridTestFromAI = async (options: GeneratorOptions): Promise<LetterGridTestData[]> => {
-    const { gridSize, difficulty, worksheetCount, targetLetters } = options;
+    const { _gridSize, difficulty, worksheetCount, targetLetters } = options;
     const prompt = `
     "${difficulty}" seviyesinde Harf Izgarası. 
     Hedefler: ${targetLetters || 'b, d'}.
@@ -203,21 +207,22 @@ export const generateLetterGridTestFromAI = async (options: GeneratorOptions): P
     const schema = { type: 'ARRAY', description: 'Harf ızgarası sayfaları', items: singleSchema };
     
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Harf Izgarası',
         grid: Array.isArray(p.grid) ? p.grid : [],
         targetLetters: Array.isArray(p.targetLetters) ? p.targetLetters : []
-    })) as any;
+    })));
 };
 
 // Fix: Removed duplicate generateFindLetterPairFromAI as it is now centrally managed in newActivities.ts
 
 export const generateTargetSearchFromAI = async (options: GeneratorOptions): Promise<TargetSearchData[]> => {
-    const { difficulty, worksheetCount } = options;
+    const { difficulty, _worksheetCount } = options;
     const prompt = `"${difficulty}" seviyesinde Hedef Karakter Avı. ${PEDAGOGICAL_PROMPT}`;
     const singleSchema = {
         type: 'OBJECT',
@@ -236,18 +241,19 @@ export const generateTargetSearchFromAI = async (options: GeneratorOptions): Pro
     const schema = { type: 'ARRAY', description: 'Hedef karakter avı sayfaları', items: singleSchema };
     
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Hedef Karakter Avı',
         grid: Array.isArray(p.grid) ? p.grid : []
-    })) as any;
+    })));
 };
 
 export const generateColorWheelMemoryFromAI = async (options: GeneratorOptions): Promise<ColorWheelMemoryData[]> => {
-    const { itemCount, difficulty, worksheetCount } = options;
+    const { _itemCount, difficulty, worksheetCount } = options;
     const prompt = `
     "${difficulty}" seviyesinde Renk Çemberi Hafıza Oyunu.
     Her öğe için **İngilizce** 'imagePrompt'.
@@ -283,18 +289,19 @@ export const generateColorWheelMemoryFromAI = async (options: GeneratorOptions):
     const schema = { type: 'ARRAY', description: 'Renk hafıza sayfaları', items: singleSchema };
     
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Renk Çemberi Hafıza Oyunu',
         items: Array.isArray(p.items) ? p.items : []
-    })) as any;
+    })));
 };
 
 export const generateImageComprehensionFromAI = async (options: GeneratorOptions): Promise<ImageComprehensionData[]> => {
-    const { topic, difficulty, worksheetCount } = options;
+    const { _topic, difficulty, worksheetCount } = options;
     const prompt = `
     "${difficulty}" seviyesinde Resim Anlama.
     Detaylı bir sahne betimle (sceneDescription) ve buna uygun **İngilizce** 'imagePrompt'.
@@ -319,18 +326,19 @@ export const generateImageComprehensionFromAI = async (options: GeneratorOptions
     const schema = { type: 'ARRAY', description: 'Resim anlama sayfaları', items: singleSchema };
     
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Resim Anlama',
         questions: Array.isArray(p.questions) ? p.questions : []
-    })) as any;
+    })));
 };
 
 export const generateCharacterMemoryFromAI = async (options: GeneratorOptions): Promise<CharacterMemoryData[]> => {
-    const { topic, difficulty, worksheetCount } = options;
+    const { _topic, difficulty, worksheetCount } = options;
     
     // UNIQUE CONTENT GENERATION
     const generationSeed = Date.now() + Math.random();
@@ -386,15 +394,16 @@ export const generateCharacterMemoryFromAI = async (options: GeneratorOptions): 
     const schema = { type: 'ARRAY', description: 'Karakter hafıza sayfaları', items: singleSchema };
     
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Karakter Hafıza',
         charactersToMemorize: Array.isArray(p.charactersToMemorize) ? p.charactersToMemorize : [],
         testCharacters: Array.isArray(p.testCharacters) ? p.testCharacters : []
-    })) as any;
+    })));
 };
 
 export const generateBurdonTestFromAI = async (options: GeneratorOptions): Promise<LetterGridTestData[]> => {
@@ -402,7 +411,7 @@ export const generateBurdonTestFromAI = async (options: GeneratorOptions): Promi
 };
 
 export const generateStroopTestFromAI = async (options: GeneratorOptions): Promise<StroopTestData[]> => {
-    const { worksheetCount } = options;
+    const { _worksheetCount } = options;
     const prompt = `Stroop Testi oluştur. Renk isimleri ile renkler uyumsuz olsun. ${PEDAGOGICAL_PROMPT}`;
     const singleSchema = {
         type: 'OBJECT',
@@ -427,17 +436,18 @@ export const generateStroopTestFromAI = async (options: GeneratorOptions): Promi
     const schema = { type: 'ARRAY', description: 'Stroop test sayfaları', items: singleSchema };
     
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Stroop Testi',
         items: Array.isArray(p.items) ? p.items : []
-    })) as any;
+    })));
 }
 
-export const generateChaoticNumberSearchFromAI = async (options: GeneratorOptions): Promise<ChaoticNumberSearchData[]> => {
+export const generateChaoticNumberSearchFromAI = async (_options: GeneratorOptions): Promise<ChaoticNumberSearchData[]> => {
     const prompt = `Kaotik Sayı Avı. ${PEDAGOGICAL_PROMPT}`;
     const singleSchema = {
         type: 'OBJECT',
@@ -470,12 +480,15 @@ export const generateChaoticNumberSearchFromAI = async (options: GeneratorOption
     const schema = { type: 'ARRAY', description: 'Kaotik sayı avı sayfaları', items: singleSchema };
     
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Kaotik Sayı Avı',
         numbers: Array.isArray(p.numbers) ? p.numbers : []
-    })) as any;
+    })));
 }
+
+const finalize = <T,>(items: Record<string, unknown>[]): T[] => items as unknown as T[];

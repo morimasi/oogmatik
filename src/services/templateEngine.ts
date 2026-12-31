@@ -55,7 +55,7 @@ export const templateEngine = {
      */
     extractTemplate(
         blueprint: OCRBlueprint,
-        mode: ProductionMode = 'architecture_clone' as any
+        mode: ProductionMode = 'architecture_clone'
     ): ActivityTemplate {
         const now = new Date().toISOString();
         const columns = blueprint.layoutHints?.columns ?? 1;

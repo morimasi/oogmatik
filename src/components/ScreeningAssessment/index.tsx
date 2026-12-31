@@ -51,7 +51,7 @@ export const ScreeningAssessment: React.FC<ScreeningAssessmentProps> = ({
   const toast = useToastStore();
   const authUser = useAuthStore((s) => s.user);
   const effectiveRole = userRole || (authUser?.role as 'teacher' | 'admin' | 'parent') || 'teacher';
-  const { currentScreening, screeningData, handleSaveScreening, handleDownloadReport, handlePrintReport, handleShareResults, handleShareScreeningResult } =
+  const { currentScreening, screeningData, handleSaveScreening, handleDownloadReport, handlePrintReport, handleShareResults, handleShareScreeningResult: _handleShareScreeningResult } =
     useScreeningAssessment();
 
   const reportScreening = currentScreening || (screeningData && screeningData.length > 0 ? screeningData[0] : null);
@@ -258,7 +258,7 @@ const ScreeningFormWrapper: React.FC<{
   onBack: () => void;
   onResult?: (result: ScreeningResult) => void;
   onGeneratePlan?: (studentName: string, age: number, weaknesses: string[], diagnosisContext?: string) => void;
-}> = ({ onComplete, onBack, onResult, onGeneratePlan }) => {
+}> = ({ onComplete: _onComplete, onBack, onResult, onGeneratePlan }) => {
   const { selectedStudentName, selectedStudentId, selectedStudentAge, selectedStudentGrade } = useScreeningStore();
 
   const handleResult = (result: ScreeningResult) => {

@@ -109,14 +109,14 @@ export const useExportActions = (deps: ExportDeps) => {
         if (!deps.userId) return { success: false, error: "Paylaşmak için giriş yapmalısınız." };
         try {
             const data = getExportData();
-            const mockSavedWorksheet: any = {
+            const mockSavedWorksheet = {
                 name: deps.pageConfig.title,
                 activityType: ActivityType.MATH_STUDIO,
                 worksheetData: [data],
                 icon: 'fa-solid fa-calculator',
                 category: { id: 'math-logic', title: 'Matematik' },
             };
-            await worksheetService.shareWorksheet(mockSavedWorksheet, deps.userId, deps.userName || '', receiverId);
+            await worksheetService.shareWorksheet(mockSavedWorksheet as never, deps.userId, deps.userName || '', receiverId);
             return { success: true };
         } catch {
             return { success: false, error: "Paylaşım hatası." };

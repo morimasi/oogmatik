@@ -10,7 +10,7 @@ import { AIProductionPanel } from './Editor/AIProductionPanel';
 import { ComponentLibrary } from './Editor/ComponentLibrary';
 import { ContentPanel } from './Editor/ContentPanel';
 import { ArchivePanel } from './Editor/ArchivePanel';
-import { LayoutItem } from '../../types';
+import { LayoutItem, ReadingStudioConfig } from '../../types';
 import { StylePanel } from './Editor/StylePanel';
 
 import { logError } from '../../utils/logger.js';
@@ -24,7 +24,7 @@ import { collection, addDoc, getDocs, query, where } from 'firebase/firestore';
 
 interface ReadingStudioInnerProps {
   onBack: () => void;
-  initialData?: any;
+  initialData?: Record<string, unknown> | null;
 }
 
 const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) => {
@@ -65,7 +65,7 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
         characterName: student.name.split(' ')[0],
       };
       // Note: We'd ideally also sync studentProfile but config mapping is studio-specific
-      (newConfig as any).studentProfile = {
+      (newConfig as unknown as Record<string, unknown>).studentProfile = {
         diagnosis: student.diagnosis,
         interests: student.interests,
         strengths: student.strengths,
@@ -79,11 +79,12 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
   // --- INITIAL DATA LOAD (HYDRATION) ---
   useEffect(() => {
     if (initialData) {
-      const data = initialData.content || initialData;
+      const record = initialData as Record<string, unknown>;
+      const data = (record.content || initialData) as Record<string, unknown>;
 
-      if (data.config) useReadingStore.getState().setConfig(data.config);
-      if (data.storyData) setStoryData(data.storyData);
-      if (data.layout) setLayout(data.layout);
+      if (data.config) useReadingStore.getState().setConfig(data.config as ReadingStudioConfig);
+      if (data.storyData) setStoryData(data.storyData as Parameters<typeof setStoryData>[0]);
+      if (data.layout) setLayout(data.layout as LayoutItem[]);
 
       // Final recalculation to ensure A4 fits correctly
       setTimeout(() => recalculateLayout(), 150);
@@ -112,7 +113,7 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
         isVisible: true,
         pageIndex: 0,
         specificData: { title: result.title, subtitle: `${config.genre} - ${config.gradeLevel}` },
-        style: { h: 120, fontSize: 14, fontFamily: 'Lexend', lineHeight: 1.5, color: '#000000' } as any
+        style: { h: 120, fontSize: 14, fontFamily: 'Lexend', lineHeight: 1.5, color: '#000000' } as unknown as LayoutItem['style']
       });
 
       // 2. Story (Görünür)
@@ -123,7 +124,7 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
         isVisible: true,
         pageIndex: 0,
         specificData: { text: result.story },
-        style: { h: 450, fontSize: 16, fontFamily: 'Lexend', lineHeight: 1.8, color: '#000000' } as any
+        style: { h: 450, fontSize: 16, fontFamily: 'Lexend', lineHeight: 1.8, color: '#000000' } as unknown as LayoutItem['style']
       });
 
       // 3. 5N1K (Görünür)
@@ -134,7 +135,7 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
         isVisible: true,
         pageIndex: 0,
         specificData: { questions: result.fiveW1H },
-        style: { h: 320, fontSize: 14, fontFamily: 'Lexend', lineHeight: 1.5, backgroundColor: '#f8fafc', borderRadius: 12, padding: 20 } as any
+        style: { h: 320, fontSize: 14, fontFamily: 'Lexend', lineHeight: 1.5, backgroundColor: '#f8fafc', borderRadius: 12, padding: 20 } as unknown as LayoutItem['style']
       });
 
       // 4. Sözlükçe (Gizli)
@@ -145,7 +146,7 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
         isVisible: false,
         pageIndex: 0,
         specificData: { words: result.vocabulary },
-        style: { h: 200, fontSize: 13, fontFamily: 'Lexend', backgroundColor: '#f1f5f9', borderRadius: 12, padding: 15 } as any
+        style: { h: 200, fontSize: 13, fontFamily: 'Lexend', backgroundColor: '#f1f5f9', borderRadius: 12, padding: 15 } as unknown as LayoutItem['style']
       });
 
       // 5. Pedagojik Notlar (Gizli)
@@ -156,9 +157,9 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
         isVisible: false,
         pageIndex: 0,
         specificData: {
-          goals: (result as any).pedagogicalGoals
+          goals: (result as unknown as { pedagogicalGoals?: unknown }).pedagogicalGoals
         },
-        style: { h: 180, fontSize: 12, fontFamily: 'Lexend', backgroundColor: '#ecfdf5', borderColor: '#10b981', borderWidth: 1, borderStyle: 'solid', borderRadius: 12, padding: 15 } as any
+        style: { h: 180, fontSize: 12, fontFamily: 'Lexend', backgroundColor: '#ecfdf5', borderColor: '#10b981', borderWidth: 1, borderStyle: 'solid', borderRadius: 12, padding: 15 } as unknown as LayoutItem['style']
       });
 
       // 6. Test Soruları (Gizli)
@@ -169,7 +170,7 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
         isVisible: false,
         pageIndex: 0,
         specificData: { questions: result.multipleChoice },
-        style: { h: 450, fontSize: 14, fontFamily: 'Lexend', padding: 20 } as any
+        style: { h: 450, fontSize: 14, fontFamily: 'Lexend', padding: 20 } as unknown as LayoutItem['style']
       });
 
       // 7. Mantık Sorusu (Gizli)
@@ -180,7 +181,7 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
         isVisible: false,
         pageIndex: 0,
         specificData: { puzzle: result.logicQuestions?.[0], inference: result.inferenceQuestions?.[0] },
-        style: { h: 220, fontSize: 14, fontFamily: 'Lexend', backgroundColor: '#fff7ed', borderColor: '#f97316', borderWidth: 1, borderStyle: 'dashed', borderRadius: 16, padding: 20 } as any
+        style: { h: 220, fontSize: 14, fontFamily: 'Lexend', backgroundColor: '#fff7ed', borderColor: '#f97316', borderWidth: 1, borderStyle: 'dashed', borderRadius: 16, padding: 20 } as unknown as LayoutItem['style']
       });
 
       // 8. Hece Treni (Gizli)
@@ -191,7 +192,7 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
         isVisible: false,
         pageIndex: 0,
         specificData: { words: result.syllableTrain },
-        style: { h: 180, padding: 15 } as any
+        style: { h: 180, padding: 15 } as unknown as LayoutItem['style']
       });
 
       // 9. Yaratıcı Yazma/Çizim (Gizli)
@@ -202,7 +203,7 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
         isVisible: false,
         pageIndex: 0,
         specificData: { prompt: result.creativePrompt },
-        style: { h: 300, fontSize: 14, fontFamily: 'Lexend', borderColor: '#e2e8f0', borderWidth: 1, borderStyle: 'solid', borderRadius: 12, padding: 20 } as any
+        style: { h: 300, fontSize: 14, fontFamily: 'Lexend', borderColor: '#e2e8f0', borderWidth: 1, borderStyle: 'solid', borderRadius: 12, padding: 20 } as unknown as LayoutItem['style']
       });
 
       // 10. Not Alanı (Gizli Extra)
@@ -213,7 +214,7 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
         isVisible: false,
         pageIndex: 0,
         specificData: { placeholder: 'Buraya değerlendirme notlarınızı ekleyebilirsiniz...' },
-        style: { h: 120, fontSize: 12, fontFamily: 'Inter', backgroundColor: '#fefce8', borderRadius: 8, padding: 10 } as any
+        style: { h: 120, fontSize: 12, fontFamily: 'Inter', backgroundColor: '#fefce8', borderRadius: 8, padding: 10 } as unknown as LayoutItem['style']
       });
 
       setLayout(items);
@@ -239,10 +240,10 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
         localStorage.setItem('reading_studio_archive', JSON.stringify(archive.slice(0, 50)));
         window.dispatchEvent(new Event('reading_studio_saved'));
       } catch (archErr) {
-        logError(archErr as any);
+        logError(archErr instanceof Error ? archErr : String(archErr));
       }
     } catch (e) {
-      logError(e as any);
+      logError(e instanceof Error ? e : String(e));
       alert('Hata oluştu. Lütfen tekrar deneyin.');
     } finally {
       setIsLoading(false);
@@ -252,7 +253,7 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
   // --- ÖĞRENCİYE ATA VE PAYLAŞ MODALLARI STATE ---
   const [showStudentSelectorModal, setShowStudentSelectorModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
-  const [students, setStudents] = useState<any[]>([]);
+  const [students, setStudents] = useState<unknown[]>([]);
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [isAssigning, setIsAssigning] = useState(false);
   const [shareLink, setShareLink] = useState('');
@@ -264,11 +265,11 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
       try {
         const q = query(collection(db, 'students'), where('teacherId', '==', user.id));
         const snap = await getDocs(q);
-        const list: any[] = [];
+        const list: unknown[] = [];
         snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
         setStudents(list);
       } catch (e) {
-        logError(e as any);
+        logError(e instanceof Error ? e : String(e));
       }
     };
     fetchStudents();
@@ -292,13 +293,14 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
     }
     setIsAssigning(true);
     try {
-      const selectedStudents = students.filter(s => selectedStudentIds.includes(s.id));
-      const studentNames = selectedStudents.map(s => s.name);
+      const selectedStudents = students.filter((s: unknown) => selectedStudentIds.includes((s as Record<string, unknown>).id as string));
+      const studentNames = selectedStudents.map((s: unknown) => (s as Record<string, unknown>).name as string);
 
       for (const student of selectedStudents) {
+        const st = student as Record<string, unknown>;
         await addDoc(collection(db, 'assigned_materials'), {
-          studentId: student.id,
-          studentName: student.name,
+          studentId: st.id,
+          studentName: st.name,
           teacherId: user?.id || 'anonymous',
           materialTitle: storyData.title || config.topic || 'Okuma Çalışması',
           activityType: 'story-comprehension',
@@ -311,8 +313,8 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
       toast.success(`Çalışma "${studentNames.join(', ')}" isimli öğrencilere başarıyla atandı!`);
       setShowStudentSelectorModal(false);
       setSelectedStudentIds([]);
-    } catch (err: any) {
-      toast.error(`Atama sırasında hata oluştu: ${err.message || 'Bilinmeyen hata'}`);
+    } catch (err: unknown) {
+      toast.error(`Atama sırasında hata oluştu: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setIsAssigning(false);
     }
@@ -323,7 +325,7 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
       await new Promise((resolve) => setTimeout(resolve, 50));
       await printService.generatePdf('#canvas-root', 'Hikaye', { action });
     } catch (e) {
-      logError(e as any);
+      logError(e instanceof Error ? e : String(e));
     }
   };
 
@@ -354,7 +356,7 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
         activeStudent?.name || globalActiveStudent?.name
       );
       toast.success('Çalışmanız başarıyla arşive kaydedildi.');
-    } catch (_e) {
+    } catch  {
       toast.error('Kaydetme başarısız oldu.');
     }
   };
@@ -662,7 +664,8 @@ const ReadingStudioInner = ({ onBack, initialData }: ReadingStudioInnerProps) =>
                   </button>
                 </div>
               ) : (
-                students.map((student: any) => {
+                students.map((studentItem: unknown) => {
+                  const student = studentItem as { id: string; name?: string; grade?: string };
                   const isSelected = selectedStudentIds.includes(student.id);
                   return (
                     <div

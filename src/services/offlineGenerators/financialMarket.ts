@@ -1,5 +1,4 @@
-
-import { GeneratorOptions, FinancialMarketData, FinancialMarketItem } from '../../types';
+import { GeneratorOptions, FinancialMarketData, FinancialMarketItem, ActivityType } from '../../types';
 import { shuffle } from './helpers';
 
 const MARKET_THEMES = {
@@ -96,10 +95,10 @@ export const generateOfflineFinancialMarketCalculator = async (options: Generato
             let price = item.price;
             if (budgetLimit <= 100) price = Math.max(5, Math.floor(price / 3));
             if (useCents) price += Math.random() > 0.5 ? 0.50 : 0.75;
-            return { ...item, category: item.category as any, price };
+            return { ...item, category: item.category as FinancialMarketItem['category'], price };
         });
 
-        const tasks: any[] = [];
+        const tasks: FinancialMarketData['content']['tasks'] = [];
         const walletBalance = Math.ceil(budgetLimit * 0.8 / 10) * 10;
 
         for (let t = 0; t < taskCount; t++) {
@@ -148,7 +147,7 @@ export const generateOfflineFinancialMarketCalculator = async (options: Generato
 
         activities.push({
             id: 'finance_' + Date.now() + '_' + w,
-            activityType: 'FINANCIAL_MARKET_CALCULATOR' as any,
+            activityType: ActivityType.FINANCIAL_MARKET_CALCULATOR,
             title: selectedTheme.title,
             instruction: "Aşağıdaki market rafındaki ürün fiyatlarını inceleyiniz. Fişlerdeki alışveriş tutarlarını ve para üstlerini hesaplayıp kutucuklara yazınız.",
             pedagogicalNote: 'Finansal market; bütçe planlama, para hesaplama ve para üstü bulma becerisini güçlendirir.',
@@ -160,8 +159,8 @@ export const generateOfflineFinancialMarketCalculator = async (options: Generato
                 tasks
             },
             settings: {
-                difficulty: (difficulty as any) || 'orta',
-                currency,
+                difficulty: (difficulty as 'çok kolay' | 'kolay' | 'orta' | 'zor') || 'orta',
+                currency: currency as 'TRY' | 'USD' | 'EUR',
                 useCents,
                 budgetLimit,
                 marketTheme: themeKey,
@@ -170,7 +169,7 @@ export const generateOfflineFinancialMarketCalculator = async (options: Generato
                 showAnswerKey,
                 includeSelfEval
             }
-        } as any);
+        } as FinancialMarketData);
     }
 
     return activities;

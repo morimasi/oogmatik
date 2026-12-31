@@ -1,6 +1,6 @@
-// @ts-nocheck
 import React from 'react';
 import { useCreativeStore } from '../../store/useCreativeStore';
+import type { LayoutItemStyle } from '../../types';
 
 export const UniversalPropertiesPanel = () => {
     const { layout, selectedId, updateComponent } = useCreativeStore();
@@ -21,7 +21,7 @@ export const UniversalPropertiesPanel = () => {
 
     const s = selectedItem.style;
 
-    const updateStyle = (updates: any) => {
+    const updateStyle = (updates: Partial<LayoutItemStyle>) => {
         updateComponent(selectedItem.instanceId, {
             style: { ...s, ...updates }
         });
@@ -36,7 +36,7 @@ export const UniversalPropertiesPanel = () => {
                     </div>
                     <h3 className="text-xs font-black uppercase tracking-widest" style={{ color: 'var(--text-primary)' }}>Bileşen Ayarları</h3>
                 </div>
-                {selectedItem.groupId && (
+                {!!selectedItem.groupId && (
                     <button
                         onClick={() => updateComponent(selectedItem.instanceId, { groupId: undefined })}
                         className="text-[10px] bg-red-500/10 text-red-500 px-2 py-1 rounded hover:bg-red-500 hover:text-white transition-colors flex items-center gap-1"
@@ -59,7 +59,7 @@ export const UniversalPropertiesPanel = () => {
                             <label className="text-[9px] font-bold uppercase px-1" style={{ color: 'var(--text-muted)' }}>Yazı Tipi</label>
                             <select
                                 value={s.fontFamily}
-                                onChange={(e: any) => updateStyle({ fontFamily: e.target.value })}
+                                onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ fontFamily: e.target.value })}
                                 className="rounded-xl p-2.5 text-xs"
                                 style={{ backgroundColor: 'var(--bg-inset)', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}
                             >
@@ -74,7 +74,7 @@ export const UniversalPropertiesPanel = () => {
                             <input
                                 type="number"
                                 value={s.fontSize}
-                                onChange={(e: any) => updateStyle({ fontSize: parseInt(e.target.value) })}
+                                onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ fontSize: parseInt(e.target.value) })}
                                 className="bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700/50 rounded-xl p-2.5 text-xs text-zinc-900 dark:text-white"
                             />
                         </div>
@@ -86,14 +86,14 @@ export const UniversalPropertiesPanel = () => {
                             <input
                                 type="number" step="0.1"
                                 value={s.lineHeight}
-                                onChange={(e: any) => updateStyle({ lineHeight: parseFloat(e.target.value) })}
+                                onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ lineHeight: parseFloat(e.target.value) })}
                                 className="bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700/50 rounded-xl p-2.5 text-xs text-zinc-900 dark:text-white"
                             />
                         </div>
                         <div className="flex flex-col gap-1.5">
                             <label className="text-[9px] font-bold text-zinc-500 uppercase px-1">Hizalama</label>
                             <div className="flex rounded-xl overflow-hidden p-0.5" style={{ backgroundColor: 'var(--bg-inset)', border: '1px solid var(--border-color)' }}>
-                                {['left', 'center', 'right'].map((align: any) => (
+                                {['left', 'center', 'right'].map((align) => (
                                     <button
                                         key={align}
                                         onClick={() => updateStyle({ textAlign: align })}
@@ -128,8 +128,8 @@ export const UniversalPropertiesPanel = () => {
                     <div className="flex flex-col gap-1.5">
                         <label className="text-[9px] font-bold text-zinc-500 uppercase px-1">Ölçekleme (Object Fit)</label>
                         <select
-                            value={s.imageSettings?.objectFit || 'contain'}
-                            onChange={(e: any) => updateStyle({ imageSettings: { ...s.imageSettings, objectFit: e.target.value } })}
+                            value={(s.imageSettings as { objectFit?: string } | undefined)?.objectFit || 'contain'}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ imageSettings: { ...(s.imageSettings as Record<string, unknown>), objectFit: e.target.value } })}
                             className="bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700/50 rounded-xl p-2.5 text-xs text-zinc-900 dark:text-white"
                         >
                             <option value="contain">Sığdır (Contain)</option>
@@ -153,14 +153,14 @@ export const UniversalPropertiesPanel = () => {
                             <input
                                 type="color"
                                 value={s.color}
-                                onChange={(e: any) => updateStyle({ color: e.target.value })}
+                                onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ color: e.target.value })}
                                 className="w-10 h-10 rounded-xl overflow-hidden cursor-pointer"
                                 style={{ backgroundColor: 'var(--bg-inset)', border: '1px solid var(--border-color)' }}
                             />
                             <input
                                 type="text"
                                 value={s.color}
-                                onChange={(e: any) => updateStyle({ color: e.target.value })}
+                                onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ color: e.target.value })}
                                 className="flex-1 rounded-xl p-2 text-[10px] font-mono"
                                 style={{ backgroundColor: 'var(--bg-inset)', border: '1px solid var(--border-color)', color: 'var(--text-secondary)' }}
                             />
@@ -171,7 +171,7 @@ export const UniversalPropertiesPanel = () => {
                         <input
                             type="color"
                             value={s.backgroundColor === 'transparent' ? '#ffffff' : s.backgroundColor}
-                            onChange={(e: any) => updateStyle({ backgroundColor: e.target.value })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ backgroundColor: e.target.value })}
                             className="w-full h-10 rounded-xl overflow-hidden cursor-pointer"
                             style={{ backgroundColor: 'var(--bg-inset)', border: '1px solid var(--border-color)' }}
                         />
@@ -184,13 +184,13 @@ export const UniversalPropertiesPanel = () => {
                         <input
                             type="number" min="0" max="100" placeholder="Radius"
                             value={s.borderRadius}
-                            onChange={(e: any) => updateStyle({ borderRadius: parseInt(e.target.value) })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ borderRadius: parseInt(e.target.value) })}
                             className="bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700/50 rounded-xl p-2.5 text-xs text-zinc-900 dark:text-white"
                         />
                         <input
                             type="number" step="0.1" min="0" max="1" placeholder="Opacity"
                             value={s.opacity}
-                            onChange={(e: any) => updateStyle({ opacity: parseFloat(e.target.value) })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ opacity: parseFloat(e.target.value) })}
                             className="bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700/50 rounded-xl p-2.5 text-xs text-zinc-900 dark:text-white"
                         />
                     </div>
@@ -209,7 +209,7 @@ export const UniversalPropertiesPanel = () => {
                         <input
                             type="number"
                             value={s.w}
-                            onChange={(e: any) => updateStyle({ w: parseInt(e.target.value) })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ w: parseInt(e.target.value) })}
                             className="bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700/50 rounded-xl p-2.5 text-xs text-zinc-900 dark:text-white"
                         />
                     </div>
@@ -218,7 +218,7 @@ export const UniversalPropertiesPanel = () => {
                         <input
                             type="number" min="0" max="10"
                             value={s.borderWidth}
-                            onChange={(e: any) => updateStyle({ borderWidth: parseInt(e.target.value) })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ borderWidth: parseInt(e.target.value) })}
                             className="bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700/50 rounded-xl p-2.5 text-xs text-zinc-900 dark:text-white"
                         />
                     </div>
@@ -230,7 +230,7 @@ export const UniversalPropertiesPanel = () => {
                         <input
                             type="number"
                             value={s.rotation || 0}
-                            onChange={(e: any) => updateStyle({ rotation: parseInt(e.target.value) })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ rotation: parseInt(e.target.value) })}
                             className="bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700/50 rounded-xl p-2.5 text-xs text-zinc-900 dark:text-white"
                         />
                     </div>
@@ -238,7 +238,7 @@ export const UniversalPropertiesPanel = () => {
                         <label className="text-[9px] font-bold text-zinc-500 uppercase px-1">Gölge</label>
                         <select
                             value={s.boxShadow || 'none'}
-                            onChange={(e: any) => updateStyle({ boxShadow: e.target.value })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ boxShadow: e.target.value })}
                             className="bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700/50 rounded-xl p-2.5 text-xs text-zinc-900 dark:text-white"
                         >
                             <option value="none">Yok</option>

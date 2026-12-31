@@ -98,12 +98,12 @@ export const AssignmentsModule: React.FC<AssignmentsModuleProps> = ({
   
   const { user } = useAuthStore();
   const { deleteAssignment } = useAssignmentStore();
-  const { students } = useStudentStore();
+  const { students: _students } = useStudentStore();
   
   // Worksheet detaylarını cache'lemek için state + ref (döngüyü kırmak için)
   const [worksheetCache, setWorksheetCache] = useState<Record<string, AssignmentWithWorksheet>>({});
   const worksheetCacheRef = useRef<Record<string, AssignmentWithWorksheet>>({});
-  const [loadingCache, setLoadingCache] = useState(false);
+  const [_loadingCache, setLoadingCache] = useState(false);
 
   // Assignment'lar için worksheet detaylarını getir (tek sefer, toplu)
   useEffect(() => {

@@ -16,7 +16,7 @@ export class PlateauDetector {
    * Detect learning plateau
    */
   detectPlateau(metrics: BehavioralMetrics, studentId: string): PlateauAlert | null {
-    const { progressVelocity, engagement } = metrics;
+    const { progressVelocity, engagement: _engagement } = metrics;
 
     // Check if plateau is detected
     if (!progressVelocity.plateauDetected) {

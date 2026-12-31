@@ -3,33 +3,36 @@ import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { EditableText } from '../../Editable';
 import { KeyRound, Sparkles, Languages, PenLine, Lightbulb, Workflow } from 'lucide-react';
 
-export const SynonymAntonymMatchSheet = React.memo(({ data }: { data: any }) => {
-  const content = data.content || data;
+interface MatchPair { word?: string; source?: string; synonym?: string; target?: string; }
+interface SentenceItem { sentence?: string; text?: string; }
+
+export const SynonymAntonymMatchSheet = React.memo(({ data }: { data: Record<string, unknown> }) => {
+  const content = (data.content || data) as Record<string, unknown>;
   
   // Veri hazırlığı - Infinite loop koruması için useMemo
-  const pairs = useMemo(() => content.pairs || [], [content.pairs]);
+  const pairs = useMemo(() => (content.pairs as MatchPair[]) || [], [content.pairs]);
   
   const leftColumn = useMemo(() => {
-    if (content.leftColumn) return content.leftColumn;
-    return pairs.map((p: any) => p.word || p.source);
+    if (content.leftColumn) return content.leftColumn as string[];
+    return pairs.map((p) => p.word || p.source || '');
   }, [content.leftColumn, pairs]);
 
   const rightColumn = useMemo(() => {
-    if (content.rightColumn) return content.rightColumn;
-    const targets = pairs.map((p: any) => p.synonym || p.target);
+    if (content.rightColumn) return content.rightColumn as string[];
+    const targets: string[] = pairs.map((p) => p.synonym || p.target || '');
     // Deterministik karıştırma (render sırasında Math.random kullanılmaz)
     const shuffled = targets
-      .map((item: unknown, idx: number) => ({
+      .map((item: string, idx: number) => ({
         item,
         key: ((idx + 1) * 13 + String(item || '').length * 5) % Math.max(1, targets.length * 3 + 1),
       }))
       .sort((a: { key: number }, b: { key: number }) => a.key - b.key)
-      .map((x: { item: unknown }) => x.item);
+      .map((x: { item: string }) => x.item);
     return shuffled;
   }, [content.rightColumn, pairs]);
 
-  const sentences = useMemo(() => content.fillInTheBlanks || content.sentences || [], [content.fillInTheBlanks, content.sentences]);
-  const insight = content.insight || { title: 'Dil Bilgisi', text: 'Türkçe kelime haznesi, farklı dillerden gelen ancak aynı anlamı taşıyan zengin sözcük çiftlerine sahiptir.' };
+  const sentences = useMemo(() => ((content.fillInTheBlanks || content.sentences || []) as SentenceItem[]), [content.fillInTheBlanks, content.sentences]);
+  const insight = (content.insight || { title: 'Dil Bilgisi', text: 'Türkçe kelime haznesi, farklı dillerden gelen ancak aynı anlamı taşıyan zengin sözcük çiftlerine sahiptir.' }) as { title?: string; text?: string };
 
   return (
     <div className="flex flex-col w-full h-full font-['Lexend'] text-zinc-900 bg-white relative overflow-hidden professional-worksheet print:w-[210mm] print:h-[297mm] px-[12mm] py-[15mm]">
@@ -37,8 +40,8 @@ export const SynonymAntonymMatchSheet = React.memo(({ data }: { data: any }) => 
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-600 via-emerald-500 to-indigo-600 opacity-100"></div>
 
       <PedagogicalHeader
-        title={data.title || 'EŞ VE ZIT ANLAMLI KELİMELER'}
-        instruction={data.instruction || 'Kelimeleri anlamdaşları ile eşleştir ve cümleleri tamamla.'}
+        title={(data.title as string) || 'EŞ VE ZIT ANLAMLI KELİMELER'}
+        instruction={(data.instruction as string) || 'Kelimeleri anlamdaşları ile eşleştir ve cümleleri tamamla.'}
       />
 
       <div className="flex-1 flex flex-col gap-3 print:gap-2 mt-2">
@@ -101,10 +104,10 @@ export const SynonymAntonymMatchSheet = React.memo(({ data }: { data: any }) => 
                 </div>
 
                 <div className="space-y-2 print:space-y-1.25">
-                    {sentences.slice(0, 4).map((sent: any, idx: number) => (
+                    {sentences.slice(0, 4).map((sent, idx: number) => (
                         <div key={idx} className="p-2 print:p-1.25 bg-white/5 border border-white/10 rounded-lg hover:bg-white/10 transition-all group border-l-2 border-l-indigo-500">
                             <p className="text-sm print:text-[10px] font-medium leading-snug italic text-zinc-200 group-hover:text-white transition-colors">
-                                { (sent.sentence || sent.text || "").split('...........').map((part: string, i: number, arr: any[]) => (
+                                { (sent.sentence || sent.text || "").split('...........').map((part: string, i: number, arr: unknown[]) => (
                                     <React.Fragment key={i}>
                                         {part}
                                         {i < arr.length - 1 && (
@@ -114,7 +117,7 @@ export const SynonymAntonymMatchSheet = React.memo(({ data }: { data: any }) => 
                                         )}
                                     </React.Fragment>
                                 ))}
-                                { (sent.sentence || sent.text || "").includes('_______') && (sent.sentence || sent.text || "").split('_______').map((part: string, i: number, arr: any[]) => (
+                                { (sent.sentence || sent.text || "").includes('_______') && (sent.sentence || sent.text || "").split('_______').map((part: string, i: number, arr: unknown[]) => (
                                     <React.Fragment key={i}>
                                         {part}
                                         {i < arr.length - 1 && (
@@ -152,7 +155,7 @@ export const SynonymAntonymMatchSheet = React.memo(({ data }: { data: any }) => 
             </div>
         </div>
       </div>
-        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
   </div>
   );
 });

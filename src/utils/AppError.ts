@@ -24,7 +24,7 @@ export class AppError extends Error {
     let isDev = false;
     if (typeof process !== 'undefined' && process.env.NODE_ENV === 'development') {
       isDev = true;
-    } else if (typeof window !== 'undefined' && (window as any).__VITE_IS_DEV__) {
+    } else if (typeof window !== 'undefined' && (window as unknown as { __VITE_IS_DEV__?: boolean }).__VITE_IS_DEV__) {
       isDev = true;
     }
     return {
@@ -197,7 +197,7 @@ export function toAppError(
 
   // Standart Error nesnesi (FirebaseError de Error'dan türemiştir)
   if (error instanceof Error) {
-    const code = (error as any).code;
+    const code = (error as { code?: string }).code;
 
     // Firebase Auth hataları
     if (code && code.startsWith('auth/')) {
@@ -252,7 +252,7 @@ export function toAppError(
       let isDev = false;
       if (typeof process !== 'undefined' && process.env.NODE_ENV === 'development') {
         isDev = true;
-      } else if (typeof window !== 'undefined' && (window as any).__VITE_IS_DEV__) {
+      } else if (typeof window !== 'undefined' && (window as unknown as { __VITE_IS_DEV__?: boolean }).__VITE_IS_DEV__) {
         isDev = true;
       }
       result = new InternalServerError(defaultMessage || (isDev ? error.message : undefined));
@@ -261,7 +261,7 @@ export function toAppError(
   }
   // Plain object with code (non-Error Firebase objects)
   else if (typeof error === 'object' && error !== null && 'code' in error) {
-    const code = (error as any).code;
+    const code = (error as { code?: string }).code;
 
     if (code && code.startsWith('auth/')) {
       result = new AuthenticationError(defaultMessage || 'Kimlik doğrulama hatası.');

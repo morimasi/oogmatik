@@ -7,7 +7,7 @@ import { generateWithSchema } from '../../geminiClient.js';
 import { GeneratorOptions } from '../../../types.js';
 import { getSariKitapPromptTopic } from './shared';
 
-export const generateBellekFromAI = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateBellekFromAI = async (options: GeneratorOptions): Promise<Record<string, unknown>[]> => {
     const { difficulty, worksheetCount, ageGroup } = options;
     const topic = getSariKitapPromptTopic(options as Record<string, unknown>);
     
@@ -62,5 +62,5 @@ export const generateBellekFromAI = async (options: GeneratorOptions): Promise<a
     };
     
     const schema = { type: 'ARRAY', items: singleSchema };
-    return generateWithSchema(prompt, schema) as unknown as Promise<any[]>;
+    return generateWithSchema(prompt, schema) as unknown as Promise<Record<string, unknown>[]>;
 };

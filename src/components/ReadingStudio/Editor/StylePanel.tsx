@@ -1,11 +1,12 @@
 
 import React from 'react';
 import { useReadingStore } from '../../../store/useReadingStore';
+import type { LayoutItemStyle } from '../../../types';
 
 export const StylePanel = () => {
     const { layout, selectedId, updateComponent } = useReadingStore();
 
-    const selectedItem = layout.find((item: any) => item.instanceId === selectedId);
+    const selectedItem = layout.find((item) => item.instanceId === selectedId);
 
     if (!selectedItem) {
         return (
@@ -21,7 +22,7 @@ export const StylePanel = () => {
 
     const s = selectedItem.style;
 
-    const updateStyle = (updates: any) => {
+    const updateStyle = (updates: Partial<LayoutItemStyle>) => {
         updateComponent(selectedItem.instanceId, {
             style: { ...s, ...updates }
         }, true);
@@ -48,7 +49,7 @@ export const StylePanel = () => {
                         <label className="text-[9px] font-bold text-zinc-500 uppercase px-1">Yazı Tipi</label>
                         <select
                             value={s.fontFamily}
-                            onChange={(e: any) => updateStyle({ fontFamily: e.target.value })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ fontFamily: e.target.value })}
                             className="bg-zinc-900 border border-zinc-700/50 rounded-xl p-2.5 text-xs text-white"
                         >
                             <option value="OpenDyslexic">OpenDyslexic</option>
@@ -62,7 +63,7 @@ export const StylePanel = () => {
                         <input
                             type="number"
                             value={s.fontSize}
-                            onChange={(e: any) => updateStyle({ fontSize: parseInt(e.target.value) })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ fontSize: parseInt(e.target.value) })}
                             className="bg-zinc-900 border border-zinc-700/50 rounded-xl p-2.5 text-xs text-white"
                         />
                     </div>
@@ -74,14 +75,14 @@ export const StylePanel = () => {
                         <input
                             type="number" step="0.1"
                             value={s.lineHeight}
-                            onChange={(e: any) => updateStyle({ lineHeight: parseFloat(e.target.value) })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ lineHeight: parseFloat(e.target.value) })}
                             className="bg-zinc-900 border border-zinc-700/50 rounded-xl p-2.5 text-xs text-white"
                         />
                     </div>
                     <div className="flex flex-col gap-1.5">
                         <label className="text-[9px] font-bold text-zinc-500 uppercase px-1">Hizalama</label>
                         <div className="flex bg-zinc-900 border border-zinc-700/50 rounded-xl overflow-hidden p-0.5">
-                            {['left', 'center', 'right'].map((align: any) => (
+                            {['left', 'center', 'right'].map((align) => (
                                 <button
                                     key={align}
                                     onClick={() => updateStyle({ textAlign: align })}
@@ -108,13 +109,13 @@ export const StylePanel = () => {
                             <input
                                 type="color"
                                 value={s.color}
-                                onChange={(e: any) => updateStyle({ color: e.target.value })}
+                                onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ color: e.target.value })}
                                 className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-700/50 overflow-hidden cursor-pointer"
                             />
                             <input
                                 type="text"
                                 value={s.color}
-                                onChange={(e: any) => updateStyle({ color: e.target.value })}
+                                onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ color: e.target.value })}
                                 className="flex-1 bg-zinc-900 border border-zinc-700/50 rounded-xl p-2 text-[10px] text-zinc-400 font-mono"
                             />
                         </div>
@@ -124,7 +125,7 @@ export const StylePanel = () => {
                         <input
                             type="color"
                             value={s.backgroundColor === 'transparent' ? '#ffffff' : s.backgroundColor}
-                            onChange={(e: any) => updateStyle({ backgroundColor: e.target.value })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ backgroundColor: e.target.value })}
                             className="w-full h-10 rounded-xl bg-zinc-900 border border-zinc-700/50 overflow-hidden cursor-pointer"
                         />
                     </div>
@@ -135,7 +136,7 @@ export const StylePanel = () => {
                     <input
                         type="range" min="0" max="40"
                         value={s.borderRadius}
-                        onChange={(e: any) => updateStyle({ borderRadius: parseInt(e.target.value) })}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ borderRadius: parseInt(e.target.value) })}
                         className="w-full h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer mt-2"
                     />
                 </div>
@@ -153,7 +154,7 @@ export const StylePanel = () => {
                         <input
                             type="number"
                             value={s.w}
-                            onChange={(e: any) => updateStyle({ w: parseInt(e.target.value) })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ w: parseInt(e.target.value) })}
                             className="bg-zinc-900 border border-zinc-700/50 rounded-xl p-2.5 text-xs text-white"
                         />
                     </div>
@@ -162,7 +163,7 @@ export const StylePanel = () => {
                         <input
                             type="number"
                             value={s.rotation || 0}
-                            onChange={(e: any) => updateStyle({ rotation: parseInt(e.target.value) })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ rotation: parseInt(e.target.value) })}
                             className="bg-zinc-900 border border-zinc-700/50 rounded-xl p-2.5 text-xs text-white"
                         />
                     </div>
@@ -174,7 +175,7 @@ export const StylePanel = () => {
                         <input
                             type="number" min="0" max="10"
                             value={s.borderWidth}
-                            onChange={(e: any) => updateStyle({ borderWidth: parseInt(e.target.value) })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ borderWidth: parseInt(e.target.value) })}
                             className="bg-zinc-900 border border-zinc-700/50 rounded-xl p-2.5 text-xs text-white"
                         />
                     </div>
@@ -182,7 +183,7 @@ export const StylePanel = () => {
                         <label className="text-[9px] font-bold text-zinc-500 uppercase px-1">Gölge (Shadow)</label>
                         <select
                             value={s.boxShadow || 'none'}
-                            onChange={(e: any) => updateStyle({ boxShadow: e.target.value })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ boxShadow: e.target.value })}
                             className="bg-zinc-900 border border-zinc-700/50 rounded-xl p-2.5 text-xs text-white"
                         >
                             <option value="none">Yok</option>
@@ -200,7 +201,7 @@ export const StylePanel = () => {
                         <input
                             type="range" min="0" max="100"
                             value={(s.opacity || 1) * 100}
-                            onChange={(e: any) => updateStyle({ opacity: parseInt(e.target.value) / 100 })}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => updateStyle({ opacity: parseInt(e.target.value) / 100 })}
                             className="w-full h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer mt-2"
                         />
                     </div>

@@ -6,7 +6,7 @@ interface PortfolioModuleProps {
     onUpdate?: (data: Partial<AdvancedStudent>) => void;
 }
 
-export const PortfolioModule: React.FC<PortfolioModuleProps> = ({ student, onUpdate }) => {
+export const PortfolioModule: React.FC<PortfolioModuleProps> = ({ student, onUpdate: _onUpdate }) => {
     const [filter, setFilter] = useState<'all' | 'image' | 'video' | 'document'>('all');
 
     const portfolioItems = student.portfolio || [];

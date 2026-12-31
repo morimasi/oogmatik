@@ -328,7 +328,7 @@ export const authService = {
         if (updates.bio !== undefined) dbUpdates.bio = updates.bio;
         if (updates.subscriptionPlan) dbUpdates.subscriptionPlan = updates.subscriptionPlan;
 
-        await updateDoc(userDocRef, dbUpdates as any);
+        await updateDoc(userDocRef, dbUpdates as Record<string, unknown>);
 
         const updatedSnap = await getDoc(userDocRef);
         const data = updatedSnap.data() as Record<string, unknown>;
@@ -368,12 +368,12 @@ export const authService = {
             const q = query(collection(db, "users"), limit(50));
             const querySnapshot = await getDocs(q);
             const users: User[] = [];
-            querySnapshot.forEach((doc: any) => {
+            querySnapshot.forEach((doc) => {
                 if (doc.id !== currentUserId) {
-                    const data = doc.data() as any;
+                    const data = doc.data() as Record<string, unknown>;
                     // Askıya alınmış veya admin olmayanları gizle (opsiyonel mantık)
                     if (data.status !== 'suspended') {
-                        users.push(mapDbUserToAppUser(data, doc.id, data.email));
+                        users.push(mapDbUserToAppUser(data, doc.id, data.email as string));
                     }
                 }
             });
@@ -421,7 +421,7 @@ export const authService = {
             const querySnapshot = await getDocs(q);
             const users: User[] = [];
             querySnapshot.forEach((doc: firestore.QueryDocumentSnapshot<firestore.DocumentData>) => {
-                const data = doc.data() as any;
+                const data = doc.data() as Record<string, unknown>;
                 users.push(mapDbUserToAppUser(data, doc.id, data.email as string));
             });
             return { users: users, count: users.length };

@@ -263,8 +263,8 @@ describe('promptSecurity', () => {
     });
 
     it('should handle null/undefined input', () => {
-      expect(sanitizePromptInput(null as any)).toBe('');
-      expect(sanitizePromptInput(undefined as any)).toBe('');
+      expect(sanitizePromptInput(null as unknown as string)).toBe('');
+      expect(sanitizePromptInput(undefined as unknown as string)).toBe('');
     });
   });
 
@@ -325,7 +325,7 @@ describe('promptSecurity', () => {
     });
 
     it('should handle null input', () => {
-      const result = validatePromptSecurity(null as any);
+      const result = validatePromptSecurity(null as unknown as string);
       expect(result.isSafe).toBe(true);
     });
   });
@@ -383,9 +383,9 @@ describe('promptSecurity', () => {
     });
 
     it('should handle non-string input', () => {
-      expect(quickThreatCheck(null as any)).toBe(false);
-      expect(quickThreatCheck(undefined as any)).toBe(false);
-      expect(quickThreatCheck(123 as any)).toBe(false);
+      expect(quickThreatCheck(null as unknown as string)).toBe(false);
+      expect(quickThreatCheck(undefined as unknown as string)).toBe(false);
+      expect(quickThreatCheck(123 as unknown as string)).toBe(false);
     });
   });
 

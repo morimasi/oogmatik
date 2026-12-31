@@ -84,7 +84,7 @@ export interface LearningPath {
 
 // TODO: Google Cloud Vision API / ML model (handwriting OCR)
 // Handwriting OCR için: Google Cloud Vision document_text_detection
-const detectHandwriting = async (imageBase64: string): Promise<string> => {
+const _detectHandwriting = async (imageBase64: string): Promise<string> => {
   // Şimdilik placeholder - Vision API entegrasyonu planlanıyor
   logInfo('Handwriting OCR çağrısı', { imageSize: imageBase64.length });
   return '';
@@ -148,7 +148,7 @@ export class AdvancedAIService {
   async synthesizeSpeech(
     text: string,
     language: string = 'tr-TR',
-    voice?: string
+    _voice?: string
   ): Promise<Blob> {
     try {
       logInfo('Text-to-speech started', {

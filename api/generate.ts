@@ -7,14 +7,12 @@ import {
   toAppError,
 } from '../src/utils/AppError.js';
 import { validateGenerateActivityRequest } from '../src/utils/schemas.js';
-import { RateLimiter } from '../src/services/rateLimiter.js';
+import { RateLimiter, UserTier } from '../src/services/rateLimiter.js';
 import { retryWithBackoff, logError } from '../src/utils/errorHandler.js';
 import { QuotaExceededError } from '../src/utils/AppError.js';
 import {
   validatePromptSecurity,
-  sanitizePromptInput,
   quickThreatCheck,
-  DEFAULT_MAX_LENGTH,
 } from '../src/utils/promptSecurity.js';
 import { corsMiddleware } from '../src/utils/cors.js';
 import { tryRepairJson } from '../src/utils/jsonRepair.js';
@@ -207,7 +205,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // 3. Rate Limiting
     const userTier = (req.headers['x-user-tier'] as string) || 'free';
     try {
-      await rateLimiter.enforceLimit(actualUserId, userTier as any, 'apiGeneration');
+      await rateLimiter.enforceLimit(actualUserId, userTier as UserTier, 'apiGeneration');
     } catch (error) {
       if (error instanceof RateLimitError) return handleError(res, error);
       throw error;
@@ -242,7 +240,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const contents = [
           {
             role: 'user',
-            parts: [] as any[],
+            parts: [] as Array<Record<string, unknown>>,
           },
         ];
 

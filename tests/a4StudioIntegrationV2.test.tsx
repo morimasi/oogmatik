@@ -103,7 +103,7 @@ describe('A4 Tasarımcısı — Universal Entegrasyon & Reaktiflik Testleri', ()
       fontFamily: 'Lexend',
       smartPagination: false,
       paperTexture: 'grid',
-    };
+    } as unknown as StyleSettings;
 
     const student = {
       id: 's-1',

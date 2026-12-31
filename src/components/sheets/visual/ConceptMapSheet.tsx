@@ -14,18 +14,18 @@ interface ConceptNode {
   color?: string;
 }
 
-export const ConceptMapSheet: React.FC<{ data: any }> = React.memo(({ data }) => {
-  const content = data.content || (data as any);
-  const nodes: ConceptNode[] = useMemo(() => content.nodes || [], [content.nodes]);
-  const settings = data.settings || {};
+export const ConceptMapSheet: React.FC<{ data: Record<string, unknown> }> = React.memo(({ data }) => {
+  const content = (data.content || data) as Record<string, unknown>;
+  const nodes: ConceptNode[] = useMemo(() => (content.nodes as ConceptNode[]) || [], [content.nodes]);
+  const settings = (data.settings || {}) as Record<string, unknown>;
   
   const layoutType = settings.layoutType || 'tree';
   const nodeStyle = settings.nodeStyle || 'rounded';
   const colorPalette = settings.colorPalette || 'pastel';
 
-  const wordBank = content.wordBank || [];
-  const matching = content.matching || [];
-  const insight = content.insight || content.summary?.text;
+  const wordBank = (content.wordBank as string[]) || [];
+  const _matching = content.matching || [];
+  const insight = (content.insight as string) || (content.summary as Record<string, unknown>)?.text as string;
 
   // Hiyerarşiyi güvenli şekilde hesapla (Sonsuz Döngü Koruması)
   const rootNode = useMemo(() => nodes.find(n => n.type === 'root') || nodes[0], [nodes]);
@@ -40,8 +40,8 @@ export const ConceptMapSheet: React.FC<{ data: any }> = React.memo(({ data }) =>
   return (
     <div className="flex flex-col min-h-[297mm] h-full font-['Lexend'] text-zinc-900 bg-white p-8 print:p-4 overflow-hidden professional-worksheet relative">
       <PedagogicalHeader
-        title={data.title || 'KAVRAM HARİTASI İNFOGRAFİĞİ'}
-        instruction={data.instruction || 'Hiyerarşiyi takip ederek eksik kavramları tamamlayın.'}
+        title={(data.title as string) || 'KAVRAM HARİTASI İNFOGRAFİĞİ'}
+        instruction={(data.instruction as string) || 'Hiyerarşiyi takip ederek eksik kavramları tamamlayın.'}
       />
 
       {/* ANA ŞEMA BÖLÜMÜ */}
@@ -141,7 +141,7 @@ export const ConceptMapSheet: React.FC<{ data: any }> = React.memo(({ data }) =>
               <div className="flex justify-between items-end border-t border-white/10 pt-4">
                   <div className="flex flex-col">
                       <span className="text-[7px] font-black opacity-50 uppercase">VERİ SETİ</span>
-                      <span className="text-[10px] font-black uppercase tracking-tighter">{content.topic || 'GENEL'}</span>
+                      <span className="text-[10px] font-black uppercase tracking-tighter">{(content.topic as string) || 'GENEL'}</span>
                   </div>
                   <BarChart3 className="opacity-50" size={20} />
               </div>
@@ -170,6 +170,6 @@ export const ConceptMapSheet: React.FC<{ data: any }> = React.memo(({ data }) =>
 });
 
 const IconRenderer = ({ name, size, color }: { name: string; size: number; color: string }) => {
-    const Icon = (LucideIcons as any)[name] || LucideIcons.HelpCircle;
+    const Icon = ((LucideIcons as Record<string, unknown>)[name] || LucideIcons.HelpCircle) as React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
     return <Icon size={size} color={color} strokeWidth={2.5} />;
 };

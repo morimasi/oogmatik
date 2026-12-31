@@ -18,7 +18,7 @@ interface OCRBlueprintRaw extends OCRBlueprint {
     description?: string;
     analysis?: string;
 }
-const MASTER_MODEL = MODEL_AGENTIC_FLASH; // gemini-3.8-flash Vision OCR
+const _MASTER_MODEL = MODEL_AGENTIC_FLASH; // gemini-3.8-flash Vision OCR
 
 // ─── DIRECT GEMINI WITH IMAGE (server-side only) ──────────────────────────
 /**

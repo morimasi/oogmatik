@@ -11,7 +11,6 @@ const mockMeta: HybridGeneratorMeta = {
   activityType: 'HANDWRITING_PRACTICE',
   signature: 'sig_test_1',
   strategy: 'tracing',
-  updatedAt: '2026-12-06T00:00:00.000Z',
 };
 
 describe('Faz 9: Sketch Primitives & Tracing Layer', () => {

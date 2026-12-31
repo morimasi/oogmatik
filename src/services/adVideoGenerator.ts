@@ -290,7 +290,7 @@ function drawDeviceMockup(
 /**
  * İki uygulama ekranı arasında geçiş animasyonu.
  */
-function drawAppScreenTransition(
+function _drawAppScreenTransition(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -360,7 +360,7 @@ function drawAppScreenTransition(
 /**
  * appScreenshot varsa HTMLImageElement yükler (base64 data URL)
  */
-function loadBase64Image(dataUrl: string): Promise<HTMLImageElement> {
+function _loadBase64Image(dataUrl: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);

@@ -154,15 +154,16 @@ export const generateNumberPatternFromAI = async (options: GeneratorOptions): Pr
     const prompt = `"${difficulty}" zorluk seviyesinde, ${itemCount} adet Sayı Örüntüsü oluştur. Kural: ${patternRules}. Her örüntü mantıksal bir dizi sayı ve sonunda '?' içermeli. Cevabı (answer) belirt. ${PEDAGOGICAL_PROMPT} ${worksheetCount} adet çalışma sayfası verisi üret.`;
     const schema = { type: 'ARRAY', items: singleSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Sayı Örüntüsü',
         instruction: p.instruction || 'Kuralı bul ve boşluğu doldur.',
         patterns: Array.isArray(p.patterns) ? p.patterns : []
-    })) as any;
+    })));
 };
 
 export const generateShapeNumberPatternFromAI = async (options: GeneratorOptions): Promise<ShapeNumberPatternData[]> => {
@@ -172,15 +173,16 @@ export const generateShapeNumberPatternFromAI = async (options: GeneratorOptions
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Şekilli Sayı Örüntüsü',
         instruction: p.instruction || 'Şekiller arasındaki ilişkiyi bul.',
         patterns: Array.isArray(p.patterns) ? p.patterns : []
-    })) as any;
+    })));
 };
 
 export const generateThematicOddOneOutFromAI = async (options: GeneratorOptions): Promise<ThematicOddOneOutData[]> => {
@@ -190,15 +192,16 @@ export const generateThematicOddOneOutFromAI = async (options: GeneratorOptions)
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Farklı Olanı Bul',
         instruction: p.instruction || 'Gruptaki farklı olanı işaretle.',
         rows: Array.isArray(p.rows) ? p.rows : []
-    })) as any;
+    })));
 };
 
 export const generatePunctuationMazeFromAI = async (options: GeneratorOptions): Promise<PunctuationMazeData[]> => {
@@ -238,18 +241,19 @@ export const generatePunctuationMazeFromAI = async (options: GeneratorOptions): 
 
     const schema = { type: 'ARRAY', items: singleSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let rawData: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let rawData: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(rawData)) rawData = [rawData];
 
     // Post-process to add spatial grid
     return rawData.filter(p => p && typeof p === 'object').map(data => {
         const rows = 5;
         const cols = 5;
-        const { grid, pathIds, distractorIds } = generateMazePath(rows, cols);
+        const { grid, pathIds, distractorIds: _distractorIds } = generateMazePath(rows, cols);
 
         const finalRules: { id: number, text: string, isCorrect: boolean, isPath: boolean }[] = [];
-        const corrects = data.correctSentences || [];
-        const incorrects = data.incorrectSentences || [];
+        const corrects = (data.correctSentences as string[]) || [];
+        const incorrects = (data.incorrectSentences as string[]) || [];
 
         for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
@@ -288,15 +292,16 @@ export const generateThematicOddOneOutSentenceFromAI = async (options: Generator
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Farklı Olanla Cümle Kur',
         instruction: p.instruction || 'Farklı olan kelimeyi bul ve onunla bir cümle kur.',
         rows: Array.isArray(p.rows) ? p.rows : []
-    })) as any;
+    })));
 };
 
 export const generateColumnOddOneOutSentenceFromAI = async (options: GeneratorOptions): Promise<ColumnOddOneOutSentenceData[]> => {
@@ -306,15 +311,16 @@ export const generateColumnOddOneOutSentenceFromAI = async (options: GeneratorOp
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Sütunda Farklı Olanı Bul',
         instruction: p.instruction || 'Her sütundaki farklı olan kelimeyi işaretle.',
         columns: Array.isArray(p.columns) ? p.columns : []
-    })) as any;
+    })));
 };
 
 export const generatePunctuationPhoneNumberFromAI = async (options: GeneratorOptions): Promise<PunctuationPhoneNumberData[]> => {
@@ -324,16 +330,17 @@ export const generatePunctuationPhoneNumberFromAI = async (options: GeneratorOpt
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Noktalama Telefonu',
         instruction: p.instruction || 'İpuçlarını çözerek telefon numarasını bul.',
         clues: Array.isArray(p.clues) ? p.clues : [],
         solution: Array.isArray(p.solution) ? p.solution : []
-    })) as any;
+    })));
 };
 
 // ... (other exports like generateArithmeticConnectFromAI, etc. remain unchanged)
@@ -343,15 +350,16 @@ export const generateArithmeticConnectFromAI = async (options: GeneratorOptions)
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'İşlem Bağlamaca',
         instruction: p.instruction || 'Aynı sonuca sahip işlemleri birbirine bağla.',
         expressions: Array.isArray(p.expressions) ? p.expressions : []
-    })) as any;
+    })));
 };
 
 export const generateRomanArabicMatchConnectFromAI = async (options: GeneratorOptions): Promise<RomanArabicMatchConnectData[]> => {
@@ -360,15 +368,16 @@ export const generateRomanArabicMatchConnectFromAI = async (options: GeneratorOp
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Romen-Arap Rakamı Eşleştirme',
         instruction: p.instruction || 'Rakamları eşleriyle birleştir.',
         points: Array.isArray(p.points) ? p.points : []
-    })) as any;
+    })));
 };
 
 export const generateWeightConnectFromAI = async (options: GeneratorOptions): Promise<WeightConnectData[]> => {
@@ -377,15 +386,16 @@ export const generateWeightConnectFromAI = async (options: GeneratorOptions): Pr
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Ağırlık Eşleştirme',
         instruction: p.instruction || 'Aynı ağırlıkları birbirine bağla.',
         points: Array.isArray(p.points) ? p.points : []
-    })) as any;
+    })));
 };
 
 export const generateLengthConnectFromAI = async (options: GeneratorOptions): Promise<LengthConnectData[]> => {
@@ -394,15 +404,16 @@ export const generateLengthConnectFromAI = async (options: GeneratorOptions): Pr
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Uzunluk Eşleştirme',
         instruction: p.instruction || 'Aynı uzunlukları birbirine bağla.',
         points: Array.isArray(p.points) ? p.points : []
-    })) as any;
+    })));
 };
 
 export const generateVisualNumberPatternFromAI = async (options: GeneratorOptions): Promise<VisualNumberPatternData[]> => {
@@ -411,15 +422,16 @@ export const generateVisualNumberPatternFromAI = async (options: GeneratorOption
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Görsel Sayı Örüntüsü',
         instruction: p.instruction || 'Örüntü kuralını bul ve devam ettir.',
         puzzles: Array.isArray(p.puzzles) ? p.puzzles : []
-    })) as any;
+    })));
 };
 
 export const generateLogicGridPuzzleFromAI = async (options: GeneratorOptions): Promise<LogicGridPuzzleData[]> => {
@@ -428,21 +440,22 @@ export const generateLogicGridPuzzleFromAI = async (options: GeneratorOptions): 
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Mantık Tablosu',
         instruction: p.instruction || 'İpuçlarını kullanarak tabloyu doldur.',
         clues: Array.isArray(p.clues) ? p.clues : [],
         people: Array.isArray(p.people) ? p.people : [],
         categories: Array.isArray(p.categories) ? p.categories : []
-    })) as any;
+    })));
 };
 export const generateAbcConnectFromAI = async (options: GeneratorOptions): Promise<AbcConnectData[]> => {
     const { difficulty, worksheetCount } = options;
-    const customSettings = (options as any).abcConnect || {};
+    const customSettings = (options as unknown as { abcConnect?: { gridSize?: number; variant?: string } }).abcConnect || {};
     const size = customSettings.gridSize || 5;
     const variant = customSettings.variant || 'roman';
 
@@ -459,20 +472,21 @@ export const generateAbcConnectFromAI = async (options: GeneratorOptions): Promi
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'ABC Bağlama',
         gridDim: size,
         variant: variant
-    })) as any;
+    })));
 };
 
 export const generateMagicPyramidFromAI = async (options: GeneratorOptions): Promise<MagicPyramidData[]> => {
     const { difficulty, worksheetCount } = options;
-    const customSettings = (options as any).magicPyramid || {};
+    const customSettings = (options as unknown as { magicPyramid?: { layers?: number; step?: number; theme?: string } }).magicPyramid || {};
     const layers = customSettings.layers || 5;
     const step = customSettings.step || 2;
 
@@ -484,21 +498,22 @@ export const generateMagicPyramidFromAI = async (options: GeneratorOptions): Pro
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Sihirli Piramit',
         instruction: p.instruction || 'Doğru yolu takip et.',
         pyramids: Array.isArray(p.pyramids) ? p.pyramids : [],
         theme: customSettings.theme || 'classic'
-    })) as any;
+    })));
 };
 
 export const generateNumberCapsuleFromAI = async (options: GeneratorOptions): Promise<NumberCapsuleData[]> => {
     const { difficulty, worksheetCount } = options;
-    const customSettings = (options as any).capsuleGame || {};
+    const customSettings = (options as unknown as { capsuleGame?: { gridSize?: number; operation?: string; numberSet?: string; aestheticMode?: string } }).capsuleGame || {};
     const size = customSettings.gridSize || 4;
     const operation = customSettings.operation || 'addition';
     const numberSet = customSettings.numberSet || 'mixed';
@@ -549,10 +564,11 @@ export const generateNumberCapsuleFromAI = async (options: GeneratorOptions): Pr
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Sayı Kapsülleri',
         instruction: p.instruction || 'Rakamları yerleştirerek hedeflere ulaş.',
@@ -563,12 +579,12 @@ export const generateNumberCapsuleFromAI = async (options: GeneratorOptions): Pr
             operation: operation,
             aestheticMode: customSettings.aestheticMode || 'crystal'
         }
-    })) as any;
+    })));
 };
 
 export const generateOddEvenSudokuFromAI = async (options: GeneratorOptions): Promise<OddEvenSudokuData[]> => {
     const { difficulty, worksheetCount } = options;
-    const customSettings = (options as any).oddEvenSudoku || {};
+    const customSettings = (options as unknown as { oddEvenSudoku?: { gridSize?: number; aestheticMode?: string; showPositionNumbers?: boolean } }).oddEvenSudoku || {};
     const size = customSettings.gridSize || 4;
 
     const prompt = `"${difficulty}" seviyesinde ${size}x${size} boyutunda "Tek ve Çift Sudoku" üret. 
@@ -579,10 +595,11 @@ export const generateOddEvenSudokuFromAI = async (options: GeneratorOptions): Pr
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Tek/Çift Sudoku',
         instruction: p.instruction || 'Sudoku kurallarına göre doldur.',
@@ -593,7 +610,7 @@ export const generateOddEvenSudokuFromAI = async (options: GeneratorOptions): Pr
             aestheticMode: customSettings.aestheticMode || 'standard',
             showPositionNumbers: customSettings.showPositionNumbers ?? true
         }
-    })) as any;
+    })));
 };
 
 export const generateFutoshikiFromAI = async (options: GeneratorOptions): Promise<FutoshikiData[]> => {
@@ -602,15 +619,16 @@ export const generateFutoshikiFromAI = async (options: GeneratorOptions): Promis
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Futoşhiki',
         instruction: p.instruction || 'İşaretlere göre rakamları yerleştir.',
         puzzles: Array.isArray(p.puzzles) ? p.puzzles : []
-    })) as any;
+    })));
 };
 
 export const generateKendokuFromAI = async (options: GeneratorOptions): Promise<KendokuData[]> => {
@@ -619,15 +637,16 @@ export const generateKendokuFromAI = async (options: GeneratorOptions): Promise<
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Kendoku',
         instruction: p.instruction || 'Mantıksal olarak doldur.',
         puzzles: Array.isArray(p.puzzles) ? p.puzzles : []
-    })) as any;
+    })));
 };
 
 export const generateNumberPyramidFromAI = async (options: GeneratorOptions): Promise<NumberPyramidData[]> => {
@@ -636,13 +655,16 @@ export const generateNumberPyramidFromAI = async (options: GeneratorOptions): Pr
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Sayı Piramidi',
         instruction: p.instruction || 'Toplamları bularak piramidi tamamla.',
         pyramids: Array.isArray(p.pyramids) ? p.pyramids : []
-    })) as any;
+    })));
 };
+
+const finalize = <T,>(items: Record<string, unknown>[]): T[] => items as unknown as T[];

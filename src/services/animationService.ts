@@ -4,7 +4,7 @@ import { AnimationPayloadType, NeuroProfileParamsType } from '../utils/schemas';
 
 import { logError } from '../utils/logger.js';
 // bdmind Animasyon Stüdyosu v2.0 AI Core Yönergesi
-const ANIMATION_SYSTEM_INSTRUCTION = `
+const _ANIMATION_SYSTEM_INSTRUCTION = `
 Sen "bdmind Ultra Premium Animasyon Stüdyosu v2.0" uygulamasının Nöro-Mimari AI motorusun. [DEPLOY: 2025_07_v6]
 GÖREV: Çocuğun nöro-çeşitlilik (disleksi, DEHB, diskalkuli) profiline uygun, Remotion Player'ın anlayacağı milisaniyelik zamanlama (timing) ve geçiş (easing) verilerini üretmek.
 

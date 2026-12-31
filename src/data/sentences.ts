@@ -14,7 +14,7 @@ export interface StoryTemplate {
     vocabulary?: { word: string; definition: string; }[];
     creativeTask?: string;
     // Eski Alanlar (Gerekirse korunabilir ama kullanılmayacak)
-    fiveW1H_keys?: any; 
+    fiveW1H_keys?: unknown; 
     imagePromptTemplate: string;
 }
 

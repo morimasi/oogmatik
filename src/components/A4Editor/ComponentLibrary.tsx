@@ -225,8 +225,8 @@ export const COMPONENT_DEFINITIONS: ComponentDefinition[] = [
 export const ComponentLibrary = ({
   canAddBlocks,
   afterId,
-  onOpenLayers,
-  onOpenPage,
+  onOpenLayers: _onOpenLayers,
+  onOpenPage: _onOpenPage,
 }: {
   canAddBlocks: boolean;
   afterId?: string | null;

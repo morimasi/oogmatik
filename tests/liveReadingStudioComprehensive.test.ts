@@ -84,7 +84,7 @@ describe('LiveReadingStudio — Comprehensive Architectural Tests', () => {
         'teacher-1',
         'std-1',
         'Caner Yılmaz',
-        mockPassage,
+        mockPassage as any,
         mockMetrics
       );
 
@@ -154,7 +154,7 @@ describe('LiveReadingStudio — Comprehensive Architectural Tests', () => {
         'teacher-1',
         'std-1',
         'Öğrenci',
-        mockPassage,
+        mockPassage as any,
         mockMetrics
       );
 

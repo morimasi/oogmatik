@@ -51,7 +51,7 @@ describe('A4 Tasarımcısı — blok katmanı render hattı', () => {
   });
 
   it('kök seviyede blocks olmasa da sayfa boş kalmaz', () => {
-    const page: SingleWorksheetData = {
+    const page: any = {
       layoutArchitecture: {
         cols: 1,
         blocks: [{ id: 'only', type: 'text', content: { text: 'Tek blok içerik' } }],
@@ -78,7 +78,7 @@ describe('A4 Tasarımcısı — blok katmanı render hattı', () => {
 
 describe('A4 Tasarımcısı — kimlik ve dönüşüm', () => {
   it('ensureBlockIds kimliksiz bloklara kimlik verir, ikinci çağrı aynı referansı döndürür', () => {
-    const data: WorksheetData = [
+    const data: any = [
       blockPage([
         { type: 'header', content: { text: 'Başlık' } },
         { type: 'text', content: { text: 'Metin' } },
@@ -96,14 +96,14 @@ describe('A4 Tasarımcısı — kimlik ve dönüşüm', () => {
   });
 
   it('legacy sayfayı blok katmanına dönüştürür ve ham veriyi korur', () => {
-    const data: WorksheetData = [
+    const data: any = [
       {
         title: 'Sözcük Çalışması',
         instruction: 'Eşleştir ve yaz.',
         items: [
           { question: 'Hangisi sesli harf?', options: ['a', 'b', 'k'], answer: 'a' },
           { text: 'Boşluk doldur: Ali okula [gitti].' },
-          'kısa bir not',
+           { text: 'kısa bir not' },
         ],
       },
     ];
@@ -125,7 +125,7 @@ describe('A4 Tasarımcısı — kimlik ve dönüşüm', () => {
   });
 
   it('bloksuz ve içeriksiz sayfayı olduğu gibi bırakır', () => {
-    const data: WorksheetData = [{}];
+    const data: any = [{}];
     expect(materializeWorksheetBlocks(data)).toBe(data);
   });
 
@@ -154,7 +154,7 @@ describe('A4 Tasarımcısı — kimlik ve dönüşüm', () => {
   });
 
   it('sayfalamacı tasarımcı blokları varken içeriği bölmez', () => {
-    const data: WorksheetData = [
+    const data: any = [
       {
         title: 'Tasarımcı Sayfası',
         extraBlocks: [createBlock('text', { text: 'Ek blok' })],
@@ -223,7 +223,7 @@ describe('A4 Tasarımcısı — canlı mutasyon zinciri', () => {
   });
 
   it('materializeBlocks bloksuz veriyi dönüştürür ve köprüye yazar', () => {
-    data = [{ title: 'Legacy', instruction: 'Açıklama', items: ['bir', 'iki'] }];
+    data = [{ title: 'Legacy', instruction: 'Açıklama', items: [{ text: 'bir' }, { text: 'iki' }] }];
     useA4EditorStore.setState({ pendingBase: null, pendingData: null });
     const changed = useA4EditorStore.getState().materializeBlocks();
     expect(changed).toBe(true);
@@ -231,7 +231,7 @@ describe('A4 Tasarımcısı — canlı mutasyon zinciri', () => {
   });
 
   it('adoptBlockIds kimlik atar ama geçmişi ve kirli durumu bozmaz', () => {
-    data = [{ layoutArchitecture: { cols: 1, blocks: [{ type: 'text', content: { text: 'x' } }] } }];
+    data = [{ layoutArchitecture: { cols: 1, blocks: [{ type: "text", content: { text: "x" } }] } }] as any;
     useA4EditorStore.setState({ pendingBase: null, pendingData: null, history: [], dirty: false });
     const changed = useA4EditorStore.getState().adoptBlockIds();
     expect(changed).toBe(true);

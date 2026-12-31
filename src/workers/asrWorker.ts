@@ -30,8 +30,7 @@ self.onmessage = async (event: MessageEvent<AsrWorkerRequest>) => {
 
   if (type === 'init') {
     try {
-      const dynamicImport = new Function('m', 'return import(m)') as (m: string) => Promise<{ pipeline: PipelineFn }>;
-      const { pipeline } = await dynamicImport('@huggingface/transformers');
+      const { pipeline } = (await import(/* @vite-ignore */ '@huggingface/transformers')) as unknown as { pipeline: PipelineFn };
       const hasWebGpu = typeof navigator !== 'undefined' && 'gpu' in navigator;
       transcriber = await pipeline('automatic-speech-recognition', modelId, {
         device: hasWebGpu ? 'webgpu' : 'wasm',

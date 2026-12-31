@@ -19,7 +19,7 @@ describe('Phase 1-4 Integration — All Systems', () => {
     // 4. Repair JSON
     const repaired = tryRepairJson(malformedJson);
     expect(repaired).toBeDefined();
-    expect(repaired.activities).toBeDefined();
+    expect( (repaired as any).activities).toBeDefined();
 
     // 5. Calculate A4 layout
     const config = {
@@ -62,17 +62,17 @@ describe('Phase 1-4 Integration — All Systems', () => {
     // Test 1: Missing closing bracket
     const json1 = '{"data": [1, 2, 3';
     const repaired1 = tryRepairJson(json1);
-    expect(repaired1.data).toEqual([1, 2, 3]);
+    expect( (repaired1 as any).data).toEqual([1, 2, 3]);
 
     // Test 2: Missing closing brace
     const json2 = '{"key": "value"';
     const repaired2 = tryRepairJson(json2);
-    expect(repaired2.key).toBe('value');
+    expect( (repaired2 as any).key).toBe('value');
 
     // Test 3: Complete JSON (no repair needed)
     const json3 = '{"complete": true}';
     const repaired3 = tryRepairJson(json3);
-    expect(repaired3.complete).toBe(true);
+    expect( (repaired3 as any).complete).toBe(true);
   });
 
   it('A4 layout calculations are consistent', () => {

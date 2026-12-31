@@ -77,7 +77,7 @@ export const FasciclePreview: React.FC = () => {
   const { activeStudent } = useStudentStore();
   const [viewState, setViewState] = useState<'desktop' | 'mobile'>('desktop');
   const [showTemplates, setShowTemplates] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [_saving, _setSaving] = useState(false);
   const [showSaveConfirm, setShowSaveConfirm] = useState(false);
   const [templateName, setTemplateName] = useState('');
   const [showWatermarkSettings, setShowWatermarkSettings] = useState(false);

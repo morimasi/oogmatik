@@ -4,28 +4,28 @@ import type { PencereConfig } from '../../../../types/sariKitap';
 
 export const PencereConfigPanel: React.FC<ConfigPanelProps> = React.memo(({ config, onUpdate }) => {
     if (config.type !== 'pencere') return null;
-    const c = config as PencereConfig;
+    const c = config as PencereConfig & { visibilityRatio?: number; gridColumns?: string; borderStyle?: string };
 
     return (
         <div className="sk-panel" style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
             <div className="sk-section-title">Pencere Ayarları</div>
 
             <div>
-                <label className="sk-label">Pencere Açıklık Oranı (%{Math.round((c as any).visibilityRatio * 100 || 40)})</label>
+                <label className="sk-label">Pencere Açıklık Oranı (%{Math.round((c.visibilityRatio ?? 0.4) * 100)})</label>
                 <input 
                   type="range" 
                   className="sk-input" 
                   min={0.1} 
                   max={0.8} 
                   step={0.05} 
-                  value={(c as any).visibilityRatio || 0.4} 
-                  onChange={(e) => onUpdate?.({ visibilityRatio: Number(e.target.value) } as any)} 
+                  value={c.visibilityRatio ?? 0.4} 
+                  onChange={(e) => onUpdate?.({ visibilityRatio: Number(e.target.value) } as unknown as Partial<typeof config>)} 
                 />
             </div>
 
             <div>
                 <label className="sk-label">Grid Sütun Sayısı</label>
-                <select className="sk-select" value={(c as any).gridColumns || 'auto'} onChange={(e) => onUpdate?.({ gridColumns: e.target.value } as any)}>
+                <select className="sk-select" value={c.gridColumns || 'auto'} onChange={(e) => onUpdate?.({ gridColumns: e.target.value } as unknown as Partial<typeof config>)}>
                     <option value="auto">Otomatik (Hecelere Göre)</option>
                     <option value="6">6 Sütun</option>
                     <option value="8">8 Sütun</option>
@@ -35,7 +35,7 @@ export const PencereConfigPanel: React.FC<ConfigPanelProps> = React.memo(({ conf
 
             <div>
                 <label className="sk-label">Hücre Kenarlık Stili</label>
-                <select className="sk-select" value={(c as any).borderStyle || 'solid'} onChange={(e) => onUpdate?.({ borderStyle: e.target.value } as any)}>
+                <select className="sk-select" value={c.borderStyle || 'solid'} onChange={(e) => onUpdate?.({ borderStyle: e.target.value } as unknown as Partial<typeof config>)}>
                     <option value="solid">İnce Düz</option>
                     <option value="bold">Kalın Düz</option>
                     <option value="dashed">Kesikli</option>

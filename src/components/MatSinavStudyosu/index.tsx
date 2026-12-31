@@ -50,7 +50,7 @@ const SectionHeader: React.FC<{ icon: string; title: string; badge?: string; isO
 );
 
 interface MatSinavStudyosuProps {
-    initialData?: any;
+    initialData?: unknown;
     onBack?: () => void;
 }
 
@@ -85,10 +85,11 @@ export const MatSinavStudyosu: React.FC<MatSinavStudyosuProps> = ({ initialData,
 
     // --- INITIAL DATA LOAD ---
     useEffect(() => {
-        if (initialData && Array.isArray(initialData.data) && initialData.data[0]) {
-            const exam = initialData.data[0];
-            setAktifSinav(exam);
-            if (initialData.printConfig) setPrintConfig(initialData.printConfig);
+        const id = initialData as Record<string, unknown>;
+        if (id && Array.isArray(id.data) && id.data[0]) {
+            const exam = id.data[0];
+            setAktifSinav(exam as never);
+            if (id.printConfig) setPrintConfig(id.printConfig as never);
             setActiveTab('onizleme');
         }
     }, [initialData]);
@@ -110,7 +111,7 @@ export const MatSinavStudyosu: React.FC<MatSinavStudyosuProps> = ({ initialData,
     const [showAssignModal, setShowAssignModal] = useState(false);
     const [showShareModal, setShowShareModal] = useState(false);
     const [shareUserId, setShareUserId] = useState('');
-    const [assignedStudentId, setAssignedStudentId] = useState<string | null>(null);
+    const [_assignedStudentId, setAssignedStudentId] = useState<string | null>(null);
     const [isAssigning, setIsAssigning] = useState(false);
     const [isSharing, setIsSharing] = useState(false);
 
@@ -688,7 +689,7 @@ export const MatSinavStudyosu: React.FC<MatSinavStudyosuProps> = ({ initialData,
                             <p className="text-sm text-[var(--text-muted)]">Henüz öğrenci eklenmemiş. Lütfen önce öğrenci ekleyin.</p>
                         ) : (
                             <div className="space-y-2 max-h-80 overflow-y-auto custom-scrollbar">
-                                {useStudentStore.getState().students.map((s: any) => (
+                                {useStudentStore.getState().students.map((s: { id: string; name: string; grade?: string; learningStyle?: string }) => (
                                     <button
                                         key={s.id}
                                         onClick={() => handleAssignToStudent(s.id, s.name)}

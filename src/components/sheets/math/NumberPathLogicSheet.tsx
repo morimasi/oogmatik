@@ -1,17 +1,19 @@
 
 import React from 'react';
 import { NumberPathLogicData } from '../../../types';
+import type { ShapeType } from '../../../types';
 import { PedagogicalHeader, Shape, StandardSheetFooter } from '../common';
 import { EditableElement } from '../../Editable';
 
 export const NumberPathLogicSheet = ({ data }: { data: NumberPathLogicData }) => {
-    const rawData = data as any;
+    const rawData = data as NumberPathLogicData & { data?: NumberPathLogicData };
     const resolvedData = rawData?.data || rawData;
-    const content = resolvedData?.content || rawData?.content || rawData;
-    const title = resolvedData.title || rawData.title;
-    const instruction = resolvedData.instruction || rawData.instruction;
-    const legend = resolvedData.legend || rawData.legend || content.legend || [];
-    const chains = resolvedData.chains || rawData.chains || content.chains || [];
+    const rawRecord = rawData as unknown as Record<string, unknown>;
+    const content = ((resolvedData as unknown as Record<string, unknown>)?.content || rawRecord?.content || rawRecord) as Record<string, unknown>;
+    const title = resolvedData.title || rawData.title || (content.title as string);
+    const instruction = resolvedData.instruction || rawData.instruction || (content.instruction as string);
+    const legend = resolvedData.legend || rawData.legend || (content.legend as NumberPathLogicData['legend']) || [];
+    const chains = resolvedData.chains || rawData.chains || (content.chains as NumberPathLogicData['chains']) || [];
 
     return (
         <div className="flex flex-col h-full font-lexend p-2 text-black bg-white overflow-visible">
@@ -22,10 +24,10 @@ export const NumberPathLogicSheet = ({ data }: { data: NumberPathLogicData }) =>
                 <div className="absolute top-0 right-0 p-4 opacity-10 rotate-12"><i className="fa-solid fa-code-branch text-[6rem]"></i></div>
                 <div className="absolute -left-10 bottom-0 w-16 h-16 bg-indigo-500/20 rounded-full blur-xl"></div>
 
-                {legend.map((item: any, idx: number) => (
+                {legend.map((item, idx: number) => (
                     <div key={idx} className="flex flex-col items-center gap-1.5 group cursor-default relative z-10">
                         <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-lg border-[2px]" style={{ color: item.color, borderColor: item.color }}>
-                            <Shape name={item.symbol as any} className="w-6 h-6 stroke-[3px]" />
+                            <Shape name={item.symbol as ShapeType} className="w-6 h-6 stroke-[3px]" />
                         </div>
                         <div className="bg-zinc-800 px-3 print:px-2 py-0.5 rounded-full border border-zinc-700 font-mono font-black text-sm tracking-widest text-indigo-400 shadow-inner">
                             {item.operation}{item.value}
@@ -35,7 +37,7 @@ export const NumberPathLogicSheet = ({ data }: { data: NumberPathLogicData }) =>
             </div>
 
             <div className="flex-1 grid grid-cols-2 gap-x-4 gap-y-2 w-full content-start print:pb-2">
-                {(chains || []).map((chain: any, idx: number) => (
+                {(chains || []).map((chain, idx: number) => (
                     <EditableElement key={idx} className="flex items-center p-2 print:p-1.5 border-[2px] border-zinc-100 rounded-[1.5rem] bg-white shadow-sm break-inside-avoid group overflow-hidden">
 
                         {/* BAŞLANGIÇ */}
@@ -48,8 +50,8 @@ export const NumberPathLogicSheet = ({ data }: { data: NumberPathLogicData }) =>
 
                         {/* ADIMLAR */}
                         <div className="flex-1 flex items-center justify-around overflow-hidden">
-                            {chain.steps.map((step: any, sIdx: number) => {
-                                const lgItem = legend.find((l: any) => l.symbol === step.symbol);
+                            {chain.steps.map((step, sIdx: number) => {
+                                const lgItem = legend.find((l) => l.symbol === step.symbol);
                                 const color = lgItem?.color || '#000';
                                 const isLast = sIdx === chain.steps.length - 1;
 
@@ -58,7 +60,7 @@ export const NumberPathLogicSheet = ({ data }: { data: NumberPathLogicData }) =>
                                         <div className="flex flex-col items-center justify-center shrink-0 w-8 relative">
                                             <div className="h-1 w-full bg-zinc-100 absolute top-1/2 -translate-y-1/2 -z-10"></div>
                                             <div className="w-7 h-7 bg-white border-[2px] rounded-lg flex items-center justify-center shadow-sm z-10" style={{ borderColor: color, color: color }}>
-                                                <Shape name={step.symbol as any} className="w-4 h-4 stroke-[3px]" />
+                                                <Shape name={step.symbol as ShapeType} className="w-4 h-4 stroke-[3px]" />
                                             </div>
                                         </div>
                                         {isLast && (
@@ -88,7 +90,7 @@ export const NumberPathLogicSheet = ({ data }: { data: NumberPathLogicData }) =>
                     <i className="fa-solid fa-brain"></i>
                 </div>
             </div>
-        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
         </div>
     );
 };

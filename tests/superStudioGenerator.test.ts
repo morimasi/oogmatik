@@ -268,7 +268,7 @@ describe('superStudioGenerator - Defensive Coding Tests', () => {
     });
 
     it('should handle completely invalid AI response', async () => {
-      vi.mocked(generateWithSchema).mockResolvedValueOnce(null);
+      vi.mocked(generateWithSchema).mockResolvedValueOnce(null as any);
 
       await expect(
         generateSuperStudioContent({

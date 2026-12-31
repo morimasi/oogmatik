@@ -186,7 +186,7 @@ export async function generateOfflinePremiumSyllableWordBuilder(
 // AKRABALİK İLİŞKİLERİ (FAMILY_RELATIONS)
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumFamilyRelations(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
   const family = {
     grandpa: 'Hasan Dede',
@@ -245,7 +245,7 @@ export async function generateOfflinePremiumFamilyRelations(
 // AKRABALİK MANTIK TESTİ (FAMILY_LOGIC_TEST)
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumFamilyLogicTest(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
   const scenarios = [
     {
@@ -295,7 +295,7 @@ export async function generateOfflinePremiumFamilyLogicTest(
 export async function generateOfflinePremiumMissingParts(
   options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
-  const { difficulty = 'Orta', topic = 'Genel' } = options;
+  const { difficulty = 'Orta', _topic = 'Genel' } = options;
 
   // 1. Zenginleştirilmiş Cümle Havuzu
   const sentenceTemplates = [
@@ -392,12 +392,12 @@ export async function generateOfflinePremiumMissingParts(
 // ŞİFRE OKUMA (CODE_READING) — Premium
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumCodeReading(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
   const symbols = ['⭐', '🌙', '☀️', '❄️', '🔥', '🌀', '⚡', '💧'];
   const letters = turkishAlphabet.split('').slice(0, 8);
 
-  const keyMap = symbols.map((s, i) => ({ symbol: s, letter: letters[i] }));
+  const _keyMap = symbols.map((s, i) => ({ symbol: s, letter: letters[i] }));
   
   // 6 kelime oluştur
   const allWords = ['ARI', 'BAL', 'CEP', 'DAL', 'EKO', 'FİL'];

@@ -10,7 +10,7 @@ export const generateOfflineMathPuzzle = async (options: GeneratorOptions): Prom
     const itemCount = (options.itemCount || 6) as number;
     const operationType = (options.operationType || 'mixed') as string;
     const numberRange = (options.numberRange || '1-20') as string;
-    const puzzleType = (options.puzzleType || 'visual') as string;
+    const _puzzleType = (options.puzzleType || 'visual') as string;
     const wc = worksheetCount as number || 1;
     const ic = itemCount as number || 6;
 
@@ -83,7 +83,7 @@ export const generateOfflineMathPuzzle = async (options: GeneratorOptions): Prom
     ];
 
     const makeMixedEquations = (objs: typeof objects, vals: { a: number; b: number; c: number }) => {
-        const eqs: any[] = [];
+        const eqs: { leftSide: { objectName: string; multiplier: number }[]; operator: string; rightSide: number }[] = [];
         const { a, b, c } = vals;
         const useAdd = Math.random() > 0.5;
 

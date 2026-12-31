@@ -4,7 +4,7 @@ import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { EditableText } from '../../Editable';
 
 export const MorphologyMatrixSheet = ({ data }: { data: MorphologyMatrixData }) => {
-  const settings = data?.settings || {};
+  const _settings = data?.settings || {};
   const items = data?.items || [];
 
   return (
@@ -75,7 +75,7 @@ export const MorphologyMatrixSheet = ({ data }: { data: MorphologyMatrixData }) 
           <span className="text-[5px] font-bold text-zinc-400">SENTAKS</span>
         </div>
       </div>
-        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
   </div>
   );
 };

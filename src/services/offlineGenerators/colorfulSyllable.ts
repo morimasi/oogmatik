@@ -1,4 +1,3 @@
-
 import { GeneratorOptions, ColorfulSyllableReadingData } from '../../types';
 
 export const generateOfflineColorfulSyllableReading = async (options: GeneratorOptions): Promise<ColorfulSyllableReadingData[]> => {
@@ -6,7 +5,7 @@ export const generateOfflineColorfulSyllableReading = async (options: GeneratorO
 
     return Array.from({ length: worksheetCount ?? 1 }, () => ({
         id: 'color_syll_' + Date.now(),
-        activityType: 'COLORFUL_SYLLABLE_READING' as any,
+        activityType: 'COLORFUL_SYLLABLE_READING',
         title: "Renkli Hece Okuma",
         instruction: "Metni hecelerine dikkat ederek okuyun.",
         pedagogicalNote: 'Renkli hece okuma; hece farkındalığı ve akıcı okuma becerisini güçlendirir.',
@@ -30,5 +29,5 @@ export const generateOfflineColorfulSyllableReading = async (options: GeneratorO
             colorPalette: 'red_blue',
             highlightType: 'syllables'
         }
-    } as any));
+    } as unknown as ColorfulSyllableReadingData));
 };

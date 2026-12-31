@@ -128,7 +128,7 @@ describe('ClinicalNotesModule — ekle, düzenle, sil ve güvenli normalizasyon'
     await waitFor(() => expect(firestore.updateDoc).toHaveBeenCalledTimes(1));
     const [docRef, data] = vi.mocked(firestore.updateDoc).mock.calls[0];
     expect((docRef as { id: string }).id).toBe('note-1');
-    const payload = data as Record<string, unknown>;
+    const payload = data as unknown as Record<string, unknown>;
     expect(payload.title).toBe('Güncellenmiş gözlem');
     expect(payload.updatedBy).toBe('Test Öğretmen');
     expect(typeof payload.updatedAt).toBe('string');

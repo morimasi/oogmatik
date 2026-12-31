@@ -29,7 +29,6 @@ describe('Akıllı Müfredat Stüdyosu Ultra-Premium Servisleri', () => {
         const mockCurriculum: Curriculum = {
             id: 'test-plan-1',
             studentName: 'Gizli Öğrenci Adı',
-            age: 9,
             grade: '3. Sınıf',
             durationDays: 2,
             goals: ['Okuma akıcılığı'],
@@ -45,15 +44,17 @@ describe('Akıllı Müfredat Stüdyosu Ultra-Premium Servisleri', () => {
                             id: 'act-1',
                             activityId: 'SYLLABLE_TRAIN',
                             title: 'Hece Treni',
-                            durationMinutes: 15,
                             difficultyLevel: 'Kolay',
                             goal: 'Heceleme',
                             status: 'pending',
+                            duration: 15,
                         },
                     ],
                 },
             ],
             createdAt: new Date().toISOString(),
+            startDate: '2026-03-01',
+            note: 'test',
         };
 
         const icsText = exportCurriculumToIcs(mockCurriculum);

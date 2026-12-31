@@ -19,7 +19,7 @@ interface ReadingStudioContextType {
     isLoading: boolean;
     setIsLoading: (val: boolean) => void;
     updateComponent: (instanceId: string, updates: Partial<LayoutItem>, saveToHistory?: boolean) => void;
-    addComponent: (def: any) => void;
+    addComponent: (def: Record<string, unknown>) => void;
     undo: () => void;
     redo: () => void;
     canUndo: boolean;
@@ -28,7 +28,7 @@ interface ReadingStudioContextType {
 
 const ReadingStudioContext = createContext<ReadingStudioContextType | undefined>(undefined);
 
-export function ReadingStudioProvider({ children }: { children: any }) {
+export function ReadingStudioProvider({ children }: { children: React.ReactNode }) {
     const store = useReadingStore();
 
     const value = useMemo(() => ({
@@ -37,7 +37,7 @@ export function ReadingStudioProvider({ children }: { children: any }) {
         canRedo: store.canRedo()
     }), [store]);
 
-    return <ReadingStudioContext.Provider value={value as any}>{children}</ReadingStudioContext.Provider>;
+    return <ReadingStudioContext.Provider value={value}>{children}</ReadingStudioContext.Provider>;
 }
 
 export const useReadingStudio = () => {

@@ -99,6 +99,6 @@ export const generateOfflineVisualInterpretation = async (options: GeneratorOpti
             },
             pedagogicalNote: 'Görsel yorumlama; görsel-metin ilişkisi ve çıkarım becerisini güçlendirir.',
         };
-    }) as any;
+    });
 };
 

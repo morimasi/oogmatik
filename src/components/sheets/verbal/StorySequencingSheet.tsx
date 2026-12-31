@@ -86,7 +86,7 @@ export const StorySequencingSheet: React.FC<{ data: StorySequencingData }> = ({ 
                                     <i className="fa-solid fa-arrow-down-long"></i>
                                 </div>
                             </div>
-                            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+                            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
   </div>
   );
                 })}

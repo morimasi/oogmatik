@@ -84,7 +84,7 @@ export const PrivacyModule: React.FC<PrivacyModuleProps> = ({ student, onUpdate 
     }));
   };
 
-  const checkDataSafety = (text: string) => {
+  const _checkDataSafety = (text: string) => {
     return dlpService.checkAnonymization(text);
   };
 

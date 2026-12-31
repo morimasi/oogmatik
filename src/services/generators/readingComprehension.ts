@@ -2,7 +2,7 @@
 import { generateWithSchema } from '../geminiClient.js';
 import { GeneratorOptions, StoryData, ReadingStroopData, SynonymAntonymMatchData, ReadingSudokuData } from '../../types.js';
 
-const PEDAGOGICAL_PROMPT = `
+const _PEDAGOGICAL_PROMPT = `
 [ROL: KIDEMLİ ÖZEL EĞİTİM UZMANI & PSİKOMETRİST]
 Amaç: Disleksik çocuklarda dürtü kontrolü, odaklanma ve sözel enterferans (karışma) direncini artırmak.
 Tasarım: Sözel Stroop Testi (Verbal Stroop) bir A4 sayfasını dolduracak yoğunlukta olmalıdır.
@@ -66,17 +66,17 @@ export const generateReadingSudokuFromAI = async (options: GeneratorOptions): Pr
     };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    let result: unknown[] = Array.isArray(rawResult) ? rawResult : (((rawResult as Record<string, unknown>)?.items as unknown[]) || ((rawResult as Record<string, unknown>)?.data as unknown[]) || [rawResult]);
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map(p => ({
-        ...p,
+    return result.filter(p => p && typeof p === 'object').map((p: unknown) => ({
+        ...(p as Record<string, unknown>),
         settings: {
             size: gridSize,
             variant: variant as string,
             fontFamily: options.fontFamily || 'OpenDyslexic'
         }
-    }));
+    })) as ReadingSudokuData[];
 };
 
 export const generateSynonymAntonymMatchFromAI = async (options: GeneratorOptions): Promise<SynonymAntonymMatchData[]> => {
@@ -198,18 +198,18 @@ export const generateReadingStroopFromAI = async (options: GeneratorOptions): Pr
     };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let result: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    let result: unknown[] = Array.isArray(rawResult) ? rawResult : (((rawResult as Record<string, unknown>)?.items as unknown[]) || ((rawResult as Record<string, unknown>)?.data as unknown[]) || [rawResult]);
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map(p => ({
-        ...p,
+    return result.filter(p => p && typeof p === 'object').map((p: unknown) => ({
+        ...(p as Record<string, unknown>),
         settings: {
             cols: options.gridSize || 4,
             fontSize: difficulty === 'Başlangıç' ? 28 : (difficulty === 'Orta' ? 22 : 18),
             wordType: options.variant || 'colors'
         },
         evaluationBox: true
-    }));
+    })) as ReadingStroopData[];
 };
 
 export const generateStoryComprehensionFromAI = async (options: GeneratorOptions): Promise<StoryData[]> => {

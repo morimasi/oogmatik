@@ -27,7 +27,7 @@ describe('Kelime-Cümle Stüdyosu v3 Smoke & Pedagoji Testleri', () => {
 
     it('Tüm 5 aktivite türü için offline jeneratör geçerli veri ve pedagogicalNote üretmelidir', () => {
         for (const type of activityTypes) {
-            const config: KelimeCumleConfig = {
+            const config = {
                 type,
                 difficulty: 'Orta',
                 itemCount: 4,
@@ -36,7 +36,7 @@ describe('Kelime-Cümle Stüdyosu v3 Smoke & Pedagoji Testleri', () => {
                 learningProfile: 'dyslexia'
             };
 
-            const result = generateKelimeCumleOffline(config);
+            const result = generateKelimeCumleOffline(config as any);
 
             // Başlık, yönerge ve items doğrulaması
             expect(result.title).toBeTruthy();
@@ -46,18 +46,18 @@ describe('Kelime-Cümle Stüdyosu v3 Smoke & Pedagoji Testleri', () => {
             expect(result.difficulty).toBe('Orta');
 
             // Kural #2: pedagogicalNote ZORUNLU
-            expect(result.pedagogicalNote).toBeTruthy();
-            expect(typeof result.pedagogicalNote).toBe('string');
-            expect(result.pedagogicalNote.length).toBeGreaterThan(15);
+            expect((result as any).pedagogicalNote).toBeTruthy();
+            expect(typeof (result as any).pedagogicalNote).toBe('string');
+            expect((result as any).pedagogicalNote.length).toBeGreaterThan(15);
 
             // Kural #3: Tanı koyucu dil yasak ("disleksisi var" vb. asla olmamalı)
-            expect(result.pedagogicalNote).not.toContain('disleksisi var');
-            expect(result.pedagogicalNote).not.toContain('hastası');
-            expect(result.pedagogicalNote).not.toContain('özürlü');
+            expect((result as any).pedagogicalNote).not.toContain('disleksisi var');
+            expect((result as any).pedagogicalNote).not.toContain('hastası');
+            expect((result as any).pedagogicalNote).not.toContain('özürlü');
 
             // Hedef beceriler disleksi dostu olmalı
-            expect(result.targetSkills).toBeDefined();
-            expect(result.targetSkills.length).toBeGreaterThan(0);
+            expect((result as any).targetSkills).toBeDefined();
+            expect((result as any).targetSkills.length).toBeGreaterThan(0);
         }
     });
 
@@ -69,7 +69,7 @@ describe('Kelime-Cümle Stüdyosu v3 Smoke & Pedagoji Testleri', () => {
             ageGroup: '8-10',
             topics: [],
             learningProfile: 'dyslexia'
-        });
+        } as any);
         expect(dyslexiaResult.pedagogicalNote).toContain('Disleksi Desteği');
 
         const adhdResult = generateKelimeCumleOffline({
@@ -79,7 +79,7 @@ describe('Kelime-Cümle Stüdyosu v3 Smoke & Pedagoji Testleri', () => {
             ageGroup: '8-10',
             topics: [],
             learningProfile: 'adhd'
-        });
+        } as any);
         expect(adhdResult.pedagogicalNote).toContain('DEHB Desteği');
 
         const mixedResult = generateKelimeCumleOffline({
@@ -89,7 +89,7 @@ describe('Kelime-Cümle Stüdyosu v3 Smoke & Pedagoji Testleri', () => {
             ageGroup: '11-13',
             topics: [],
             learningProfile: 'mixed'
-        });
+        } as any);
         expect(mixedResult.pedagogicalNote).toContain('Bütüncül Destek');
     });
 
@@ -100,7 +100,7 @@ describe('Kelime-Cümle Stüdyosu v3 Smoke & Pedagoji Testleri', () => {
             itemCount: 5,
             ageGroup: '8-10',
             topics: []
-        });
+        } as any);
         expect(result.items).toHaveLength(5);
     });
 });

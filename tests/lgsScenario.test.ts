@@ -49,7 +49,6 @@ describe('M1 & M4 & M5: Seed Motoru, LGS Şeması ve Grafikler', () => {
         activityType: 'MATH_PROBLEM',
         signature: 'sig_bc',
         strategy: 'math-visual',
-        updatedAt: '2026-12-06T00:00:00.000Z',
       },
     });
     const bars = specs.filter((s) => s.hxKind === 'chart-bar');

@@ -129,7 +129,7 @@ const ManagerSidebar: React.FC<{
 export const AdvancedStudentManager: React.FC<{
   onBack: () => void;
   onLoadMaterial?: (ws: SavedWorksheet) => void;
-}> = ({ onBack, onLoadMaterial }) => {
+}> = ({ onBack, onLoadMaterial: _onLoadMaterial }) => {
   const { activeStudent, students, setActiveStudent, updateStudent } = useStudentStore();
   const [selectedModule, setSelectedModule] = useState(() => {
     const saved = localStorage.getItem('advanced_student_active_module');

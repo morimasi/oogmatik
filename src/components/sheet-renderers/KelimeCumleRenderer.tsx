@@ -2,15 +2,15 @@ import React from 'react';
 import { KELIME_CUMLE_REGISTRY } from '../KelimeCumleStudio/registry';
 
 interface KelimeCumleRendererProps {
-  data: any;
-  settings?: any;
+  data: unknown;
+  settings?: unknown;
 }
 
 export const KelimeCumleRenderer: React.FC<KelimeCumleRendererProps> = ({ data }) => {
   if (!data) return null;
 
   // data can be an object with items and activityType
-  const activityType = data.activityType || 'bosluk_doldurma';
+  const activityType = String((data as Record<string, unknown>)?.activityType || 'bosluk_doldurma');
   const registry = KELIME_CUMLE_REGISTRY as unknown as Record<string, { title: string; renderer: React.ComponentType<{ content: unknown; showAnswers?: boolean }>; icon: string; description: string }>;
   const activityInfo = registry[activityType] || registry.bosluk_doldurma;
   const Renderer = activityInfo.renderer;

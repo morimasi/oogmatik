@@ -35,9 +35,9 @@ export function useReducedMotion(): boolean {
       return () => mediaQuery.removeEventListener('change', handler);
     }
     // Fallback for older browsers
-    else if ((mediaQuery as any).addListener) {
-      (mediaQuery as any).addListener(handler);
-      return () => (mediaQuery as any).removeListener(handler);
+    else if ((mediaQuery as unknown as { addListener?: (h: (e: MediaQueryListEvent) => void) => void }).addListener) {
+      (mediaQuery as unknown as { addListener: (h: (e: MediaQueryListEvent) => void) => void }).addListener(handler);
+      return () => (mediaQuery as unknown as { removeListener: (h: (e: MediaQueryListEvent) => void) => void }).removeListener(handler);
     }
   }, []);
 

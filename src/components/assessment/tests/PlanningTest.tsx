@@ -205,7 +205,7 @@ export const PlanningTest: React.FC<PlanningTestProps> = ({ onComplete, adaptive
         }
 
         // 3. Durum: Farklı bir çubuğa taşımaya çalışıyor
-        const sourcePeg = pegs[selectedPegIdx];
+        const _sourcePeg = pegs[selectedPegIdx];
         const targetPeg = pegs[pegIdx];
 
         // Kapasite kontrolü (Kule kuralı)

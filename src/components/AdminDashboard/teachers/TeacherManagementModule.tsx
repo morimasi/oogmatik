@@ -39,7 +39,7 @@ export const TeacherManagementModule: React.FC<TeacherManagementModuleProps> = (
   const handleRoleChange = useCallback(async (newRole: string) => {
     setRoleChanging(true);
     try {
-      await adminService.updateUserRole(t.user.id, newRole as any);
+      await adminService.updateUserRole(t.user.id, newRole as import('../../../types/core.js').UserRole);
       toast.success(`Rol "${newRole === 'admin' ? 'Admin' : 'Öğretmen'}" olarak güncellendi.`);
       onUpdate();
     } catch {

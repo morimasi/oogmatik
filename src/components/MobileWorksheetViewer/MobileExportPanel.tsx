@@ -1,1 +1,1 @@
-export const MobileExportPanel = (props: any) => null;
+export const MobileExportPanel = (_props: Record<string, unknown>) => null;

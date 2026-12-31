@@ -6,8 +6,8 @@ import { ResultDashboard } from './ResultDashboard';
 
 interface ScreeningModuleProps {
     onBack: () => void;
-    onSelectActivity?: (id: any) => void;
-    onAddToWorkbook?: (item: any) => void; 
+    onSelectActivity?: (id: string) => void;
+    onAddToWorkbook?: (item: unknown) => void; 
     onGeneratePlan?: (studentName: string, age: number, weaknesses: string[], diagnosisContext?: string) => void; 
     initialProfile?: ScreeningProfile | null;
     onResult?: (result: ScreeningResult) => void;

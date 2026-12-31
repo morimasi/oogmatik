@@ -22,8 +22,8 @@ export const generateOfflineSyllableMasterLab = async (options: GeneratorOptions
             Object.keys(TR_VOCAB).forEach(cat => {
                 const categoryWords = TR_VOCAB[cat as keyof typeof TR_VOCAB];
                 if (Array.isArray(categoryWords)) {
-                    categoryWords.forEach((w: any) => {
-                        const wordStr = typeof w === 'string' ? w : w.text;
+                    categoryWords.forEach((w: unknown) => {
+                        const wordStr = typeof w === 'string' ? w : (w as { text?: string }).text;
                         if (wordStr) {
                             const sylCount = syllabifyWord(wordStr).length;
                             if (sylCount >= minSyllables && sylCount <= maxSyllables) finalPool.push(wordStr);
@@ -54,7 +54,7 @@ export const generateOfflineSyllableMasterLab = async (options: GeneratorOptions
               ? "Karışık heceleri doğru sırayla yerine yerleştirin ve kelimeyi oluşturun." 
               : "Hece çalışmasını yönergeye göre tamamlayın.",
             pedagogicalNote: 'Hece ustası; hece bölme, birleştirme ve sesbilgisel farkındalık becerisini güçlendirir.',
-            mode: variant as any,
+            mode: variant as SyllableMasterLabData['mode'],
             items,
             settings: {
                 aestheticMode: 'ultra-compact',
@@ -114,7 +114,7 @@ export const generateOfflineLetterVisualMatching = async (options: GeneratorOpti
                 showTracing: showTracing !== false,
                 gridCols,
             }
-        } as any;
+        } as LetterVisualMatchingData;
     });
 };
 
@@ -234,12 +234,12 @@ export const generateOfflineMorphologyMatrix = async (options: GeneratorOptions)
     };
 
     return Array.from({ length: worksheetCount || 1 }, () => {
-        const selectedPool = (DATA_SETS as any)[difficulty || 'Orta'] || DATA_SETS['Orta'];
+        const selectedPool = (DATA_SETS as Record<string, unknown[]>)[difficulty || 'Orta'] || (DATA_SETS as Record<string, unknown[]>)['Orta'];
 
         // Eğer havuz yetersizse (kullanıcı çok istemişse), tekrarlı doldur
-        const items = [];
+        const items: MorphologyMatrixData['items'] = [];
         for (let i = 0; i < count; i++) {
-            const base = selectedPool[i % selectedPool.length];
+            const base = selectedPool[i % selectedPool.length] as { root: string; suffixes: string[]; hint?: string } & Record<string, unknown>;
             // Suffixleri karıştır
             const shuffledSuffixes = shuffle([...base.suffixes]);
             items.push({ ...base, suffixes: shuffledSuffixes });
@@ -312,9 +312,9 @@ export const generateOfflineReadingPyramid = async (options: GeneratorOptions): 
             pyramids,
             difficulty,
             settings: {
-                colorPalette: colorPalette as any,
-                fontSize: fontSize as any,
-                layoutDensity: layoutDensity as any,
+                colorPalette: colorPalette as 'indigo' | 'rose' | 'emerald' | 'amber' | 'slate' | 'colorful',
+                fontSize: fontSize as 'small' | 'medium' | 'large' | 'xl',
+                layoutDensity: layoutDensity as 'compact' | 'normal' | 'relaxed',
                 pyramidHeight: height
             }
         };
@@ -345,7 +345,7 @@ export const generateOfflineReadingFlow = async (options: GeneratorOptions): Pro
         ]
     };
 
-    const selectedDifficulty = ((FLOW_TEMPLATES as any)[difficulty || 'Orta'] || FLOW_TEMPLATES['Orta']) as string[][];
+    const selectedDifficulty = (((FLOW_TEMPLATES as Record<string, string[][]>)[difficulty || 'Orta']) || (FLOW_TEMPLATES as Record<string, string[][]>)['Orta']) as string[][];
 
     for (let p = 0; p < (worksheetCount || 1); p++) {
         const selectedSets = getRandomItems(selectedDifficulty, 3);

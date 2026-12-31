@@ -148,7 +148,7 @@ export class JWTService {
 /**
  * Extract token from Authorization header
  */
-export const extractTokenFromHeader = (authHeader: string): string | null => {
+export const extractTokenFromHeader = (authHeader: string | undefined): string | null => {
     if (!authHeader) return null;
     
     const parts = authHeader.split(' ');
@@ -159,10 +159,20 @@ export const extractTokenFromHeader = (authHeader: string): string | null => {
     return parts[1];
 };
 
+interface JwtRequest {
+    headers: Record<string, string | undefined>;
+    body?: Record<string, unknown>;
+    user?: { userId: string; email: string; name: string; role: TokenPayload['role'] };
+}
+interface JwtResponse {
+    status: (code: number) => { json: (data: unknown) => unknown };
+}
+type JwtNext = () => void;
+
 /**
  * API Middleware: Verify JWT token
  */
-export const jwtMiddleware = (req: any, res: any, next: any) => {
+export const jwtMiddleware = (req: JwtRequest, res: JwtResponse, next: JwtNext) => {
     try {
         const authHeader = req.headers.authorization;
         const token = extractTokenFromHeader(authHeader);
@@ -202,7 +212,7 @@ export const jwtMiddleware = (req: any, res: any, next: any) => {
 /**
  * Optional middleware: Verify token but don't fail if missing
  */
-export const optionalJWTMiddleware = (req: any, res: any, next: any) => {
+export const optionalJWTMiddleware = (req: JwtRequest, res: JwtResponse, next: JwtNext) => {
     try {
         const authHeader = req.headers.authorization;
         const token = extractTokenFromHeader(authHeader);
@@ -227,9 +237,9 @@ export const optionalJWTMiddleware = (req: any, res: any, next: any) => {
 /**
  * Login endpoint - generates tokens
  */
-export const loginHandler = async (req: any, res: any) => {
+export const loginHandler = async (req: JwtRequest, res: JwtResponse) => {
     try {
-        const { email, password } = req.body;
+        const { email, password } = req.body || {};
 
         if (!email || !password) {
             return res.status(400).json({
@@ -257,11 +267,11 @@ export const loginHandler = async (req: any, res: any) => {
         const userDoc = querySnapshot.docs[0];
         const userData = userDoc.data();
 
-        const user = {
+        const user: Omit<TokenPayload, 'iat' | 'exp'> = {
             userId: userDoc.id,
-            email: userData.email || email,
-            name: userData.name || 'Kullanıcı',
-            role: userData.role || 'teacher',
+            email: typeof userData.email === 'string' && userData.email ? userData.email : String(email),
+            name: typeof userData.name === 'string' && userData.name ? userData.name : 'Kullanıcı',
+            role: (typeof userData.role === 'string' ? userData.role : 'teacher') as TokenPayload['role'],
         };
 
         const token = JWTService.generateToken(user);
@@ -290,11 +300,11 @@ export const loginHandler = async (req: any, res: any) => {
 /**
  * Refresh token endpoint
  */
-export const refreshTokenHandler = async (req: any, res: any) => {
+export const refreshTokenHandler = async (req: JwtRequest, res: JwtResponse) => {
     try {
-        const { refreshToken } = req.body;
+        const { refreshToken } = req.body || {};
 
-        if (!refreshToken) {
+        if (typeof refreshToken !== 'string' || !refreshToken) {
             return res.status(400).json({
                 error: {
                     message: 'Yenileme belirteci gerekli',
@@ -328,7 +338,7 @@ export const refreshTokenHandler = async (req: any, res: any) => {
 /**
  * Logout endpoint
  */
-export const logoutHandler = async (req: any, res: any) => {
+export const logoutHandler = async (req: JwtRequest, res: JwtResponse) => {
     // In production, add token to blacklist or remove from whitelist
     return res.status(200).json({
         success: true,
@@ -340,7 +350,7 @@ export const logoutHandler = async (req: any, res: any) => {
 /**
  * Token validation endpoint (for testing)
  */
-export const validateTokenHandler = async (req: any, res: any) => {
+export const validateTokenHandler = async (req: JwtRequest, res: JwtResponse) => {
     try {
         const authHeader = req.headers.authorization;
         const token = extractTokenFromHeader(authHeader);

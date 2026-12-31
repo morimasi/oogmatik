@@ -201,7 +201,7 @@ const DecisionBranches = ({ step }: { step: AlgorithmStep }) => {
 
 const StepShape = ({
     step,
-    index,
+    index: _index,
     isCheckpoint,
     themeColor,
 }: {
@@ -340,7 +340,7 @@ const ProgressBar = ({
 
 // ─── Ana AlgorithmSheet Bileşeni ─────────────────────────────────────────────
 
-export const AlgorithmSheet = ({ data, settings }: { data: AlgorithmData; settings?: Record<string, unknown> }) => {
+export const AlgorithmSheet = ({ data, settings: _settings }: { data: AlgorithmData; settings?: Record<string, unknown> }) => {
     const steps = data.steps || [];
     const theme = THEME_COLORS[data.colorTheme ?? 'varsayılan'] ?? THEME_COLORS['varsayılan'];
     const checkpoints: string[] = data.progressCheckpoints ?? [];

@@ -1,7 +1,13 @@
 import { SARI_KITAP_SOURCES } from '../../../kaynak/sari/sariKitapData.js';
-import { 
-  SariKitapActivityType, 
-  SariKitapConfig 
+import {
+  SariKitapActivityType,
+  SariKitapConfig,
+  PencereConfig,
+  NoktaConfig,
+  KopruConfig,
+  CiftMetinConfig,
+  BellekConfig,
+  HizliOkumaConfig,
 } from '../../../types/sariKitap.js';
 
 // ─── Paylaşımlı System Instruction ──────────────────────────────
@@ -85,7 +91,7 @@ function difficultyDescription(difficulty: string): string {
 // ─── Modül-Spesifik Prompt Builder'lar ───────────────────────────
 
 export function buildPencerePrompt(config: SariKitapConfig, _sourcePdfRef?: string): string {
-  const c = config as any;
+  const c = config as PencereConfig;
   return `${SARI_KITAP_SYSTEM_INSTRUCTION}
 ${getReferenceExample('pencere')}
 
@@ -107,7 +113,7 @@ ${_sourcePdfRef ? `- Referans PDF: ${_sourcePdfRef}` : ''}
 }
 
 export function buildNoktaPrompt(config: SariKitapConfig, _sourcePdfRef?: string): string {
-  const c = config as any;
+  const c = config as NoktaConfig;
   return `${SARI_KITAP_SYSTEM_INSTRUCTION}
 ${getReferenceExample('nokta')}
 
@@ -128,7 +134,7 @@ PARAMETRELER:
 }
 
 export function buildKopruPrompt(config: SariKitapConfig, _sourcePdfRef?: string): string {
-  const c = config as any;
+  const c = config as KopruConfig;
   return `${SARI_KITAP_SYSTEM_INSTRUCTION}
 ${getReferenceExample('kopru')}
 
@@ -148,7 +154,7 @@ PARAMETRELER:
 }
 
 export function buildCiftMetinPrompt(config: SariKitapConfig, _sourcePdfRef?: string): string {
-  const c = config as any;
+  const c = config as CiftMetinConfig;
   const interleaveModeLabel = c.interleaveMode === 'kelime' ? 'kelime kelime' : c.interleaveMode === 'satir' ? 'satır satır' : 'paragraf paragraf';
   
   return `${SARI_KITAP_SYSTEM_INSTRUCTION}
@@ -205,7 +211,7 @@ Her hikaye en az 10-15 cümle olsun. İki hikaye birbirinden tamamen farklı kon
 }
 
 export function buildBellekPrompt(config: SariKitapConfig, _sourcePdfRef?: string): string {
-  const c = config as any;
+  const c = config as BellekConfig;
   return `${SARI_KITAP_SYSTEM_INSTRUCTION}
 ${getReferenceExample('bellek')}
 
@@ -245,7 +251,7 @@ Toplam ${c.blockCount || 12} kelime üret. ${c.distractorRatio === 'yüksek' ? 1
 }
 
 export function buildHizliOkumaPrompt(config: SariKitapConfig, _sourcePdfRef?: string): string {
-  const c = config as any;
+  const c = config as HizliOkumaConfig;
   return `${SARI_KITAP_SYSTEM_INSTRUCTION}
 ${getReferenceExample('hizli_okuma')}
 

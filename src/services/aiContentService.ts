@@ -195,7 +195,7 @@ UYARI:
               content: `Bu alıştırma ${activityTitle} becerilerinizi geliştirmek için tasarlanmıştır.`,
             },
           ],
-        } as any);
+        } as SingleWorksheetData);
       }
       return fallbackContent;
     }
@@ -209,7 +209,7 @@ UYARI:
  */
 export const tryGenerateWithCorrection = async <T>(
   prompt: string,
-  schema: any,
+  schema: Record<string, unknown>,
   validator: (data: T) => { valid: boolean; error?: string },
   maxRetries = 2
 ): Promise<T> => {

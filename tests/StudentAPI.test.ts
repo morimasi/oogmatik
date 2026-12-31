@@ -63,7 +63,7 @@ describe('Student API — Sprint 1', () => {
       // Zod validation should catch this
       expect(() => {
         // This would be validated in the API handler
-        if (!invalidStudent.name) {
+        if (!(invalidStudent as any).name) {
           throw new Error('İsim en az 2 karakter olmalı');
         }
       }).toThrow('İsim en az 2 karakter olmalı');
@@ -235,7 +235,7 @@ describe('Student API — Sprint 1', () => {
       const teacherId = 'teacher-123';
       const studentTeacherId = 'teacher-123';
 
-      const canRead = userRole === 'teacher' && studentTeacherId === teacherId;
+      const canRead = userRole === 'teacher' && studentTeacherId === (teacherId as any);
       expect(canRead).toBe(true);
     });
 
@@ -244,7 +244,7 @@ describe('Student API — Sprint 1', () => {
       const teacherId = 'teacher-123';
       const studentTeacherId = 'teacher-456';
 
-      const canRead = userRole === 'teacher' && studentTeacherId === teacherId;
+      const canRead = userRole === 'teacher' && studentTeacherId === (teacherId as any);
       expect(canRead).toBe(false);
     });
 
@@ -253,7 +253,7 @@ describe('Student API — Sprint 1', () => {
       const teacherId = 'teacher-123';
       const studentTeacherId = 'teacher-456';
 
-      const canRead = userRole === 'admin' || studentTeacherId === teacherId;
+      const canRead = userRole === 'admin' || studentTeacherId === (teacherId as any);
       expect(canRead).toBe(true);
     });
 

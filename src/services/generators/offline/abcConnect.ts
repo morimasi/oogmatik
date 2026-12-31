@@ -10,7 +10,7 @@ export const generateOfflineAbcConnect = async (options: GeneratorOptions): Prom
     const nested = (options.abcConnect || customParams.abcConnect || optsCustomSettings.abcConnect || {}) as Record<string, unknown>;
     const settings = { ...nested, ...customParams, ...optsCustomSettings };
 
-    const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
+    const _difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
     const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
     const gridSize = Number(options.gridSize ?? settings.gridSize ?? 5);
     const variant = String(options.variant ?? settings.variant ?? 'roman') as 'roman' | 'case' | 'dots' | 'math';

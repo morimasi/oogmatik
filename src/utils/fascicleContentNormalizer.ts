@@ -171,7 +171,7 @@ export function getFasciclePageCount(item: { type: string; content: unknown; pag
  */
 export function normalizeFascicleContent(
   item: { type: string; content: unknown },
-  defaultColumns: number
+  _defaultColumns: number
 ): NormalizedContent {
   const raw = (item.content as Record<string, unknown>) || {};
   const type = item.type as ActivityType;
@@ -195,23 +195,23 @@ export function normalizeFascicleContent(
     // Stores: { wizardData, content: ContentBlock[] }
     // SheetRenderer expects blocks or layout format for UnifiedContentRenderer
     case ActivityType.ACTIVITY_STUDIO: {
-      const contentBlocks = (raw.content as unknown[]) || [];
+      const contentBlocks = (raw.content as Record<string, unknown>[]) || [];
       const wizardData = raw.wizardData as Record<string, unknown> | undefined;
       const goal = wizardData?.goal as Record<string, unknown> | undefined;
 
       // Convert ContentBlock[] to blocks format for UnifiedContentRenderer
-      const blocks = contentBlocks.map((block: any, idx: number) => ({
-        id: block.id || `block-${idx}`,
-        type: block.type || 'text',
-        order: block.order ?? idx,
-        content: block.content || '',
-        ...(block.imageUrl ? { imageUrl: block.imageUrl } : {}),
-        ...(block.videoUrl ? { videoUrl: block.videoUrl } : {}),
+      const blocks = contentBlocks.map((block, idx) => ({
+        id: (block.id as string) || `block-${idx}`,
+        type: (block.type as string) || 'text',
+        order: (block.order as number) ?? idx,
+        content: (block.content as string) || '',
+        ...(block.imageUrl ? { imageUrl: block.imageUrl as string } : {}),
+        ...(block.videoUrl ? { videoUrl: block.videoUrl as string } : {}),
       }));
 
       return {
         data: {
-          title: (goal?.title as string) || (wizardData?.promptInput as any)?.topic || 'Etkinlik',
+          title: (goal?.title as string) || (wizardData?.promptInput as Record<string, unknown>)?.topic as string || 'Etkinlik',
           instruction: (goal?.description as string) || '',
           blocks,
           blocksArchitecture: blocks.length > 0 ? blocks : undefined,
@@ -292,7 +292,7 @@ export function normalizeFascicleContent(
     }
 
     // ─── FascicleActivityPicker generated content ──────────
-    // Stores: { data: any[], title, generatedAt }
+    // Stores: { data: unknown[], title, generatedAt }
     // The data[0] is the actual renderable content
     default: {
       // Check if this is a FascicleActivityPicker wrapper

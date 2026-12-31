@@ -8,7 +8,7 @@ interface OverviewModuleProps {
 
 export const OverviewModule: React.FC<OverviewModuleProps> = ({ student }) => {
   // Mock veri simülasyonu (Gerçek veri yoksa gösterim amaçlı)
-  const weekDays = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  const _weekDays = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
   const performanceTrend = [65, 78, 72, 85, 82, 88, 92].map((v, i) => ({ date: `G${i + 1}`, value: v }));
 
   const getCognitiveScore = () => {

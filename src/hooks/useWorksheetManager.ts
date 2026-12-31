@@ -14,8 +14,8 @@ export const useWorksheetManager = (
     setStudentProfile: (profile: StudentProfile | null) => void,
     setStyleSettings: (settings: StyleSettings) => void,
     setIsAuthModalOpen: (open: boolean) => void,
-    setSelectedSavedReport: (report: any) => void,
-    setLoadedCurriculum: (curriculum: any) => void,
+    setSelectedSavedReport: (report: SavedAssessment | null) => void,
+    setLoadedCurriculum: (curriculum: Curriculum | null) => void,
     navigateTo: (view: View) => void,
     setIsSidebarExpanded: (expanded: boolean) => void
 ) => {
@@ -62,13 +62,14 @@ export const useWorksheetManager = (
         }
     };
 
-    const loadSavedWorksheet = (item: SavedWorksheet | Curriculum | SavedAssessment | any) => {
-        if (item.report || item.activityType === ActivityType.ASSESSMENT_REPORT) {
-            setSelectedSavedReport(item);
+    const loadSavedWorksheet = (item: SavedWorksheet | Curriculum | SavedAssessment) => {
+        const it = item as unknown as Record<string, unknown>;
+        if (it.report || it.activityType === ActivityType.ASSESSMENT_REPORT) {
+            setSelectedSavedReport(item as SavedAssessment);
             return;
         }
-        if (item.schedule && item.durationDays) {
-            setLoadedCurriculum(item);
+        if (it.schedule && it.durationDays) {
+            setLoadedCurriculum(item as Curriculum);
             navigateTo('curriculum');
             return;
         }
@@ -88,15 +89,15 @@ export const useWorksheetManager = (
             [ActivityType.MAT_PROBLEM]: 'mat-problem-studyosu',
         };
 
-        const targetView = studioViews[item.activityType];
+        const targetView = studioViews[it.activityType as string];
 
         if (targetView) {
-            let wd = item.worksheetData || item.content;
+            let wd = it.worksheetData || it.content;
             if (typeof wd === 'string') { try { wd = JSON.parse(wd); } catch { wd = []; } }
             // Stüdyolarda worksheetData genellikle array içindeki ilk objedir (isMathStudio: true vb.)
             const studioPayload = Array.isArray(wd) ? wd[0] : wd;
 
-            if (item.activityType === 'mat-problem' || item.activityType === ActivityType.MAT_PROBLEM) {
+            if (it.activityType === 'mat-problem' || it.activityType === ActivityType.MAT_PROBLEM) {
                 if (studioPayload) {
                     useMatProblemStore.getState().setAktifProblemSeti(studioPayload);
                 }
@@ -105,43 +106,43 @@ export const useWorksheetManager = (
                 return;
             }
 
-            if (item.activityType === ActivityType.FASCICLE) {
+            if (it.activityType === ActivityType.FASCICLE) {
                 useFascicleStore.getState().setFascicle({
-                    id: item.originalWorksheetId || item.id,
+                    id: it.originalWorksheetId || it.id,
                     metadata: studioPayload.metadata,
                     items: studioPayload.items,
-                    createdAt: item.createdAt || new Date().toISOString(),
-                    creatorId: item.userId || '',
-                    assignedStudentIds: item.studentId ? [item.studentId] : [],
+                    createdAt: it.createdAt || new Date().toISOString(),
+                    creatorId: it.userId || '',
+                    assignedStudentIds: it.studentId ? [it.studentId] : [],
                     isDraft: false
-                } as any);
+                } as unknown as import('../types').FascicleDocument);
                 navigateTo(targetView);
                 setIsSidebarExpanded(true);
                 return;
             }
 
             setStudioData(studioPayload);
-            setSelectedActivity(item.activityType);
-            setActiveWorksheet(item.id, item.name);
+            setSelectedActivity(it.activityType as ActivityType);
+            setActiveWorksheet(it.id as string, it.name as string);
             navigateTo(targetView);
             setIsSidebarExpanded(true);
             return;
         }
 
-        setSelectedActivity(item.activityType);
-        let wd = item.worksheetData;
+        setSelectedActivity(it.activityType as ActivityType);
+        let wd = it.worksheetData;
         if (typeof wd === 'string') { try { wd = JSON.parse(wd); } catch { wd = []; } }
         if (wd && typeof wd === 'object' && !Array.isArray(wd)) { wd = [wd]; }
         setWorksheetData(Array.isArray(wd) ? wd : null);
-        setActiveWorksheet(item.id, item.name);
+        setActiveWorksheet(it.id as string, it.name as string);
 
-        if (item.styleSettings) setStyleSettings(item.styleSettings);
+        if (it.styleSettings) setStyleSettings(it.styleSettings as StyleSettings);
 
-        if (item.studentProfile) {
-            setStudentProfile(item.studentProfile);
+        if (it.studentProfile) {
+            setStudentProfile(it.studentProfile as StudentProfile);
         }
-        if (item.studentId) {
-            const s = students.find((x: { id: string }) => x.id === item.studentId);
+        if (it.studentId) {
+            const s = students.find((x: { id: string }) => x.id === it.studentId);
             if (s) setActiveStudent(s);
         }
         navigateTo('generator');

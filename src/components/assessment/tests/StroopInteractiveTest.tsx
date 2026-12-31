@@ -90,7 +90,7 @@ export const StroopInteractiveTest: React.FC<StroopInteractiveTestProps> = ({
             return;
         }
         generateNextStimulus();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, [trialDisplay, phase]);
 
     const handleResponse = (selectedColorName: string) => {

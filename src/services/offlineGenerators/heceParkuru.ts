@@ -1,6 +1,6 @@
 import { SingleWorksheetData, WorksheetBlock } from '../../types';
 
-export const generateHeceParkuru = async (options: unknown): Promise<SingleWorksheetData[]> => {
+export const generateHeceParkuru = async (_options: unknown): Promise<SingleWorksheetData[]> => {
   // Görsel İşitsel Eşleme ve Hece Parkuru mantığı
 
   const blocks: WorksheetBlock[] = [

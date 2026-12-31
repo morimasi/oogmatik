@@ -264,13 +264,13 @@ export class DLPService {
     /**
      * KVKK uyumlu log entry
      */
-    public createSafeLogEntry(data: any): any {
+    public createSafeLogEntry(data: unknown): Record<string, unknown> {
         if (typeof data === 'string') {
             return { data: this.maskSensitiveData(data) };
         }
 
         if (typeof data === 'object' && data !== null) {
-            return this.sanitizeObject(data);
+            return this.sanitizeObject(data as Record<string, unknown>);
         }
 
         return { data: String(data) };
@@ -279,8 +279,8 @@ export class DLPService {
     /**
      * Recursively sanitize an object
      */
-    private sanitizeObject(obj: any): any {
-        const sanitized: any = {};
+    private sanitizeObject(obj: Record<string, unknown>): Record<string, unknown> {
+        const sanitized: Record<string, unknown> = {};
         for (const [key, value] of Object.entries(obj)) {
             const lowerKey = key.toLowerCase();
             
@@ -304,7 +304,7 @@ export class DLPService {
                 }
             } else if (typeof value === 'object' && value !== null) {
                 // Recursively sanitize nested objects
-                sanitized[key] = this.sanitizeObject(value);
+                sanitized[key] = this.sanitizeObject(value as Record<string, unknown>);
             } else {
                 sanitized[key] = value;
             }
@@ -324,9 +324,9 @@ export class DLPService {
         grade?: string;
         strengths?: string[];
         needs?: string[];
-        [key: string]: any;
-    }): any {
-        const safe: any = {
+        [key: string]: unknown;
+    }): Record<string, unknown> {
+        const safe: Record<string, unknown> = {
             studentId: studentData.studentId || 'student_anonymous',
             ageGroup: this.getAgeGroup(studentData.age),
             grade: studentData.grade || 'belirtilmemiş',
@@ -389,7 +389,7 @@ export class DLPService {
     /**
      * Öğrenci verilerini anonimleştirir
      */
-    public anonymizeStudent(studentData: { name?: string; tcNo?: string; diagnosis?: string; scores?: number[] }): any {
+    public anonymizeStudent(studentData: { name?: string; tcNo?: string; diagnosis?: string; scores?: number[] }): Record<string, unknown> {
         return {
             ...studentData,
             name: studentData.name ? this.maskStudentName(studentData.name) : 'Öğrenci',

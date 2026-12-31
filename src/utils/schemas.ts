@@ -470,3 +470,26 @@ export const PedagogicalNoteSchema = z
         'Pedagojik not en az bir hedef beceri terimi içermelidir (örn: fonolojik farkındalık, çalışma belleği, görsel algı)',
     }
   );
+
+export const validateActivityCompletionRequest = (
+  data: unknown
+): { valid: boolean; errors: Record<string, string> } => {
+  const errors: Record<string, string> = {};
+
+  if (typeof data !== 'object' || data === null) {
+    return { valid: false, errors: { payload: 'Geçersiz veri' } };
+  }
+  const d = data as Record<string, unknown>;
+
+  if (typeof d.id !== 'string' || d.id.trim().length === 0) errors.id = 'id gereklidir';
+  if (typeof d.studentId !== 'string' || d.studentId.trim().length === 0) errors.studentId = 'studentId gereklidir';
+  if (typeof d.activityType !== 'string' || d.activityType.trim().length === 0) errors.activityType = 'activityType gereklidir';
+  if (typeof d.timestamp !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(d.timestamp)) errors.timestamp = 'timestamp ISO 8601 olmalı';
+  if (typeof d.duration !== 'number' || d.duration < 0) errors.duration = 'duration 0 veya üzeri olmalı';
+  if (typeof d.score !== 'number' || d.score < 0 || d.score > 100) errors.score = 'score 0-100 arasında olmalı';
+  if (typeof d.difficulty !== 'string' || d.difficulty.trim().length === 0) errors.difficulty = 'difficulty gereklidir';
+  if (!Array.isArray(d.errors)) errors.errors = 'errors dizi olmalı';
+  if (!Array.isArray(d.targetSkills)) errors.targetSkills = 'targetSkills dizi olmalı';
+
+  return { valid: Object.keys(errors).length === 0, errors };
+};

@@ -3,7 +3,7 @@ import { GeneratorOptions } from '../../types/core';
 
 export const generateKavramHaritasiFromAI = async (
   options: GeneratorOptions
-): Promise<any> => {
+): Promise<Record<string, unknown>> => {
   const opts = options as unknown as Record<string, unknown>;
   const topic = (opts.topic as string) || 'Hayat Bilgisi';
   const difficulty = options.difficulty || 'Orta';
@@ -51,7 +51,7 @@ ZORUNLU: Sadece JSON döndür.
 };
 
 export class KavramHaritasiGenerator {
-  generate(options: any) {
+  generate(options: Record<string, unknown>) {
     return generateKavramHaritasiFromAI(options);
   }
 }

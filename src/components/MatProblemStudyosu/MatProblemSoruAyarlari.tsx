@@ -236,7 +236,7 @@ export const MatProblemSoruAyarlari: React.FC<MatProblemSoruAyarlariProps> = ({
                             </label>
                             <select
                                 value={dizgiAyarlari.fontBoyutu}
-                                onChange={(e) => onDizgiAyarlariChange({ fontBoyutu: e.target.value as any })}
+                                onChange={(e) => onDizgiAyarlariChange({ fontBoyutu: e.target.value as import('../../types/matProblem').ProblemFontBoyutu })}
                                 className="w-full bg-[var(--bg-paper)] text-[var(--text-primary)] text-xs font-medium rounded-lg px-2 py-1.5 border border-[var(--border-color)] focus:border-cyan-500 outline-none"
                             >
                                 <option value="9pt">9 pt (Küçük)</option>

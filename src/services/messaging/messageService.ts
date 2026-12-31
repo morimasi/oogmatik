@@ -49,10 +49,10 @@ export const messageService = {
       const newConv = {
         ...conversationData,
         id: convRef.id,
-        participantIds: (conversationData as any).participants.map((p: any) => p.userId),
-        createdAt: (Timestamp.now() as any).toDate(),
-        updatedAt: (Timestamp.now() as any).toDate()
-      } as IConversation;
+        participantIds: (conversationData as Record<string, unknown>).participants && Array.isArray((conversationData as Record<string, unknown>).participants) ? ((conversationData as Record<string, unknown>).participants as Record<string, unknown>[]).map((p) => p.userId as string) : [],
+        createdAt: Timestamp.now().toDate(),
+        updatedAt: Timestamp.now().toDate()
+      } as unknown as IConversation;
 
       await setDoc(convRef, newConv);
       return convRef.id;

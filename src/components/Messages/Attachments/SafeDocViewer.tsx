@@ -11,7 +11,7 @@ interface SafeDocViewerProps {
 }
 
 export const SafeDocViewer: React.FC<SafeDocViewerProps> = ({ attachment, userId, onClose }) => {
-  const [secureUrl, setSecureUrl] = useState<string | null>(null);
+  const [_secureUrl, setSecureUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSecureDownload = async () => {

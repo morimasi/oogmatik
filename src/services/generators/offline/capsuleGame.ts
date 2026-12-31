@@ -39,7 +39,7 @@ export const generateOfflineCapsuleGame = async (options: GeneratorOptions): Pro
   };
 
   for (let c = 0; c < worksheetCount; c++) {
-    const pagePuzzles: any[] = [];
+    const pagePuzzles: unknown[] = [];
 
     for (let p = 0; p < puzzleCount; p++) {
       let useOdds = Math.random() > 0.5;
@@ -138,7 +138,7 @@ export const generateOfflineCapsuleGame = async (options: GeneratorOptions): Pro
     activities.push({
       title: `Kapsül Matris Oyunu (${size}x${size}) - ${opInstruction[operation] || 'TOPLAMA'}`,
       instruction: `Boşlukları uygun sayılarla doldurun. Kapsül içi sayılar ${opInstruction[operation] || 'TOPLANDIĞINDA'} kapsül hedef sayıya ulaşmalı. Satır ve sütun toplamları kenardaki hedeflere eşit olmalıdır.`,
-      puzzles: pagePuzzles,
+      puzzles: pagePuzzles as NumberCapsuleData['puzzles'],
       settings: {
         difficulty,
         gridSize: size,

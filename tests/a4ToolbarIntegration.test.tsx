@@ -37,7 +37,7 @@ const SAMPLE_SETTINGS: StyleSettings = {
   footerText: '',
   fontFamily: 'Lexend',
   smartPagination: false,
-};
+} as unknown as StyleSettings;
 
 const SAMPLE_WORKSHEET: WorksheetData = [
   {

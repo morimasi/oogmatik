@@ -27,6 +27,7 @@ import { logError } from '../../utils/logger';
 import { emailService } from '../../services/emailService';
 import { recycleBinService } from '../../services/recycleBinService';
 import { UserFilter, ManagedUser } from '../../types/admin';
+import type { TeacherListItem } from '../../types/teacher';
 import { useToastStore } from '../../store/useToastStore';
 import { TeacherEditModal } from './teachers/TeacherEditModal';
 import { db } from '../../services/firebaseClient';
@@ -193,10 +194,10 @@ export const AdminUserManagement: React.FC = () => {
     }
 
     const isApproval = currentStatus === 'pending';
-    const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
+    const newStatus: ManagedUser['status'] = currentStatus === 'active' ? 'suspended' : 'active';
     try {
-      await adminService.updateUserStatus(userId, newStatus as any);
-      setUsers(prev => prev.map(u => u.id === userId ? { ...u, status: newStatus as any } : u));
+      await adminService.updateUserStatus(userId, newStatus);
+      setUsers(prev => prev.map(u => u.id === userId ? { ...u, status: newStatus } : u));
       
       if (isApproval && user) {
         toast.success('Hesap onaylandı! E-posta gönderiliyor...');
@@ -248,10 +249,10 @@ export const AdminUserManagement: React.FC = () => {
       return;
     }
 
-    const newStatus = isArchived ? 'active' : 'archived';
+    const newStatus: ManagedUser['status'] = isArchived ? 'active' : 'archived';
     try {
       await adminService.updateUserStatus(userId, newStatus);
-      setUsers(prev => prev.map(u => u.id === userId ? { ...u, status: newStatus as any } : u));
+      setUsers(prev => prev.map(u => u.id === userId ? { ...u, status: newStatus } : u));
       toast.success(isArchived ? 'Kullanıcı arşivden çıkarıldı.' : 'Kullanıcı arşivlendi.');
     } catch {
       toast.error('Arşivleme işlemi başarısız.');
@@ -279,7 +280,7 @@ export const AdminUserManagement: React.FC = () => {
             <Filter size={14} className="text-zinc-400" />
             <select 
               value={filter.role} 
-              onChange={e => setFilter({...filter, role: e.target.value as any})}
+              onChange={e => setFilter({...filter, role: e.target.value as UserFilter['role']})}
               className="bg-transparent text-xs font-bold uppercase tracking-widest outline-none py-2"
             >
               <option value="all">Tüm Roller</option>
@@ -293,7 +294,7 @@ export const AdminUserManagement: React.FC = () => {
             <ActivityIcon size={14} className="text-zinc-400" />
             <select 
               value={filter.status} 
-              onChange={e => setFilter({...filter, status: e.target.value as any})}
+              onChange={e => setFilter({...filter, status: e.target.value as UserFilter['status']})}
               className="bg-transparent text-xs font-bold uppercase tracking-widest outline-none py-2"
             >
               <option value="all">Aktif & Bekleyenler</option>
@@ -515,7 +516,7 @@ export const AdminUserManagement: React.FC = () => {
       {/* Profil Düzenleme Modalı */}
       {editingUser && (
         <TeacherEditModal
-          teacher={editingUser as any}
+          teacher={editingUser as unknown as TeacherListItem}
           isOpen={!!editingUser}
           onClose={() => setEditingUser(null)}
           onSuccess={() => {

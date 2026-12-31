@@ -53,7 +53,7 @@ export const FamilyLogicSheet = ({ data }: { data: FamilyLogicTestData }) => {
           <div className="w-6 h-1.5 bg-zinc-200 rounded-full"></div>
         </div>
       </div>
-    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
 </div>
   );
 };

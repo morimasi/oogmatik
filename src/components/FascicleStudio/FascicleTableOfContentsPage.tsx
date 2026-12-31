@@ -90,8 +90,8 @@ export const FascicleTableOfContentsPage: React.FC<FascicleTableOfContentsPagePr
             const itemPageCount = getFasciclePageCount(item);
             currentPageAcc += itemPageCount;
 
-            const formattedTitle = (item.content as any)?.title || 
-              (item.content as any)?.pageConfig?.title || 
+            const formattedTitle = (item.content as unknown as Record<string, unknown>)?.title as string || 
+              ((item.content as unknown as Record<string, unknown>)?.pageConfig as Record<string, unknown>)?.title as string || 
               item.type.replace(/_/g, ' ').replace(/-/g, ' ').toUpperCase();
 
             return (

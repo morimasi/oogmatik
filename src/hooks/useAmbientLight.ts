@@ -34,7 +34,7 @@ export function useAmbientLight(): AmbientLightData {
     // Check if Ambient Light Sensor API is available
     if ('AmbientLightSensor' in window) {
       try {
-        const sensor = new (window as any).AmbientLightSensor({
+        const sensor = new (window as unknown as { AmbientLightSensor: new (opts: unknown) => { start: () => void; stop: () => void; onreading: (() => void) | null; onerror: ((e: Error) => void) | null; illuminance: number; addEventListener: (t: string, cb: () => void) => void } }).AmbientLightSensor({
           frequency: 1, // Update once per second
         });
 

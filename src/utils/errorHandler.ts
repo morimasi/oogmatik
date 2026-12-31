@@ -115,10 +115,13 @@ export const logError = (error: unknown, context?: Record<string, unknown>): Rec
   }
 
   if (isDev) {
+    // eslint-disable-next-line no-console -- geliştirme ortamı hata ayıklama grubu
     console.group(`🔴 AppError: ${appError.code}`);
     console.error('Message:', appError.userMessage);
     if (appError.originalError) console.error('Original:', appError.originalError);
+    // eslint-disable-next-line no-console -- geliştirme ortamı hata ayıklama bağlamı
     if (context) console.dir(context);
+    // eslint-disable-next-line no-console -- geliştirme ortamı hata ayıklama grubu
     console.groupEnd();
   }
 
@@ -504,6 +507,8 @@ export type ApiResponse<T = unknown> = ApiSuccessResponse<T> | ApiErrorResponse;
  * Usage in API routes:
  * try { ... } catch (error) { return handleApiError(error, res, 'operation-name'); }
  */
+type VercelResponseWithLocals = VercelResponse & { locals?: Record<string, string> };
+
 export function handleApiError(
   error: unknown,
   res: VercelResponse,
@@ -525,7 +530,7 @@ export function handleApiError(
       code: appError.code,
       httpStatus: appError.httpStatus,
       timestamp: new Date().toISOString(),
-      requestId: (res as any).locals?.requestId,
+      requestId: (res as VercelResponseWithLocals).locals?.requestId,
     },
   };
 
@@ -544,7 +549,7 @@ export function sendApiSuccess<T>(
     success: true,
     data,
     timestamp: new Date().toISOString(),
-    requestId: (res as any).locals?.requestId,
+    requestId: (res as VercelResponseWithLocals).locals?.requestId,
   };
 
   return res.status(statusCode).json(response);
@@ -559,8 +564,8 @@ export function withErrorHandling(
   return async (req: VercelRequest, res: VercelResponse) => {
     try {
       // Add request context
-      (res as any).locals = (res as any).locals || {};
-      (res as any).locals.requestId = req.headers['x-request-id'] || `req-${Date.now()}`;
+      (res as VercelResponseWithLocals).locals = (res as VercelResponseWithLocals).locals || {};
+      (res as VercelResponseWithLocals).locals!.requestId = String(req.headers['x-request-id'] || `req-${Date.now()}`);
 
       await Promise.resolve(handler(req, res));
       } catch (error: unknown) {

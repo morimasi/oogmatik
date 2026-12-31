@@ -27,10 +27,14 @@ export const ExamRenderer: React.FC<Props> = ({ examType, data, settings }) => {
   const isPrinting = true; // ExamRenderer genellikle yazdırma/önizleme odağında çağrılır
 
   // Soru gap / margin ayarlarını StyleSettings'ten sync et
-  const printConfigFromData = (data as any).printConfig || (data as any).settings;
+  const printConfigFromData = ((data as unknown as Record<string, unknown>).printConfig || (data as unknown as Record<string, unknown>).settings) as Record<string, unknown>;
   const config: PrintConfig = {
+    fontFamily: 'helvetica',
+    marginMm: 15,
+    lineHeight: 1.6,
+    textAlign: 'left',
     ...printConfigFromData,
-    columns: printConfigFromData?.columns || settings?.columns || 1,
+    columns: (printConfigFromData?.columns as 1 | 2) || (settings?.columns as 1 | 2) || 1,
     fontSize: settings?.fontSize === 'büyük' ? 14 : (settings?.fontSize === 'küçük' ? 10 : 12),
     questionSpacingMm: Number(settings?.margin || 10),
   };

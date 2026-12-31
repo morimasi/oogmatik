@@ -1,4 +1,3 @@
-
 import { ShapeType } from '../../types';
 import { TR_VOCAB as RAW_VOCAB } from '../../data/vocabulary';
 import { KNOWLEDGE_BASE } from '../../data/knowledgeBase';
@@ -19,7 +18,7 @@ export interface VocabData {
     antonyms: { word: string; antonym: string }[];
     colors_detailed: { name: string; css: string }[];
     homonyms: string[];
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
 export const TR_VOCAB = RAW_VOCAB as VocabData;

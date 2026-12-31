@@ -3,6 +3,8 @@ import { NumberCapsuleData } from '../../../types';
 import { PedagogicalHeader, StandardSheetFooter } from '../common';
 import { EditableText } from '../../Editable';
 
+type Capsule = NonNullable<NumberCapsuleData['puzzles']>[number]['capsules'][number];
+
 const CAPSULE_COLORS = [
   'bg-amber-100/90 border-amber-400 text-amber-950',
   'bg-sky-100/90 border-sky-400 text-sky-950',
@@ -140,15 +142,15 @@ export const CapsuleGameSheet = ({ data }: { data: NumberCapsuleData; settings?:
 
                 {/* Grid Rows */}
                 <div className="flex flex-col gap-1.5">
-                  {grid.map((row: any[], r: number) => (
+                  {grid.map((row: unknown[], r: number) => (
                     <div key={r} className="flex items-center gap-1.5">
                       {/* Empty spacer for alignment */}
                       <div className="w-8"></div>
 
                       {/* Row cells */}
                       <div className="flex gap-1.5">
-                        {row.map((_: any, c: number) => {
-                          const capsuleIdx = capsules.findIndex((cap: any) => cap.cells.some((cell: any) => cell.x === c && cell.y === r));
+                        {row.map((_: unknown, c: number) => {
+                          const capsuleIdx = capsules.findIndex((cap: Capsule) => cap.cells.some((cell) => cell.x === c && cell.y === r));
                           const capsule = capsuleIdx >= 0 ? capsules[capsuleIdx] : null;
                           const isFirst = capsule ? capsule.cells[0].x === c && capsule.cells[0].y === r : false;
                           const colorClass = capsuleIdx >= 0 ? CAPSULE_COLORS[capsuleIdx % CAPSULE_COLORS.length] : 'bg-white border-zinc-300 text-zinc-900';
@@ -182,7 +184,7 @@ export const CapsuleGameSheet = ({ data }: { data: NumberCapsuleData; settings?:
 
               {/* Capsule Target Mini Legend */}
               <div className="w-full mt-3 pt-2 border-t border-zinc-200/20 flex flex-wrap gap-1.5 justify-center text-[8px] font-bold">
-                {capsules.map((cap: any, i: number) => (
+                {capsules.map((cap: Capsule, i: number) => (
                   <span key={cap.id} className={`px-1.5 py-0.5 rounded-md border ${CAPSULE_COLORS[i % CAPSULE_COLORS.length]} text-[8px] font-black shadow-xs`}>
                     Hedef: {cap.target}
                   </span>
@@ -220,7 +222,7 @@ export const CapsuleGameSheet = ({ data }: { data: NumberCapsuleData; settings?:
           </div>
         ))}
       </div>
-    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
     </div>
   );
 };

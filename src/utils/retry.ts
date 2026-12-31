@@ -5,7 +5,7 @@ export async function retry<T>(fn: () => Promise<T>, options?: { retries?: numbe
   const backoff = options?.backoffFactor ?? 2;
 
   let currentDelay = delayMs;
-  let lastError: any;
+  let lastError: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       return await fn();

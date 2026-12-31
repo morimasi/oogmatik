@@ -26,7 +26,7 @@ describe('okuduğunu-anlama offline generator smoke tests', () => {
   it('fiveWOneH: difficulty filter matches UI values', async () => {
     const result = await generateOfflineFiveWOneH({ difficulty: '1-2', worksheetCount: 1 });
     expect(result).toHaveLength(1);
-    expect(result[0].settings?.difficulty).toBe('çok kolay');
+    expect((result as any)[0].settings?.difficulty).toBe('çok kolay');
     const resultZor = await generateOfflineFiveWOneH({ difficulty: 'Zor', worksheetCount: 1 });
     expect(resultZor[0].settings?.difficulty).toBe('zor');
   });
@@ -39,10 +39,10 @@ describe('okuduğunu-anlama offline generator smoke tests', () => {
       mode: 'fast',
     } as never);
     expect(result).toHaveLength(1);
-    expect(result[0].activityType).toBe(ActivityType.INFOGRAPHIC_SHORT_ANSWER);
-    expect(result[0].content.questions).toHaveLength(3);
-    expect(result[0].content.questions[0].text).toBeTruthy();
-    expect(typeof result[0].content.questions[0].answer).toBe('string');
+    expect((result as any)[0].activityType).toBe(ActivityType.INFOGRAPHIC_SHORT_ANSWER);
+    expect((result as any)[0].content.questions).toHaveLength(3);
+    expect((result as any)[0].content.questions[0].text).toBeTruthy();
+    expect(typeof (result as any)[0].content.questions[0].answer).toBe('string');
   });
 
   it('missingParts: correct MissingPartsData shape with paragraphs + wordBank', async () => {
@@ -56,7 +56,7 @@ describe('okuduğunu-anlama offline generator smoke tests', () => {
       worksheetCount: 1,
     } as never);
     expect(result).toHaveLength(1);
-    const item = result[0] as unknown as Record<string, unknown>;
+    const item = (result as any)[0] as unknown as Record<string, unknown>;
     const content = item.content as Record<string, unknown>;
     expect(Array.isArray(content.paragraphs)).toBe(true);
     expect((content.paragraphs as string[]).length).toBeGreaterThan(0);

@@ -4,8 +4,8 @@ import { PedagogicalHeader, StandardSheetFooter } from '../common';
 import { EditableText } from '../../Editable';
 
 export const OddEvenSudokuSheet = ({ data }: { data: OddEvenSudokuData }) => {
-    const settings = (data as any).settings || {};
-    const aestheticMode = settings.aestheticMode || 'standard';
+    const settings = (data as unknown as Record<string, unknown>).settings as Record<string, unknown> || {};
+    const aestheticMode = (settings.aestheticMode as string) || 'standard';
     const showPositionNumbers = settings.showPositionNumbers ?? true;
 
     const themeStyles: Record<string, { bg: string; gridBorder: string; accentOdd: string; accentEven: string; textColor: string }> = {
@@ -122,7 +122,7 @@ export const OddEvenSudokuSheet = ({ data }: { data: OddEvenSudokuData }) => {
                     <span className="text-xs font-black text-sky-800 uppercase tracking-tight">ÇİFT SAYILAR</span>
                 </div>
             </div>
-        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
         </div>
     );
 };

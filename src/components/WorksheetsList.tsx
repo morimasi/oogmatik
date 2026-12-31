@@ -3,7 +3,6 @@
  * Display worksheets with filtering, pagination, and CRUD operations
  */
 
-// @ts-nocheck
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SavedWorksheet } from '../types';
@@ -76,7 +75,7 @@ export const WorksheetsList: React.FC<WorksheetsListProps> = ({ userId, userRole
         setSelectedWorksheets((prev) => prev.filter((id) => id !== worksheetId));
         // Refetch worksheets
       } catch (error) {
-        logError('Silme hatası:', error);
+        logError(error as Error);
       }
     }
   };
@@ -87,7 +86,7 @@ export const WorksheetsList: React.FC<WorksheetsListProps> = ({ userId, userRole
       await shareWorksheet(worksheetId, recipientId, userName);
       window.alert('Çalışma başarıyla paylaşıldı!');
     } catch (error) {
-      logError('Paylaşma hatası:', error);
+      logError(error as Error);
     }
   };
 

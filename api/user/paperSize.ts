@@ -3,7 +3,7 @@
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
-import { logInfo, logError, logWarn } from '../../src/utils/logger.js';
+import { logError } from '../../src/utils/logger.js';
 import { RateLimiter } from '../../src/services/rateLimiter.js';
 import { RateLimitError } from '../../src/utils/AppError.js';
 
@@ -63,7 +63,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // POST Handler
     if (req.method === 'POST') {
-      const body = req.body || {};
+      const body = (req.body || {}) as { paperSize?: string };
       const paperSize = body.paperSize as string;
 
       if (!paperSize || !(VALID_PAPER_SIZES as readonly string[]).includes(paperSize)) {

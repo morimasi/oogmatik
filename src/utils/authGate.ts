@@ -36,7 +36,7 @@ export async function authGate(
 ): Promise<AuthenticatedUser> {
   try {
     // 1. Extract token from Authorization header
-    const authHeader = req.headers.authorization;
+    const authHeader = req.headers.authorization as string | undefined;
     if (!authHeader?.startsWith('Bearer ')) {
       throw new AuthenticationError(
         'Kimlik doğrulama token\'ı bulunamadı'
@@ -49,7 +49,7 @@ export async function authGate(
     let decoded;
     try {
       decoded = JWTService.verifyToken(token);
-    } catch (error) {
+    } catch  {
       throw new AuthenticationError(
         'Geçersiz veya süresi dolmuş token'
       );

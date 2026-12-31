@@ -125,10 +125,17 @@ const DifficultyPicker = ({ selected, onChange }: DifficultyPickerProps) => {
   );
 };
 
+interface OCRBlueprintData {
+  detectedType?: string;
+  worksheetBlueprint?: string;
+  layoutHints?: { columns?: number; questionCount?: number; hasImages?: boolean };
+  [key: string]: unknown;
+}
+
 interface OCRStudioProps {
   images: string[];
   activeImageIndex: number;
-  blueprintData: any;
+  blueprintData: OCRBlueprintData;
   editedTitle: string;
   editedBlueprint: string;
   isEditingBlueprint: boolean;
@@ -154,7 +161,7 @@ interface OCRStudioProps {
   onSelectStudent: (s: Student | null) => void;
   onAddFile: () => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
-  handleFile: (e: any) => void;
+  handleFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
 export const OCRStudio = ({
@@ -170,7 +177,7 @@ export const OCRStudio = ({
   concept,
   variationCount,
   activeStudent,
-  students,
+  students: _students,
   onTitleChange,
   onBlueprintChange,
   onToggleEditBlueprint,
@@ -181,9 +188,9 @@ export const OCRStudio = ({
   onVariationCountChange,
   onAnalyzeImage,
   onBack,
-  onGenerate,
+  onGenerate: _onGenerate,
   onGenerateVariations,
-  onSelectStudent,
+  onSelectStudent: _onSelectStudent,
   onAddFile,
   fileInputRef,
   handleFile,
@@ -249,7 +256,7 @@ export const OCRStudio = ({
             <input
               type="text"
               value={editedTitle}
-              onChange={(e: any) => onTitleChange(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => onTitleChange(e.target.value)}
               className="w-full text-3xl font-black tracking-tighter bg-transparent border-b-2 border-transparent hover:border-white/10 focus:border-indigo-500 outline-none transition-all py-1 text-white placeholder-slate-600"
               placeholder="Başlık ekleyin..."
             />
@@ -294,7 +301,7 @@ export const OCRStudio = ({
             {isEditingBlueprint ? (
               <textarea
                 value={editedBlueprint}
-                onChange={(e: any) => onBlueprintChange(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onBlueprintChange(e.target.value)}
                 className="w-full p-5 text-[11px] font-mono text-indigo-300 leading-relaxed bg-transparent resize-none outline-none custom-scrollbar min-h-[200px]"
                 spellCheck={false}
               />
@@ -322,7 +329,7 @@ export const OCRStudio = ({
                   min={1}
                   max={30}
                   value={itemCount}
-                  onChange={(e: any) => onItemCountChange(parseInt(e.target.value))}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => onItemCountChange(parseInt(e.target.value))}
                   className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm font-bold text-white focus:border-indigo-500 outline-none transition-all"
                 />
               </div>
@@ -349,7 +356,7 @@ export const OCRStudio = ({
               </label>
               <textarea
                 value={concept}
-                onChange={(e: any) => onConceptChange(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onConceptChange(e.target.value)}
                 placeholder="Örn: Hücrenin organelleri, kesirlerle toplama işlemi, Cumhuriyet dönemi..."
                 className="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-xs font-medium text-white placeholder-slate-600 focus:border-indigo-500 outline-none resize-none transition-all h-20 custom-scrollbar"
               />

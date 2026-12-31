@@ -1,7 +1,7 @@
 // Blueprint validation and safe fallback utilities
 // - Keeps blueprint usage robust when data is missing or malformed
 
-export type BlueprintLike = { [key: string]: any };
+export type BlueprintLike = { [key: string]: unknown };
 
 // A permissive default blueprint to fall back to when data is invalid
 export const DEFAULT_BLUEPRINT: BlueprintLike = {

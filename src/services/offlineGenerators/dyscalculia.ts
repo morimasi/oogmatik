@@ -1,4 +1,3 @@
-
 import { GeneratorOptions, NumberSenseData, VisualArithmeticData, MathMemoryCardsData, MathMemoryCard, MoneyCountingData, ClockReadingData } from '../../types';
 import { getRandomInt, shuffle } from './helpers';
 
@@ -14,7 +13,7 @@ export const generateOfflineClockReading = async (options: GeneratorOptions): Pr
 export const generateOfflineNumberSense = async (options: GeneratorOptions): Promise<NumberSenseData[]> => {
     const { worksheetCount, difficulty } = options as Record<string, unknown>;
     return Array.from({ length: (worksheetCount as number) ?? 1 }, () => {
-        const exercises: any[] = [];
+        const exercises: NumberSenseData['exercises'] = [];
         const start = getRandomInt(0, 5);
         exercises.push({ type: 'missing', values: [start, start + 1, start + 2, start + 3], target: start + 2, visualType: 'number-line-advanced' });
         return { title: `Sayı Hissi (${difficulty})`, instruction: 'Eksiği bul.', exercises };
@@ -45,7 +44,7 @@ export const generateOfflineMathMemoryCards = async (options: GeneratorOptions):
 
     const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
     const variant = String(options.variant ?? settings.variant ?? 'op-res');
-    const selectedOperations = Array.isArray(options.selectedOperations) ? (options.selectedOperations as string[]) : (Array.isArray(settings.selectedOperations) ? (settings.selectedOperations as string[]) : ['add']);
+    const _selectedOperations = Array.isArray(options.selectedOperations) ? (options.selectedOperations as string[]) : (Array.isArray(settings.selectedOperations) ? (settings.selectedOperations as string[]) : ['add']);
     const itemCount = Number(options.itemCount ?? settings.itemCount ?? 16);
     const visualStyle = String(options.visualStyle ?? settings.visualStyle ?? 'ten-frame');
     const showNumbers = (options.showNumbers ?? settings.showNumbers) !== false;

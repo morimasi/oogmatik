@@ -6,7 +6,7 @@
  */
 
 import { RateLimitError } from '../utils/AppError.js';
-import { db, doc, runTransaction } from './firebaseClient.js';
+import { db, doc, runTransaction, getDoc } from './firebaseClient.js';
 
 interface TokenBucket {
     tokens: number;           // Mevcut token sayısı
@@ -87,6 +87,7 @@ export class UserQuotaService {
 
 export class RateLimiter {
     private buckets = new Map<string, Map<LimitKey, TokenBucket>>();
+    private hydrated = new Map<string, { tokens: number; lastRefill: number }>();
 
     async check(userId: string, tier: UserTier = 'free', limitKey: LimitKey = 'apiGeneration'): Promise<boolean> {
         const { allowed } = await this.checkLimit(userId, tier, limitKey);
@@ -103,7 +104,26 @@ export class RateLimiter {
 
         const safeTier = normalizeTier(tier);
         const config = RATE_LIMIT_PRESETS[safeTier]?.[limitKey] || RATE_LIMIT_PRESETS.free.apiQuery;
-        const bucket = this.getOrCreateBucket(userId, limitKey, config);
+
+        // Soğuk başlatmada Firestore'dan kota durumunu yükle (best-effort)
+        const hydrationKey = `${userId}_${limitKey}`;
+        if (!this.buckets.get(userId)?.has(limitKey) && db && typeof db === 'object') {
+            try {
+                const snap = await getDoc(doc(db, 'user_quotas', hydrationKey));
+                if (snap.exists()) {
+                    const data = snap.data() as Record<string, unknown>;
+                    this.hydrated.set(hydrationKey, {
+                        tokens: typeof data.tokens === 'number' ? data.tokens : config.tokens,
+                        lastRefill: typeof data.lastRefill === 'number' ? data.lastRefill : Date.now(),
+                    });
+                }
+            } catch {
+                // Sessiz hata
+            }
+        }
+
+        const bucket = this.getOrCreateBucket(userId, limitKey, config, this.hydrated.get(hydrationKey));
+        this.hydrated.delete(hydrationKey);
 
         this.refillTokens(bucket, config);
 
@@ -117,7 +137,7 @@ export class RateLimiter {
         const resetAfterMs = Math.max(0, config.windowMs - timeSinceRefill);
 
         // Arka planda Firestore transaction sync (isteğe bağlı ve sessiz hata yakalamalı)
-        if (db && typeof (db as any) === 'object' && Object.keys(db).length > 0) {
+        if (db && typeof db === 'object' && Object.keys(db as unknown as Record<string, unknown>).length > 0) {
             const quotaRef = doc(db, 'user_quotas', `${userId}_${limitKey}`);
             runTransaction(db, async (transaction) => {
                 transaction.set(quotaRef, {
@@ -180,7 +200,7 @@ export class RateLimiter {
             this.buckets.delete(userId);
         }
 
-        if (db && typeof (db as any) === 'object' && Object.keys(db).length > 0) {
+        if (db && typeof db === 'object' && Object.keys(db as unknown as Record<string, unknown>).length > 0) {
             const keysToReset: LimitKey[] = limitKey ? [limitKey] : ['apiGeneration', 'apiQuery', 'worksheetSave', 'ocrScan', 'apiFsProxy'];
             runTransaction(db, async (transaction) => {
                 for (const key of keysToReset) {
@@ -198,7 +218,8 @@ export class RateLimiter {
     private getOrCreateBucket(
         userId: string,
         limitKey: LimitKey,
-        config: RateLimitConfig
+        config: RateLimitConfig,
+        hydration?: { tokens: number; lastRefill: number }
     ): TokenBucket {
         if (!this.buckets.has(userId)) {
             this.buckets.set(userId, new Map());
@@ -209,8 +230,8 @@ export class RateLimiter {
         if (!userBuckets.has(limitKey)) {
             const now = Date.now();
             userBuckets.set(limitKey, {
-                tokens: config.tokens,
-                lastRefill: now,
+                tokens: hydration ? hydration.tokens : config.tokens,
+                lastRefill: hydration ? hydration.lastRefill : now,
                 createdAt: now
             });
         }

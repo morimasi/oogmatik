@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { ZapOff as Zap, BookOpen, Users, Shield, Sparkles, ArrowRight, CircleCheck as CheckCircle2 } from 'lucide-react';
 
 const LandingPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'teachers' | 'therapists' | 'parents'>('teachers');
+  const [_activeTab, _setActiveTab] = useState<'teachers' | 'therapists' | 'parents'>('teachers');
   const openLogin = () => {
     window.location.assign('/?login=true');
   };

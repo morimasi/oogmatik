@@ -45,8 +45,8 @@ export const BrainTeasersSheet: React.FC<BrainTeasersSheetProps> = ({ data, sett
   const activity = Array.isArray(data) ? data[0] : data;
   if (!activity) return null;
 
-  const puzzles: Puzzle[] = (activity as any).puzzles || [];
-  const layoutCols = (activity as any).settings?.layoutCols || (puzzles.length > 8 ? 3 : 2);
+  const puzzles: Puzzle[] = (activity as unknown as Record<string, unknown>).puzzles as Puzzle[] || [];
+  const layoutCols = ((activity as unknown as Record<string, unknown>).settings as Record<string, unknown>)?.layoutCols as number || (puzzles.length > 8 ? 3 : 2);
 
   const gridColsClass = layoutCols === 3 ? 'grid-cols-3' : 'grid-cols-2';
 

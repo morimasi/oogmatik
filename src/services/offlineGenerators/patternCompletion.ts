@@ -1,4 +1,4 @@
-import { PatternCompletionData } from '../../types';
+import { PatternCompletionData, PatternCell, ShapeType } from '../../types';
 import { GeneratorOptions } from '../../types/core';
 import { getRandomInt, getRandomItems, shuffle } from './helpers';
 
@@ -61,13 +61,13 @@ export const generateOfflinePatternCompletion = async (
 
       const logicType = logicTypes[getRandomInt(0, logicTypes.length - 1)];
 
-      const matrix: any[] = [];
+      const matrix: PatternCell[] = [];
       const selectedShapes = getRandomItems(shapes, gridSize);
       const selectedColors = getRandomItems(colors, gridSize);
 
       for (let y = 0; y < gridSize; y++) {
         for (let x = 0; x < gridSize; x++) {
-          const cellShapes = [];
+          const cellShapes: { type: ShapeType; color: string; rotation: number }[] = [];
           const isMissing = x === gridSize - 1 && y === gridSize - 1;
 
           if (!isMissing) {
@@ -82,21 +82,21 @@ export const generateOfflinePatternCompletion = async (
                 if (logicType === 'shifting' || logicType === 'complex_shifting') {
                 const shapeIdx = (x + y) % selectedShapes.length;
                 cellShapes.push({
-                    type: selectedShapes[shapeIdx],
+                    type: selectedShapes[shapeIdx] as ShapeType,
                     color: selectedColors[shapeIdx],
                     rotation: 0,
                 });
                 } else if (logicType === 'rotation') {
                 const rotation = ((x * 90) + (y * 90)) % 360;
                 cellShapes.push({
-                    type: selectedShapes[0],
+                    type: selectedShapes[0] as ShapeType,
                     color: selectedColors[0],
                     rotation,
                 });
                 } else {
                 const idx = (x + y) % 2;
                 cellShapes.push({
-                    type: selectedShapes[idx],
+                    type: selectedShapes[idx] as ShapeType,
                     color: selectedColors[idx],
                     rotation: 0,
                 });
@@ -173,7 +173,7 @@ export const generateOfflinePatternCompletion = async (
 
     results.push({
       id: 'pattern_' + Date.now() + '_' + w,
-      activityType: 'PATTERN_COMPLETION' as any,
+      activityType: 'PATTERN_COMPLETION',
       title: 'Kafayı Çalıştır: Deseni Tamamla',
       instruction: 'Matristeki örüntü kuralını bozmadan soru işaretli yere gelecek parçayı bulun.',
       settings: {
@@ -189,7 +189,7 @@ export const generateOfflinePatternCompletion = async (
         puzzles: puzzles
       },
       pedagogicalNote: 'Desen tamamlama; örüntü farkındalığı ve mantıksal çıkarım becerisini güçlendirir.',
-    } as any);
+    } as unknown as PatternCompletionData);
   }
 
   return results;

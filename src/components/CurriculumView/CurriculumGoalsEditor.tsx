@@ -27,7 +27,7 @@ export const CurriculumGoalsEditor: React.FC<CurriculumGoalsEditorProps> = ({
     tempGoal,
     isAddingGoal,
     newGoalText,
-    setEditingGoal,
+    setEditingGoal: _setEditingGoal,
     setTempGoal,
     setIsAddingGoal,
     setNewGoalText,

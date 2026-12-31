@@ -7,7 +7,14 @@ import { MODEL_PRO_REASONING } from '../geminiClient.js';
  * Gemini REST API doğrudan çağrılır.
  */
 
-import type { SinavAyarlari, Sinav, CevapAnahtari } from '../../types/sinav.js';
+import type { SinavAyarlari, Sinav, CevapAnahtari, Soru } from '../../types/sinav.js';
+import type { GeneratorOptions } from '../../types/core.js';
+
+interface ExamAIResponse {
+  baslik?: string;
+  sorular: Soru[];
+  pedagogicalNote?: string;
+}
 import { getKazanimByCode } from '../../data/meb-turkce-kazanim.js';
 import { AppError } from '../../utils/AppError.js';
 import { PEDAGOGICAL_BASE, CLINICAL_DIAGNOSTIC_GUIDE } from './prompts.js';
@@ -256,7 +263,7 @@ export const generateExam = async (settings: SinavAyarlari): Promise<Sinav> => {
   const prompt = buildExamPrompt(settings);
 
   try {
-    const aiResponse = await callGeminiDirect(prompt, EXAM_SCHEMA) as any;
+    const aiResponse = await callGeminiDirect(prompt, EXAM_SCHEMA) as ExamAIResponse;
 
 
     // Defensive coding: sorular array kontrolü
@@ -278,7 +285,7 @@ export const generateExam = async (settings: SinavAyarlari): Promise<Sinav> => {
 
     // Cevap anahtarı oluştur
     const cevapAnahtari: CevapAnahtari = {
-      sorular: aiResponse.sorular.map((soru: any, index: number) => ({
+      sorular: aiResponse.sorular.map((soru, index: number) => ({
         soruNo: index + 1,
         dogruCevap: String(soru.dogruCevap),
         puan: soru.puan,
@@ -287,8 +294,8 @@ export const generateExam = async (settings: SinavAyarlari): Promise<Sinav> => {
     };
 
     // Toplam puan ve süre hesapla
-    const toplamPuan = aiResponse.sorular.reduce((sum: number, s: any) => sum + (s.puan || 5), 0);
-    const tahminiSure = aiResponse.sorular.reduce((sum: number, s: any) => sum + (s.tahminiSure || 90), 0);
+    const toplamPuan = aiResponse.sorular.reduce((sum: number, s: Soru) => sum + (s.puan || 5), 0);
+    const tahminiSure = aiResponse.sorular.reduce((sum: number, s: Soru) => sum + (s.tahminiSure || 90), 0);
 
     // pedagogicalNote: AI yanıtında varsa kullan, yoksa kazanımlardan üret (min 100 karakter).
     const aiNote = typeof aiResponse.pedagogicalNote === 'string' ? aiResponse.pedagogicalNote.trim() : '';
@@ -327,6 +334,6 @@ export const generateExam = async (settings: SinavAyarlari): Promise<Sinav> => {
 };
 
 // Registry compatibility wrapper
-export const generateSinavFromAI = async (options: any) => {
-  return await generateExam(options as any);
+export const generateSinavFromAI = async (options: GeneratorOptions) => {
+  return await generateExam(options as unknown as SinavAyarlari);
 };

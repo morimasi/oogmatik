@@ -31,7 +31,7 @@ export const CommandPalette = ({
   open,
   onClose,
   worksheetData,
-  activityType,
+  activityType: _activityType,
   onOpenTab,
   onSave,
 }: {

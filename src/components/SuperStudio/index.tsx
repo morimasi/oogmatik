@@ -34,7 +34,7 @@ export const SuperStudio: React.FC<SuperStudioProps> = ({ onBack }) => {
     generatedContents,
     generationProgress,
     generationStep,
-    generationHistory,
+    generationHistory: _generationHistory,
     wizardStep,
     addGeneratedContent,
     clearGeneratedContents,

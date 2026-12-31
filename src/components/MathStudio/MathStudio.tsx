@@ -6,7 +6,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { useStudentStore } from '../../store/useStudentStore';
 import { Student } from '../../types';
 import { ShareModal } from '../ShareModal';
-import { MathPageConfig, MathMode } from '../../types/math';
+import { MathPageConfig, MathMode, MathDrillConfig, MathOperation, MathProblemConfig, MathProblem } from '../../types/math';
 import { DEFAULT_PAGE_CONFIG, DEFAULT_THEME_CONFIG, ThemeConfig } from './constants';
 import { calculateItemsPerPage } from './utils';
 
@@ -144,24 +144,24 @@ export const MathStudio: React.FC<MathStudioProps> = ({ onBack, initialData }) =
     useEffect(() => {
         if (initialData) {
             const rawData = initialData as Record<string, unknown>;
-            const data = (rawData.content || rawData) as Record<string, any>;
+            const data = (rawData.content || rawData) as Record<string, unknown>;
 
-            if (data.mode) setMode(data.mode);
-            if (data.pageConfig) setPageConfig(data.pageConfig);
-            if (data.themeConfig) setThemeConfig(data.themeConfig);
-            if (data.learningProfile) setLearningProfile(data.learningProfile);
-            if (data.ageGroup) setAgeGroup(data.ageGroup);
+            if (data.mode) setMode(data.mode as typeof mode);
+            if (data.pageConfig) setPageConfig(data.pageConfig as MathPageConfig);
+            if (data.themeConfig) setThemeConfig(data.themeConfig as ThemeConfig);
+            if (data.learningProfile) setLearningProfile(data.learningProfile as string);
+            if (data.ageGroup) setAgeGroup(data.ageGroup as string);
 
             const items = data.items || data.drills || data.problems;
 
             if (data.mode === 'drill' && data.config) {
-                drill.setDrillConfig(data.config);
-                if (items) drill.setGeneratedDrills(items);
+                drill.setDrillConfig(data.config as MathDrillConfig);
+                if (items) drill.setGeneratedDrills(items as MathOperation[]);
             } else if ((data.mode === 'problem_ai' || data.mode === 'problem') && data.config) {
-                problem.setProblemConfig(data.config);
-                if (items) problem.setGeneratedProblems(items);
-                if (data.instruction) problem.setInstruction(data.instruction);
-                if (data.pedagogicalNote) problem.setPedagogicalNote(data.pedagogicalNote);
+                problem.setProblemConfig(data.config as MathProblemConfig);
+                if (items) problem.setGeneratedProblems(items as MathProblem[]);
+                if (data.instruction) problem.setInstruction(data.instruction as string);
+                if (data.pedagogicalNote) problem.setPedagogicalNote(data.pedagogicalNote as string);
             }
         }
     }, [initialData]);

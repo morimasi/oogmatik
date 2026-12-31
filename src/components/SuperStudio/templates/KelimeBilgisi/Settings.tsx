@@ -94,14 +94,14 @@ export const KelimeBilgisiSettingsPanel: React.FC<TemplateSettingsProps<KelimeBi
                   : 'bg-slate-800 border-slate-700 text-slate-400'
               }`}
               style={{
-                backgroundColor: settings.wordTypes?.includes(type.id as any)
+                backgroundColor: settings.wordTypes?.includes(type.id as never)
                   ? type.color === 'blue'
                     ? 'rgba(59, 130, 246, 0.2)'
                     : type.color === 'red'
                       ? 'rgba(239, 68, 68, 0.2)'
                       : 'rgba(34, 197, 94, 0.2)'
                   : undefined,
-                borderColor: settings.wordTypes?.includes(type.id as any)
+                borderColor: settings.wordTypes?.includes(type.id as never)
                   ? type.color === 'blue'
                     ? '#3b82f6'
                     : type.color === 'red'

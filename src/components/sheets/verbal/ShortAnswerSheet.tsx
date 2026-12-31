@@ -6,11 +6,11 @@ export const ShortAnswerSheet = React.memo(
     data,
     settings: settingsProp,
   }: {
-    data: any;
+    data: Record<string, unknown>;
     settings?: Record<string, unknown> | undefined;
   }) => {
-    const content = data?.content || (data as any);
-    const questions = content.questions || [];
+    const content = (data?.content || data) as Record<string, unknown>;
+    const questions = (content.questions as Record<string, unknown>[]) || [];
     const settings = { ...(data?.settings || {}), ...(settingsProp || {}) } as Record<string, unknown>;
     const insight = content.insight || {
       title: 'BİLİŞSEL İPUCU',
@@ -25,8 +25,8 @@ export const ShortAnswerSheet = React.memo(
     const includePoints = settings.includePoints !== false;
     const includeSelfEval = settings.includeSelfEval !== false;
 
-    const totalPoints = questions.reduce(
-      (sum: number, q: any) => sum + Number(q.points || 10),
+    const totalPoints = (questions as Record<string, unknown>[]).reduce(
+      (sum: number, q: Record<string, unknown>) => sum + Number((q as Record<string, unknown>).points || 10),
       0
     );
 
@@ -51,18 +51,18 @@ export const ShortAnswerSheet = React.memo(
               </div>
               <div>
                 <h2 className="text-lg font-extrabold tracking-tight text-slate-900 leading-tight">
-                  {data.title || content.title || 'Kısa Cevaplı Sorular'}
+                  {(data.title as string) || (content.title as string) || 'Kısa Cevaplı Sorular'}
                 </h2>
                 <p className="text-xs text-slate-700 mt-1 leading-relaxed">
-                  {data.instruction ||
-                    content.instruction ||
+                  {(data.instruction as string) ||
+                    (content.instruction as string) ||
                     'Soruları dikkatlice okuyun ve cevapları boşluklara yazın.'}
                 </p>
               </div>
             </div>
             <div className="flex flex-col items-end gap-1 shrink-0">
               <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-700 text-white">
-                {data.difficulty || 'Orta'}
+                {(data.difficulty as string) || 'Orta'}
               </span>
               {includePoints && (
                 <span className="text-[10px] font-bold text-indigo-900 bg-white border border-indigo-200 px-2 py-0.5 rounded-full">
@@ -95,9 +95,9 @@ export const ShortAnswerSheet = React.memo(
             columns === 1 ? 'grid-cols-1' : 'grid-cols-2'
           }`}
         >
-          {questions.map((q: any, idx: number) => (
+          {questions.map((q: Record<string, unknown>, idx: number) => (
             <div
-              key={q.id || idx}
+              key={(q.id as string) || idx}
               className="flex flex-col p-3 print:p-2.5 bg-white border-2 border-slate-300 rounded-2xl break-inside-avoid shadow-sm"
             >
               <div className="flex justify-between items-center mb-2 pb-1.5 border-b border-slate-200">
@@ -111,21 +111,21 @@ export const ShortAnswerSheet = React.memo(
                 </div>
                 {includePoints && (
                   <div className="px-2 py-0.5 bg-slate-50 border border-slate-300 rounded-lg text-[9px] font-extrabold text-slate-700">
-                    ____ / {q.points || 10} p
+                    ____ / {Number(q.points) || 10} p
                   </div>
                 )}
               </div>
 
               <p className={`${questionTextClass} font-bold leading-snug text-slate-900 mb-2`}>
-                {q.text || q.question}
+                {(q.text || q.question) as React.ReactNode}
               </p>
 
               {/* Yazdırılabilir İpucu */}
-              {includeHints && q.hint && (
+              {includeHints && Boolean(q.hint) && (
                 <div className="mb-2 px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 flex items-start gap-1.5 text-[9.5px] font-medium text-amber-900">
                   <Lightbulb size={11} className="shrink-0 mt-0.5 text-amber-600" />
                   <span>
-                    <strong>İpucu:</strong> {q.hint}
+                    <strong>İpucu:</strong> {String(q.hint)}
                   </span>
                 </div>
               )}
@@ -171,10 +171,10 @@ export const ShortAnswerSheet = React.memo(
             </div>
             <div>
               <h5 className="text-[9px] font-black text-indigo-300 uppercase tracking-widest mb-0.5">
-                {insight.title || 'BİLİŞSEL İPUCU'}
+                {(insight as Record<string, unknown>).title as string || 'BİLİŞSEL İPUCU'}
               </h5>
               <p className="text-[10.5px] font-medium leading-snug text-slate-100">
-                {insight.text}
+                {(insight as Record<string, unknown>).text as string}
               </p>
             </div>
           </div>
@@ -209,10 +209,10 @@ export const ShortAnswerSheet = React.memo(
             </div>
           )}
 
-          {data.pedagogicalNote && (
+          {Boolean(data.pedagogicalNote) && (
             <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
               <strong className="font-bold text-slate-900">Öğretmen Notu:</strong>{' '}
-              {data.pedagogicalNote}
+              {String(data.pedagogicalNote)}
             </div>
           )}
         </div>

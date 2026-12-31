@@ -6,7 +6,7 @@ import {
   activityStudioExportSchema,
   activityStudioGenerateSchema,
 } from '../../src/utils/schemas.js';
-import { RateLimiter } from '../../src/services/rateLimiter.js';
+import { RateLimiter, UserTier } from '../../src/services/rateLimiter.js';
 import { toAppError } from '../../src/utils/AppError.js';
 import { logError } from '../../src/utils/errorHandler.js';
 import { corsMiddleware } from '../../src/utils/cors.js';
@@ -71,7 +71,7 @@ async function handleGenerate(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  await limiter.enforceLimit(parsed.data.userId, parsed.data.userTier as any, 'apiGeneration');
+  await limiter.enforceLimit(parsed.data.userId, parsed.data.userTier as UserTier, 'apiGeneration');
   const result = await generateActivityStudio(toStudioGoal(parsed.data.goal));
 
   return res.status(200).json({

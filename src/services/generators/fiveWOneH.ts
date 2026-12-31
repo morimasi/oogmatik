@@ -34,11 +34,6 @@ export const generateFiveWOneHFromAI = async (options: GeneratorOptions): Promis
         complexityInstruction = 'Soyut düşünme, anlatım bağlantıları ve mantık zinciri; detaylı 5N1K soruları için yeterli derinlik.';
     }
 
-    let studentInstruction = '';
-    if (student) {
-        studentInstruction = `ÖZEL ÖĞRENCİ PROFİLİ: Bu metni ${(student as unknown as unknown as unknown as Record<string, unknown>).age || 'bilinmeyen'} yaşındaki, ${student.grade || 'bilinmeyen'} sınıf öğrencisi ${student.name} için kurgula. ${(student as unknown as unknown as unknown as Record<string, unknown>).learningStyle || ''} öğrenme stiline uygun, ilgisini çekecek öğeler ekle.`;
-    }
-
     const basePrompt = `
 Sen Türk Özel Eğitim sistemi ve MEB müfredatına hakim, Disleksi ve DEHB uzmanı bir öğretmenisin (Elif Yıldız rolündesin).
 Öğrenci için gerçek sınıf seviyesine göre düzenlenmiş 5N1K etkinliği hazırla: "${gradeLabel}".

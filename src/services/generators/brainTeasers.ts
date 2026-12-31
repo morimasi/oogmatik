@@ -67,7 +67,7 @@ ZORUNLU JSON ÇIKTISI:
 
     // Filter hints if disabled
     if (Array.isArray(parsedData.puzzles) && !showHints) {
-      parsedData.puzzles = parsedData.puzzles.map((p: any) => {
+      parsedData.puzzles = parsedData.puzzles.map((p: Record<string, unknown>) => {
         const newP = { ...p };
         delete newP.hint;
         return newP;

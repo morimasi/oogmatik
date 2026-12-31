@@ -11,6 +11,7 @@ import { AppError } from '../utils/AppError';
  */
 
 import { db, collection, doc, getDoc, getDocs, setDoc, updateDoc, query, where, deleteDoc } from './firebaseClient.js';
+import type { QueryConstraint } from './firebaseClient.js';
 
 import type { ActivityDraft, DynamicActivity } from '../types/admin';
 import type {
@@ -94,7 +95,7 @@ export const activityApprovalService = {
      */
     async getPendingReviews(filter?: ApprovalQueueFilter): Promise<ActivityDraft[]> {
         await resetPromise;
-        const qParams: any[] = [];
+        const qParams: unknown[] = [];
 
         if (filter?.status) {
             qParams.push(where('status', '==', filter.status));
@@ -102,9 +103,9 @@ export const activityApprovalService = {
             qParams.push(where('status', '==', 'pending_review'));
         }
 
-        const baseQuery = query(collection(db, QUEUE_COLLECTION), ...qParams);
+        const baseQuery = query(collection(db, QUEUE_COLLECTION), ...(qParams as QueryConstraint[]));
         const snapshot = await getDocs(baseQuery);
-        let results: ActivityDraft[] = snapshot.docs.map((d: any) => d.data() as ActivityDraft);
+        let results: ActivityDraft[] = snapshot.docs.map((d) => d.data() as ActivityDraft);
 
         if (filter?.mode) {
             results = results.filter((d: ActivityDraft) => d.productionMode === filter.mode);
@@ -311,7 +312,7 @@ export const activityApprovalService = {
     async getFeedbackSignals(): Promise<Array<{ draftId: string; reason: string; timestamp: string }>> {
         await resetPromise;
         const snap = await getDocs(collection(db, FEEDBACK_COLLECTION));
-        return snap.docs.map((d: any) => d.data() as { draftId: string; reason: string; timestamp: string });
+        return snap.docs.map((d) => d.data() as { draftId: string; reason: string; timestamp: string });
     },
 
     /**

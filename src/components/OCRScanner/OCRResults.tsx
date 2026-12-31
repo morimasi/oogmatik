@@ -5,7 +5,7 @@ import { PREVIEW_SETTINGS } from './useOCRScanner';
 
 interface OCRResultsProps {
   finalData: WorksheetData;
-  onResult: (data: any) => void;
+  onResult: (data: unknown) => void;
 }
 
 export const OCRResults = ({ finalData, onResult }: OCRResultsProps) => {

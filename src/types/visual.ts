@@ -46,8 +46,8 @@ export interface FindTheDifferenceData extends BaseActivityData {
         aestheticMode?: 'standard' | 'premium' | 'glassmorphism' | 'ultra-compact';
     };
     puzzles: {
-        gridA: any[][];
-        gridB: any[][];
+        gridA: unknown[][];
+        gridB: unknown[][];
         diffCount: number;
         title: string;
         clinicalMeta?: {
@@ -59,10 +59,10 @@ export interface FindTheDifferenceData extends BaseActivityData {
         };
     }[];
     // Legacy support
-    gridA?: any[][];
-    gridB?: any[][];
+    gridA?: unknown[][];
+    gridB?: unknown[][];
     diffCount?: number;
-    rows?: any[];
+    rows?: unknown[];
 }
 
 export interface WordComparisonData extends BaseActivityData {
@@ -118,7 +118,7 @@ export interface VisualOddOneOutData extends BaseActivityData {
     };
     puzzles?: {
         rows: {
-            items: any[];
+            items: unknown[];
             oddIndex: number;
             clinicalNote?: string;
         }[];

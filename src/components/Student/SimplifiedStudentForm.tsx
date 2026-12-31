@@ -49,7 +49,7 @@ export const SimplifiedStudentForm: React.FC<SimplifiedStudentFormProps> = ({
     });
   };
 
-  const inputClass =
+  const _inputClass =
     'w-full px-4 py-3 rounded-xl border-2 outline-none transition-colors bg-[var(--surface-elevated)] border-[var(--border-color)] text-[var(--text-primary)]';
 
   return (

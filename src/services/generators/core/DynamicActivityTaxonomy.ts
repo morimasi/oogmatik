@@ -272,7 +272,7 @@ export function analyzeActivityTaxonomy(activityType: string): ActivityTaxonomy 
     };
 }
 
-function buildGeneralTaxonomy(activityType: string): ActivityTaxonomy {
+function buildGeneralTaxonomy(_activityType: string): ActivityTaxonomy {
     return {
         domain: 'General',
         subDomains: [],

@@ -75,13 +75,13 @@ describe('JSON Repair Engine — Multi-Layer', () => {
   describe('Layer 3: tryRepairJson (full repair)', () => {
     it('repairs and parses layer 1 error', () => {
       const input = '{"key": "value", "array": [1, 2';
-      const result = tryRepairJson(input);
+      const result = tryRepairJson(input) as any;
       expect(result).toEqual(expect.objectContaining({ key: 'value' }));
     });
 
     it('repairs layer 2 truncation needed', () => {
       const input = '{"complete": true} {"incomplete": ';
-      const result = tryRepairJson(input);
+      const result = tryRepairJson(input) as any;
       expect(result).toEqual({ complete: true });
     });
 
@@ -98,7 +98,7 @@ describe('JSON Repair Engine — Multi-Layer', () => {
           {"id": 2}
         ]
       `;
-      const result = tryRepairJson(input);
+      const result = tryRepairJson(input) as any;
       expect(result).toBeDefined();
       expect(result.items).toBeDefined();
       expect(result.items.length).toBe(2);
@@ -106,25 +106,25 @@ describe('JSON Repair Engine — Multi-Layer', () => {
 
     it('handles escaped newlines in strings', () => {
       const input = '{"text": "line1\\nline2"}';
-      const result = tryRepairJson(input);
+      const result = tryRepairJson(input) as any;
       expect(result.text).toBe('line1\nline2');
     });
 
     it('removes markdown code fences', () => {
       const input = '```json\n{"data": "test"}\n```';
-      const result = tryRepairJson(input);
+      const result = tryRepairJson(input) as any;
       expect(result).toEqual({ data: 'test' });
     });
 
     it('handles zero-width characters', () => {
       const input = '{"text": "hello"}\u200B\u200C\u200D';
-      const result = tryRepairJson(input);
+      const result = tryRepairJson(input) as any;
       expect(result).toEqual({ text: 'hello' });
     });
 
     it('finds JSON starting at bracket', () => {
       const input = 'Some text before {"id": 123}';
-      const result = tryRepairJson(input);
+      const result = tryRepairJson(input) as any;
       expect(result).toEqual({ id: 123 });
     });
   });

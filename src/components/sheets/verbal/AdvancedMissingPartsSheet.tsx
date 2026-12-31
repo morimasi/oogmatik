@@ -2,19 +2,21 @@ import React from 'react';
 import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { Search, Box, HelpCircle, ShieldCheck, Target } from 'lucide-react';
 
-export const AdvancedMissingPartsSheet: React.FC<{ data: any }> = React.memo(({ data }) => {
-    const rawData = data as any;
-    const resolvedData = rawData?.data || rawData;
-    const content = resolvedData?.content || rawData?.content || (data as any);
+interface MissingPart { text?: string; hint?: string; parts?: { isBlank?: boolean; text?: string }[]; }
+
+export const AdvancedMissingPartsSheet: React.FC<{ data: Record<string, unknown> }> = React.memo(({ data }) => {
+    const rawData = data as Record<string, unknown>;
+    const resolvedData = (rawData?.data || rawData) as Record<string, unknown>;
+    const content = (resolvedData?.content || rawData?.content || data) as Record<string, unknown>;
 
     // Paragraflar veya items dizisini yakala
-    const rawItems = content.items || content.paragraphs || [];
+    const rawItems = (content.items || content.paragraphs || []) as MissingPart[];
 
     // Normalizasyon: paragraphs formatını items formatına çevir
     // NOT: Cevap kesinlikle ipucuna sızdırılmaz — öğrenci kendi bulur.
-    const items = rawItems.map((it: any, idx: number) => {
+    const items: MissingPart[] = rawItems.map((it) => {
         if (it.parts && Array.isArray(it.parts)) {
-            const fullText = it.parts.map((p: any) => p.isBlank ? '...........' : p.text).join('');
+            const fullText = it.parts.map((p) => p.isBlank ? '...........' : (p.text || '')).join('');
             return {
                 text: fullText,
                 hint: undefined
@@ -24,19 +26,19 @@ export const AdvancedMissingPartsSheet: React.FC<{ data: any }> = React.memo(({ 
     });
 
     // WordBank formatı: { words: [...] } veya [...]
-    const wordBankData = content.wordBank || [];
+    const wordBankData = content.wordBank;
     const wordBank: string[] = Array.isArray(wordBankData)
-        ? wordBankData
-        : (Array.isArray(wordBankData?.words) ? wordBankData.words : []);
+        ? (wordBankData as string[])
+        : (Array.isArray((wordBankData as { words?: unknown } | undefined)?.words) ? ((wordBankData as { words: string[] }).words) : []);
 
-    const insight = content.insight || { title: 'BİLGİ', text: 'Eksik kelimeleri bulmak için cümleyi bir bütün olarak değerlendirin.' };
-    const topic = content.topic || 'Genel';
+    const insight = (content.insight || { title: 'BİLGİ', text: 'Eksik kelimeleri bulmak için cümleyi bir bütün olarak değerlendirin.' }) as { title?: string; text?: string };
+    const _topic = content.topic || 'Genel';
 
     return (
         <div className="flex flex-col min-h-[297mm] h-full font-['Lexend'] text-zinc-900 bg-white p-8 print:p-4 overflow-hidden professional-worksheet relative">
             <PedagogicalHeader
-                title={data.title || content.title || 'EKSİK PARÇALARI TAMAMLA'}
-                instruction={data.instruction || content.instruction || 'Cümlelerdeki boşlukları anlam bütünlüğüne uygun şekilde doldurun.'}
+                title={(data.title as string) || (content.title as string) || 'EKSİK PARÇALARI TAMAMLA'}
+                instruction={(data.instruction as string) || (content.instruction as string) || 'Cümlelerdeki boşlukları anlam bütünlüğüne uygun şekilde doldurun.'}
             />
 
             <div className="flex-1 flex flex-col gap-8 print:gap-4 mt-6">
@@ -68,7 +70,7 @@ export const AdvancedMissingPartsSheet: React.FC<{ data: any }> = React.memo(({ 
 
                 {/* ANA İÇERİK: CÜMLELER */}
                 <div className="flex-1 space-y-4 print:space-y-2">
-                    {items.map((item: any, idx: number) => (
+                    {items.map((item, idx: number) => (
                         <div key={idx} className="group relative p-6 print:p-3 bg-zinc-50/50 border-2 border-zinc-100 rounded-[2rem] hover:bg-zinc-100 transition-all flex gap-6 items-start">
                             {/* Sıra No */}
                             <div className="w-10 h-10 rounded-2xl bg-white border-2 border-zinc-200 flex items-center justify-center shrink-0 shadow-sm">
@@ -77,7 +79,7 @@ export const AdvancedMissingPartsSheet: React.FC<{ data: any }> = React.memo(({ 
 
                             <div className="flex-1 space-y-2">
                                 <p className="text-lg print:text-[13px] font-medium leading-relaxed text-zinc-800">
-                                    {(item.text || "").split('...........').map((part: string, i: number, arr: any[]) => (
+                                    {(item.text || "").split('...........').map((part: string, i: number, arr: unknown[]) => (
                                         <React.Fragment key={i}>
                                             {part}
                                             {i < arr.length - 1 && (
@@ -134,7 +136,7 @@ export const AdvancedMissingPartsSheet: React.FC<{ data: any }> = React.memo(({ 
                     <span>CLOZE_ANALYSIS_SYNC</span>
                 </div>
             </div>
-            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
   </div>
   );
 });

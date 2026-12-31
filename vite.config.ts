@@ -1,11 +1,10 @@
-// @ts-nocheck
 import { defineConfig, type UserConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 import { fileURLToPath, URL } from 'node:url';
 
 // https://vitejs.dev/config/
-const config: UserConfig & { test?: any } = {
+const config: UserConfig & { test?: Record<string, unknown> } = {
   plugins: [react()],
   resolve: {
     alias: {

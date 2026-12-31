@@ -21,7 +21,7 @@ import { motion } from 'framer-motion';
  * Advanced RBAC Matrix Component
  */
 export const AdvancedRBACPanel: React.FC = () => {
-  const { user } = useAuthStore();
+  const { user: _user } = useAuthStore();
   const toast = useToastStore();
   
   const [settings, setSettings] = useState<RBACSettings>(rbacService.getSettings());
@@ -160,7 +160,7 @@ export const AdvancedRBACPanel: React.FC = () => {
       await rbacService.saveSettings(settings);
       
       toast.success('RBAC ayarları başarıyla kaydedildi!');
-    } catch (error) {
+    } catch  {
       toast.error('Ayarlar kaydedilirken hata oluştu');
     } finally {
       setIsSaving(false);
@@ -255,7 +255,7 @@ export const AdvancedRBACPanel: React.FC = () => {
               <div key={module.module} className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/5 hover:border-white/10 transition-colors">
                 <div className="flex flex-col gap-0.5">
                    <span className="text-gray-200 font-bold uppercase tracking-tighter text-sm">
-                      {(MODULE_LABELS as any)[module.module] || module.module}
+                      {(MODULE_LABELS as Record<string, string>)[module.module] || module.module}
                    </span>
                    <span className="text-[9px] text-gray-500 font-medium tracking-[0.2em]">{module.module}</span>
                 </div>

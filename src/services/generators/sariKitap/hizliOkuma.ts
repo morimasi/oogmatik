@@ -7,7 +7,7 @@ import { generateWithSchema } from '../../geminiClient.js';
 import { GeneratorOptions } from '../../../types.js';
 import { getSariKitapPromptTopic } from './shared';
 
-export const generateHizliOkumaFromAI = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateHizliOkumaFromAI = async (options: GeneratorOptions): Promise<Record<string, unknown>[]> => {
     const {
       difficulty,
       worksheetCount,
@@ -102,5 +102,5 @@ export const generateHizliOkumaFromAI = async (options: GeneratorOptions): Promi
     };
     
     const schema = { type: 'ARRAY', items: singleSchema };
-    return generateWithSchema(prompt, schema) as unknown as Promise<any[]>;
+    return generateWithSchema(prompt, schema) as unknown as Promise<Record<string, unknown>[]>;
 };

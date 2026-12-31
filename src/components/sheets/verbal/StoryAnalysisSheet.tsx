@@ -2,10 +2,15 @@ import React from 'react';
 import { StoryAnalysisData } from '../../../types';
 import { PedagogicalHeader, ReadingRuler , StandardSheetFooter} from '../common';
 
+interface AnalysisQuestion { type?: string; question?: string }
+interface StoryMapData { giris?: string; gelisme?: string; doruk?: string; cozum?: string; sonuc?: string }
+type StoryContent = StoryAnalysisData['content'] & { storyMap?: StoryMapData; questions?: AnalysisQuestion[] };
+
+
 export const StoryAnalysisSheet: React.FC<{ data: StoryAnalysisData; settings?: Record<string, unknown> }> = ({ data, settings }) => {
-    const rawData = data as any;
+    const rawData = data as StoryAnalysisData & { data?: StoryAnalysisData; questions?: AnalysisQuestion[] };
     const resolvedData = rawData?.data || rawData;
-    const content = resolvedData?.content || rawData?.content;
+    const content = (resolvedData?.content || (rawData as unknown as { content?: StoryContent }).content) as StoryContent | undefined;
     const s = {
         ...(resolvedData?.settings || {}),
         ...(settings || {}),
@@ -14,7 +19,7 @@ export const StoryAnalysisSheet: React.FC<{ data: StoryAnalysisData; settings?: 
     const compact = (s.compactLayout as boolean) ?? false;
     const showReadingRuler = (s.showReadingRuler as boolean) ?? false;
     const useIcons = (s.useIcons as boolean) ?? true;
-    const pedagogicalNote = (resolvedData?.pedagogicalNote as string) || '';
+    const pedagogicalNote = (resolvedData as unknown as { pedagogicalNote?: string })?.pedagogicalNote || '';
 
     // Analiz koşulları — settings bazlı
     const includeCharacterAnalysis = (s.includeCharacterAnalysis as boolean) ?? true;
@@ -35,13 +40,13 @@ export const StoryAnalysisSheet: React.FC<{ data: StoryAnalysisData; settings?: 
     const analysis = content.analysis || {};
     const characters = analysis.characters || [];
     const setting = analysis.setting || { place: '', time: '', description: '' };
-    const storyMap = content.storyMap || {};
-    const allQuestions: any[] = rawData.questions || resolvedData.questions || content.questions || [];
+    const storyMap: StoryMapData = content.storyMap || {};
+    const allQuestions: AnalysisQuestion[] = rawData.questions || (resolvedData.questions as AnalysisQuestion[]) || content.questions || [];
 
     // Soruları tipe göre filtrele
-    const thematicQuestions = allQuestions.filter((q: any) => q.type === 'thematic' || q.type === 'open-ended');
-    const inferenceQuestions = allQuestions.filter((q: any) => q.type === 'inference');
-    const creativeQuestions = allQuestions.filter((q: any) => q.type === 'creative');
+    const thematicQuestions = allQuestions.filter((q) => q.type === 'thematic' || q.type === 'open-ended');
+    const inferenceQuestions = allQuestions.filter((q) => q.type === 'inference');
+    const creativeQuestions = allQuestions.filter((q) => q.type === 'creative');
 
     const sectionStyle = compact
         ? 'p-2 print:p-1.5 mb-2 print:mb-1'
@@ -78,7 +83,7 @@ export const StoryAnalysisSheet: React.FC<{ data: StoryAnalysisData; settings?: 
                                 <div className={`flex-1 ${step.color} border rounded-lg p-2 text-center`}>
                                     <div className="text-[7px] font-black uppercase tracking-wider mb-0.5">{step.label}</div>
                                     <div className="text-[8px] print:text-[7px] font-medium leading-tight italic">
-                                        {(storyMap as any)[step.key] || '................'}
+                                        {storyMap[step.key as keyof StoryMapData] || '................'}
                                     </div>
                                 </div>
                                 {idx < 4 && (
@@ -99,7 +104,7 @@ export const StoryAnalysisSheet: React.FC<{ data: StoryAnalysisData; settings?: 
                             {useIcons && <span>👤</span>} Karakterler
                         </h4>
                         <div className="space-y-1">
-                            {characters.map((c: any, i: number) => (
+                            {characters.map((c, i: number) => (
                                 <div key={i} className="flex flex-col">
                                     <span className="text-xs print:text-[10px] font-bold">{c.name}</span>
                                     <span className="text-[8px] print:text-[7px] text-zinc-500 italic">{c.traits?.join(', ')}</span>
@@ -194,7 +199,7 @@ export const StoryAnalysisSheet: React.FC<{ data: StoryAnalysisData; settings?: 
                         {useIcons && <span>📖</span>} Sözlükçe
                     </h4>
                     <div className="grid grid-cols-2 gap-1.5 print:gap-1">
-                        {content.vocabulary.map((v: any, i: number) => (
+                        {content.vocabulary.map((v, i: number) => (
                             <div key={i} className="text-xs print:text-[10px]">
                                 <span className="font-bold">{v.word}</span>
                                 <span className="text-zinc-500 italic ml-1">— {v.definition}</span>
@@ -211,7 +216,7 @@ export const StoryAnalysisSheet: React.FC<{ data: StoryAnalysisData; settings?: 
                         {useIcons && <span>📝</span>} Tematik Sorular
                     </h4>
                     <div className="space-y-2 print:space-y-1.5">
-                        {thematicQuestions.map((q: any, i: number) => (
+                        {thematicQuestions.map((q, i: number) => (
                             <div key={i} className="text-xs print:text-[10px]">
                                 <p className="font-bold mb-0.5">{i + 1}. {q.question}</p>
                                 <div className="border-b border-dashed border-zinc-200 h-5 w-full"></div>
@@ -228,7 +233,7 @@ export const StoryAnalysisSheet: React.FC<{ data: StoryAnalysisData; settings?: 
                         {useIcons && <span>🔍</span>} Çıkarım Soruları
                     </h4>
                     <div className="space-y-2 print:space-y-1.5">
-                        {inferenceQuestions.map((q: any, i: number) => (
+                        {inferenceQuestions.map((q, i: number) => (
                             <div key={i} className="text-xs print:text-[10px]">
                                 <p className="font-bold mb-0.5">{i + 1}. {q.question}</p>
                                 <div className="border-b border-dashed border-indigo-200 h-5 w-full"></div>
@@ -245,7 +250,7 @@ export const StoryAnalysisSheet: React.FC<{ data: StoryAnalysisData; settings?: 
                         {useIcons && <span>✨</span>} Yaratıcı Sorular
                     </h4>
                     <div className="space-y-2 print:space-y-1.5">
-                        {creativeQuestions.map((q: any, i: number) => (
+                        {creativeQuestions.map((q, i: number) => (
                             <div key={i} className="text-xs print:text-[10px]">
                                 <p className="font-bold mb-0.5">{i + 1}. {q.question}</p>
                                 <div className="border-b border-dashed border-emerald-200 h-5 w-full"></div>
@@ -273,7 +278,7 @@ export const StoryAnalysisSheet: React.FC<{ data: StoryAnalysisData; settings?: 
                     </p>
                 </div>
             )}
-            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
   </div>
   );
 };

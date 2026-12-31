@@ -57,7 +57,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
-    const files = req.body?.files;
+    const files = (req.body as { files?: unknown })?.files;
     if (!Array.isArray(files) || files.length === 0) {
       throw new ValidationError('Kaydedilecek dosyalar boş olamaz.');
     }

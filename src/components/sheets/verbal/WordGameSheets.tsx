@@ -4,7 +4,7 @@ import { PedagogicalHeader, StandardSheetFooter } from '../common';
 import { EditableElement, EditableText } from '../../Editable';
 
 export const HiddenPasswordGridSheet = ({ data }: { data: HiddenPasswordGridData }) => {
-    const { gridSize = 5, itemCount = 6, cellStyle = 'square' } = data.settings || {};
+    const { gridSize: _gridSize = 5, itemCount = 6, cellStyle = 'square' } = data.settings || {};
     const gridColsClass = itemCount <= 2 ? "grid-cols-2" : itemCount <= 4 ? "grid-cols-2" : "grid-cols-3";
 
     return (
@@ -40,7 +40,7 @@ export const HiddenPasswordGridSheet = ({ data }: { data: HiddenPasswordGridData
                     </div>
                 ))}
             </div>
-            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+            <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
         </div>
     );
 };
@@ -70,7 +70,7 @@ export const WordSearchSheet = ({ data }: { data: WordSearchData }) => {
     const cellSize = isUltraDense 
         ? Math.min(24, Math.floor(380 / gridLen)) 
         : Math.min(36, Math.floor(480 / gridLen));
-    const printCellSize = Math.min(20, Math.floor(320 / gridLen)); // Print için ekstra küçük
+    const _printCellSize = Math.min(20, Math.floor(320 / gridLen)); // Print için ekstra küçük
 
     return (
         <div className="flex flex-col h-full bg-white font-lexend text-black overflow-visible professional-worksheet">

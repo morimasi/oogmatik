@@ -61,7 +61,7 @@ export const MobileWorksheetViewer: React.FC<MobileWorksheetViewerProps> = ({
       }
     }, autoSaveMs);
     return () => clearTimeout(timer);
-  }, [ws.editorState.isDirty, ws.worksheet, autoSaveMs, onSave]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ws.editorState.isDirty, ws.worksheet, autoSaveMs, onSave]);  
 
   // ── Gestures ───────────────────────────────────────────────────────────────
 

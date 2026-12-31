@@ -57,8 +57,8 @@ export const assignmentService = {
         assignments.push(assignment);
       }
 
-      await batch.commit().catch((err: any) => {
-        throw new DatabaseError("Atamalar kaydedilirken bir hata oluştu.", err);
+      await batch.commit().catch((err: unknown) => {
+        throw new DatabaseError("Atamalar kaydedilirken bir hata oluştu.", err instanceof Error ? err : undefined);
       });
 
       return assignments;
@@ -77,11 +77,11 @@ export const assignmentService = {
         where("assignedBy", "==", teacherId)
       );
       
-      const querySnapshot = await getDocs(q).catch((err: any) => {
-        throw new DatabaseError("Atamalar yüklenirken hata oluştu.", err);
+      const querySnapshot = await getDocs(q).catch((err: unknown) => {
+        throw new DatabaseError("Atamalar yüklenirken hata oluştu.", err instanceof Error ? err : undefined);
       });
 
-      return querySnapshot.docs.map((doc: any) => doc.data() as ActivityAssignment);
+      return querySnapshot.docs.map((doc) => doc.data() as ActivityAssignment);
     }) as (...args: unknown[]) => Promise<unknown>,
     'Atamalar getirilemedi',
     'FETCH_TEACHER_ASSIGNMENTS_ERROR'
@@ -97,11 +97,11 @@ export const assignmentService = {
         where("studentId", "==", studentId)
       );
       
-      const querySnapshot = await getDocs(q).catch((err: any) => {
-        throw new DatabaseError("Atamalar yüklenirken hata oluştu.", err);
+      const querySnapshot = await getDocs(q).catch((err: unknown) => {
+        throw new DatabaseError("Atamalar yüklenirken hata oluştu.", err instanceof Error ? err : undefined);
       });
 
-      return querySnapshot.docs.map((doc: any) => doc.data() as ActivityAssignment);
+      return querySnapshot.docs.map((doc) => doc.data() as ActivityAssignment);
     }) as (...args: unknown[]) => Promise<unknown>,
     'Atamalar getirilemedi',
     'FETCH_STUDENT_ASSIGNMENTS_ERROR'
@@ -140,8 +140,8 @@ export const assignmentService = {
       const firestoreUpdate: Record<string, unknown> = { ...updateData };
       if (scoreCleared) firestoreUpdate.score = deleteField();
 
-      await updateDoc(docRef, firestoreUpdate).catch((err: any) => {
-         throw new DatabaseError("Atama güncellenirken bir veritabanı hatası oluştu.", err);
+      await updateDoc(docRef, firestoreUpdate).catch((err: unknown) => {
+         throw new DatabaseError("Atama güncellenirken bir veritabanı hatası oluştu.", err instanceof Error ? err : undefined);
       });
     }) as (...args: unknown[]) => Promise<unknown>,
     'Atama güncellenemedi',
@@ -158,8 +158,8 @@ export const assignmentService = {
       }
       
       const docRef = doc(db, COLLECTION_NAME, assignmentId);
-      await deleteDoc(docRef).catch((err: any) => {
-        throw new DatabaseError("Atama silinirken bir donanım/veritabanı hatası oluştu", err);
+      await deleteDoc(docRef).catch((err: unknown) => {
+        throw new DatabaseError("Atama silinirken bir donanım/veritabanı hatası oluştu", err instanceof Error ? err : undefined);
       });
     }) as (...args: unknown[]) => Promise<unknown>,
     'Atama silinemedi',

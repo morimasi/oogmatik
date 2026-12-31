@@ -85,7 +85,7 @@ export const A4PreviewPanel: React.FC<A4PreviewPanelProps> = () => {
     if (currentPageIndex !== safePageIndex) {
       setCurrentPageIndex(safePageIndex);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [totalPages]);
 
   const nextPage = () => {
@@ -373,7 +373,7 @@ export const A4PreviewPanel: React.FC<A4PreviewPanelProps> = () => {
 
 // Page Content Component
 // KVKK: Bu kartta öğrenci adı / tanı / skor YAZILMAZ — yalnızca boş doldurma alanları bulunur.
-const PageContent: React.FC<{ page: PreviewPage | undefined; index: number }> = ({ page, index }) => {
+const PageContent: React.FC<{ page: PreviewPage | undefined; index: number }> = ({ page, index: _index }) => {
   if (!page) return null;
 
   return (

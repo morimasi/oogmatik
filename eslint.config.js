@@ -8,6 +8,7 @@ import { fixupConfigRules } from "@eslint/compat";
 
 export default [
   { files: ["**/*.{js,mjs,cjs,ts,jsx,tsx}"] },
+  { settings: { react: { version: "detect" } } },
   { languageOptions: { globals: globals.browser } },
   pluginJs.configs.recommended,
   ...tseslint.configs.recommended,
@@ -27,7 +28,7 @@ export default [
       "@typescript-eslint/no-unused-expressions": "off",
       "no-unused-expressions": "off",
       "react/react-in-jsx-scope": "off",
-      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
       "no-console": ["warn", { allow: ["warn", "error"] }],
       "unused-imports/no-unused-imports": "error",
       "unused-imports/no-unused-vars": ["warn", { vars: "all", varsIgnorePattern: "^_", args: "after-used", argsIgnorePattern: "^_" }],

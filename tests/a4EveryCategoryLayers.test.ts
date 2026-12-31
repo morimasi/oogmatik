@@ -21,13 +21,13 @@ import { useA4EditorStore } from '../src/store/useA4EditorStore';
 
 describe('A4 katmanları — tüm kategoriler', () => {
   it('farklı legacy şekillerde şablon koruyan katman kurar', () => {
-    const wordPage: SingleWorksheetData = {
+    const wordPage: any = {
       id: 'p1',
       title: 'KELİME ÇALIŞMASI',
       instruction: 'Kelimeleri okuyun.',
       items: [{ text: 'elma' }, { text: 'armut' }],
     };
-    const puzzlePage: SingleWorksheetData = {
+    const puzzlePage: any = {
       id: 'p2',
       title: 'LABİRENT',
       puzzles: [{ question: 'Hangi yol doğru?', options: ['A', 'B'], answer: 'A' }],
@@ -55,7 +55,7 @@ describe('A4 katmanları — tüm kategoriler', () => {
   });
 
   it('modern blok katmanına dokunmaz', () => {
-    const modern: SingleWorksheetData = {
+    const modern: any = {
       id: 'modern',
       layoutArchitecture: {
         cols: 1,
@@ -68,7 +68,7 @@ describe('A4 katmanları — tüm kategoriler', () => {
   });
 
   it('mağaza eylemi katmanı köprüye yazar ve geçmişe bir adım ekler', () => {
-    const page: SingleWorksheetData = {
+    const page: any = {
       id: 'p1',
       title: 'BOŞLUK DOLDURMA',
       items: [{ text: 'bir' }, { text: 'iki' }],
@@ -98,7 +98,7 @@ describe('A4 katmanları — tüm kategoriler', () => {
   });
 
   it('metni eşleşmeyen öğede sıra yedeğiyle bileşen seçilir', () => {
-    const page: SingleWorksheetData = {
+    const page: any = {
       id: 'numbers',
       title: 'SAYI AVI',
       items: [{ text: '1' }, { text: '2' }, { text: '3' }],
@@ -121,7 +121,7 @@ describe('A4 katmanları — tüm kategoriler', () => {
   });
 
   it('ayna katman bileşeninde etkisiz punto düzeltmesi önermez', () => {
-    const page: SingleWorksheetData = {
+    const page: any = {
       id: 'p3',
       title: 'ŞABLON SAYFASI',
       items: [{ text: 'uzun bir metin' }],

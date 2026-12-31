@@ -20,10 +20,10 @@ describe('Gizemli Sayilar Offline Generator', () => {
       numberRange: [10, 100],
     });
     const page = results[0];
-    expect(page.riddles).toBeDefined();
-    expect(page.riddles.length).toBe(6);
+    expect((page as any).riddles).toBeDefined();
+    expect((page as any).riddles!.length).toBe(6);
     
-    const riddle = page.riddles[0];
+    const riddle =  (page as any).riddles![0];
     expect(typeof riddle.mysteryNumber).toBe('number');
     expect(riddle.mysteryNumber).toBeGreaterThanOrEqual(10);
     expect(riddle.mysteryNumber).toBeLessThanOrEqual(100);

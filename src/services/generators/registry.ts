@@ -23,8 +23,8 @@ import { generateOfflineProceduralMaze } from '../offlineGenerators/proceduralMa
  * Hangi ActivityType'ın hangi AI ve Offline fonksiyonuna karşılık geldiğini tanımlar.
  */
 export interface GeneratorMapping {
-  ai?: (options: GeneratorOptions) => Promise<any>;
-  offline?: (options: GeneratorOptions) => Promise<any>;
+  ai?: (options: GeneratorOptions) => Promise<unknown>;
+  offline?: (options: GeneratorOptions) => Promise<unknown>;
   defaultOptions?: Partial<GeneratorOptions>;
 }
 
@@ -484,7 +484,7 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     offline: offlineGenerators.generateOfflinePremiumPunctuationMaze,
   },
   [ActivityType.MATH_STUDIO]: {
-    ai: (options) => aiGenerators.generateMathProblemsAI(options as any),
+    ai: (options) => aiGenerators.generateMathProblemsAI(options as unknown as import('../../types/math').MathProblemConfig),
     offline: offlineGenerators.generateOfflinePremiumMathStudio,
   },
   [ActivityType.ALGORITHM_GENERATOR]: {
@@ -967,8 +967,8 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     },
   },
   [ActivityType.SEMANTIC_LINKER]: {
-    ai: (opt: any) => generateSemanticLinkerAI(opt.prompt || '', opt.itemCount || opt.count || 8),
-    offline: (opt: any) => Promise.resolve(generateSemanticLinkerOffline(opt)),
+    ai: (opt: Record<string, unknown>) => generateSemanticLinkerAI((opt.prompt as string) || '', (opt.itemCount as number) || (opt.count as number) || 8),
+    offline: (opt: Record<string, unknown>) => Promise.resolve(generateSemanticLinkerOffline(opt as GeneratorOptions)),
     defaultOptions: {
       difficulty: 'Orta',
       itemCount: 8,

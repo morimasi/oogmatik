@@ -47,7 +47,7 @@ export const ResultDetailPanel: React.FC<ResultDetailPanelProps> = ({
     handleSaveScreening,
     handleDownloadReport,
     handlePrintReport,
-    handleShareResults,
+    handleShareResults: _handleShareResults,
     handleShareScreeningResult,
     isSaving,
     getScoreColor,
@@ -191,7 +191,7 @@ export const ResultDetailPanel: React.FC<ResultDetailPanelProps> = ({
     if (!currentScreening) return;
     try {
       const existing = students.find(
-        (s: any) =>
+        (s: { id: string; name?: string }) =>
           (currentScreening.studentId && s.id === currentScreening.studentId) ||
           s.name?.trim().toLowerCase() === currentScreening.studentName?.trim().toLowerCase()
       );
@@ -557,12 +557,13 @@ export const ResultDetailPanel: React.FC<ResultDetailPanelProps> = ({
             onClick={() => {
               const weaknesses: string[] = [];
               const diagnosisDetails: string[] = [];
-              Object.entries(currentScreening.categoryScores || {}).forEach(([key, val]: [string, any]) => {
+              Object.entries(currentScreening.categoryScores || {}).forEach(([key, val]: [string, Record<string, unknown>]) => {
                 if (val?.riskLevel === 'high' || val?.riskLevel === 'moderate') {
                   weaknesses.push(key);
-                  if (val.findings && val.findings.length > 0) {
-                    diagnosisDetails.push(`${key}: ${val.findings.join(', ')}`);
-                    weaknesses.push(...val.findings);
+                  const findings = (val.findings as string[] | undefined) ?? [];
+                  if (findings.length > 0) {
+                    diagnosisDetails.push(`${key}: ${findings.join(', ')}`);
+                    weaknesses.push(...findings);
                   }
                 }
               });

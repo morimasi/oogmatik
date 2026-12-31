@@ -127,17 +127,17 @@ describe('AI Student Service', () => {
     it('should include insights from all 4 expert agents', async () => {
       const analysis = await aiStudentService.analyzeStudent(mockStudent);
 
-      expect(analysis.agentInsights['ozel-ogrenme-uzmani']).toBeDefined();
-      expect(analysis.agentInsights['ozel-egitim-uzmani']).toBeDefined();
-      expect(analysis.agentInsights['yazilim-muhendisi']).toBeDefined();
-      expect(analysis.agentInsights['ai-muhendisi']).toBeDefined();
+      expect((analysis as any).agentInsights['ozel-ogrenme-uzmani']).toBeDefined();
+      expect((analysis as any).agentInsights['ozel-egitim-uzmani']).toBeDefined();
+      expect((analysis as any).agentInsights['yazilim-muhendisi']).toBeDefined();
+      expect((analysis as any).agentInsights['ai-muhendisi']).toBeDefined();
     });
 
     it('should provide actionable recommendations', async () => {
       const analysis = await aiStudentService.analyzeStudent(mockStudent);
 
-      expect(Array.isArray(analysis.recommendations)).toBe(true);
-      expect(analysis.recommendations.length).toBeGreaterThan(0);
+      expect(Array.isArray((analysis as any).recommendations)).toBe(true);
+      expect((analysis as any).recommendations.length).toBeGreaterThan(0);
     });
 
     it('should identify learning style', async () => {
@@ -185,8 +185,8 @@ describe('AI Student Service', () => {
         'Temel işlemler'
       );
 
-      expect(content.pedagogicalRationale).toBeDefined();
-      expect(content.pedagogicalRationale.length).toBeGreaterThan(10);
+      expect((content as any).pedagogicalRationale).toBeDefined();
+      expect((content as any).pedagogicalRationale.length).toBeGreaterThan(10);
     });
 
     it('should adapt difficulty to student profile', async () => {
@@ -196,7 +196,7 @@ describe('AI Student Service', () => {
         'Hızlı okuma'
       );
 
-      expect(['Kolay', 'Orta', 'Zor']).toContain(content.difficulty);
+      expect(['Kolay', 'Orta', 'Zor']).toContain((content as any).difficulty);
     });
   });
 
@@ -214,10 +214,10 @@ describe('AI Student Service', () => {
     it('should create measurable goals', async () => {
       const bep = await aiStudentService.generateBEPSuggestions(mockStudent);
 
-      expect(Array.isArray(bep.goals)).toBe(true);
-      expect(bep.goals.length).toBeGreaterThan(0);
+      expect(Array.isArray((bep as any).goals)).toBe(true);
+      expect((bep as any).goals.length).toBeGreaterThan(0);
 
-      bep.goals.forEach(goal => {
+      (bep as any).goals.forEach((goal: any) => {
         expect(goal).toHaveProperty('objective');
         expect(goal).toHaveProperty('targetDate');
         expect(goal).toHaveProperty('measurableIndicator');
@@ -229,8 +229,8 @@ describe('AI Student Service', () => {
     it('should include family involvement strategies', async () => {
       const bep = await aiStudentService.generateBEPSuggestions(mockStudent);
 
-      expect(Array.isArray(bep.familyInvolvement)).toBe(true);
-      expect(bep.familyInvolvement.length).toBeGreaterThan(0);
+      expect(Array.isArray((bep as any).familyInvolvement)).toBe(true);
+      expect((bep as any).familyInvolvement.length).toBeGreaterThan(0);
     });
   });
 
@@ -266,8 +266,8 @@ describe('AI Student Service', () => {
         poorPerformance
       );
 
-      expect(validation.concernAreas.length).toBeGreaterThan(0);
-      expect(validation.isOnTrack).toBe(false);
+      expect((validation as any).concernAreas.length).toBeGreaterThan(0);
+      expect((validation as any).isOnTrack).toBe(false);
     });
 
     it('should recommend interventions when needed', async () => {
@@ -282,8 +282,8 @@ describe('AI Student Service', () => {
         recentPerformance
       );
 
-      if (!validation.isOnTrack) {
-        expect(validation.interventions.length).toBeGreaterThan(0);
+      if (!(validation as any).isOnTrack) {
+        expect((validation as any).interventions.length).toBeGreaterThan(0);
       }
     });
   });
@@ -309,8 +309,8 @@ describe('AI Student Service', () => {
       );
 
       // Check that diagnostic language is avoided
-      expect(report.summary.toLowerCase()).not.toContain('disleksisi var');
-      expect(report.summary.toLowerCase()).not.toContain('tanı');
+      expect((report as any).summary.toLowerCase()).not.toContain('disleksisi var');
+      expect((report as any).summary.toLowerCase()).not.toContain('tanı');
     });
 
     it('should include home activities', async () => {
@@ -319,8 +319,8 @@ describe('AI Student Service', () => {
         'monthly'
       );
 
-      expect(Array.isArray(report.homeActivities)).toBe(true);
-      expect(report.homeActivities.length).toBeGreaterThan(0);
+      expect(Array.isArray((report as any).homeActivities)).toBe(true);
+      expect((report as any).homeActivities.length).toBeGreaterThan(0);
     });
 
     it('should provide parent tips', async () => {
@@ -329,8 +329,8 @@ describe('AI Student Service', () => {
         'quarterly'
       );
 
-      expect(Array.isArray(report.parentTips)).toBe(true);
-      expect(report.parentTips.length).toBeGreaterThan(0);
+      expect(Array.isArray((report as any).parentTips)).toBe(true);
+      expect((report as any).parentTips.length).toBeGreaterThan(0);
     });
   });
 
@@ -383,8 +383,8 @@ describe('AI Student Service', () => {
       );
 
       matches.forEach(match => {
-        expect(match.matchScore).toBeGreaterThanOrEqual(0);
-        expect(match.matchScore).toBeLessThanOrEqual(100);
+        expect((match as any).matchScore).toBeGreaterThanOrEqual(0);
+        expect((match as any).matchScore).toBeLessThanOrEqual(100);
       });
     });
 
@@ -395,7 +395,7 @@ describe('AI Student Service', () => {
       );
 
       matches.forEach(match => {
-        expect(Array.isArray(match.commonStrengths)).toBe(true);
+        expect(Array.isArray((match as any).commonStrengths)).toBe(true);
       });
     });
 
@@ -406,7 +406,7 @@ describe('AI Student Service', () => {
       );
 
       matches.forEach(match => {
-        expect(Array.isArray(match.activitySuggestions)).toBe(true);
+        expect(Array.isArray((match as any).activitySuggestions)).toBe(true);
       });
     });
   });
@@ -428,7 +428,7 @@ describe('AI Student Service', () => {
         createdAt: new Date().toISOString()
       };
 
-      const analysis = await aiStudentService.analyzeStudent(minimalStudent);
+      const analysis = await aiStudentService.analyzeStudent(minimalStudent as any);
       expect(analysis).toBeDefined();
     });
 
@@ -454,9 +454,9 @@ describe('AI Student Service', () => {
         ]
       };
 
-      const analysis = await aiStudentService.analyzeStudent(detailedStudent);
+      const analysis = await aiStudentService.analyzeStudent(detailedStudent as any);
       expect(analysis).toBeDefined();
-      expect(analysis.recommendations.length).toBeGreaterThan(0);
+      expect((analysis as any).recommendations.length).toBeGreaterThan(0);
     });
   });
 

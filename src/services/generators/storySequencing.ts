@@ -6,7 +6,7 @@ import { AppError } from '../../utils/AppError';
  * Olay Sıralama (Hikaye) Aktivite Üreticisi
  * Mantıksal ve zamansal sıralama becerilerini geliştirir.
  */
-export const generateStorySequencingFromAI = async (options: GeneratorOptions): Promise<any> => {
+export const generateStorySequencingFromAI = async (options: GeneratorOptions): Promise<Record<string, unknown>> => {
   const { difficulty = 'orta', ageGroup = '8-10', itemCount = 8 } = options;
 
   const prompt = `

@@ -14,7 +14,17 @@ export const IconButton = ({
   colorClass,
   isLoading,
   className = ""
-}: any) => (
+}: {
+  icon: string;
+  onClick?: () => void;
+  active?: boolean;
+  title?: string;
+  disabled?: boolean;
+  badge?: number;
+  colorClass?: string;
+  isLoading?: boolean;
+  className?: string;
+}) => (
   <button
     onClick={onClick}
     disabled={disabled || isLoading}
@@ -29,7 +39,7 @@ export const IconButton = ({
     ) : (
       <i className={`fa-solid ${icon} text-sm md:text-base`}></i>
     )}
-    {badge > 0 && !isLoading && (
+    {badge != null && badge > 0 && !isLoading && (
       <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold h-4 min-w-[16px] px-1 rounded-full flex items-center justify-center border-2 border-[var(--bg-paper)] shadow-sm">
         {badge}
       </span>
@@ -38,7 +48,7 @@ export const IconButton = ({
 );
 
 // MenuButton: Dropdown tetikleyici
-export const MenuButton = ({ icon, label, onClick, active, isOpen, className = "" }: any) => (
+export const MenuButton = ({ icon, label, onClick, active, isOpen, className = "" }: { icon: string; label: string; onClick?: () => void; active?: boolean; isOpen?: boolean; className?: string }) => (
   <button
     onClick={onClick}
     data-dropdown-trigger
@@ -58,7 +68,7 @@ export const MenuButton = ({ icon, label, onClick, active, isOpen, className = "
 );
 
 // NumberControl: Sayısal ayar kontrolü
-export const NumberControl = ({ label, value, onChange, min, max, step = 1, unit = "", icon }: any) => (
+export const NumberControl = ({ label, value, onChange, min, max, step = 1, unit = "", icon }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; unit?: string; icon?: string }) => (
   <div className="flex items-center justify-between py-1.5 px-1 group">
     <div className="flex items-center gap-2">
       {icon && <i className={`fa-solid ${icon} text-[10px] text-[var(--text-muted)] group-hover:text-[var(--accent-color)] transition-colors`}></i>}
@@ -90,7 +100,7 @@ export const NumberControl = ({ label, value, onChange, min, max, step = 1, unit
 );
 
 // Toggle: Switch kontrolü
-export const Toggle = ({ label, checked, onChange, icon }: any) => (
+export const Toggle = ({ label, checked, onChange, icon }: { label: string; checked: boolean; onChange: (v: boolean) => void; icon?: string }) => (
   <div
     className="flex items-center justify-between py-1.5 px-1 cursor-pointer group hover:bg-[var(--surface-glass)]/5 rounded-lg transition-all"
     onClick={() => onChange(!checked)}
@@ -112,7 +122,7 @@ export const Toggle = ({ label, checked, onChange, icon }: any) => (
 );
 
 // DropdownPanel: Modül paneli
-export const DropdownPanel = ({ title, icon, children, onClose, className = "" }: any) => {
+export const DropdownPanel = ({ title, icon, children, onClose, className = "" }: { title: string; icon?: string; children?: React.ReactNode; onClose: () => void; className?: string }) => {
   const ref = useRef<HTMLDivElement>(null);
   
   useEffect(() => {

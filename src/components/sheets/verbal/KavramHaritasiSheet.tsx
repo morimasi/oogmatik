@@ -195,7 +195,7 @@ export const KavramHaritasiSheet: React.FC<Props> = ({ data }) => {
         <span>{activity.settings?.concept || 'Kavram Haritası'}</span>
         <span>Ad: _________________ | Tarih: _________</span>
       </div>
-      <StandardSheetFooter data={activity} showAnswerKey={Boolean((activity as any)?.showAnswerKey)} />
+      <StandardSheetFooter data={activity} showAnswerKey={Boolean((activity as unknown as Record<string, unknown>)?.showAnswerKey)} />
     </div>
   );
 };

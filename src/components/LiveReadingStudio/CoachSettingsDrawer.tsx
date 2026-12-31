@@ -163,7 +163,7 @@ export const CoachSettingsDrawer: React.FC<CoachSettingsDrawerProps> = ({
                   ].map((t) => (
                     <button
                       key={t.id}
-                      onClick={() => onUpdateSettings({ phonologicalTolerance: t.id as any })}
+                      onClick={() => onUpdateSettings({ phonologicalTolerance: t.id as 'strict' | 'balanced' | 'lenient' })}
                       className={`p-2.5 rounded-xl border text-center transition-all ${
                         settings.phonologicalTolerance === t.id
                           ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-bold'
@@ -191,7 +191,7 @@ export const CoachSettingsDrawer: React.FC<CoachSettingsDrawerProps> = ({
                   ].map((s) => (
                     <button
                       key={s.id}
-                      onClick={() => onUpdateSettings({ scaffoldingLevel: s.id as any })}
+                      onClick={() => onUpdateSettings({ scaffoldingLevel: s.id as 'hece' | 'kelime' | 'cumle' })}
                       className={`p-2.5 rounded-xl border text-center transition-all ${
                         settings.scaffoldingLevel === s.id
                           ? 'bg-indigo-500/20 border-indigo-400 text-indigo-300 font-bold'
@@ -313,7 +313,7 @@ export const CoachSettingsDrawer: React.FC<CoachSettingsDrawerProps> = ({
                     ].map((f) => (
                       <button
                         key={f.id}
-                        onClick={() => onUpdateSettings({ celebrationFrequency: f.id as any })}
+                        onClick={() => onUpdateSettings({ celebrationFrequency: f.id as 'frequent' | 'normal' | 'minimal' })}
                         className={`p-2 rounded-xl border text-center text-xs transition-all ${
                           settings.celebrationFrequency === f.id
                             ? 'bg-rose-500/20 border-rose-400 text-rose-300 font-bold'

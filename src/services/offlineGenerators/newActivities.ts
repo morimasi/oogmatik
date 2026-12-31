@@ -85,7 +85,7 @@ export const generateOfflineFindLetterPair = async (options: GeneratorOptions): 
                 ultraCompact: true,
                 clinicalFocus: 'Visual Scanning & Interference Control'
             },
-        } as any);
+        } as unknown as FindLetterPairData);
     }
     return pages;
 };
@@ -108,7 +108,7 @@ export const generateOfflineFamilyRelations = async (options: GeneratorOptions):
             title: "Akrabalık İlişkileri Atölyesi",
             instruction: "Aşağıdaki tanımları doğru akrabalık isimleri ile eşleştirin ve anne/baba tarafı olarak gruplandırın.",
             pedagogicalNote: 'Akrabalık ilişkileri; sözcük dağarcığı ve aile yapısını anlamlandırma becerisini güçlendirir.',
-            pairs: selection.map(s => ({ definition: s.definition, label: s.label, side: s.side as any })),
+            pairs: selection.map(s => ({ definition: s.definition, label: s.label, side: s.side as 'mom' | 'dad' | 'both' | 'none' })),
             momRelatives,
             dadRelatives,
             difficulty: difficulty || 'Orta'

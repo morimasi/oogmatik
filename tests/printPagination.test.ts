@@ -92,7 +92,7 @@ describe('Çoklu Sayfa & Akıllı Izgara Sayfalama Motoru', () => {
     const input = [{ title: 'Harita Dedektifi', instructions }] as unknown as WorksheetData;
     const result: unknown = paginationService.process(input, ActivityType.MAP_INSTRUCTION);
     const pages: unknown[] = Array.isArray(result) ? result : [];
-    const itemCount = pages.reduce((total, page) => {
+    const itemCount = pages.reduce<number>((total, page) => {
       if (!page || typeof page !== 'object') return total;
       const pageInstructions = (page as Record<string, unknown>).instructions;
       return total + (Array.isArray(pageInstructions) ? pageInstructions.length : 0);

@@ -38,29 +38,31 @@ const schema = {
   return `[BLUEPRINT_V1.0]\n${result.blueprintPrompt}\n\n[ANALİZ]: ${result.analysis}`;
 };
 
-export const generateCreativeStudioActivity = async (enrichedPrompt: string, options: any, files?: MultimodalFile[]) => {
+export const generateCreativeStudioActivity = async (enrichedPrompt: string, options: unknown, files?: MultimodalFile[]) => {
+  const opts = options as Record<string, unknown>;
+  const tp = opts.targetProfile as Record<string, unknown> | undefined;
   // Profil bazlı ek prompt bölümü
-  const profileSection = options.targetProfile ? `
+  const profileSection = tp ? `
     [KLİNİK PROFİL — ÖÖG HEDEFLEME]
-    Güçlük Profili: ${options.targetProfile.disability === 'dyslexia' ? 'DİSLEKSİ' : options.targetProfile.disability === 'dyscalculia' ? 'DİSKALKULİ' : options.targetProfile.disability === 'adhd' ? 'DEHB' : 'KARMA'}
-    Yaş Grubu: ${options.targetProfile.ageGroup}
-    Hedef Beceriler: ${(options.targetProfile.targetSkills || []).join(', ')}
-    Çeldirici Matrisi: ${(options.targetProfile.distractorTypes || []).join(', ')}
+    Güçlük Profili: ${tp.disability === 'dyslexia' ? 'DİSLEKSİ' : tp.disability === 'dyscalculia' ? 'DİSKALKULİ' : tp.disability === 'adhd' ? 'DEHB' : 'KARMA'}
+    Yaş Grubu: ${tp.ageGroup}
+    Hedef Beceriler: ${((tp.targetSkills as string[]) || []).join(', ')}
+    Çeldirici Matrisi: ${((tp.distractorTypes as string[]) || []).join(', ')}
     
-    ${options.targetProfile.disability === 'dyslexia' ? `
+    ${tp.disability === 'dyslexia' ? `
     [DİSLEKSİ ÖZEL KONFİGÜRASYON]:
     - Harf çeldirici matrisi: b↔d, p↔q, m↔n, u↔n, 6↔9
     - Fonolojik farkındalık vurgusu: hece ayırma, ses birimi analizi
     - Tipografi: Lexend veya OpenDyslexic font ailesi, min 14pt
     - Satır aralığı: 1.8x, harf aralığı: 0.05em artırılmış
     ` : ''}
-    ${options.targetProfile.disability === 'dyscalculia' ? `
+    ${tp.disability === 'dyscalculia' ? `
     [DİSKALKULİ ÖZEL KONFİGÜRASYON]:
     - Sayı hissi vurgusu: basamak değeri, miktar karşılaştırma
     - Görsel destek: her matematik işlemi için manipülatif görseller
     - Sembol-anlam eşleştirme: +, -, ×, ÷ sembollerinin somut açıklamaları
     ` : ''}
-    ${options.targetProfile.disability === 'adhd' ? `
+    ${tp.disability === 'adhd' ? `
     [DEHB ÖZEL KONFİGÜRASYON]:
     - Kısa görev blokları: her görev max 3-5 adım
     - Görsel çapa noktaları: her bölüm başına dikkat çekici ikon
@@ -69,12 +71,12 @@ export const generateCreativeStudioActivity = async (enrichedPrompt: string, opt
     ` : ''}
     ` : '';
 
-  const formatSection = options.outputFormat && options.outputFormat !== 'bento_grid' ? `
-    [ÇIKTI FORMAT TALİMATI: ${options.outputFormat.toUpperCase()}]
-    ${options.outputFormat === 'classic_page' ? 'Geleneksel dikey akışlı çalışma kağıdı. Grid yerine dikey bloklar kullan.' : ''}
-    ${options.outputFormat === 'lined_notebook' ? 'Çizgili defter formatı. Her satırda yazma alanı bırak. Harf pratiğine uygun.' : ''}
-    ${options.outputFormat === 'flashcard' ? 'Kesip kullanılabilir kart formatı. Her kart bağımsız, çerçeveli ve eşit boyutlu.' : ''}
-    ${options.outputFormat === 'quiz_card' ? 'Soru-cevap formatı. Ön yüz soru, arka yüz cevap mantığında.' : ''}
+  const formatSection = opts.outputFormat && opts.outputFormat !== 'bento_grid' ? `
+    [ÇIKTI FORMAT TALİMATI: ${(opts.outputFormat as string).toUpperCase()}]
+    ${opts.outputFormat === 'classic_page' ? 'Geleneksel dikey akışlı çalışma kağıdı. Grid yerine dikey bloklar kullan.' : ''}
+    ${opts.outputFormat === 'lined_notebook' ? 'Çizgili defter formatı. Her satırda yazma alanı bırak. Harf pratiğine uygun.' : ''}
+    ${opts.outputFormat === 'flashcard' ? 'Kesip kullanılabilir kart formatı. Her kart bağımsız, çerçeveli ve eşit boyutlu.' : ''}
+    ${opts.outputFormat === 'quiz_card' ? 'Soru-cevap formatı. Ön yüz soru, arka yüz cevap mantığında.' : ''}
     ` : '';
 
   const prompt = `
@@ -90,13 +92,13 @@ export const generateCreativeStudioActivity = async (enrichedPrompt: string, opt
     ${enrichedPrompt}
     
     [ÜRETİM STANDARTLARI]:
-    1. İÇERİK YOĞUNLUĞU: Sayfayı sığ bırakma. Her blok, en az ${options.itemCount} adet alt öğe içermelidir. Grid blokları tam dolmalı, tablolar zengin veri barındırmalıdır.
-    2. KLİNİK YOĞUNLUK (%${options.clinicalIntensity}): Çeldirmelerin karmaşıklık düzeyini bu orana göre ayarla. Fonolojik ve görsel diskriminasyon hatalarını maksimize et.
-    3. BİLİŞSEL YÜK (%${options.visualLoad}): Sayfa düzenindeki görsel kalabalığı ve uyaran yoğunluğunu bu orana göre kurgula. Bento-grid bloklarını sayfa içine dengeli ama sıkıştırılmış şekilde yay.
+    1. İÇERİK YOĞUNLUĞU: Sayfayı sığ bırakma. Her blok, en az ${opts.itemCount} adet alt öğe içermelidir. Grid blokları tam dolmalı, tablolar zengin veri barındırmalıdır.
+    2. KLİNİK YOĞUNLUK (%${opts.clinicalIntensity}): Çeldirmelerin karmaşıklık düzeyini bu orana göre ayarla. Fonolojik ve görsel diskriminasyon hatalarını maksimize et.
+    3. BİLİŞSEL YÜK (%${opts.visualLoad}): Sayfa düzenindeki görsel kalabalığı ve uyaran yoğunluğunu bu orana göre kurgula. Bento-grid bloklarını sayfa içine dengeli ama sıkıştırılmış şekilde yay.
     
     [PARAMETRELER]:
-    - Zorluk Seviyesi: ${options.difficulty}
-    - Blok Başı Minimum Veri: ${options.itemCount}
+    - Zorluk Seviyesi: ${opts.difficulty}
+    - Blok Başı Minimum Veri: ${opts.itemCount}
     
     [TEKNİK BLOK REHBERİ VE ÖRNEK JSON İÇERİKLERİ YAKLAŞIMI]:
     Aşağıda her bir blok tipi için 'content' objesinin tam olarak nasıl dolması gerektiğine dair katı bir referans şablon mevcuttur. Çıktılarını buna göre şekillendir!

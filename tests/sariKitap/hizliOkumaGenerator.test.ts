@@ -21,7 +21,7 @@ describe('Hızlı Okuma AI generator', () => {
       },
     ];
 
-    vi.mocked(generateWithSchema).mockResolvedValueOnce(mockResponse);
+    vi.mocked(generateWithSchema).mockResolvedValueOnce(mockResponse as any);
 
     const options = {
       topics: ['Türk Tarihi'],
@@ -37,9 +37,9 @@ describe('Hızlı Okuma AI generator', () => {
       worksheetCount: 1,
     };
 
-    const result = await generateHizliOkumaFromAI(options);
+    const result = await generateHizliOkumaFromAI(options as any);
 
-    expect(result).toEqual(mockResponse);
+    expect(result).toEqual(mockResponse as any);
     expect(generateWithSchema).toHaveBeenCalledTimes(1);
     const [prompt] = vi.mocked(generateWithSchema).mock.calls[0];
     expect(prompt).toContain('"Türk Tarihi" temalı HIZLI OKUMA materyali üret');
@@ -57,7 +57,7 @@ describe('Hızlı Okuma AI generator', () => {
       },
     ];
 
-    vi.mocked(generateWithSchema).mockResolvedValueOnce(mockResponse);
+    vi.mocked(generateWithSchema).mockResolvedValueOnce(mockResponse as any);
 
     const options = {
       topic: 'Uzay & Astronomi',
@@ -73,7 +73,7 @@ describe('Hızlı Okuma AI generator', () => {
       worksheetCount: 1,
     };
 
-    await generateHizliOkumaFromAI(options);
+    await generateHizliOkumaFromAI(options as any);
 
     const [prompt] = vi.mocked(generateWithSchema).mock.calls[0];
     expect(prompt).toContain('"Uzay & Astronomi" temalı HIZLI OKUMA materyali üret');

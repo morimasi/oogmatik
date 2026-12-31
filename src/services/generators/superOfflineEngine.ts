@@ -134,7 +134,7 @@ function generateOkumaAnlamaOffline(settings: OfflineSettings, topic: string, di
   return md;
 }
 
-function generateDilBilgisiOffline(settings: OfflineSettings, topic: string, difficulty: string): string {
+function generateDilBilgisiOffline(settings: OfflineSettings, topic: string, _difficulty: string): string {
   const target = asString(settings.targetDistractors, 'b-d');
   const parts = target.split('-').filter((p) => p.trim().length > 0);
   const letters = [parts[0] ?? 'b', parts[1] ?? 'd'];

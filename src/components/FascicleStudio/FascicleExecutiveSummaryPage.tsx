@@ -15,9 +15,9 @@ interface FascicleExecutiveSummaryPageProps {
 }
 
 export const FascicleExecutiveSummaryPage: React.FC<FascicleExecutiveSummaryPageProps> = ({
-  items,
+  items: _items,
   metadata,
-  student,
+  student: _student,
   totalPages,
   executiveSummary,
   onGenerateSummary,

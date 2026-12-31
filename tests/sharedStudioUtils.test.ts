@@ -38,7 +38,7 @@ const assessment = (overrides: Partial<SavedAssessment>): SavedAssessment => ({
   age: 8,
   grade: '3. Sınıf',
   createdAt: '2026-03-01T10:00:00.000Z',
-  report: { overallSummary: '', scores: {}, chartData: [] } as SavedAssessment['report'],
+  report: { overallSummary: '', scores: {}, chartData: [] } as unknown as SavedAssessment['report'],
   sharedBy: 'owner-2',
   sharedByName: 'Uzman',
   sharedWith: 'me',
@@ -58,7 +58,7 @@ const items = buildSharedStudioItems(
     }),
   ],
   [assessment({})],
-  (type) => (type === 'MATCHING' ? 'Eşleştirme' : String(type))
+  (type) => (type === 'MATCHING' as any ? 'Eşleştirme' : String(type))
 );
 
 describe('sharedStudioUtils', () => {

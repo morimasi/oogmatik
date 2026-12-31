@@ -1,7 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { progressService } from '../src/services/progressService.js';
+import type { ActivityCompletion } from '../src/types/progress.js';
 import { permissionService } from '../src/middleware/permissionValidator.js';
-import { AppError, toAppError } from '../src/utils/AppError.js';
+import type { PermissionModule, PermissionAction } from '../src/types/rbac-advanced.js';
+import { validateActivityCompletionRequest } from '../src/utils/schemas.js';
+import { toAppError } from '../src/utils/AppError.js';
 import { logError } from '../src/utils/errorHandler.js';
 import { rbacService } from '../src/services/rbacService.js';
 import { RateLimiter, UserTier } from '../src/services/rateLimiter.js';
@@ -14,7 +17,7 @@ const rateLimiter = new RateLimiter();
  * GET  /api/progress?studentId=:id - snapshot getirir
  * POST /api/progress - yeni aktivite tamamlama kaydı ekler
  */
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse | void> {
   if (!corsMiddleware(req, res)) return;
   res.setHeader('Content-Type', 'application/json');
 
@@ -31,7 +34,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         return res.status(400).json({ error: { message: 'studentId gereklidir', code: 'BAD_REQUEST' } });
       }
 
-      const user = permissionService.authenticate(req);
+      permissionService.authenticate(req);
       // Not: Admin veya öğrencinin öğretmeni olması kontrolü eklenebilir. 
       // Şimdilik sadece login olması gerektiğini varsayıp, ileride RBAC ile sıkılaştıracağız.
       
@@ -40,11 +43,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     } else if (method === 'POST') {
       const user = permissionService.authenticate(req);
-      if (!rbacService.hasPermission(user.role as any, 'activity-studio' as any, 'update' as any)) {
+      if (!rbacService.hasPermission(user.role, 'activity-studio' as PermissionModule, 'update' as PermissionAction)) {
         return res.status(403).json({ error: { message: 'Bu işlem için yetkiniz yok', code: 'PERMISSION_DENIED' } });
       }
 
-      const completionData = req.body;
+      const validation = validateActivityCompletionRequest(req.body);
+      if (!validation.valid) {
+        return res.status(400).json({ error: { message: 'Geçersiz ilerleme verisi', code: 'BAD_REQUEST', details: validation.errors } });
+      }
+      const completionData = req.body as ActivityCompletion;
       await progressService.logActivityCompletion(completionData);
       
       return res.status(201).json({ success: true, message: 'İlerleme kaydedildi', timestamp: new Date().toISOString() });

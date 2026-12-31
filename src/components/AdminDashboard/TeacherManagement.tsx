@@ -141,7 +141,7 @@ const TeacherManagement: React.FC = () => {
                   </div>
                 </div>
                 <button
-                  onClick={() => setEditingTeacher(t.user as any)}
+                  onClick={() => setEditingTeacher(t.user as unknown as TeacherListItem)}
                   className="flex items-center gap-2 px-4 py-2.5 bg-white/20 hover:bg-white/30 text-white rounded-xl text-xs font-bold transition-all border border-white/20"
                 >
                   <Edit3 className="w-4 h-4" /> Profili Düzenle

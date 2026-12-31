@@ -179,7 +179,7 @@ export const cacheService = {
         };
         request.onerror = () => resolve(null);
       });
-    } catch (_e) {
+    } catch  {
       return null;
     }
   },

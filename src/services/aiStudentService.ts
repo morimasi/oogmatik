@@ -64,7 +64,7 @@ export const aiStudentService = {
             const studentDoc = await getDoc(doc(db, "students", studentId));
             if (!studentDoc.exists()) return null;
 
-            const baseData = { id: studentDoc.id, ...studentDoc.data() } as any;
+            const baseData = { id: studentDoc.id, ...studentDoc.data() } as unknown as AdvancedStudent;
             return createAdvancedStudent(baseData);
         } catch (error) {
             logError("getFullStudentProfile error:", error as Record<string, unknown>);
@@ -99,17 +99,17 @@ export const aiStudentService = {
     /**
      * Öğrenciyi 4 uzman ajan ile analiz eder.
      */
-    analyzeStudent: async (student: any): Promise<any> => {
+    analyzeStudent: async (student: AdvancedStudent): Promise<Record<string, unknown>> => {
         try {
             const agentInsights = await agentService.coordinateAgents(`Öğrenci analizi: ${student.name}`);
             const prompt = `Öğrenci kapsamlı analiz: ${student.name}`;
-            const result: any = await generateWithSchema(prompt, {});
+            const result = (await generateWithSchema(prompt, {})) as Record<string, unknown>;
 
             return {
                 strengths: result?.strengths || student.strengths || ['Görsel algı'],
-                challenges: result?.challenges || student.challenges || student.weaknesses || ['Odaklanma'],
+                challenges: result?.challenges || (student as unknown as Record<string, unknown>).challenges || student.weaknesses || ['Odaklanma'],
                 recommendations: result?.recommendations || ['Görsel kartlar kullanılmalı'],
-                learningStyle: (result?.learningStyle || student.learningStyle || 'görsel').toLowerCase(),
+                learningStyle: String(result?.learningStyle || student.learningStyle || 'görsel').toLowerCase(),
                 attentionSpan: result?.attentionSpan || 'medium',
                 motivationLevel: result?.motivationLevel || 'high',
                 progressTrend: result?.progressTrend || 'stable',
@@ -125,10 +125,10 @@ export const aiStudentService = {
     /**
      * Kişiselleştirilmiş içerik üretir.
      */
-    generatePersonalizedContent: async (student: any, subject: string, topic: string): Promise<any> => {
+    generatePersonalizedContent: async (student: AdvancedStudent, subject: string, topic: string): Promise<Record<string, unknown>> => {
         try {
             const prompt = `[GÖREV: Kişiselleştirilmiş İçerik Üretimi] Öğrenci: ${student.name}, Ders: ${subject}, Konu: ${topic}`;
-            const result: any = await generateWithSchema(prompt, {});
+            const result = (await generateWithSchema(prompt, {})) as Record<string, unknown>;
             return {
                 activityType: result?.activityType || `${subject} Etkinliği`,
                 difficulty: result?.difficulty || 'Orta',
@@ -147,10 +147,10 @@ export const aiStudentService = {
     /**
      * BEP önerileri oluşturur.
      */
-    generateBEPSuggestions: async (student: any): Promise<any> => {
+    generateBEPSuggestions: async (student: AdvancedStudent): Promise<Record<string, unknown>> => {
         try {
             const prompt = `BEP Önerileri: ${student.name}`;
-            const result: any = await generateWithSchema(prompt, {});
+            const result = (await generateWithSchema(prompt, {})) as Record<string, unknown>;
             return {
                 goals: result?.goals || [
                     {
@@ -175,10 +175,10 @@ export const aiStudentService = {
     /**
      * İlerleme durumunu doğrular.
      */
-    validateProgress: async (student: any, performance: any): Promise<any> => {
+    validateProgress: async (student: AdvancedStudent, performance: unknown): Promise<Record<string, unknown>> => {
         try {
             const prompt = `[GÖREV: Öğrenci İlerleme Değerlendirmesi] Öğrenci: ${student.name}, Performans: ${JSON.stringify(performance)}`;
-            const result: any = await generateWithSchema(prompt, {});
+            const result = (await generateWithSchema(prompt, {})) as Record<string, unknown>;
             return {
                 isOnTrack: result?.isOnTrack ?? true,
                 concernAreas: result?.concernAreas || [],
@@ -195,10 +195,10 @@ export const aiStudentService = {
     /**
      * Veli raporu üretir.
      */
-    generateParentReport: async (student: any, period: string): Promise<any> => {
+    generateParentReport: async (student: AdvancedStudent, period: string): Promise<Record<string, unknown>> => {
         try {
             const prompt = `Veli Raporu: ${student.name}, Dönem: ${period}`;
-            const result: any = await generateWithSchema(prompt, {});
+            const result = (await generateWithSchema(prompt, {})) as Record<string, unknown>;
             return {
                 summary: result?.summary || `${student.name} bu dönemde istikrarlı bir ilerleme göstermiştir.`,
                 achievements: result?.achievements || ['Yeni kelimeler öğrendi'],
@@ -215,17 +215,17 @@ export const aiStudentService = {
     /**
      * Akran eşleşmesi bulur.
      */
-    findPeerMatches: async (student: any, allStudents: any[]): Promise<any[]> => {
+    findPeerMatches: async (student: AdvancedStudent, allStudents: unknown[]): Promise<unknown[]> => {
         try {
             const prompt = `Akran Eşleşmesi: ${student.name}`;
-            const result: any = await generateWithSchema(prompt, {});
+            const result = (await generateWithSchema(prompt, {})) as Record<string, unknown>;
             if (result?.matches && Array.isArray(result.matches)) {
                 return result.matches;
             }
             return allStudents
-                .filter(s => s.id !== student.id)
-                .map(peer => ({
-                    peerName: peer.name,
+                .filter((s: unknown) => (s as Record<string, unknown>).id !== (student as unknown as Record<string, unknown>).id)
+                .map((peer: unknown) => ({
+                    peerName: (peer as Record<string, unknown>).name as string,
                     matchScore: 85,
                     commonStrengths: ['Görsel öğrenme'],
                     complementarySkills: ['Sosyal etkileşim'],
@@ -240,11 +240,11 @@ export const aiStudentService = {
     /**
      * SMART IEP Hedefleri üretir.
      */
-    generateIEPGoals: async (student: any): Promise<any[]> => {
+    generateIEPGoals: async (student: AdvancedStudent): Promise<unknown[]> => {
         try {
             const prompt = `[GÖREV: Bireyselleştirilmiş Eğitim Programı (BEP) Hedef Üretimi] Öğrenci: ${student.name}`;
-            const result: any = await generateWithSchema(prompt, {});
-            return result?.goals || [
+            const result = (await generateWithSchema(prompt, {})) as Record<string, unknown>;
+            return (result?.goals as unknown[]) || [
                 {
                     title: 'Akıcı Okuma',
                     description: 'Dakikada 70 kelime okuyabilme',

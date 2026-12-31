@@ -170,8 +170,8 @@ describe('sinavGenerator', () => {
   it('should include pedagogicalNote with min 100 chars', async () => {
     const sinav = await generateExam(validSettings);
 
-    expect(sinav.pedagogicalNote).toBeDefined();
-    expect(sinav.pedagogicalNote.length).toBeGreaterThanOrEqual(100);
+    expect((sinav as any).pedagogicalNote).toBeDefined();
+    expect((sinav as any).pedagogicalNote.length).toBeGreaterThanOrEqual(100);
   });
 
   it('should calculate total points correctly', async () => {

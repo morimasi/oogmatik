@@ -10,7 +10,7 @@ const RISK_COLOR_MAP: Record<string, { text: string; bg: string }> = {
 };
 
 export const AnalyticsPanel: React.FC = () => {
-  const { analytics, categoryChartData, riskDistributionData, monthlyTrendData, hasData } =
+  const { analytics, categoryChartData: _categoryChartData, riskDistributionData, monthlyTrendData, hasData } =
     useScreeningAnalytics();
 
   if (!hasData || !analytics) {

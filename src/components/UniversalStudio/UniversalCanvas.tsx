@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { LayoutItem } from '../../types';
+import { LayoutItem, ActivityType, SingleWorksheetData, StyleSettings, WorksheetBlock } from '../../types';
 import { useCreativeStore } from '../../store/useCreativeStore';
 import { useA4EditorStore } from '../../store/useA4EditorStore';
 import { SheetRenderer } from '../SheetRenderer';
@@ -250,7 +250,7 @@ const DraggableItem = ({ item, children, canvasWidth }: DraggableItemProps) => {
   );
 };
 
-export const UniversalCanvas = ({ settings }: { settings?: any }) => {
+export const UniversalCanvas = ({ settings }: { settings?: StyleSettings }) => {
   const { layout, designMode, clearSelection } = useCreativeStore();
   const { excalidrawElements, setExcalidrawElements } = useA4EditorStore();
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -310,7 +310,7 @@ export const UniversalCanvas = ({ settings }: { settings?: any }) => {
       backgroundColor: s.backgroundColor as string,
       borderColor: s.borderColor as string,
       borderWidth: `${s.borderWidth}px`,
-      borderStyle: (s.borderStyle || 'solid') as any,
+      borderStyle: (s.borderStyle || 'solid') as React.CSSProperties['borderStyle'],
       borderRadius: `${s.borderRadius}px`,
       boxShadow: s.boxShadow !== 'none' ? `var(--shadow-${s.boxShadow})` : 'none',
       opacity: s.opacity as number,
@@ -318,9 +318,9 @@ export const UniversalCanvas = ({ settings }: { settings?: any }) => {
       fontFamily: s.fontFamily as string,
       fontSize: `${s.fontSize}px`,
       lineHeight: String(s.lineHeight),
-      textAlign: s.textAlign as any,
+      textAlign: s.textAlign as React.CSSProperties['textAlign'],
       letterSpacing: `${s.letterSpacing}px`,
-      fontWeight: (s.fontWeight || 'normal') as any,
+      fontWeight: (s.fontWeight || 'normal') as React.CSSProperties['fontWeight'],
     };
 
     if (item.id === 'activity_component') {
@@ -335,8 +335,8 @@ export const UniversalCanvas = ({ settings }: { settings?: any }) => {
           className="w-full overflow-visible"
         >
           <SheetRenderer
-            activityType={item.specificData.activityType as any}
-            data={(item.specificData.data as any) || { title: '', instruction: '' }}
+            activityType={item.specificData.activityType as ActivityType}
+            data={(item.specificData.data as unknown as SingleWorksheetData) || ({ title: '', instruction: '' } as unknown as SingleWorksheetData)}
             settings={settings}
             hideWrapper={true}
           />
@@ -348,7 +348,7 @@ export const UniversalCanvas = ({ settings }: { settings?: any }) => {
       return (
         <div style={boxStyle} className="h-full flex flex-col justify-center">
           <h2 className="text-xl font-bold uppercase border-b-2 border-zinc-200 pb-1">
-            {item.specificData.title as any}
+            {item.specificData.title as string}
           </h2>
         </div>
       );
@@ -358,9 +358,9 @@ export const UniversalCanvas = ({ settings }: { settings?: any }) => {
       <div style={boxStyle} className="h-full w-full">
         <BlockRenderer
           block={{
-            type: item.id as any,
-            content: item.specificData.content as any,
-            style: {} as any,
+            type: item.id as WorksheetBlock['type'],
+            content: item.specificData.content,
+            style: {},
           }}
         />
       </div>
@@ -403,7 +403,7 @@ export const UniversalCanvas = ({ settings }: { settings?: any }) => {
 
       {Array.from({
         length: Math.max(1, ...layout.map((l: LayoutItem) => (l.pageIndex || 0) + 1)),
-      }).map((_: any, pageIndex: number) => {
+      }).map((_, pageIndex: number) => {
         const pageItems = layout.filter(
           (l: LayoutItem) => l.isVisible && (l.pageIndex || 0) === pageIndex
         );

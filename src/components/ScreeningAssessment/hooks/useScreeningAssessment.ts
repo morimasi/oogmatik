@@ -9,7 +9,7 @@ import type { ScreeningResult } from '../../../types/screening';
 import type { ClinicalObservation } from '../../../types';
 import type { SharePermission } from '../../../services/profileShareService';
 
-interface UseScreeningAssessmentOptions {
+interface _UseScreeningAssessmentOptions {
 }
 
 const mapScreeningToSavedAssessment = (screening: ScreeningResult, authUserId: string) => {
@@ -221,7 +221,7 @@ export function useScreeningAssessment() {
           )
         );
         toast.success('Tarama raporu başarıyla paylaşıldı.');
-      } catch (error) {
+      } catch  {
         toast.error('Tarama paylaşımı sırasında hata oluştu.');
       }
     },
@@ -242,7 +242,7 @@ export function useScreeningAssessment() {
       });
 
       toast.success('Tarama raporu PDF olarak indirildi.');
-    } catch (error) {
+    } catch  {
       toast.error('PDF üretilirken bir hata oluştu.');
     }
   }, [toast, store]);
@@ -257,7 +257,7 @@ export function useScreeningAssessment() {
       await new Promise((resolve) => setTimeout(resolve, 200));
 
       await printService.print('#printable-report', 'A4');
-    } catch (error) {
+    } catch  {
       window.print();
     }
   }, [toast, store]);
@@ -287,7 +287,7 @@ export function useScreeningAssessment() {
     }
   };
 
-  const handleGeneratePlan = useCallback((studentName: string, age: number, weaknesses: string[], diagnosisContext?: string) => {
+  const handleGeneratePlan = useCallback((_studentName: string, _age: number, _weaknesses: string[], _diagnosisContext?: string) => {
     toast.info('Eğitim planı oluşturuluyor...');
   }, [toast]);
 

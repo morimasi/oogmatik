@@ -76,7 +76,7 @@ export const MatrixMemoryTest: React.FC<MatrixMemoryTestProps> = ({ onComplete, 
         }
         const cleanup = generateLevel(level, lives);
         return cleanup;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, [level, lives]);
 
     const handleCellClick = (index: number) => {

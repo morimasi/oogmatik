@@ -106,7 +106,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     if (isOpen && previewReady) {
       void renderPreview();
     }
-  }, [paperSize]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [paperSize]);  
 
   const handlePageChange = useCallback(
     (direction: 'prev' | 'next') => {

@@ -64,7 +64,7 @@ export async function generateOfflinePremiumAnagram(
 export async function generateOfflinePremiumCrossword(
   options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
-  const { difficulty = 'Orta', topic = 'Rastgele' } = options;
+  const { _difficulty = 'Orta', topic = 'Rastgele' } = options;
 
   // Basit çapraz bulmaca veri seti
   const crosswordSets: Record<string, { word: string; clue: string; dir: 'yatay' | 'dikey'; row: number; col: number }[]> = {
@@ -131,7 +131,7 @@ export async function generateOfflinePremiumCrossword(
 // FARKLIYI BUL (ODD_ONE_OUT)
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumOddOneOut(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
   const groups = [
     { items: ['Elma', 'Armut', 'Çilek', 'Kalem'], odd: 'Kalem', reason: 'Meyve değil' },
@@ -173,7 +173,7 @@ export async function generateOfflinePremiumOddOneOut(
 // KAVRAM EŞLEŞTİRME (CONCEPT_MATCH)
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumConceptMatch(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
   const pairs = shuffle([
     { concept: 'Güneş', definition: 'Dünyamızı ısıtan yıldız' },
@@ -218,7 +218,7 @@ export async function generateOfflinePremiumConceptMatch(
 // MANTIK IZGARASI (LOGIC_GRID_PUZZLE)
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumLogicGridPuzzle(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
   const puzzles = [
     {
@@ -268,11 +268,11 @@ export async function generateOfflinePremiumLogicGridPuzzle(
 // NOKTALAMA LABİRENTİ (PUNCTUATION_MAZE)
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumPunctuationMaze(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
   const textWithout = 'Bugün hava çok güzel Ali parkta top oynuyor Elif ise kitap okuyor Annem bize limonata yaptı ne kadar lezzetli Akşama doğru eve döneceğiz Yarın okul var erken yatmalıyız';
   
-  const correctedText = 'Bugün hava çok güzel. Ali parkta top oynuyor. Elif ise kitap okuyor. Annem bize limonata yaptı. Ne kadar lezzetli! Akşama doğru eve döneceğiz. Yarın okul var, erken yatmalıyız.';
+  const _correctedText = 'Bugün hava çok güzel. Ali parkta top oynuyor. Elif ise kitap okuyor. Annem bize limonata yaptı. Ne kadar lezzetli! Akşama doğru eve döneceğiz. Yarın okul var, erken yatmalıyız.';
 
   const wrongPunctuation = [
     { text: 'Ali eve geldi, ve Ödevini yaptı.', error: 'Gereksiz virgül', correct: 'Ali eve geldi ve ödevini yaptı.' },
@@ -301,7 +301,7 @@ export async function generateOfflinePremiumPunctuationMaze(
 // UZAMSAL IZGARA (SPATIAL_GRID)
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumSpatialGrid(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
   const gridSize = 6;
   const columns = 'ABCDEF'.split('');
@@ -408,7 +408,7 @@ export async function generateOfflinePremiumDotPainting(
 // ŞEKİL SUDOKU (SHAPE_SUDOKU)
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumShapeSudoku(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
   const shapes4 = ['▲', '■', '●', '◆'];
   // Geçerli 4x4 sudoku çözümleri
@@ -460,7 +460,7 @@ export async function generateOfflinePremiumShapeSudoku(
 // TEMATİK FARKLIYI BUL (THEMATIC_ODD_ONE_OUT)
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumThematicOddOneOut(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
   const groups = [
     { items: ['Mars', 'Venüs', 'Jüpiter', 'Ay', 'Satürn'], odd: 'Ay', theme: 'Gezegenler' },
@@ -497,7 +497,7 @@ export async function generateOfflinePremiumThematicOddOneOut(
 // DİKKAT GELİŞTİRME (ATTENTION_DEVELOPMENT)
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumAttentionDevelopment(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
   // Bölüm 1: Ardışık dikkat — 3'ün katlarını işaretle
   const numberSequence = Array.from({ length: 60 }, () => getRandomInt(1, 30));
@@ -551,8 +551,8 @@ export async function generateOfflinePremiumAttentionFocus(
   );
 
   // Hedefleri say
-  const targetStar = matrix.flat().filter(c => c === '★').length;
-  const targetEven = matrix.flat().filter(c => ['2'].includes(c)).length;
+  const _targetStar = matrix.flat().filter(c => c === '★').length;
+  const _targetEven = matrix.flat().filter(c => ['2'].includes(c)).length;
 
   const builder = new WorksheetBuilder(ActivityType.ATTENTION_FOCUS, 'Dikkat ve Odaklanma')
     .addPremiumHeader()

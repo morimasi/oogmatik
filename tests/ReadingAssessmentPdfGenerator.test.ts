@@ -40,13 +40,13 @@ vi.mock('jspdf', () => {
 
 describe('ReadingAssessmentPdfGenerator', () => {
   it('renders comprehension results and AI story evaluation', () => {
-    const passage: ReadingPassage = {
+    const passage: any = {
       title: 'Test Passage',
       targetSkill: 'Reading',
       content: 'Some content',
       id: 'p1',
     };
-    const metrics: ReadingSessionMetrics = {
+    const metrics: any = {
       durationSeconds: 60,
       totalWordsTarget: 100,
       totalWordsRead: 95,
@@ -90,7 +90,7 @@ describe('ReadingAssessmentPdfGenerator', () => {
         strengths: ['Good reading'],
         recommendations: ['Practice more'],
       },
-    });
+    } as any);
 
     expect(true).toBe(true);
   });

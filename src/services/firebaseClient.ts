@@ -73,7 +73,7 @@ if (typeof window !== 'undefined') {
 }
 
 const isDev = (typeof process !== 'undefined' && process.env.NODE_ENV === 'development') ||
-  (typeof import.meta !== 'undefined' && (import.meta as any).env && (import.meta as any).env.MODE === 'development');
+  (typeof import.meta !== 'undefined' && (import.meta as unknown as { env?: { MODE?: string } }).env && (import.meta as unknown as { env?: { MODE?: string } }).env?.MODE === 'development');
 
 // Development mode domain check
 if (isDev) {

@@ -13,7 +13,7 @@ interface ProblemSettingsPanelProps {
 }
 
 export const ProblemSettingsPanel: React.FC<ProblemSettingsPanelProps> = ({
-    problemConfig, setProblemConfig, toggleProblemOp, toggleProblemType, isGenerating, onGenerate,
+    problemConfig, setProblemConfig, toggleProblemOp, toggleProblemType: _toggleProblemType, isGenerating: _isGenerating, onGenerate: _onGenerate,
 }) => (
     <div className="p-5 space-y-6 animate-in slide-in-from-left-4">
 
@@ -104,7 +104,7 @@ export const ProblemSettingsPanel: React.FC<ProblemSettingsPanelProps> = ({
                 <div className="grid grid-cols-2 gap-3">
                     <div>
                         <label className="text-[9px] font-bold text-white/70 uppercase mb-1.5 block">Karmaşıklık</label>
-                        <select value={problemConfig.complexity} onChange={e => setProblemConfig({ ...problemConfig, complexity: e.target.value as any })} className="w-full p-2.5 bg-black/40 border border-white/10 rounded-lg text-xs text-white outline-none font-bold">
+                        <select value={problemConfig.complexity} onChange={e => setProblemConfig({ ...problemConfig, complexity: e.target.value as never })} className="w-full p-2.5 bg-black/40 border border-white/10 rounded-lg text-xs text-white outline-none font-bold">
                             <option value="1-step">Tek İşlem</option>
                             <option value="2-step">İki Aşamalı</option>
                             <option value="multi-step">Çok Adımlı</option>
@@ -112,7 +112,7 @@ export const ProblemSettingsPanel: React.FC<ProblemSettingsPanelProps> = ({
                     </div>
                     <div>
                         <label className="text-[9px] font-bold text-white/70 uppercase mb-1.5 block">Kurgu Tarzı</label>
-                        <select value={problemConfig.problemStyle} onChange={e => setProblemConfig({ ...problemConfig, problemStyle: e.target.value as any })} className="w-full p-2.5 bg-black/40 border border-white/10 rounded-lg text-xs text-white outline-none font-bold">
+                        <select value={problemConfig.problemStyle} onChange={e => setProblemConfig({ ...problemConfig, problemStyle: e.target.value as never })} className="w-full p-2.5 bg-black/40 border border-white/10 rounded-lg text-xs text-white outline-none font-bold">
                             <option value="simple">Kısa & Net</option>
                             <option value="story">Hikayeli</option>
                             <option value="logic">Mantık</option>

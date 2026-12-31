@@ -13,30 +13,27 @@
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { SavedWorksheet } from '../src/types/core.js';
+import type { SingleWorksheetData } from '../src/types/core.js';
+import type { StyleSettings } from '../src/types/common.js';
+import type { StudentProfile } from '../src/types/student.js';
 import { worksheetService } from '../src/services/worksheetService.js';
 import { permissionService } from '../src/middleware/permissionValidator.js';
 import { validateSaveWorksheetRequest } from '../src/utils/schemas.js';
-import { AppError, toAppError } from '../src/utils/AppError.js';
+import { toAppError } from '../src/utils/AppError.js';
 import { logError } from '../src/utils/errorHandler.js';
 import { rbacService } from '../src/services/rbacService.js';
 import { RateLimiter, UserTier } from '../src/services/rateLimiter.js';
 import { RateLimitError } from '../src/utils/AppError.js';
 import { corsMiddleware } from '../src/utils/cors.js';
 
-type ResponseBody = {
-  success?: boolean;
-  error?: { message: string; code: string };
-  data?: unknown;
-  message?: string;
-  timestamp?: string;
-};
 
 const rateLimiter = new RateLimiter();
 
 /**
  * Main API handler - routes requests to appropriate handler
  */
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse | void> {
   // CORS Security
   if (!corsMiddleware(req, res)) {
     return;
@@ -93,13 +90,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
  * POST /api/worksheets - Create worksheet
  * Permission: create:worksheet
  */
-const createWorksheet = async (req: VercelRequest, res: VercelResponse): Promise<void> => {
+const createWorksheet = async (req: VercelRequest, res: VercelResponse): Promise<VercelResponse | void> => {
   try {
     // 1. Authenticate
     let user;
     try {
       user = permissionService.authenticate(req);
-    } catch (error) {
+    } catch {
       return res.status(401).json({
         error: { message: 'Kimlik doğrulama gereklidir', code: 'AUTH_ERROR' },
       });
@@ -113,8 +110,15 @@ const createWorksheet = async (req: VercelRequest, res: VercelResponse): Promise
     }
 
     // 3. Validate input
-    const { name, activityType, data, icon, category, styleSettings, studentProfile, studentId } =
-      req.body;
+    const body = req.body as Record<string, unknown>;
+    const name = body.name as string;
+    const activityType = body.activityType as string as import('../src/types/activity.js').ActivityType;
+    const data = body.data;
+    const icon = (body.icon as string) || '';
+    const category = (body.category as { id: string; title: string }) || { id: '', title: '' };
+    const styleSettings = body.styleSettings as StyleSettings | undefined;
+    const studentProfile = body.studentProfile as StudentProfile | undefined;
+    const studentId = body.studentId as string | undefined;
 
     try {
       validateSaveWorksheetRequest({
@@ -139,7 +143,7 @@ const createWorksheet = async (req: VercelRequest, res: VercelResponse): Promise
       user.userId,
       name,
       activityType,
-      data,
+      data as SingleWorksheetData[],
       icon,
       category,
       styleSettings,
@@ -173,13 +177,13 @@ const createWorksheet = async (req: VercelRequest, res: VercelResponse): Promise
  * GET /api/worksheets - Get user's worksheets
  * Permission: read:worksheet
  */
-const getUserWorksheets = async (req: VercelRequest, res: VercelResponse): Promise<void> => {
+const getUserWorksheets = async (req: VercelRequest, res: VercelResponse): Promise<VercelResponse | void> => {
   try {
     // 1. Authenticate
     let user;
     try {
       user = permissionService.authenticate(req);
-    } catch (error) {
+    } catch {
       return res.status(401).json({
         error: { message: 'Kimlik doğrulama gereklidir', code: 'AUTH_ERROR' },
       });
@@ -236,13 +240,13 @@ const getUserWorksheets = async (req: VercelRequest, res: VercelResponse): Promi
  * GET /api/worksheets/:id - Get single worksheet
  * Permission: read:worksheet
  */
-const getWorksheet = async (req: VercelRequest, res: VercelResponse): Promise<void> => {
+const getWorksheet = async (req: VercelRequest, res: VercelResponse): Promise<VercelResponse | void> => {
   try {
     // 1. Authenticate
     let user;
     try {
       user = permissionService.authenticate(req);
-    } catch (error) {
+    } catch {
       return res.status(401).json({
         error: { message: 'Kimlik doğrulama gereklidir', code: 'AUTH_ERROR' },
       });
@@ -286,13 +290,13 @@ const getWorksheet = async (req: VercelRequest, res: VercelResponse): Promise<vo
  * Permission: update:worksheet
  * Owner check: Must be worksheet owner
  */
-const updateWorksheet = async (req: VercelRequest, res: VercelResponse): Promise<void> => {
+const updateWorksheet = async (req: VercelRequest, res: VercelResponse): Promise<VercelResponse | void> => {
   try {
     // 1. Authenticate
     let user;
     try {
       user = permissionService.authenticate(req);
-    } catch (error) {
+    } catch {
       return res.status(401).json({
         error: { message: 'Kimlik doğrulama gereklidir', code: 'AUTH_ERROR' },
       });
@@ -307,7 +311,7 @@ const updateWorksheet = async (req: VercelRequest, res: VercelResponse): Promise
 
     // 3. Update worksheet
     const worksheetId = req.query.id as string;
-    const updateData = req.body;
+    const updateData = req.body as Partial<SavedWorksheet>;
 
     const updated = await worksheetService.updateWorksheet(worksheetId, user.userId, updateData);
 
@@ -338,13 +342,13 @@ const updateWorksheet = async (req: VercelRequest, res: VercelResponse): Promise
  * Permission: delete:worksheet
  * Owner check: Must be worksheet owner
  */
-const deleteWorksheet = async (req: VercelRequest, res: VercelResponse): Promise<void> => {
+const deleteWorksheet = async (req: VercelRequest, res: VercelResponse): Promise<VercelResponse | void> => {
   try {
     // 1. Authenticate
     let user;
     try {
       user = permissionService.authenticate(req);
-    } catch (error) {
+    } catch {
       return res.status(401).json({
         error: { message: 'Kimlik doğrulama gereklidir', code: 'AUTH_ERROR' },
       });
@@ -388,13 +392,13 @@ const deleteWorksheet = async (req: VercelRequest, res: VercelResponse): Promise
  * Permission: share:worksheet
  * Owner check: Must be worksheet owner
  */
-const shareWorksheet = async (req: VercelRequest, res: VercelResponse): Promise<void> => {
+const shareWorksheet = async (req: VercelRequest, res: VercelResponse): Promise<VercelResponse | void> => {
   try {
     // 1. Authenticate
     let user;
     try {
       user = permissionService.authenticate(req);
-    } catch (error) {
+    } catch {
       return res.status(401).json({
         error: { message: 'Kimlik doğrulama gereklidir', code: 'AUTH_ERROR' },
       });
@@ -409,7 +413,7 @@ const shareWorksheet = async (req: VercelRequest, res: VercelResponse): Promise<
 
     // 3. Share worksheet
     const worksheetId = req.query.id as string;
-    const { recipientId, ownerName } = req.body;
+    const { recipientId, ownerName } = req.body as { recipientId: string; ownerName: string };
 
     await worksheetService.shareWorksheet(worksheetId, user.userId, ownerName, recipientId);
 
@@ -439,13 +443,13 @@ const shareWorksheet = async (req: VercelRequest, res: VercelResponse): Promise<
  * GET /api/worksheets/shared/with-me - Get worksheets shared with user
  * Permission: read:worksheet
  */
-const getSharedWithMe = async (req: VercelRequest, res: VercelResponse): Promise<void> => {
+const getSharedWithMe = async (req: VercelRequest, res: VercelResponse): Promise<VercelResponse | void> => {
   try {
     // 1. Authenticate
     let user;
     try {
       user = permissionService.authenticate(req);
-    } catch (error) {
+    } catch {
       return res.status(401).json({
         error: { message: 'Kimlik doğrulama gereklidir', code: 'AUTH_ERROR' },
       });

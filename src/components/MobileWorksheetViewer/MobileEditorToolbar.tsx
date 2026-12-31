@@ -1,1 +1,1 @@
-export const MobileEditorToolbar = (props: any) => null;
+export const MobileEditorToolbar = (_props: Record<string, unknown>) => null;

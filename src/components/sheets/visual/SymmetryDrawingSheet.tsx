@@ -28,8 +28,8 @@ export const SymmetryDrawingSheet = ({ data }: { data: SymmetryDrawingData }) =>
     const showCoords = settings?.showCoordinates;
     const offset = showCoords ? 20 : 10;
 
-    const renderSVG = (lines: SymmetryDrawingData['drawings'][0]['lines'], dots: SymmetryDrawingData['drawings'][0]['dots'], title: string, clinicalMeta?: any) => {
-        const sanitizedId = `sym-${title.replace(/\s+/g, '-')}-${dots ? dots.length : 0}-${lines ? lines.length : 0}`;
+    const renderSVG = (lines: SymmetryDrawingData['drawings'][0]['lines'], dots: SymmetryDrawingData['drawings'][0]['dots'], title: string, clinicalMeta?: Record<string, unknown>) => {
+        const _sanitizedId = `sym-${title.replace(/\s+/g, '-')}-${dots ? dots.length : 0}-${lines ? lines.length : 0}`;
 
         return (
             <div className="flex flex-col items-center group shrink-0 break-inside-avoid">
@@ -105,7 +105,7 @@ export const SymmetryDrawingSheet = ({ data }: { data: SymmetryDrawingData }) =>
                 {settings?.showClinicalNotes && clinicalMeta && (
                     <div className="mt-2 w-full max-w-[140px] px-2 py-1 bg-zinc-50 rounded-lg border border-zinc-100 flex justify-between items-center opacity-60">
                         <span className="text-[6px] font-black uppercase text-zinc-400">Node complexity</span>
-                        <span className="text-[7px] font-black text-rose-500">{clinicalMeta.complexity} pts</span>
+                        <span className="text-[7px] font-black text-rose-500">{clinicalMeta.complexity as number} pts</span>
                     </div>
                 )}
             </div>
@@ -150,7 +150,7 @@ export const SymmetryDrawingSheet = ({ data }: { data: SymmetryDrawingData }) =>
                     <i className="fa-solid fa-fingerprint text-zinc-700 text-lg"></i>
                 </div>
             </div>
-        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
 </div>
     );
 };

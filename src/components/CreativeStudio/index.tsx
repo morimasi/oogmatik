@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useStudentStore } from '../../store/useStudentStore';
 import { refinePromptWithAI, generateCreativeStudioActivity, analyzeReferenceFiles } from '../../services/generators/creativeStudio';
-import { TargetProfile, OutputFormat } from '../../types/creativeStudio';
+import { TargetProfile, OutputFormat, LearningDisabilityProfile, TargetSkill } from '../../types/creativeStudio';
 import { PEDAGOGICAL_LIBRARY, ActivityLibraryItem } from '../../services/generators/promptLibrary';
 import { MultimodalFile } from '../../services/geminiClient';
 import { EditorPane } from './EditorPane';
@@ -14,7 +14,7 @@ import { AISnippet, PROFESSIONAL_SNIPPETS } from '../../services/generators/snip
 import { ActivityPublisher } from './components/ActivityPublisher';
 
 interface CreativeStudioProps {
-    onResult: (data: any) => void;
+    onResult: (data: Record<string, unknown> | Record<string, unknown>[]) => void;
     onCancel: () => void;
 }
 
@@ -59,7 +59,7 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({ onResult, onCanc
     const [localLibrary, setLocalLibrary] = useState<ActivityLibraryItem[]>([]);
     const [customSnippets, setCustomSnippets] = useState<AISnippet[]>([]);
     const [showSnippetModal, setShowSnippetModal] = useState(false);
-    const [lastResult, setLastResult] = useState<any>(null);
+    const [lastResult, setLastResult] = useState<Record<string, unknown> | null>(null);
     const [showPublishModal, setShowPublishModal] = useState(false);
 
     const [hoveredItem, setHoveredItem] = useState<ActivityLibraryItem | null>(null);
@@ -80,9 +80,9 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({ onResult, onCanc
     useEffect(() => {
         if (activeStudent) {
             setTargetProfile({
-                disability: (activeStudent.diagnosis?.[0] as any) || 'dyslexia',
+                disability: ((activeStudent.diagnosis?.[0] as string) || 'dyslexia') as LearningDisabilityProfile,
                 ageGroup: activeStudent.age <= 7 ? '5-7' : activeStudent.age <= 10 ? '8-10' : activeStudent.age <= 13 ? '11-13' : '14+',
-                targetSkills: (activeStudent.weaknesses?.slice(0, 3) as any) || ['phonological_awareness'],
+                targetSkills: ((activeStudent.weaknesses?.slice(0, 3) as string[]) || ['phonological_awareness']) as TargetSkill[],
                 distractorTypes: activeStudent.diagnosis?.includes('Dyslexia') ? ['visual_reversal'] : []
             });
             setDifficulty(activeStudent.grade?.includes('1') || activeStudent.grade?.includes('2') ? 'Kolay' : activeStudent.grade?.includes('5') ? 'Zor' : 'Orta');
@@ -91,7 +91,7 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({ onResult, onCanc
     }, [activeStudent]);
 
     useEffect(() => {
-        let interval: any;
+        let interval: ReturnType<typeof setInterval>;
         if (isProcessing) {
             interval = setInterval(() => setStatusIndex(prev => (prev + 1) % THINKING_MESSAGES.length), 3500);
         }
@@ -114,7 +114,7 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({ onResult, onCanc
             const analysisResult = await analyzeReferenceFiles(combined, prompt);
             setPrompt(prev => prev.trim() ? `${prev}\n\n---\n\n${analysisResult}` : analysisResult);
             setStatus("Analiz başarılı.");
-        } catch (_e) {
+        } catch  {
             setStatus("Hata oluştu.");
         } finally {
             setIsAnalyzingFile(false);
@@ -127,7 +127,7 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({ onResult, onCanc
             const refined = await refinePromptWithAI(prompt, mode);
             setPrompt(refined);
             setStatus('');
-        } catch (_e) {
+        } catch  {
             setStatus('Prompt iyileştirme başarısız oldu. Lütfen tekrar deneyin veya farklı bir mod seçin.');
         } finally { setIsProcessing(false); }
     };
@@ -147,8 +147,8 @@ export const CreativeStudio: React.FC<CreativeStudioProps> = ({ onResult, onCanc
                 visualLoad
             }, attachedFiles);
             setLastResult(result);
-            onResult(Array.isArray(result) ? result : [result]);
-        } catch (_e) {
+            onResult(Array.isArray(result) ? result : [result] as Record<string, unknown>[]);
+        } catch  {
             setStatus("Üretim durduruldu.");
         } finally {
             setIsProcessing(false);

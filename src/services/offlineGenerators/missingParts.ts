@@ -4,7 +4,7 @@ import { shuffle } from './helpers';
 
 export const generateOfflineMissingParts = async (
   options: GeneratorOptions
-): Promise<any[]> => {
+): Promise<unknown[]> => {
   const { difficulty = 'Orta' } = options;
   const opts = options as Record<string, unknown>;
   const mode = (opts.blankType as string) || 'word'; // word, syllable, character

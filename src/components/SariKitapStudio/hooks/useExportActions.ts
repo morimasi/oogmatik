@@ -39,7 +39,7 @@ export function useExportActions() {
       const origWrite = document.write.bind(document);
       document.write = (() => {}) as typeof document.write;
       try {
-        const canvas = await (html2canvas as any)(element, {
+        const canvas = await (html2canvas as (el: HTMLElement, opts: Record<string, unknown>) => Promise<HTMLCanvasElement>)(element, {
           scale: 2,
           useCORS: true,
           logging: false,

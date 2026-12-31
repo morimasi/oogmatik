@@ -19,7 +19,7 @@ const vocabSchema = z.object({
 });
 
 type Props = {
-    item: any; // LayoutItem (unknown tip güvenliği için)
+    item: { id: string; instanceId: string; label?: string; specificData?: Record<string, unknown> }; // LayoutItem (unknown tip güvenliği için)
     open: boolean;
     onClose: () => void;
 };
@@ -29,7 +29,7 @@ export const ContentEditor: React.FC<Props> = ({ item, open, onClose }) => {
     const [error, setError] = useState<string>('');
 
     // Başlangıç verisi
-    const initialData = item.specificData || {};
+    const initialData = (item.specificData || {}) as { text?: string; words?: unknown[] };
 
     const editor = useEditor({
         extensions: [StarterKit, Link, Image],
@@ -51,8 +51,8 @@ export const ContentEditor: React.FC<Props> = ({ item, open, onClose }) => {
                 window.dispatchEvent(new Event('reading_studio_saved'));
                 setError('');
             } catch (e) {
-                logError(e as any);
-                setError((e as any).message);
+                logError(e as Error);
+                setError((e as Error).message);
             }
         },
     });

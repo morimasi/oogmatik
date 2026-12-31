@@ -33,7 +33,7 @@ export const ChaoticNumberSearchSheet = ({ data }: { data: ChaoticNumberSearchDa
                 </div>
             </div>
             <div className="absolute inset-0 top-16 p-8 print:p-2 print:p-3">
-                {(data.numbers || []).map((num: any, i: number) => (
+                {(data.numbers || []).map((num, i: number) => (
                     <EditableElement key={i} className="absolute flex items-center justify-center font-black select-none leading-none hover:text-indigo-600 transition-colors"
                         style={{ left: `${num.x}%`, top: `${num.y}%`, transform: `rotate(${num.rotation}deg) scale(${num.size})`, color: 'black', fontSize: '1.4rem', zIndex: (i * 7) % 20 }}>
                         {num.value}
@@ -107,13 +107,13 @@ export const AttentionDevelopmentSheet = ({ data }: { data: AttentionDevelopment
     <div className="space-y-8 font-lexend p-2">
         <PedagogicalHeader title={data.title} instruction={data.instruction} />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 print:gap-2 print:gap-3 print:p-3 mt-6 print:mt-2">
-            {(data.puzzles || []).map((p: any, i: number) => (
+            {(data.puzzles || []).map((p, i: number) => (
                 <div key={i} className="bg-white border-[3px] border-zinc-900 rounded-[2.5rem] p-8 print:p-2 print:p-3 shadow-sm break-inside-avoid group hover:border-indigo-50 transition-all">
                     <div className="bg-zinc-900 text-white p-5 print:p-1 rounded-2xl mb-8 print:mb-2 font-bold text-center italic shadow-inner">
                         <EditableText value={p.riddle} tag="p" />
                     </div>
                     <div className="flex justify-center gap-6 print:gap-2 mb-8 print:mb-2 items-center">
-                        {p.boxes.map((b: any, bi: number) => (
+                        {p.boxes.map((b, bi: number) => (
                             <div key={bi} className="border-2 border-zinc-200 p-4 print:p-1 rounded-2xl min-w-[100px] text-center bg-zinc-50 group-hover:bg-white transition-colors">
                                 {b.label && <span className="text-[10px] font-black block mb-2 text-indigo-500 uppercase tracking-widest">{b.label}</span>}
                                 <span className="font-mono font-black text-2xl text-zinc-800">{b.numbers.join(', ')}</span>
@@ -138,13 +138,13 @@ export const AttentionFocusSheet = ({ data }: { data: AttentionFocusData }) => (
     <div className="font-lexend p-2">
         <PedagogicalHeader title={data.title} instruction={data.instruction} />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 print:gap-2 print:gap-3 print:p-3 mt-6 print:mt-2">
-            {(data.puzzles || []).map((puzzle: any, i: number) => (
+            {(data.puzzles || []).map((puzzle, i: number) => (
                 <div key={i} className="bg-white border-[3px] border-zinc-900 rounded-[2.5rem] p-8 print:p-2 print:p-3 shadow-sm break-inside-avoid flex flex-col group hover:border-indigo-50 transition-all">
                     <div className="bg-amber-50 border-2 border-amber-200 p-5 print:p-1 rounded-2xl mb-8 print:mb-2 text-center shadow-inner">
                         <p className="text-xl font-bold text-amber-900 font-dyslexic italic"><EditableText value={puzzle.riddle} tag="span" /></p>
                     </div>
                     <div className="flex gap-4 print:gap-1 justify-center mb-8 print:mb-2 flex-1 items-stretch">
-                        {puzzle.boxes.map((box: any, bIdx: number) => (
+                        {puzzle.boxes.map((box, bIdx: number) => (
                             <div key={bIdx} className="border-2 border-zinc-800 p-4 print:p-1 min-w-[120px] text-center bg-zinc-50 rounded-2xl group-hover:bg-white transition-colors">
                                 {box.title && <div className="text-[10px] text-indigo-500 mb-3 uppercase tracking-[0.2em] font-black border-b pb-2">{box.title}</div>}
                                 <ul className="space-y-2 text-lg font-black text-zinc-800">

@@ -92,7 +92,7 @@ export const SnippetManagerModal: React.FC<SnippetManagerModalProps> = ({
                                 </div>
                                 <div>
                                     <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2 block">Kategori</label>
-                                    <select value={newSnip.category} onChange={e => setNewSnip({...newSnip, category: e.target.value as any})} className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none">
+                                    <select value={newSnip.category} onChange={e => setNewSnip({...newSnip, category: e.target.value as import('../../../services/generators/snippetLibrary').AISnippet['category']})} className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none">
                                         <option value="Custom">Özel</option>
                                         <option value="Clinical">Klinik</option>
                                         <option value="Linguistic">Dilbilim</option>

@@ -1,8 +1,8 @@
 import { AppError } from './utils/AppError';
-// @ts-nocheck
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
+import { disableConsoleInProduction } from './utils/logger.js';
 import './styles/tailwind.css';
 import './styles/theme-tokens.css';
 import './styles/theme-premium.css';
@@ -80,6 +80,7 @@ if (!rootElement) {
   throw new AppError("Uygulamanın bağlanacağı kök öğe bulunamadı", 'INTERNAL_ERROR', 500);
 }
 
+disableConsoleInProduction();
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>

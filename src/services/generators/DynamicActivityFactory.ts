@@ -4,9 +4,9 @@ import { GeneratorMapping } from './registry';
 
 // Vite import.meta.glob ile var olan modülleri güvenli bir şekilde haritalandırıyoruz.
 // Bu sayede Rollup derleme esnasında olmayan dosyalar için invalid module ID hatası vermez.
-const generatorModules = import.meta.glob<{ [key: string]: any }>('../../modules/activities/*/generators.ts');
-const offlineModules = import.meta.glob<{ [key: string]: any }>('../../modules/activities/*/offlineGenerators.ts');
-const uiModules = import.meta.glob<{ [key: string]: any }>('../../modules/activities/*/ui/WorksheetUI.tsx');
+const generatorModules = import.meta.glob<{ [key: string]: Record<string, unknown> }>('../../modules/activities/*/generators.ts');
+const offlineModules = import.meta.glob<{ [key: string]: Record<string, unknown> }>('../../modules/activities/*/offlineGenerators.ts');
+const uiModules = import.meta.glob<{ [key: string]: Record<string, unknown> }>('../../modules/activities/*/ui/WorksheetUI.tsx');
 
 /**
  * DynamicActivityFactory: Otonom üretilen ve statik registry'de olmayan modülleri 
@@ -26,14 +26,14 @@ export class DynamicActivityFactory {
         }
 
         try {
-            const generators = await generatorModules[genKey]();
-            const offline = offlineModules[offKey] ? await offlineModules[offKey]() : null;
+            const generators = (await generatorModules[genKey]()) as unknown as Record<string, (...args: unknown[]) => unknown>;
+            const offline = offlineModules[offKey] ? (await offlineModules[offKey]()) as unknown as Record<string, (...args: unknown[]) => unknown> : null;
 
             return {
-                ai: (options) => generators[`generate${type}FromAI`]?.(options),
-                offline: (options) => offline?.[`generateOffline${type}`]?.(options)
+                ai: (options) => Promise.resolve(generators[`generate${type}FromAI`]?.(options)),
+                offline: (options) => Promise.resolve(offline?.[`generateOffline${type}`]?.(options))
             };
-        } catch (_e) {
+        } catch  {
             return null;
         }
     }
@@ -48,13 +48,15 @@ export class DynamicActivityFactory {
         if (uiModules[uiKey]) {
             return lazy(async () => {
                 const m = await uiModules[uiKey]();
-                return { default: m.default || m.HarfBaglamaSheet || m.LetterConnectSheet || m };
+                const mm = m as Record<string, unknown>;
+                const comp = (mm.default || mm.HarfBaglamaSheet || mm.LetterConnectSheet || m) as React.ComponentType<Record<string, unknown>>;
+                return { default: comp };
             });
         }
 
         return lazy(async () => {
-            const Fallback = await import('../../components/SheetRenderer') as any;
-            return { default: (Fallback.default || Fallback.SheetRenderer || Fallback) as any };
-        });
+            const Fallback = await import('../../components/SheetRenderer');
+            const C = Fallback as unknown as { default?: React.ComponentType<Record<string, unknown>>; SheetRenderer?: React.ComponentType<Record<string, unknown>> };
+            return { default: (C.default || C.SheetRenderer || Fallback) as React.ComponentType<Record<string, unknown>> };        });
     }
 }

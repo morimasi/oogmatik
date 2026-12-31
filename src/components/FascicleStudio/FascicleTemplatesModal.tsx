@@ -267,7 +267,7 @@ export const FascicleTemplatesModal: React.FC<FascicleTemplatesModalProps> = ({ 
 
       for (let i = 0; i < tpl.activities.length; i++) {
         const act = tpl.activities[i];
-        let contentData: any = null;
+        let contentData: unknown = null;
 
         try {
           const mapping = await module.getGeneratorMapping(act.type);
@@ -280,9 +280,9 @@ export const FascicleTemplatesModal: React.FC<FascicleTemplatesModalProps> = ({ 
           };
 
           if (mapping?.offline) {
-            contentData = await mapping.offline(options as any);
+            contentData = await mapping.offline(options as never);
           } else if (mapping?.ai) {
-            contentData = await mapping.ai(options as any);
+            contentData = await mapping.ai(options as never);
           }
         } catch {
           // Hata durumunda zengin fallback formatı
@@ -294,7 +294,7 @@ export const FascicleTemplatesModal: React.FC<FascicleTemplatesModalProps> = ({ 
         }
 
         const normalizedContent = Array.isArray(contentData) ? contentData : [contentData];
-        const pedagogicalNote = contentData?.pedagogicalNote ||
+        const pedagogicalNote = (contentData as Record<string, unknown>)?.pedagogicalNote ||
           `${act.title} etkinliği, öğrencinin ZPD gelişim basamağında ${act.difficulty.toLowerCase()} düzeyde güven inşası ve bilişsel pekiştirme sağlamak üzere kurgulanmıştır.`;
 
         freshItems.push({
@@ -316,7 +316,7 @@ export const FascicleTemplatesModal: React.FC<FascicleTemplatesModalProps> = ({ 
       setItems(freshItems);
       toast.success(`"${tpl.title}" başarıyla yüklendi! (${freshItems.length} Sayfa)`, { id: toastId });
       onClose();
-    } catch (err) {
+    } catch  {
       toast.error('Şablon yüklenirken bir sorun oluştu.', { id: toastId });
     } finally {
       setLoadingTemplateId(null);

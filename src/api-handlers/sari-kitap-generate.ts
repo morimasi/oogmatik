@@ -48,9 +48,9 @@ import { SariKitapConfig } from '../types/sariKitap.js';
 
 function buildPrompt(config: Record<string, unknown>, sourcePdfReference?: string): string {
     try {
-        const builder = getPromptBuilder(config.type as any);
+        const builder = getPromptBuilder(config.type as import('../types/sariKitap.js').SariKitapActivityType);
         return builder(config as unknown as SariKitapConfig, sourcePdfReference);
-    } catch (err) {
+    } catch  {
         // Fallback to simple prompt if builder fails
         return `Sarı Kitap "${config.type}" formatında, ${config.ageGroup} yaş grubu için ${config.difficulty} zorlukta benzersiz bir okuma etkinliği üret. Konu: ${(config.topics as string[])?.join(', ') || 'Genel'}.`;
     }

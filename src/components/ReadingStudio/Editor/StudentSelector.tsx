@@ -2,7 +2,7 @@
 import React from 'react';
 import { useStudentStore } from '../../../store/useStudentStore';
 import { useReadingStore } from '../../../store/useReadingStore';
-import type { Student } from '../../../types/student';
+import type { Student, StudentProfile } from '../../../types/student';
 
 export const StudentSelector = () => {
     const { students, setActiveStudent: setGlobalActiveStudent } = useStudentStore();
@@ -24,7 +24,7 @@ export const StudentSelector = () => {
                     interests: student.interests,
                     strengths: student.strengths,
                     weaknesses: student.weaknesses
-                } as any
+                } as unknown as Partial<StudentProfile>
             });
         } else {
             setActiveStudent(null);

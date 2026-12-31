@@ -18,7 +18,7 @@ export interface MathGraphicWidget extends BaseWidget {
 export interface ReadingPassageWidget extends BaseWidget {
   type: 'reading_passage';
   text: string;
-  questions?: any[]; // For now
+  questions?: unknown[]; // For now
 }
 
 export interface QuizBlockWidget extends BaseWidget {

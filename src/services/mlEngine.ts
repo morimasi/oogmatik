@@ -57,7 +57,7 @@ export interface PredictionResult {
  * ML Engine Service
  */
 export class MLEngine {
-  private modelCache: Map<string, any>;
+  private modelCache: Map<string, unknown>;
   
   constructor() {
     this.modelCache = new Map();
@@ -108,7 +108,7 @@ export class MLEngine {
     factors: string[];
   } {
     // Feature importance weights (simplified)
-    const weights = {
+    const _weights = {
       avgCompletionRate: 0.3,
       avgAccuracy: 0.25,
       sessionCount: 0.15,

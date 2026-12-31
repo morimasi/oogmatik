@@ -31,7 +31,7 @@ export const FascicleSidebar: React.FC = () => {
   const [isCoverSettingsOpen, setIsCoverSettingsOpen] = useState(false);
   const [isActivityPickerOpen, setIsActivityPickerOpen] = useState(false);
   const [isTemplatesModalOpen, setIsTemplatesModalOpen] = useState(false);
-  const [regeneratingId, setRegeneratingId] = useState<string | null>(null);
+  const [_regeneratingId, setRegeneratingId] = useState<string | null>(null);
   const [isSorting, setIsSorting] = useState(false);
 
   const sensors = useSensors(
@@ -55,7 +55,7 @@ export const FascicleSidebar: React.FC = () => {
     toast.loading(`${item.type} yeniden üretiliyor...`, { id: `regen-${item.id}` });
     try {
       const module = await import('../../services/generators/registry');
-      const mapping = await module.getGeneratorMapping(item.type as any);
+      const mapping = await module.getGeneratorMapping(item.type as import('../../types/activity').ActivityType);
       if (!mapping) throw new Error(`${item.type} için generator bulunamadı`);
 
       const options: GeneratorOptions = {
@@ -66,7 +66,7 @@ export const FascicleSidebar: React.FC = () => {
         itemCount: 8,
       };
 
-      let result: any;
+      let result: unknown;
       if (mapping.ai) {
         try {
           result = await mapping.ai(options);
@@ -85,13 +85,13 @@ export const FascicleSidebar: React.FC = () => {
       }
 
       const content = Array.isArray(result) ? result : [result];
-      const prevContent = (item.content as Record<string, any>) || {};
+      const prevContent = (item.content as Record<string, unknown>) || {};
       updateItem(item.id, {
         content: {
           data: content,
-          title: result?.title || prevContent.title || item.type,
-          instruction: result?.instruction || prevContent.instruction || '',
-          pedagogicalNote: result?.pedagogicalNote || prevContent.pedagogicalNote || '',
+          title: (result as Record<string, unknown>)?.title as string || (prevContent.title as string) || item.type,
+          instruction: (result as Record<string, unknown>)?.instruction as string || (prevContent.instruction as string) || '',
+          pedagogicalNote: (result as Record<string, unknown>)?.pedagogicalNote as string || (prevContent.pedagogicalNote as string) || '',
           generatedAt: Date.now()
         },
       });
@@ -134,7 +134,7 @@ export const FascicleSidebar: React.FC = () => {
 
       setItems(sortedItems);
       toast.success('Fasikül başarıyla kolaydan zora sıralandı!', { id: toastId });
-    } catch (e) {
+    } catch  {
       toast.error('Akıllı sıralama yapılamadı.', { id: toastId });
     } finally {
       setIsSorting(false);

@@ -63,7 +63,7 @@ function kazanimGorselBelirle(kazanimKodu: string): KazanimGorselGereksinim | nu
   if (!kazanim) return null;
 
   const { ogrenmeAlani, tanim } = kazanim;
-  const kod = kazanimKodu.toLowerCase();
+  const _kod = kazanimKodu.toLowerCase();
 
   // Veri İşleme → veri grafikleri
   if (ogrenmeAlani === 'Veri İşleme') {
@@ -441,7 +441,7 @@ export function analizKazanimGorselleri(kazanimKodlari: string[]): KazanimGorsel
  * Prompt'a eklenecek kazanım-bazlı görsel talimatlarını üretir.
  * GÜNCELLEME: mathVisualPromptLibrary.ts kullanarak detaylı prompt talimatları ekler.
  */
-function buildKazanimGorselTalimatlari(kazanimKodlari: string[], sinifSeviyesi: number): string {
+function _buildKazanimGorselTalimatlari(kazanimKodlari: string[], sinifSeviyesi: number): string {
   const gereksinimler = analizKazanimGorselleri(kazanimKodlari);
   if (gereksinimler.length === 0) return '';
 
@@ -713,9 +713,9 @@ export function uretGorselMetinUyumRaporu(sinav: MatSinav): {
   toplamGorselliSoruSayisi: number;
   soruRaporlari: GorselMetinUyumSonucu[];
 } {
-  const gorselliSorular = sinav.sorular.filter((s: any) => s.grafik_verisi);
-  const uyumluSorular = gorselliSorular.filter((s: any) => s.grafik_verisi);
-  const raporlar = uyumluSorular.map((s: any) => kontrolEtGorselMetinUyumu(s));
+  const gorselliSorular = sinav.sorular.filter((s) => s.grafik_verisi);
+  const uyumluSorular = gorselliSorular.filter((s) => s.grafik_verisi);
+  const raporlar = uyumluSorular.map((s) => kontrolEtGorselMetinUyumu(s));
 
   const uyumluSayisi = raporlar.filter((r) => r.uyumluMu).length;
   const toplamSkor = raporlar.reduce((acc, r) => acc + r.skor, 0);

@@ -75,7 +75,7 @@ export const validateSingleFile = (file: File, _index: number = 0, _total: numbe
   const sizeInMB = file.size / (1024 * 1024);
 
   // 1. MIME Type Check
-  if (!ALL_ALLOWED_TYPES.includes(file.type as any)) {
+  if (!(ALL_ALLOWED_TYPES as readonly string[]).includes(file.type)) {
     return {
       valid: false,
       reason: `"${file.name}" formatı desteklenmiyor (${file.type || 'bilinmeyen'}). Desteklenen: JPG, PNG, WebP, GIF, PDF`,
@@ -93,8 +93,8 @@ export const validateSingleFile = (file: File, _index: number = 0, _total: numbe
   }
 
   // 3. Maximum Size Check (Type-Specific)
-  const isImage = ALLOWED_MIME_TYPES.images.includes(file.type as any);
-  const isPDF = ALLOWED_MIME_TYPES.pdf.includes(file.type as any);
+  const isImage = (ALLOWED_MIME_TYPES.images as readonly string[]).includes(file.type);
+  const isPDF = (ALLOWED_MIME_TYPES.pdf as readonly string[]).includes(file.type);
   const sizeLimit = isImage ? FILE_SIZE_LIMITS.image : FILE_SIZE_LIMITS.pdf;
   const limitMB = (sizeLimit / (1024 * 1024)).toFixed(0);
 
@@ -289,7 +289,7 @@ export const validateBase64Image = (base64: string): ValidationResult => {
   const mimeType = headerMatch[1];
 
   // MIME type check
-  if (!ALL_ALLOWED_TYPES.includes(mimeType as any)) {
+  if (!(ALL_ALLOWED_TYPES as readonly string[]).includes(mimeType)) {
     return {
       valid: false,
       reason: `Desteklenmeyen format: ${mimeType}. Desteklenen: JPG, PNG, WebP, GIF, PDF`,
@@ -308,7 +308,7 @@ export const validateBase64Image = (base64: string): ValidationResult => {
   const estimatedSizeMB = estimatedSize / (1024 * 1024);
 
   // Size limit check
-  const isImage = ALLOWED_MIME_TYPES.images.includes(mimeType as any);
+  const isImage = (ALLOWED_MIME_TYPES.images as readonly string[]).includes(mimeType);
   const sizeLimit = isImage ? FILE_SIZE_LIMITS.image : FILE_SIZE_LIMITS.pdf;
   const limitMB = (sizeLimit / (1024 * 1024)).toFixed(0);
 

@@ -66,7 +66,7 @@ export interface KelimeCumleGeneratedContent {
     pedagogicalNote?: string; // Öğretmen/Veli için nöro-pedagojik not (Zorunlu standart)
     targetSkills?: string[];
 
-    items: any[]; // Modüle göre tipi değişir
+    items: unknown[]; // Modüle göre tipi değişir
     activityType: KelimeCumleActivityType;
     difficulty?: KelimeCumleDifficulty;
     settings?: {

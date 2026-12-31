@@ -132,7 +132,7 @@ describe('A4 legacy köprüsü — ayna katman', () => {
 
   it('diğer sayfa içeriğine dokunmaz', () => {
     const first = legacyPage();
-    const second: SingleWorksheetData = {
+    const second: any = {
       id: 'page-2',
       title: 'İKİNCİ SAYFA',
       items: [{ text: 'kavun' }],
@@ -147,7 +147,7 @@ describe('A4 legacy köprüsü — ayna katman', () => {
   });
 
   it('boş sayfa için blok üretmez ve veri referansını korur', () => {
-    const page: SingleWorksheetData = { id: 'empty' };
+    const page: any = { id: 'empty' };
     expect(legacyMirrorBlocks(page)).toEqual([]);
     const result = prepareLegacyInspector([page], page, 'metin');
     expect(result.attached).toBe(false);

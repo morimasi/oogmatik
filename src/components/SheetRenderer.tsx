@@ -172,7 +172,7 @@ export const SheetRenderer = React.memo(
 
     if (Array.isArray(data) && !unwrappedData) return null;
 
-    const activeData = (unwrappedData as any)?.data || unwrappedData;
+    const activeData = (unwrappedData as Record<string, unknown>)?.data || unwrappedData;
 
     if (!activeData || typeof activeData !== 'object' || Array.isArray(activeData)) {
       if (Array.isArray(activeData) && activeData.length > 0) {
@@ -204,14 +204,14 @@ export const SheetRenderer = React.memo(
     // Evrensel Akıllı Data Normalizer & Unwrapper:
     // WorksheetBuilder veya farklı jeneratör sarmallarından items, questions, exercises, pairs vb. verileri kök seviyeye çıkarır.
     if (resolvedData && typeof resolvedData === 'object') {
-      const rd = resolvedData as Record<string, any>;
-      const rawContent = rd.content || rd.data || rd.items;
+      const rd = resolvedData as Record<string, unknown>;
+      const _rawContent = rd.content || rd.data || rd.items;
 
       // 1. WorksheetBuilder blok yapısını çözme
       if (Array.isArray(rd.content)) {
         const contentArr = rd.content;
-        const headerBlock = contentArr.find((b: any) => Boolean(b) && typeof b === 'object' && (b.type === 'premium_header' || b.type === 'header'));
-        const mainBlock = contentArr.find((b: any) => Boolean(b) && typeof b === 'object' && b.type !== 'premium_header' && b.type !== 'success_indicator' && (b.content || b.items || b.questions || b.data));
+        const headerBlock = contentArr.find((b: unknown) => Boolean(b) && typeof b === 'object' && ((b as Record<string, unknown>).type === 'premium_header' || (b as Record<string, unknown>).type === 'header'));
+        const mainBlock = contentArr.find((b: unknown) => Boolean(b) && typeof b === 'object' && (b as Record<string, unknown>).type !== 'premium_header' && (b as Record<string, unknown>).type !== 'success_indicator' && ((b as Record<string, unknown>).content || (b as Record<string, unknown>).items || (b as Record<string, unknown>).questions || (b as Record<string, unknown>).data));
 
         if (mainBlock) {
           const innerContent = mainBlock.content || mainBlock.data || mainBlock;
@@ -230,7 +230,7 @@ export const SheetRenderer = React.memo(
       }
 
       // 2. Doğrudan sarmalanmış nesneler için fallback normalizasyonu
-      const currentRd = resolvedData as Record<string, any>;
+      const currentRd = resolvedData as Record<string, unknown>;
       if (!currentRd.items && !currentRd.questions && !currentRd.exercises && !currentRd.pairs && !currentRd.words && !currentRd.puzzles && !currentRd.rows && !currentRd.pyramids) {
         if (Array.isArray(currentRd.content)) {
           currentRd.items = currentRd.content;
@@ -269,24 +269,24 @@ export const SheetRenderer = React.memo(
     }
 
     if (activityType === ActivityType.MATH_STUDIO && resolvedData) {
-      return withWrapper(<MathStudioRenderer data={resolvedData as unknown as any} settings={settings} />);
+      return withWrapper(<MathStudioRenderer data={resolvedData as unknown} settings={settings as unknown as Record<string, unknown>} />);
     }
 
     if (activityType === ActivityType.SUPER_STUDIO && resolvedData) {
-      return withWrapper(<SuperStudioRenderer data={resolvedData as unknown as any} />);
+      return withWrapper(<SuperStudioRenderer data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.SARI_KITAP_STUDIO && resolvedData) {
-      return withWrapper(<SariKitapRenderer data={resolvedData as unknown as any} settings={settings} />);
+      return withWrapper(<SariKitapRenderer data={resolvedData as never} settings={settings as unknown as Record<string, unknown>} />);
     }
 
     if (activityType === ActivityType.SINAV || activityType === ActivityType.MAT_SINAV) {
-      const sinav = resolvedData as unknown as any;
+      const sinav = resolvedData as Record<string, unknown>;
       if (sinav && (sinav.sorular || sinav.baslik)) {
         return withWrapper(
           <ExamRenderer
             examType={activityType === ActivityType.MAT_SINAV ? "matematik" : "turkce"}
-            data={sinav}
+            data={sinav as never}
             settings={settings}
           />
         );
@@ -295,366 +295,366 @@ export const SheetRenderer = React.memo(
 
     if (activityType === ActivityType.MAT_PROBLEM) {
       const MatProblemRendererLazy = lazy(() => import('./sheet-renderers/MatProblemRenderer').then(m => ({ default: m.MatProblemRenderer })));
-      return withWrapper(<MatProblemRendererLazy data={resolvedData} settings={settings} />);
+      return withWrapper(<MatProblemRendererLazy data={resolvedData} settings={settings as unknown as Record<string, unknown>} />);
     }
 
     if (activityType === ActivityType.CURRICULUM && resolvedData) {
       const curData = (resolvedData as Record<string, unknown>).curriculum || resolvedData;
-      return withWrapper(<CurriculumSheet data={curData as any} />);
+      return withWrapper(<CurriculumSheet data={curData as never} />);
     }
 
     if (activityType === ActivityType.KELIME_CUMLE && resolvedData) {
-      return withWrapper(<KelimeCumleRenderer data={resolvedData as unknown as any} />);
+      return withWrapper(<KelimeCumleRenderer data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.MATH_BASIC_OPERATIONS && resolvedData) {
-      return withWrapper(<BasicOperationsSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<BasicOperationsSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.MATH_WORD_PROBLEMS && resolvedData) {
-      return withWrapper(<MathWordProblemsSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<MathWordProblemsSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.NUMBER_PYRAMID && resolvedData) {
-      return withWrapper(<NumberPyramidSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<NumberPyramidSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.NUMBER_PATTERN && resolvedData) {
-      return withWrapper(<NumberPatternSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<NumberPatternSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.REAL_LIFE_MATH_PROBLEMS && resolvedData) {
-      return withWrapper(<RealLifeMathProblemsSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<RealLifeMathProblemsSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.LOGIC_GRID_PUZZLE && resolvedData) {
-      return withWrapper(<LogicGridPuzzleSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<LogicGridPuzzleSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.FUTOSHIKI && resolvedData) {
-      return withWrapper(<FutoshikiSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<FutoshikiSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.MATH_PUZZLE && resolvedData) {
-      return withWrapper(<MathPuzzleSheet data={resolvedData as unknown as any} settings={settings as unknown as Record<string, unknown>} />);
+      return withWrapper(<MathPuzzleSheet data={resolvedData as never} settings={settings as unknown as Record<string, unknown>} />);
     }
 
     if (activityType === ActivityType.ODD_ONE_OUT && resolvedData) {
-      return withWrapper(<OddOneOutSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<OddOneOutSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.NUMBER_PATH_LOGIC && resolvedData) {
-      return withWrapper(<NumberPathLogicSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<NumberPathLogicSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.VISUAL_ARITHMETIC && resolvedData) {
-      return withWrapper(<VisualArithmeticSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<VisualArithmeticSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.CLOCK_READING && resolvedData) {
-      return withWrapper(<ClockReadingSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<ClockReadingSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.NUMBER_SENSE && resolvedData) {
-      return withWrapper(<NumberSenseSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<NumberSenseSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.MONEY_COUNTING && resolvedData) {
-      return withWrapper(<MoneyCountingSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<MoneyCountingSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.MATH_MEMORY_CARDS && resolvedData) {
-      return withWrapper(<MathMemoryCardsSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<MathMemoryCardsSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.SPATIAL_GRID && resolvedData) {
-      return withWrapper(<SpatialGridSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<SpatialGridSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.CONCEPT_MATCH && resolvedData) {
-      return withWrapper(<ConceptMatchSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<ConceptMatchSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.ESTIMATION && resolvedData) {
-      return withWrapper(<EstimationSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<EstimationSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.ABC_CONNECT && resolvedData) {
-      return withWrapper(<AbcConnectSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<AbcConnectSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.ODD_EVEN_SUDOKU && resolvedData) {
-      return withWrapper(<OddEvenSudokuSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<OddEvenSudokuSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.MAGIC_PYRAMID && resolvedData) {
-      return withWrapper(<MagicPyramidSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<MagicPyramidSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.CAPSULE_GAME && resolvedData) {
-      return withWrapper(<CapsuleGameSheet data={resolvedData as unknown as any} settings={settings} />);
+      return withWrapper(<CapsuleGameSheet data={resolvedData as never} settings={settings as unknown as Record<string, unknown>} />);
     }
 
     if (activityType === ActivityType.APARTMENT_LOGIC_PUZZLE && resolvedData) {
-      return withWrapper(<ApartmentLogicSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<ApartmentLogicSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.FINANCIAL_MARKET_CALCULATOR && resolvedData) {
-      return withWrapper(<FinancialMarketSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<FinancialMarketSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.BOX_MATH && resolvedData) {
-      return withWrapper(<BoxMathSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<BoxMathSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.KENDOKU && resolvedData) {
-      return withWrapper(<KendokuSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<KendokuSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.QUEUE_ORDERING && resolvedData) {
-      return withWrapper(<QueueOrderingSheet data={resolvedData as unknown as any} settings={settings} />);
+      return withWrapper(<QueueOrderingSheet data={resolvedData as never} settings={settings as unknown as Record<string, unknown>} />);
     }
 
     // ── OKUMA & DİL BECERİLERİ ETKİNLİKLERİ ──
     if (activityType === ActivityType.STORY_ANALYSIS && resolvedData) {
-      return withWrapper(<StoryAnalysisSheet data={resolvedData as unknown as any} settings={settings || {} as unknown as any} />);
+      return withWrapper(<StoryAnalysisSheet data={resolvedData as never} settings={settings ? (settings as unknown as Record<string, unknown>) : ({} as Record<string, unknown>)} />);
     }
 
     if (activityType === ActivityType.STORY_SEQUENCING && resolvedData) {
-      return withWrapper(<StorySequencingSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<StorySequencingSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.SENTENCE_5W1H && resolvedData) {
-      return withWrapper(<SentenceFiveWOneHSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<SentenceFiveWOneHSheet data={resolvedData as never} />);
     }
 
     if ((activityType === ActivityType.ANAGRAM || activityType === ActivityType.ANAGRAM_PUZZLE) && resolvedData) {
-      return withWrapper(<AnagramSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<AnagramSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.WORD_SEARCH && resolvedData) {
-      return withWrapper(<WordSearchSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<WordSearchSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.HIDDEN_PASSWORD_GRID && resolvedData) {
-      return withWrapper(<HiddenPasswordGridSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<HiddenPasswordGridSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.CROSSWORD && resolvedData) {
-      return withWrapper(<CrosswordSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<CrosswordSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.FIVE_W_ONE_H && resolvedData) {
-      return withWrapper(<FiveWOneHSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<FiveWOneHSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.MISSING_PARTS && resolvedData) {
-      return withWrapper(<AdvancedMissingPartsSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<AdvancedMissingPartsSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.COLORFUL_SYLLABLE_READING && resolvedData) {
-      return withWrapper(<ColorfulSyllableReadingSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<ColorfulSyllableReadingSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.FAMILY_TREE_MATRIX && resolvedData) {
-      return withWrapper(<FamilyTreeMatrixSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<FamilyTreeMatrixSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.LOGIC_ERROR_HUNTER && resolvedData) {
-      return withWrapper(<LogicErrorHunterSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<LogicErrorHunterSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.SYLLABLE_MASTER_LAB && resolvedData) {
-      return withWrapper(<SyllableMasterLabSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<SyllableMasterLabSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.READING_SUDOKU && resolvedData) {
-      return withWrapper(<ReadingSudokuSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<ReadingSudokuSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.READING_STROOP && resolvedData) {
-      return withWrapper(<ReadingStroopSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<ReadingStroopSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.SYNONYM_ANTONYM_MATCH && resolvedData) {
-      return withWrapper(<SynonymAntonymMatchSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<SynonymAntonymMatchSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.SYLLABLE_WORD_BUILDER && resolvedData) {
-      return withWrapper(<SyllableWordBuilderSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<SyllableWordBuilderSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.LETTER_VISUAL_MATCHING && resolvedData) {
-      return withWrapper(<LetterVisualMatchingSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<LetterVisualMatchingSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.FAMILY_LOGIC_TEST && resolvedData) {
-      return withWrapper(<FamilyLogicSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<FamilyLogicSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.FAMILY_RELATIONS && resolvedData) {
-      return withWrapper(<FamilyRelationsSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<FamilyRelationsSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.FIND_LETTER_PAIR && resolvedData) {
-      return withWrapper(<FindLetterPairSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<FindLetterPairSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.MORPHOLOGY_MATRIX && resolvedData) {
-      return withWrapper(<MorphologyMatrixSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<MorphologyMatrixSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.READING_PYRAMID && resolvedData) {
-      return withWrapper(<ReadingPyramidSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<ReadingPyramidSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.PHONOLOGICAL_AWARENESS && resolvedData) {
-      return withWrapper(<PhonologicalAwarenessSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<PhonologicalAwarenessSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.RAPID_NAMING && resolvedData) {
-      return withWrapper(<RapidNamingSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<RapidNamingSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.LETTER_DISCRIMINATION && resolvedData) {
-      return withWrapper(<LetterDiscriminationSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<LetterDiscriminationSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.MIRROR_LETTERS && resolvedData) {
-      return withWrapper(<MirrorLettersSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<MirrorLettersSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.SYLLABLE_TRAIN && resolvedData) {
-      return withWrapper(<SyllableTrainSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<SyllableTrainSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.VISUAL_TRACKING_LINES && resolvedData) {
-      return withWrapper(<VisualTrackingLinesSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<VisualTrackingLinesSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.BACKWARD_SPELLING && resolvedData) {
-      return withWrapper(<BackwardSpellingSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<BackwardSpellingSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.CODE_READING && resolvedData) {
-      return withWrapper(<CodeReadingSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<CodeReadingSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.ATTENTION_TO_QUESTION && resolvedData) {
-      return withWrapper(<AttentionToQuestionSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<AttentionToQuestionSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.HANDWRITING_PRACTICE && resolvedData) {
-      return withWrapper(<HandwritingPracticeSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<HandwritingPracticeSheet data={resolvedData as never} />);
     }
 
     // ── GÖRSEL & MEKANSAL BİLGİ ETKİNLİKLERİ ──
     if (activityType === ActivityType.DIRECTIONAL_CODE_READING && resolvedData) {
-      return withWrapper(<DirectionalCodeReadingSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<DirectionalCodeReadingSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.MAP_INSTRUCTION && resolvedData) {
-      return withWrapper(<MapDetectiveSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<MapDetectiveSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.FIND_THE_DIFFERENCE && resolvedData) {
-      return withWrapper(<FindTheDifferenceSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<FindTheDifferenceSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.VISUAL_ODD_ONE_OUT && resolvedData) {
-      return withWrapper(<VisualOddOneOutSheet data={resolvedData as unknown as any} settings={settings} />);
+      return withWrapper(<VisualOddOneOutSheet data={resolvedData as never} settings={settings} />);
     }
 
     if (activityType === ActivityType.PATTERN_COMPLETION && resolvedData) {
-      return withWrapper(<PatternCompletionSheet data={resolvedData as unknown as any} settings={settings} />);
+      return withWrapper(<PatternCompletionSheet data={resolvedData as never} settings={settings as unknown as Record<string, unknown>} />);
     }
 
     if (activityType === ActivityType.GRID_DRAWING && resolvedData) {
-      return withWrapper(<GridDrawingSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<GridDrawingSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.SYMMETRY_DRAWING && resolvedData) {
-      return withWrapper(<SymmetryDrawingSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<SymmetryDrawingSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.SHAPE_COUNTING && resolvedData) {
-      return withWrapper(<ShapeCountingSheet data={resolvedData as unknown as any} settings={settings} />);
+      return withWrapper(<ShapeCountingSheet data={resolvedData as never} settings={settings as unknown as Record<string, unknown>} />);
     }
 
     if (activityType === ActivityType.DIRECTIONAL_TRACKING && resolvedData) {
-      return withWrapper(<DirectionalTrackingSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<DirectionalTrackingSheet data={resolvedData as never} />);
     }
 
     // ── DİKKAT & HAFIZA ETKİNLİKLERİ ──
     if (activityType === ActivityType.WORD_MEMORY && resolvedData) {
-      return withWrapper(<WordMemorySheet data={resolvedData as unknown as any} />);
+      return withWrapper(<WordMemorySheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.VISUAL_MEMORY && resolvedData) {
-      return withWrapper(<VisualMemorySheet data={resolvedData as unknown as any} />);
+      return withWrapper(<VisualMemorySheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.CHARACTER_MEMORY && resolvedData) {
-      return withWrapper(<CharacterMemorySheet data={resolvedData as unknown as any} />);
+      return withWrapper(<CharacterMemorySheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.COLOR_WHEEL_MEMORY && resolvedData) {
-      return withWrapper(<ColorWheelSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<ColorWheelSheet data={resolvedData as never} />);
     }
 
-    if ((activityType === ActivityType.IMAGE_COMPREHRENSION || (activityType as any) === 'IMAGE_COMPREHENSION') && resolvedData) {
-      return withWrapper(<ImageComprehensionSheet data={resolvedData as unknown as any} />);
+    if ((activityType === ActivityType.IMAGE_COMPREHRENSION || (activityType as string) === 'IMAGE_COMPREHENSION') && resolvedData) {
+      return withWrapper(<ImageComprehensionSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.STROOP_TEST && resolvedData) {
-      return withWrapper(<StroopTestSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<StroopTestSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.BURDON_TEST && resolvedData) {
-      return withWrapper(<BurdonTestSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<BurdonTestSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.LETTER_GRID_TEST && resolvedData) {
-      return withWrapper(<LetterGridTestSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<LetterGridTestSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.NUMBER_SEARCH && resolvedData) {
-      return withWrapper(<NumberSearchSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<NumberSearchSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.CHAOTIC_NUMBER_SEARCH && resolvedData) {
-      return withWrapper(<ChaoticNumberSearchSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<ChaoticNumberSearchSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.ATTENTION_DEVELOPMENT && resolvedData) {
-      return withWrapper(<AttentionDevelopmentSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<AttentionDevelopmentSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.ATTENTION_FOCUS && resolvedData) {
-      return withWrapper(<AttentionFocusSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<AttentionFocusSheet data={resolvedData as never} />);
     }
 
-    if ((activityType as any) === 'FIND_DUPLICATE' && resolvedData) {
-      return withWrapper(<FindDuplicateSheet data={resolvedData as unknown as any} />);
+    if ((activityType as string) === 'FIND_DUPLICATE' && resolvedData) {
+      return withWrapper(<FindDuplicateSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.TARGET_SEARCH && resolvedData) {
-      return withWrapper(<TargetSearchSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<TargetSearchSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.ALGORITHM_GENERATOR && resolvedData) {
-      return withWrapper(<AlgorithmSheet data={resolvedData as unknown as any} settings={settings as unknown as Record<string, unknown>} />);
+      return withWrapper(<AlgorithmSheet data={resolvedData as never} settings={settings as unknown as Record<string, unknown>} />);
     }
 
     if (activityType === ActivityType.VISUAL_INTERPRETATION) {
       return withWrapper(
-        <VisualInterpretationSheet data={resolvedData as unknown as any} settings={settings || {} as unknown as any} />
+        <VisualInterpretationSheet data={resolvedData as never} settings={settings ? settings as StyleSettings : ({} as StyleSettings)} />
       );
     }
 
     if (activityType === ActivityType.BRAIN_TEASERS) {
       return withWrapper(
-        <BrainTeasersSheet data={resolvedData as unknown as any} settings={settings || {} as unknown as any} />
+        <BrainTeasersSheet data={resolvedData as never} settings={settings ? settings as StyleSettings : ({} as StyleSettings)} />
       );
     }
 
@@ -674,136 +674,136 @@ export const SheetRenderer = React.memo(
     }
 
     if (activityType === ActivityType.ES_ANLAMLI_KELIMELER) {
-      return withWrapper(<EsAnlamliKelimelerSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<EsAnlamliKelimelerSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.SEMANTIC_LINKER && resolvedData) {
-      return withWrapper(<SemanticLinkerSheet data={resolvedData as unknown as any} settings={settings} />);
+      return withWrapper(<SemanticLinkerSheet data={resolvedData as never} settings={settings} />);
     }
 
     if (activityType === ActivityType.LETTER_MAZE_TEST) {
-      return withWrapper(<LetterMazeTestSheet data={resolvedData as unknown as any} settings={settings} />);
+      return withWrapper(<LetterMazeTestSheet data={resolvedData as never} settings={settings as unknown as Record<string, unknown>} />);
     }
 
     if (activityType === ActivityType.PROCEDURAL_MAZE) {
-      return withWrapper(<ProceduralMazeSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<ProceduralMazeSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.DUAL_TASK_MEMORY) {
-      return withWrapper(<DualTaskMemorySheet data={resolvedData as unknown as any} />);
+      return withWrapper(<DualTaskMemorySheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.EXECUTIVE_PLANNER_LAB) {
-      return withWrapper(<ExecutivePlannerLabSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<ExecutivePlannerLabSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.MENTAL_ROTATION_BLOCKS) {
-      return withWrapper(<MentalRotationBlocksSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<MentalRotationBlocksSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.COORDINATE_PATHFINDER) {
-      return withWrapper(<CoordinatePathfinderSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<CoordinatePathfinderSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.NUMBER_LOGIC_RIDDLES) {
-      return withWrapper(<GizemliSayilarSheet data={resolvedData as unknown as any} settings={settings} />);
+      return withWrapper(<GizemliSayilarSheet data={resolvedData as never} settings={settings as unknown as Record<string, unknown>} />);
     }
 
     if (activityType === ActivityType.INFOGRAPHIC_SHORT_ANSWER) {
       return withWrapper(
         <ShortAnswerSheet
-          data={resolvedData as unknown as any}
+          data={resolvedData as never}
           settings={(resolvedData as Record<string, unknown>)?.settings as unknown as Record<string, unknown> | undefined}
         />
       );
     }
 
     if (activityType === ActivityType.INFOGRAPHIC_COMPARE) {
-      return withWrapper(<InfographicCompareSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<InfographicCompareSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.INFOGRAPHIC_VENN_DIAGRAM) {
-      return withWrapper(<InfographicVennSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<InfographicVennSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.INFOGRAPHIC_MIND_MAP) {
-      return withWrapper(<InfographicMindMapSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<InfographicMindMapSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.INFOGRAPHIC_5W1H_BOARD) {
-      return withWrapper(<Infographic5W1HBoardSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<Infographic5W1HBoardSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.INFERENCE_DETECTIVE) {
-      return withWrapper(<InferenceDetectiveSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<InferenceDetectiveSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.PERSPECTIVE_SWITCHER) {
-      return withWrapper(<PerspectiveSwitcherSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<PerspectiveSwitcherSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.INFOGRAPHIC_STORY_MAP) {
-      return withWrapper(<InfographicStoryMapSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<InfographicStoryMapSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.INFOGRAPHIC_CHARACTER_ANALYSIS) {
-      return withWrapper(<InfographicCharacterAnalysisSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<InfographicCharacterAnalysisSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.MORPHOLOGICAL_LAB) {
-      return withWrapper(<MorphologicalLabSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<MorphologicalLabSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.PROSODY_RHYTHM_LAB) {
-      return withWrapper(<ProsodyRhythmLabSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<ProsodyRhythmLabSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.PHONEME_CONTRAST_STUDIO) {
-      return withWrapper(<PhonemeContrastStudioSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<PhonemeContrastStudioSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.INFOGRAPHIC_SYLLABLE_MAP) {
-      return withWrapper(<InfographicSyllableMapSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<InfographicSyllableMapSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.INFOGRAPHIC_VOCAB_TREE) {
-      return withWrapper(<InfographicVocabTreeSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<InfographicVocabTreeSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.INFOGRAPHIC_SENTENCE_BUILDER) {
-      return withWrapper(<InfographicSentenceBuilderSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<InfographicSentenceBuilderSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.INFOGRAPHIC_CONCEPT_MAP) {
-      return withWrapper(<InfographicConceptMapSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<InfographicConceptMapSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.INFOGRAPHIC_MATH_STEPS) {
-      return withWrapper(<InfographicMathStepSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<InfographicMathStepSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.INFOGRAPHIC_NUMBER_LINE) {
-      return withWrapper(<InfographicNumberLineSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<InfographicNumberLineSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.INFOGRAPHIC_MULTIPLICATION_MAP) {
-      return withWrapper(<InfographicMultiplicationMapSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<InfographicMultiplicationMapSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.NUMBER_LINE_JUMPER) {
-      return withWrapper(<NumberLineJumperSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<NumberLineJumperSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.BUDGET_PLANNER_LAB) {
-      return withWrapper(<BudgetPlannerLabSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<BudgetPlannerLabSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.VISUAL_EQUATION_SCALE) {
-      return withWrapper(<VisualEquationScaleSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<VisualEquationScaleSheet data={resolvedData as never} />);
     }
 
     if (activityType === ActivityType.LOGICAL_DEDUCTION_MATRIX) {
-      return withWrapper(<LogicalDeductionMatrixSheet data={resolvedData as unknown as any} />);
+      return withWrapper(<LogicalDeductionMatrixSheet data={resolvedData as never} />);
     }
 
     if (
@@ -814,7 +814,7 @@ export const SheetRenderer = React.memo(
           String(activityType) !== String(ActivityType.INFOGRAPHIC_CONCEPT_MAP))) &&
       resolvedData
     ) {
-      return withWrapper(<InfographicRenderer data={resolvedData as unknown as any} settings={settings} />);
+      return withWrapper(<InfographicRenderer data={resolvedData as never} settings={settings as unknown as Record<string, unknown>} />);
     }
 
     if (activityType === ActivityType.OCR_CONTENT) {
@@ -872,7 +872,7 @@ export const SheetRenderer = React.memo(
     }
 
     // --- Legacy switch via LegacyRenderer ---
-    const renderNonStandardBlock = (block: any) => (
+    const renderNonStandardBlock = (block: unknown) => (
       <SheetRenderer
         activityType={activityType}
         data={{
@@ -894,7 +894,7 @@ export const SheetRenderer = React.memo(
     const isModernLayout =
       !isLegacyMirror &&
       (activeData?.layoutArchitecture ||
-        (Array.isArray(activeData?.blocks) && activeData.blocks.some((b: any) => b?.type)));
+        (Array.isArray(activeData?.blocks) && activeData.blocks.some((b: unknown) => (b as Record<string, unknown>)?.type)));
 
     if (isModernLayout) {
       return (

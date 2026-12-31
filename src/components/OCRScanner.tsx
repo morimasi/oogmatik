@@ -10,7 +10,7 @@ import { OCRVariations } from './OCRScanner/OCRVariations';
 
 interface OCRScannerProps {
   onBack: () => void;
-  onResult: (data: any) => void;
+  onResult: (data: unknown) => void;
 }
 export const OCRScanner = ({ onBack, onResult }: OCRScannerProps) => {
   const {
@@ -24,7 +24,7 @@ export const OCRScanner = ({ onBack, onResult }: OCRScannerProps) => {
     variantCount, setVariantCount,
     itemCount, setItemCount,
     concept, setConcept,
-    finalData, setFinalData,
+    finalData, setFinalData: _setFinalData,
     toast,
     retryCount,
     progressStartTime,

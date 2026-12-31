@@ -66,11 +66,11 @@ export const useStudentStore = create<StudentState>()((set, get) => ({
       const seen = new Set<string>();
       const studentList: Student[] = [];
       for (const snap of snapshots) {
-        snap.forEach((doc: any) => {
+        snap.forEach((doc) => {
           if (seen.has(doc.id)) return;
           seen.add(doc.id);
           const data = doc.data();
-          const baseSanitized = sanitizeBaseStudent(data);
+          const _baseSanitized = sanitizeBaseStudent(data);
           const isLegacy = !data.iep || !data.financial;
           let completeStudent = {
             id: doc.id,
@@ -152,7 +152,7 @@ export const useStudentStore = create<StudentState>()((set, get) => ({
       } as Student;
 
       const advancedStudent = createAdvancedStudent(tempStudent);
-      const { id, ...dataToSave } = advancedStudent; // id'yi firebase atayacak
+      const { id: _id, ...dataToSave } = advancedStudent; // id'yi firebase atayacak
 
       const docRef = await addDoc(collection(db, 'students'), dataToSave);
 

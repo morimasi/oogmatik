@@ -92,20 +92,20 @@ const schema = {
     };
 
     const rawResult = await generateWithSchema(prompt, schema);
-    let results: any[] = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]);
+    let results: unknown[] = Array.isArray(rawResult) ? rawResult : ((rawResult)?.items || (rawResult)?.data || [rawResult]) as unknown[];
     if (!Array.isArray(results)) results = [results];
     
     // Normalize: Ensure targetShape parameter is used (override AI response if needed)
-    return results.filter(item => item && typeof item === 'object').map((item: any) => ({
+    return results.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object').map((item: Record<string, unknown>) => ({
         ...item,
         settings: {
-            ...((item.settings || {}) as any),
-            difficulty: item.settings?.difficulty || difficulty,
-            itemCount: item.settings?.itemCount || itemCount,
+            ...(((item.settings as Record<string, unknown>) || {}) as Record<string, unknown>),
+            difficulty: (item.settings as Record<string, unknown>)?.difficulty as string || difficulty,
+            itemCount: (item.settings as Record<string, unknown>)?.itemCount as number || itemCount,
             targetShape: targetShape, // ALWAYS use input parameter value
-            layout: item.settings?.layout || layout,
-            overlapping: item.settings?.overlapping !== undefined ? item.settings.overlapping : overlapping,
-            aestheticMode: item.settings?.aestheticMode || aestheticMode
+            layout: (item.settings as Record<string, unknown>)?.layout as string || layout,
+            overlapping: (item.settings as Record<string, unknown>)?.overlapping !== undefined ? (item.settings as Record<string, unknown>).overlapping : overlapping,
+            aestheticMode: (item.settings as Record<string, unknown>)?.aestheticMode as string || aestheticMode
         }
-    })) as any[];
+    })) as unknown as ShapeCountingData[];
 };

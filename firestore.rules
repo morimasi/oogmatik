@@ -83,7 +83,7 @@ service cloud.firestore {
 
     // Kullanıcı Profilleri
     match /users/{userId} {
-      allow read: if isAuthenticated();
+      allow read: if isAdmin() || isTeacher() || isOwner(userId);
       allow write: if isAdmin() || isOwner(userId);
 
       match /profile_notes/{scope} {
@@ -228,9 +228,10 @@ service cloud.firestore {
     }
 
     match /saved_screenings/{screeningId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update, delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId);
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
     }
 
     match /templates/{templateId} {
@@ -350,11 +351,42 @@ service cloud.firestore {
 
     // Mesajlaşma
     match /conversations/{conversationId} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.participantIds;
+      allow create: if isAuthenticated() && request.auth.uid in request.resource.data.participantIds;
+      allow update: if isAuthenticated() && request.auth.uid in resource.data.participantIds;
+      allow delete: if isAdmin() || (isAuthenticated() && request.auth.uid in resource.data.participantIds);
+
+      match /messages/{messageId} {
+        function isConversationParticipant() {
+          return isAuthenticated()
+            && exists(/databases/$(database)/documents/conversations/$(conversationId))
+            && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
+        }
+        allow read: if isConversationParticipant();
+        allow create: if isConversationParticipant() && request.resource.data.senderId == request.auth.uid;
+        allow update, delete: if isConversationParticipant() && (resource.data.senderId == request.auth.uid || isAdmin());
+      }
     }
 
     match /messages/{messageId} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated() && (
+        resource.data.isGlobal == true ||
+        resource.data.senderId == request.auth.uid ||
+        (resource.data.participantIds is list && request.auth.uid in resource.data.participantIds) ||
+        (resource.data.readBy is list && request.auth.uid in resource.data.readBy)
+      );
+      allow create: if isAuthenticated() &&
+        request.resource.data.senderId == request.auth.uid &&
+        (
+          request.resource.data.isGlobal == true ||
+          (request.resource.data.participantIds is list && request.auth.uid in request.resource.data.participantIds)
+        );
+      allow update: if isAuthenticated() &&
+        (
+          resource.data.senderId == request.auth.uid ||
+          (resource.data.participantIds is list && request.auth.uid in resource.data.participantIds)
+        );
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.senderId == request.auth.uid);
     }
 
     // E-posta

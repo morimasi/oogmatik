@@ -22,7 +22,7 @@ const generateOfflineInfographic = async (_type: ActivityType, _options: Generat
 export class ActivityService {
 
     private static instance: ActivityService;
-    private generators: Map<ActivityType, IActivityGenerator<any>>;
+    private generators: Map<ActivityType, IActivityGenerator<unknown>>;
     private defaultMode: GeneratorMode = GeneratorMode.AI; // Varsayılan mod
 
     private constructor() {
@@ -63,7 +63,7 @@ export class ActivityService {
             const activityType = type as unknown as ActivityType;
             if (activityType.startsWith('INFOGRAPHIC_') && !this.generators.has(activityType)) {
 
-                const generator = new GenericActivityGenerator<any>(
+                const generator = new GenericActivityGenerator<unknown>(
                     DEFAULT_MODE,
                     async (options) => {
                         const count = options.worksheetCount || 1;
@@ -98,7 +98,7 @@ export class ActivityService {
         Object.values(ActivityType).forEach((type) => {
             const activityType = type as unknown as ActivityType;
             if (!this.generators.has(activityType)) {
-                const generator = new GenericActivityGenerator<any>(
+                const generator = new GenericActivityGenerator<unknown>(
                     DEFAULT_MODE,
                     async (options) => {
                         return await aiGenerators.generateSmartFallbackAI(activityType, options);
@@ -115,7 +115,7 @@ export class ActivityService {
     /**
      * Belirtilen aktivite türü için içerik üretir.
      */
-    public async generate(type: ActivityType, options: GeneratorOptions, _mode?: GeneratorMode): Promise<any> {
+    public async generate(type: ActivityType, options: GeneratorOptions, _mode?: GeneratorMode): Promise<unknown> {
         // [ALIas unknown as MAPPING] - Firestore'dan gelen dinamik ID'leri sistem enum değerlerine eşle
         let activeType = type;
         // 1) Dynamic ID mapping via centralized utility
@@ -191,7 +191,7 @@ export class ActivityService {
         const activeMode = options.mode || 'ai';
         const itemCount = options.itemCount || 10;
 
-        let safeData: any[] = [];
+        let safeData: unknown[] = [];
 
         if (activeMode === 'ai' && itemCount > 10) {
             logInfo(`[ActivityService] Large batch detected (${itemCount}). Processing in PARALLEL sub-batches...`);
@@ -215,7 +215,7 @@ export class ActivityService {
         } else {
             // Normal üretim (tek seferde)
             const data = await generator.generate(options);
-            safeData = data;
+            safeData = Array.isArray(data) ? data : [data];
         }
 
         // UI'ın beklediği ApiResponse formatında sarmala

@@ -4,7 +4,7 @@ import { useReadingStore } from '../../../store/useReadingStore';
 export const ContentPanel = () => {
     const { layout, selectedId, updateComponent } = useReadingStore();
 
-    const selectedItem = layout.find((item: any) => item.instanceId === selectedId);
+    const selectedItem = layout.find((item: Record<string, unknown>) => item.instanceId === selectedId);
 
     if (!selectedItem) {
         return (
@@ -21,7 +21,7 @@ export const ContentPanel = () => {
     const data = (selectedItem.specificData || {}) as Record<string, unknown>;
     const sd = data as { title?: string; subtitle?: string; text?: string; words?: Array<{ word: string; definition: string }>; imageUrl?: string; answers?: Array<{ text: string; correct: boolean }>; value?: string; questions?: Array<{ type?: string; question?: string; text?: string }>; puzzle?: { question?: string; text?: string; hint?: string } };
 
-    const updateData = (updates: any) => {
+    const updateData = (updates: Record<string, unknown>) => {
         updateComponent(selectedItem.instanceId, {
                 specificData: { ...sd, ...updates }
         }, true);
@@ -76,7 +76,7 @@ export const ContentPanel = () => {
             {selectedItem.id === 'vocabulary' && (
                 <div className="space-y-4">
                     <label className="text-[9px] font-bold text-zinc-500 uppercase px-1">Kelimeler</label>
-                    {(sd.words || []).map((v: any, i: number) => (
+                    {(sd.words || []).map((v: { word: string; definition: string }, i: number) => (
                         <div key={i} className="flex flex-col gap-2 p-3 bg-zinc-900 border border-zinc-700/50 rounded-xl">
                             <input
                                 type="text"
@@ -107,11 +107,11 @@ export const ContentPanel = () => {
             {(selectedItem.id === '5n1k' || selectedItem.id === 'questions' || selectedItem.id === 'questions_test') && (
                 <div className="space-y-4">
                     <label className="text-[9px] font-bold text-zinc-500 uppercase px-1">Sorular</label>
-                    {(sd.questions || []).map((q: any, i: number) => (
+                    {(sd.questions || []).map((q: Record<string, unknown>, i: number) => (
                         <div key={i} className="flex flex-col gap-2 p-3 bg-zinc-900 border border-zinc-700/50 rounded-xl">
                             {selectedItem.id === '5n1k' && (
                                 <select
-                                    value={q.type}
+                                    value={q.type as string}
                                     onChange={(e) => {
                                         const newQ = [...sd.questions!];
                                         newQ[i] = { ...newQ[i], type: e.target.value };
@@ -128,7 +128,7 @@ export const ContentPanel = () => {
                                 </select>
                             )}
                             <textarea
-                                value={q.question || q.text || ''}
+                                value={(q.question as string) || (q.text as string) || ''}
                                 onChange={(e) => {
                                     const newQ = [...sd.questions!];
                                     newQ[i] = { ...newQ[i], question: e.target.value, text: e.target.value };

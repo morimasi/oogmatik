@@ -71,7 +71,7 @@ export const UniversalWorksheetViewer: React.FC<UniversalWorksheetViewerProps> =
     }, autoSaveMs);
 
     return () => clearTimeout(timer);
-  }, [ws.editorState.isDirty, ws.worksheet, autoSaveMs, onSave]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ws.editorState.isDirty, ws.worksheet, autoSaveMs, onSave]);  
 
   // ── Default preview visibility ─────────────────────────────────────────────
 
@@ -79,7 +79,7 @@ export const UniversalWorksheetViewer: React.FC<UniversalWorksheetViewerProps> =
     if (defaultShowPreview && !ws.editorState.showPreview) {
       ws.togglePreview();
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);  
 
   // ── Keyboard shortcuts ─────────────────────────────────────────────────────
 

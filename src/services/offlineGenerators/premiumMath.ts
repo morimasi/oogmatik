@@ -135,10 +135,10 @@ export async function generateOfflinePremiumClockReading(
 // PARALARIMIZ (MONEY_COUNTING)
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumMoneyCounting(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
-  const coins = ['1 TL', '5 TL', '10 TL', '20 TL', '50 TL', '100 TL'];
-  const kuruslar = ['5 kuruş', '10 kuruş', '25 kuruş', '50 kuruş'];
+  const _coins = ['1 TL', '5 TL', '10 TL', '20 TL', '50 TL', '100 TL'];
+  const _kuruslar = ['5 kuruş', '10 kuruş', '25 kuruş', '50 kuruş'];
 
   const countingProblems = [
     { items: ['10 TL', '10 TL', '5 TL', '1 TL'], total: 26 },
@@ -366,7 +366,7 @@ export async function generateOfflinePremiumNumberPyramid(
 // GÖRSEL ARİTMETİK
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumVisualArithmetic(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
   const items = ['🍎', '🍌', '⚽', '📚', '🌟', '🐱'];
   const equations = Array.from({ length: 8 }, () => {
@@ -406,7 +406,7 @@ export async function generateOfflinePremiumVisualArithmetic(
 // SAYI HİSSİ (NUMBER_SENSE)
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumNumberSense(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
   const comparisons = Array.from({ length: 10 }, () => {
     const a = getRandomInt(10, 99);
@@ -440,7 +440,7 @@ export async function generateOfflinePremiumNumberSense(
 // TAHMİN (ESTIMATION)
 // ═══════════════════════════════════════════════════════════════
 export async function generateOfflinePremiumEstimation(
-  options: GeneratorOptions
+  _options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
   const jarItems = [
     { item: 'Bilye', actualCount: 47, clue: 'Kavanozun yarısı dolu' },

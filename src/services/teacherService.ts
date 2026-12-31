@@ -93,9 +93,9 @@ export const teacherService = {
         seenIds.add(d.id);
         return true;
       });
-      const studentsSnap = { docs: studentsSnapDocs, size: studentsSnapDocs.length } as any;
-      const studentIds = studentsSnapDocs.map(d => d.id);
-      const studentNames = studentsSnapDocs.map(d => (d.data().name || '') as string);
+      const studentsSnap = { docs: studentsSnapDocs, size: studentsSnapDocs.length } as { docs: QueryDocumentSnapshot[]; size: number };
+      const _studentIds = studentsSnapDocs.map(d => d.id);
+      const _studentNames = studentsSnapDocs.map(d => (d.data().name || '') as string);
 
       const assessmentsSnap = await getDocs(query(collection(db, 'saved_assessments'), where('userId', '==', teacherId)));
       const worksheetSnap = await getDocs(query(collection(db, 'saved_worksheets'), where('userId', '==', teacherId)));
@@ -110,7 +110,7 @@ export const teacherService = {
       const planCount = plans.length;
       const totalStudents = studentsSnap.size;
 
-      const totalAssessments = assessments.length;
+      const _totalAssessments = assessments.length;
       const totalReports = assessments.filter(a => (a.report as Record<string, unknown> | undefined)?.scores).length;
 
       let totalScore = 0;
@@ -164,16 +164,16 @@ export const teacherService = {
       });
 
       const logData = await activityLogService.getUserActivities(teacherId);
-      logData.activities.forEach((a: any) => {
+      logData.activities.forEach((a: Record<string, unknown>) => {
         if (a.type === 'login' || a.type === 'export' || a.type === 'student_added') {
           recentActivity.push({
-            id: a.id || '',
+            id: (a.id as string) || '',
             type: a.type as TeacherActivityType,
-            title: a.title || '',
-            details: a.details || '',
-            createdAt: a.createdAt || new Date().toISOString(),
-            targetId: a.targetId || '',
-            metadata: a.metadata || undefined,
+            title: (a.title as string) || '',
+            details: (a.details as string) || '',
+            createdAt: (a.createdAt as string) || new Date().toISOString(),
+            targetId: (a.targetId as string) || '',
+            metadata: (a.metadata as Record<string, unknown>) || undefined,
           });
         }
       });
@@ -212,7 +212,7 @@ export const teacherService = {
       }
 
       const students: TeacherStudentSummary[] = await Promise.all(
-        studentsSnap.docs.map(async (doc: any) => {
+        studentsSnap.docs.map(async (doc: QueryDocumentSnapshot) => {
           const data = doc.data();
           const sAssessments = await assessmentService.getAssessmentsByStudent(doc.id);
           const scores = sAssessments

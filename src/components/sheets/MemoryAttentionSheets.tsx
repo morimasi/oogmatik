@@ -317,7 +317,7 @@ export const BurdonTestSheet = ({ data }: { data: LetterGridTestData }) => (
 
 export const ChaoticNumberSearchSheet = ({ data }: { data: ChaoticNumberSearchData }) => (
     <div className="relative h-full  flex flex-col w-full">
-        <PedagogicalHeader title={data.title} instruction={data.instruction} data={data} />
+        <PedagogicalHeader title={data.title as string} instruction={data.instruction as string} data={data as never} />
 
         <div className="flex-1 relative border-4 border-black rounded-3xl overflow-hidden bg-white min-h-[600px] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
             {/* Target List on Top */}
@@ -369,7 +369,7 @@ export const ChaoticNumberSearchSheet = ({ data }: { data: ChaoticNumberSearchDa
 export const StroopTestSheet = ({ data }: { data: StroopTestData }) => (
     <div className="flex flex-col h-full  justify-between">
         <div className="shrink-0 mb-6 print:mb-2">
-            <PedagogicalHeader title={data.title} instruction={data.instruction} data={data} />
+            <PedagogicalHeader title={data.title as string} instruction={data.instruction as string} data={data as never} />
         </div>
 
         {/* Main Content: High density grid for A4 filling */}
@@ -415,9 +415,9 @@ export const StroopTestSheet = ({ data }: { data: StroopTestData }) => (
 );
 
 // Standard sheets reuse common layouts but with StudentInfoStrip added
-const StandardSheet = ({ data, children }: { data: any, children: any }) => (
+const StandardSheet = <T,>({ data, children }: { data: T, children: React.ReactNode }) => (
     <div>
-        <PedagogicalHeader title={data.title} instruction={data.instruction} data={data} />
+        <PedagogicalHeader title={(data as Record<string, unknown>).title as string} instruction={(data as Record<string, unknown>).instruction as string} data={data as never} />
         {children}
         <ScoreTable rows={1} />
     </div>

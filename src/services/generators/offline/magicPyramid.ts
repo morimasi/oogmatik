@@ -24,7 +24,7 @@ export const generateOfflineMagicPyramid = async (options: GeneratorOptions): Pr
     // 4 katmanlı için 6 piramit, 5 katmanlı için 6 piramit, 6-7 katmanlı için 4 piramit
     const pyramidsPerSheet = layers >= 6 ? 4 : (compactLayout ? 6 : 4);
 
-    const isPrime = (num: number): boolean => {
+    const _isPrime = (num: number): boolean => {
         if (num <= 1) return false;
         if (num <= 3) return true;
         if (num % 2 === 0 || num % 3 === 0) return false;

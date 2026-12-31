@@ -1,4 +1,4 @@
-export const recursiveSafeText = (val: any): string => {
+export const recursiveSafeText = (val: unknown): string => {
   if (val === null || val === undefined) return '';
   if (typeof val === 'string') return val;
   if (typeof val === 'object') {
@@ -19,17 +19,17 @@ export const recursiveSafeText = (val: any): string => {
       'val',
     ];
     for (const key of keys) {
-      if (val[key] !== undefined && val[key] !== null) return recursiveSafeText(val[key]);
+      if ((val as Record<string, unknown>)[key] !== undefined && (val as Record<string, unknown>)[key] !== null) return recursiveSafeText((val as Record<string, unknown>)[key]);
     }
 
     // If no priority keys, try any string property
     for (const key in val) {
-      if (typeof val[key] === 'string') return val[key];
+      if (typeof (val as Record<string, unknown>)[key] === 'string') return (val as Record<string, unknown>)[key] as string;
     }
 
     try {
       return JSON.stringify(val);
-    } catch (e) {
+    } catch  {
       return '';
     }
   }

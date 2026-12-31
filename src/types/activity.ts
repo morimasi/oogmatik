@@ -312,7 +312,9 @@ export interface WorksheetBlock {
   | 'categorical_sorting'
   | 'match_columns'
   | 'visual_clue_card'
-  | 'neuro_marker';
+  | 'neuro_marker'
+  | 'matrix'
+  | 'tracking_lines';
   content: unknown;
   id?: string;
   style?: {

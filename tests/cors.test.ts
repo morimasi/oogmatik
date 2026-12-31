@@ -167,7 +167,7 @@ describe('CORS Validation System', () => {
 
       expect(handled).toBe(true);
       expect(res.status).toHaveBeenCalledWith(200);
-      expect(res.end).toHaveBeenCalled();
+      expect((res as any).end).toHaveBeenCalled();
     });
 
     it('POST request preflight olarak işlenmez', () => {
@@ -186,7 +186,7 @@ describe('CORS Validation System', () => {
 
       expect(handled).toBe(true);
       expect(res.status).toHaveBeenCalledWith(403);
-      expect(res.json).toHaveBeenCalledWith(
+      expect((res as any).json).toHaveBeenCalledWith(
         expect.objectContaining({
           success: false,
           error: expect.objectContaining({
@@ -228,7 +228,7 @@ describe('CORS Validation System', () => {
 
       expect(valid).toBe(false);
       expect(res.status).toHaveBeenCalledWith(405);
-      expect(res.json).toHaveBeenCalledWith(
+      expect((res as any).json).toHaveBeenCalledWith(
         expect.objectContaining({
           success: false,
           error: expect.objectContaining({
@@ -245,7 +245,7 @@ describe('CORS Validation System', () => {
 
       expect(valid).toBe(false);
       expect(res.status).toHaveBeenCalledWith(403);
-      expect(res.json).toHaveBeenCalledWith(
+      expect((res as any).json).toHaveBeenCalledWith(
         expect.objectContaining({
           success: false,
           error: expect.objectContaining({

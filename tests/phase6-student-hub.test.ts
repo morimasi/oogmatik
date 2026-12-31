@@ -241,7 +241,7 @@ describe('Phase 6: Student Hub & Clinical Tracking', () => {
         },
       };
       
-      const alert = plateauDetector.detectPlateau(metricsWithPlateau);
+      const alert = plateauDetector.detectPlateau(metricsWithPlateau, 's1');
       
       expect(alert).not.toBeNull();
       expect(alert!.severity).toBe('critical');
@@ -259,7 +259,7 @@ describe('Phase 6: Student Hub & Clinical Tracking', () => {
         },
       };
       
-      const alert = plateauDetector.detectPlateau(metricsWithoutPlateau);
+      const alert = plateauDetector.detectPlateau(metricsWithoutPlateau, 's1');
       
       expect(alert).toBeNull();
     });
@@ -275,7 +275,7 @@ describe('Phase 6: Student Hub & Clinical Tracking', () => {
         },
       };
       
-      const alert = plateauDetector.detectPlateau(metrics);
+      const alert = plateauDetector.detectPlateau(metrics, 's1');
       
       expect(alert!.severity).toBe('warning');
     });
@@ -335,7 +335,7 @@ describe('Phase 6: Student Hub & Clinical Tracking', () => {
         },
       };
       
-      const warnings = plateauDetector.detectEarlyWarning(atRiskMetrics);
+      const warnings = plateauDetector.detectEarlyWarning(atRiskMetrics, 's1');
       
       expect(warnings.length).toBeGreaterThanOrEqual(3);
       
@@ -354,7 +354,7 @@ describe('Phase 6: Student Hub & Clinical Tracking', () => {
         },
       };
       
-      const warnings = plateauDetector.detectEarlyWarning(criticalMetrics);
+      const warnings = plateauDetector.detectEarlyWarning(criticalMetrics, 's1');
       
       const engagementWarning = warnings.find(w => w.riskType === 'engagement_drop');
       expect(engagementWarning).toBeDefined();
@@ -389,7 +389,7 @@ describe('Phase 6: Student Hub & Clinical Tracking', () => {
         },
       };
       
-      const warnings = plateauDetector.detectEarlyWarning(healthyMetrics);
+      const warnings = plateauDetector.detectEarlyWarning(healthyMetrics, 's1');
       
       expect(warnings.length).toBe(0);
     });
@@ -403,7 +403,7 @@ describe('Phase 6: Student Hub & Clinical Tracking', () => {
         },
       };
       
-      const warnings = plateauDetector.detectEarlyWarning(metrics);
+      const warnings = plateauDetector.detectEarlyWarning(metrics, 's1');
       
       const regressionWarning = warnings.find(w => w.riskType === 'regression');
       expect(regressionWarning).toBeDefined();
@@ -440,7 +440,7 @@ describe('Phase 6: Student Hub & Clinical Tracking', () => {
   describe('5. Integration Tests', () => {
     it('should flow: profile → plateau detection → intervention', () => {
       // Detect plateau
-      const alert = plateauDetector.detectPlateau(mockStudent.behavioralMetrics);
+      const alert = plateauDetector.detectPlateau(mockStudent.behavioralMetrics, 's1');
       
       if (alert) {
         // Generate remedial plan
@@ -452,7 +452,7 @@ describe('Phase 6: Student Hub & Clinical Tracking', () => {
     });
 
     it('should generate early warnings and BEP together', () => {
-      const warnings = plateauDetector.detectEarlyWarning(mockStudent.behavioralMetrics);
+      const warnings = plateauDetector.detectEarlyWarning(mockStudent.behavioralMetrics, 's1');
       
       // Even with warnings, BEP can be generated
       expect(bepEngine).toBeDefined();

@@ -179,7 +179,7 @@ export const PhonologicalLoopTest: React.FC<PhonologicalLoopTestProps> = ({ onCo
     // Mevcut dizi için seçenek butonları (karıştırılmış)
     const options = React.useMemo(() => {
         return [...currentSeq.items].sort(() => Math.random() - 0.5);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, [seqIndex, sequences]);
 
     if (phase === 'intro') {

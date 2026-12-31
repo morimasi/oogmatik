@@ -96,9 +96,9 @@ export const AssessmentReportViewer: React.FC<AssessmentReportViewerProps> = ({
     assessment,
     onClose,
     user,
-    onManualSave,
-    isSaving,
-    isSaved,
+    onManualSave: _onManualSave,
+    isSaving: _isSaving,
+    isSaved: _isSaved,
     onAutoGenerateWorkbook,
     onSelectActivity
 }) => {

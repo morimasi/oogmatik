@@ -1721,7 +1721,7 @@ export const GraphicRenderer: React.FC<GraphicRendererProps> = ({
         /* ── IŞIN (tek yönlü) ───────────────────────────────────────────── */
         if (tip === 'isin') {
             const geo = parseGeometryVeri(veri);
-            const stripSuffix = (s: string) => s.replace(/\s*(Noktası|Köşesi|noktası|köşesi)/g, '').trim();
+            const _stripSuffix = (s: string) => s.replace(/\s*(Noktası|Köşesi|noktası|köşesi)/g, '').trim();
             const A = veri[0]?.etiket ? stripVertexSuffix(veri[0].etiket) || geo.vertexLabels[0] || 'A' : geo.vertexLabels[0] || 'A';
             const B = veri[1]?.etiket ? stripVertexSuffix(veri[1].etiket) || geo.vertexLabels[1] || 'B' : geo.vertexLabels[1] || 'B';
             return (

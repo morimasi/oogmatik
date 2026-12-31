@@ -1,4 +1,3 @@
-// @ts-nocheck
 import React, { useState, useEffect } from 'react';
 import { ShapeType, BaseActivityData } from '../../types';
 
@@ -99,7 +98,7 @@ export const Shape = ({
   name: ShapeType;
   className?: string;
   color?: string;
-  key?: any;
+  key?: React.Key;
 }) => (
   <svg viewBox="0 0 100 100" className={className} fill={color}>
     <path d={SHAPE_PATHS[name] || SHAPE_PATHS.circle} />
@@ -206,7 +205,7 @@ export const DyslexicText = ({ text }: { text: string }) => (
   <p className="font-dyslexic text-lg leading-relaxed">{text}</p>
 );
 
-export const HandwritingGuide = ({ height, children }: { height: number; children?: any }) => (
+export const HandwritingGuide = ({ height, children }: { height: number; children?: React.ReactNode }) => (
   <div
     className="relative w-full border-b border-zinc-200"
     style={{
@@ -405,7 +404,7 @@ export const StoryHighlighter = ({
   text: string;
   highlights: { text: string; type: string }[];
 }) => {
-  let result: any[] = [text];
+  let result: unknown[] = [text];
 
   highlights.forEach((h: { text: string; type: string }) => {
     if (!h.text) return;
@@ -414,7 +413,7 @@ export const StoryHighlighter = ({
     result = result.flatMap((part) => {
       if (typeof part !== 'string') return part;
       const pieces = part.split(h.text);
-      return pieces.reduce((acc: any[], piece, i) => {
+      return pieces.reduce((acc: unknown[], piece, i) => {
         acc.push(piece);
         if (i < pieces.length - 1) {
           acc.push(
@@ -616,8 +615,8 @@ export const TeacherNoteCard: React.FC<{ note?: string; className?: string }> = 
   );
 };
 
-export const StandardSheetFooter: React.FC<{ data?: any; showAnswerKey?: boolean }> = ({ data, showAnswerKey = false }) => {
-  const teacherNote = data?.pedagogicalNote;
+export const StandardSheetFooter: React.FC<{ data?: unknown; showAnswerKey?: boolean }> = ({ data, showAnswerKey = false }) => {
+  const teacherNote = (data as { pedagogicalNote?: string } | null)?.pedagogicalNote;
   return (
     <div className="mt-3 space-y-2 break-inside-avoid" style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}>
       {showAnswerKey && (

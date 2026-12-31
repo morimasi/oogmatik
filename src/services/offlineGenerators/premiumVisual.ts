@@ -203,7 +203,7 @@ export async function generateOfflinePremiumWordSearch(
 export async function generateOfflinePremiumDirectionalTracking(
   options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
-  const { difficulty = 'Orta' } = options;
+  const { _difficulty = 'Orta' } = options;
   const gridSize = 8;
   const alphabet = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
 
@@ -318,7 +318,7 @@ export async function generateOfflinePremiumVisualTrackingLines(
 export async function generateOfflinePremiumAttentionToQuestion(
   options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
-  const { difficulty = 'Orta' } = options;
+  const { _difficulty = 'Orta' } = options;
   const alphabet = 'ABCÇDEFGĞHIİKLMNOÖPRSŞTUÜVYZ';
   const targetLetter = alphabet[getRandomInt(0, 10)]; // Sık kullanılan harflerden
 

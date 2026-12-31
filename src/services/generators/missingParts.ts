@@ -6,8 +6,8 @@ import { AppError } from '../../utils/AppError';
  * Eksik Parçaları Tamamlama (Ultra Pro) Aktivite Üreticisi
  * Bağlamsal okuma ve anlam bütünlüğü üzerine odaklanır.
  */
-export const generateMissingPartsFromAI = async (options: GeneratorOptions): Promise<any> => {
-  const { difficulty = 'orta', ageGroup = '8-10', topic = 'Doğa' } = options;
+export const generateMissingPartsFromAI = async (options: GeneratorOptions): Promise<Record<string, unknown>> => {
+  const { difficulty = 'orta', ageGroup = '8-10', _topic = 'Doğa' } = options;
 
   const prompt = `
     Sen bir Dil ve Konuşma Terapisti uzmanısın. Disleksi olan çocuklar için "Eksik Parçaları Tamamlama" (Cloze Test) etkinliği üret.

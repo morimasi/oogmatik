@@ -37,9 +37,9 @@ export const SortableItem: React.FC<SortableItemProps> = ({ id, item, onRemove, 
     transition,
   };
 
-  const contentData = (item.content as any)?.data;
-  const contentTitle = (item.content as any)?.title || (item.content as any)?.wizardData?.goal?.topic || formatTitle(item.type);
-  const hasError = (item.content as any)?.error;
+  const contentData = (item.content as Record<string, unknown>)?.data;
+  const contentTitle = (item.content as Record<string, unknown>)?.title || ((((item.content as Record<string, unknown>)?.wizardData as Record<string, unknown>)?.goal as Record<string, unknown>)?.topic as string) || formatTitle(item.type);
+  const hasError = (item.content as Record<string, unknown>)?.error;
 
   return (
     <div
@@ -72,7 +72,7 @@ export const SortableItem: React.FC<SortableItemProps> = ({ id, item, onRemove, 
             <div className="flex items-center gap-2 min-w-0">
               {isExpanded ? <ChevronDown size={14} className="shrink-0 text-[var(--text-muted)]" /> : <ChevronRight size={14} className="shrink-0 text-[var(--text-muted)]" />}
               <p className="text-sm font-medium text-[var(--text-primary)] truncate max-w-[160px]">
-                {contentTitle}
+                {String(contentTitle)}
               </p>
             </div>
             <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full shrink-0 ml-2"
@@ -113,9 +113,9 @@ export const SortableItem: React.FC<SortableItemProps> = ({ id, item, onRemove, 
           <div className="text-xs text-[var(--text-secondary)] space-y-1 max-h-32 overflow-y-auto custom-scrollbar">
             {contentData ? (
               Array.isArray(contentData) ? (
-                contentData.slice(0, 3).map((d: any, i: number) => (
+                (contentData as Record<string, unknown>[]).slice(0, 3).map((d: Record<string, unknown>, i: number) => (
                   <div key={i} className="p-2 bg-[var(--bg-paper)] rounded-lg mb-1">
-                    <span className="font-semibold text-[var(--text-primary)]">{d.title || d.instruction || `Adım ${i + 1}`}</span>
+                    <span className="font-semibold text-[var(--text-primary)]">{String(d.title || d.instruction || `Adım ${i + 1}`)}</span>
 
                   </div>
                 ))

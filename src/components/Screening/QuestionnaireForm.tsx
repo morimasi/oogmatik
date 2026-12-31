@@ -11,7 +11,7 @@ interface Props {
     onCancel: () => void;
 }
 
-export const QuestionnaireForm: React.FC<Props> = ({ profile, onComplete, onCancel }) => {
+export const QuestionnaireForm: React.FC<Props> = ({ profile, onComplete, onCancel: _onCancel }) => {
     const [answers, setAnswers] = useState<Record<string, number>>({});
     const [currentStep, setCurrentStep] = useState(0);
 

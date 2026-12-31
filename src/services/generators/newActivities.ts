@@ -23,7 +23,7 @@ export const generateFromRichPrompt = async (
     detectedType?: OCRDetectedType | string;
     densityHints?: { densityScore?: number; recommendedItemCount?: number; recommendedColumns?: number };
   }
-): Promise<any> => {
+): Promise<Record<string, unknown>> => {
     const cloneInstructions = options.isExactClone
         ? `
         [!!! KRİTİK ZORUNLULUK: 1:1 MEKANİK DİJİTALLEŞTİRME !!!]

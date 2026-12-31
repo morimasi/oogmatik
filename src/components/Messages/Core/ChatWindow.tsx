@@ -255,7 +255,7 @@ export const ChatWindow: React.FC = () => {
 
                 <div className="pt-2 space-y-1">
                   <ActionButton icon={<Download className="w-3.5 h-3.5" />} label="Sohbeti Dışa Aktar" onClick={() => {
-                    const data = JSON.stringify(messages.map(m => ({ text: m.text, sender: m.senderId, date: new Date((m.createdAt as any).seconds * 1000).toLocaleString() })), null, 2);
+                    const data = JSON.stringify(messages.map(m => ({ text: m.text, sender: m.senderId, date: new Date((m.createdAt as unknown as Record<string, unknown>).seconds as number * 1000).toLocaleString() })), null, 2);
                     const blob = new Blob([data], { type: 'application/json' });
                     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `sohbet-export.json`; a.click();
                   }} />

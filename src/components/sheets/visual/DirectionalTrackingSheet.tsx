@@ -57,9 +57,9 @@ export const DirectionalTrackingSheet = ({ data }: { data: DirectionalTrackingDa
 
                         {/* Algoritma (Oklar) */}
                         <div className="bg-zinc-900 text-white p-3 rounded-2xl border border-zinc-800 shadow-inner mb-4 flex flex-wrap gap-1 justify-center">
-                            {(puzzle.steps || []).map((step: any, sIdx: number) => (
+                            {(puzzle.steps || []).map((step: Record<string, unknown>, sIdx: number) => (
                                 <div key={sIdx} className="w-6 h-6 flex items-center justify-center bg-white/10 rounded-md border border-white/5">
-                                    <SvgArrow dir={step.dir || step.direction} size={14} />
+                                    <SvgArrow dir={(step.dir || step.direction) as string} size={14} />
                                 </div>
                             ))}
                         </div>
@@ -128,7 +128,7 @@ export const DirectionalTrackingSheet = ({ data }: { data: DirectionalTrackingDa
                     </div>
                 </div>
             </div>
-        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
 </div>
     );
 };

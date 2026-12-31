@@ -80,7 +80,7 @@ export const fileSharingService = {
     fileSharingService.validateFile(file);
 
     const scanResult = await fileSharingService.simulateVirusScan(file);
-    if ((scanResult as any) === "infected") {
+    if ((scanResult as unknown as string) === "infected") {
       throw new InternalServerError("Dosyada zararlı yazılım tespit edildi.");
     }
 
@@ -91,7 +91,7 @@ export const fileSharingService = {
       const result = await fileSharingService._uploadToFirebase(file, userId, conversationId, onProgress);
       return result;
     } catch (fbError) {
-      const fbMessage = fbError instanceof Error ? fbError.message : "Storage bağlantı hatası";
+      const _fbMessage = fbError instanceof Error ? fbError.message : "Storage bağlantı hatası";
 
       // 2. Firebase başarısız → Base64 data URL dene (Firestore döküman limiti 1MB, base64 ~%33 ek yük)
       if (file.size <= 10 * 1024 * 1024) { // max 10MB (base64 ~13MB, Firestore'a sığmayabilir ama Storage çalışıyorsa sorun yok)

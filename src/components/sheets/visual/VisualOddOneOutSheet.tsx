@@ -2,21 +2,31 @@ import React from 'react';
 import { VisualOddOneOutData, VisualOddOneOutItem, StyleSettings } from '../../../types';
 import { PedagogicalHeader, SegmentDisplay, StandardSheetFooter } from '../common';
 
-const SvgFromPaths = ({ paths }: { paths: any[] }) => {
+interface OddOneOutPuzzle {
+  rows: { items: unknown[]; oddIndex?: number; clinicalMeta?: { discriminationFactor?: number } }[];
+  title?: string;
+  targetSkill?: string;
+  description?: string;
+}
+
+const SvgFromPaths = ({ paths }: { paths: unknown[] }) => {
   if (!paths || paths.length === 0) return null;
   return (
     <svg viewBox="0 0 100 100" className="w-full h-full p-1" preserveAspectRatio="xMidYMid meet">
-      {paths.map((p, i) => (
+      {paths.map((p: unknown, i: number) => {
+        const pp = p as Record<string, unknown>;
+        return (
         <path
           key={i}
-          d={p.d}
-          fill={p.fill || 'none'}
-          stroke={p.stroke || '#000'}
+          d={pp.d as string}
+          fill={(pp.fill as string) || 'none'}
+          stroke={(pp.stroke as string) || '#000'}
           strokeWidth="6"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-      ))}
+        );
+      })}
     </svg>
   );
 };
@@ -25,7 +35,7 @@ const ComplexShapeRenderer = ({
   item,
   size = 35,
 }: {
-  item: VisualOddOneOutItem | string | any;
+  item: VisualOddOneOutItem | string;
   size?: number;
 }) => {
   if (!item) return null;
@@ -63,7 +73,7 @@ const ComplexShapeRenderer = ({
         </span>
       ) : segments ? (
         <div className="w-full h-full scale-150">
-           <SegmentDisplay segments={item.segments} />
+           <SegmentDisplay segments={segments} />
         </div>
       ) : (
         <div className="w-6 h-6 border-2 border-zinc-200 rounded-full animate-pulse"></div>
@@ -74,7 +84,7 @@ const ComplexShapeRenderer = ({
 
 export const VisualOddOneOutSheet = ({
   data,
-  settings: globalSettings,
+  settings: _globalSettings,
 }: {
   data: VisualOddOneOutData;
   settings?: StyleSettings;
@@ -84,9 +94,9 @@ export const VisualOddOneOutSheet = ({
   const legacyRows = data?.rows || [];
   
   // Eğer puzzle yoksa ve row varsa, tek bir puzzle gibi davran
-  const effectivePuzzles = puzzles.length > 0 
+  const effectivePuzzles = (puzzles.length > 0 
     ? puzzles 
-    : (legacyRows.length > 0 ? [{ rows: legacyRows, title: 'Görsel Tarama Matrisi', targetSkill: 'Visual Discrimination' }] : []);
+    : (legacyRows.length > 0 ? [{ rows: legacyRows, title: 'Görsel Tarama Matrisi', targetSkill: 'Visual Discrimination' }] : [])) as unknown as OddOneOutPuzzle[];
 
   if (!effectivePuzzles || effectivePuzzles.length === 0) {
     return (
@@ -103,7 +113,7 @@ export const VisualOddOneOutSheet = ({
   // Grid tasarımı: Puzzle sayısına göre dağılım
   const containerCols = puzzleCount > 1 ? (puzzleCount > 2 ? 2 : 1) : 1;
 
-  const renderPuzzleSet = (puzzle: any, pIdx: number) => {
+  const renderPuzzleSet = (puzzle: OddOneOutPuzzle, pIdx: number) => {
     return (
       <div 
         key={pIdx} 
@@ -130,7 +140,7 @@ export const VisualOddOneOutSheet = ({
 
         {/* Matris Alanı */}
         <div className="flex flex-col gap-3 print:gap-1.5 px-1">
-            {puzzle.rows.map((row: any, rIdx: number) => (
+            {puzzle.rows.map((row, rIdx: number) => (
                 <div key={rIdx} className="flex items-center gap-4 group/row">
                     {/* Index */}
                     <div className="w-5 h-5 rounded-lg bg-zinc-100 text-zinc-400 flex items-center justify-center text-[8px] font-black group-hover/row:bg-indigo-600 group-hover/row:text-white transition-all transform group-hover/row:scale-110">
@@ -142,12 +152,12 @@ export const VisualOddOneOutSheet = ({
                         className="flex-1 grid gap-2 print:gap-1 items-center"
                         style={{ gridTemplateColumns: `repeat(${itemsPerRow}, 1fr)` }}
                     >
-                        {row.items.map((item: any, iIdx: number) => (
+                        {row.items.map((item, iIdx: number) => (
                             <div 
                                 key={iIdx} 
                                 className={`aspect-square w-full rounded-[1.2rem] border-[1.5px] flex items-center justify-center transition-all cursor-pointer relative bg-white group/item ${isPremium ? 'border-zinc-100 hover:border-indigo-400 hover:shadow-xl' : 'border-zinc-200'}`}
                             >
-                                <ComplexShapeRenderer item={item} size={itemsPerRow > 7 ? 20 : 30} />
+                                <ComplexShapeRenderer item={item as VisualOddOneOutItem | string} size={itemsPerRow > 7 ? 20 : 30} />
                                 
                                 {/* Decorator Dots (Ayrıştırma Rehberi) */}
                                 <div className="absolute top-1 left-1 w-1 h-1 rounded-full bg-zinc-100 opacity-20"></div>
@@ -165,13 +175,13 @@ export const VisualOddOneOutSheet = ({
         </div>
 
         {/* Clinical Note Bar */}
-        {settings?.showClinicalNotes && puzzle.rows[0]?.clinicalMeta && (
+        {settings?.showClinicalNotes && (puzzle.rows[0] as { clinicalMeta?: { discriminationFactor?: number } } | undefined)?.clinicalMeta && (
             <div className="mt-4 pt-3 border-t border-zinc-100 flex justify-between items-center opacity-40">
                 <span className="text-[6px] font-black text-zinc-500 uppercase tracking-widest leading-none">
                     Bilişsel Yük: {Math.round((itemsPerRow * puzzle.rows.length) / 10)} CP
                 </span>
                 <span className="text-[6px] font-bold text-zinc-400 italic">
-                    Discrimination Factor: {puzzle.rows[0].clinicalMeta.discriminationFactor || 0.8}
+                    Discrimination Factor: {(puzzle.rows[0] as { clinicalMeta?: { discriminationFactor?: number } }).clinicalMeta?.discriminationFactor || 0.8}
                 </span>
             </div>
         )}
@@ -219,7 +229,7 @@ export const VisualOddOneOutSheet = ({
               </div>
           </div>
       </div>
-    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
 </div>
   );
 };

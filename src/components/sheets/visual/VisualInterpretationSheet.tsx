@@ -14,10 +14,10 @@ export const VisualInterpretationSheet: React.FC<VisualInterpretationSheetProps>
 }) => {
   if (!data) return null;
   const activity = Array.isArray(data) ? data[0] : data;
-  const blocks = activity.layoutArchitecture?.blocks || [];
+  const blocks = (activity.layoutArchitecture?.blocks as unknown as Record<string, unknown>[]) || [];
 
-  const imageBlock = blocks.find((b: any) => b.type === 'image');
-  const questionsBlock = blocks.find((b: any) => b.type === 'question' || b.type === 'questions');
+  const imageBlock = blocks.find((b: Record<string, unknown>) => b.type === 'image');
+  const questionsBlock = blocks.find((b: Record<string, unknown>) => b.type === 'question' || b.type === 'questions');
 
   const imagePrompt = (imageBlock?.content as Record<string, unknown>)?.prompt as string || 'Educational scene';
   const imageBase64 = (imageBlock?.content as Record<string, unknown>)?.base64 as string | undefined;
@@ -76,7 +76,7 @@ export const VisualInterpretationSheet: React.FC<VisualInterpretationSheetProps>
                 {/* Çoktan seçmeli şıklar */}
                 {isMultipleChoice && (
                   <div className="grid grid-cols-1 gap-1 mt-2">
-                    {options.map((opt: any, oIdx: number) => (
+                    {options.map((opt: Record<string, unknown>, oIdx: number) => (
                       <div key={oIdx} className="flex items-center gap-2">
                         <div className="w-4 h-4 rounded-full border border-zinc-300 flex items-center justify-center text-[8px] font-black text-zinc-500 bg-white shrink-0">
                           {String.fromCharCode(65 + oIdx)}
@@ -103,14 +103,14 @@ export const VisualInterpretationSheet: React.FC<VisualInterpretationSheetProps>
   );
 };
 
-const recursiveSafeText = (val: any): string => {
+const recursiveSafeText = (val: unknown): string => {
   if (val === null || val === undefined) return '';
   if (typeof val === 'string') return val;
   if (typeof val === 'object') {
     if (Array.isArray(val)) return val.map(recursiveSafeText).join(', ');
-    const keys = ['text', 'q', 'questionText', 'clue', 'content'];
+    const keys = ['text', 'q', 'questionText', 'clue', 'content'] as const;
     for (const key of keys) {
-      if (val[key]) return recursiveSafeText(val[key]);
+      if ((val as Record<string, unknown>)[key]) return recursiveSafeText((val as Record<string, unknown>)[key]);
     }
   }
   return String(val);

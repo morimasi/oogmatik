@@ -1,6 +1,7 @@
 import React from 'react';
 import { LetterVisualMatchingData } from '../../../types';
 import { PedagogicalHeader, ImageDisplay, HandwritingGuide, TracingText , StandardSheetFooter} from '../common';
+import DOMPurify from 'isomorphic-dompurify';
 import { EditableElement, EditableText } from '../../Editable';
 
 export const LetterVisualMatchingSheet = ({ data }: { data: LetterVisualMatchingData }) => {
@@ -35,7 +36,7 @@ export const LetterVisualMatchingSheet = ({ data }: { data: LetterVisualMatching
               {pair.imageBase64 && pair.imageBase64.trim().startsWith('<svg') ? (
                 <div
                   className="w-full h-full flex items-center justify-center p-1"
-                  dangerouslySetInnerHTML={{ __html: pair.imageBase64 }}
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(pair.imageBase64, { USE_PROFILES: { svg: true, svgFilters: true } }) }}
                 />
               ) : (
                 <ImageDisplay
@@ -55,7 +56,7 @@ export const LetterVisualMatchingSheet = ({ data }: { data: LetterVisualMatching
           </EditableElement>
         ))}
       </div>
-        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
   </div>
   );
 };

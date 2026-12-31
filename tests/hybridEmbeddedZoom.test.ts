@@ -53,12 +53,12 @@ describe('gömülü düzenleyici yakınlaştırma ve stabilite', () => {
     // 2px mikro değişiklik → tetiklenmez
     viewport.clientWidth = 802;
     viewport.clientHeight = 601;
-    trigger?.([], {} as ResizeObserver);
+    (trigger as unknown as (entries: ResizeObserverEntry[], observer: ResizeObserver) => void)?.([], {} as ResizeObserver);
     expect(onResize).toHaveBeenCalledTimes(0);
 
     // Gerçek panel boyut değişimi (>4px) → tetiklenir
     viewport.clientWidth = 900;
-    trigger?.([], {} as ResizeObserver);
+    (trigger as unknown as (entries: ResizeObserverEntry[], observer: ResizeObserver) => void)?.([], {} as ResizeObserver);
     expect(onResize).toHaveBeenCalledTimes(1);
 
     stop();

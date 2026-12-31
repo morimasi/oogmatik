@@ -9,7 +9,7 @@ import { generateExam } from '../src/services/generators/sinavGenerator.js';
 import type { SinavAyarlari } from '../src/types/sinav.js';
 import { corsMiddleware } from '../src/utils/cors.js';
 
-import { logInfo, logError, logWarn } from '../src/utils/logger.js';
+import { logError } from '../src/utils/logger.js';
 // Rate limiting helper (inline to avoid import issues)
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>();
 
@@ -78,7 +78,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     // Validation
-    const settings: SinavAyarlari = req.body;
+    const settings: SinavAyarlari = req.body as SinavAyarlari;
 
     if (!settings || typeof settings !== 'object') {
       throw new AppError('Geçersiz istek formatı.', 'VALIDATION_ERROR', 400, undefined, false);

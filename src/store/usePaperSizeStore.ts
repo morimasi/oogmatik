@@ -9,7 +9,7 @@ type PaperSizeState = {
   setPaperSize: (p: PaperSize) => void;
 };
 
-export const usePaperSizeStore = create<PaperSizeState>()((set, get) => ({
+export const usePaperSizeStore = create<PaperSizeState>()((set, _get) => ({
   paperSize:
     (typeof window !== 'undefined'
       ? (localStorage.getItem('bdmind.paperSize') as PaperSize)

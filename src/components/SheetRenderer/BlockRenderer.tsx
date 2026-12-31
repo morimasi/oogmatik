@@ -1,13 +1,83 @@
-﻿import React from 'react';
+import React from 'react';
 import { WorksheetBlock } from '../../types';
 import { EditableText } from '../Editable';
 import { recursiveSafeText } from '../../utils/textUtils';
 import { ImageDisplay } from '../sheets/common';
 
+interface BlockItem {
+  category?: string;
+  label?: string;
+  text?: string;
+  [key: string]: unknown;
+}
+
+interface BlockContent {
+  uppercase?: boolean;
+  underline?: boolean;
+  text?: string;
+  question?: string;
+  options?: string[];
+  optionColumns?: number | string;
+  cells?: unknown[];
+  cols?: number | string;
+  columns?: number | string;
+  items?: BlockItem[];
+  data?: unknown[];
+  cellShape?: string;
+  gap?: number | string;
+  borderColor?: string;
+  cellBackground?: string;
+  headers?: string[];
+  rows?: unknown[][];
+  zebra?: boolean;
+  align?: string;
+  headerFill?: boolean;
+  fontSize?: number | string;
+  cellPadding?: number | string;
+  headerColor?: string;
+  zebraColor?: string;
+  borderWidth?: number | string;
+  caption?: string;
+  detail?: string;
+  title?: string;
+  label?: string;
+  targetValue?: string | number;
+  size?: number | string;
+  strokeWidth?: number | string;
+  fill?: boolean | string;
+  frameColor?: string;
+  frameBackground?: string;
+  radius?: number | string;
+  viewBox?: string;
+  color?: string;
+  alt?: string;
+  paths?: string[];
+  blanks?: unknown[];
+  categories?: string[];
+  leftColumn?: BlockItem[];
+  left?: unknown;
+  rightColumn?: BlockItem[];
+  right?: unknown;
+  numbering?: string;
+  divider?: string;
+  icon?: string;
+  clue?: string;
+  description?: string;
+  position?: string;
+  dotCount?: number | string;
+  neuroType?: string;
+  src?: string;
+  base64?: string;
+  prompt?: string;
+  height?: number | string;
+  fit?: string;
+  wide?: boolean;
+  [key: string]: unknown;
+}
+
 // BOLT OPTIMIZATION: Memoize BlockRenderer to prevent unnecessary re-renders of individual blocks
 export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const content = block.content as Record<string, any>;
+  const content = block.content as BlockContent;
   if (!block.content) return null;
 
   const blockTextStyle: React.CSSProperties = {
@@ -161,8 +231,8 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
     }
 
     case 'grid': {
-      const cells = content.cells || content.items || content.data || [];
-      const cols = Math.max(content.cols || content.columns || 4, 1);
+      const cells: unknown[] = content.cells || content.items || content.data || [];
+      const cols = Math.max(Number(content.cols || content.columns) || 4, 1);
       const colWidth = `calc(${100 / cols}% - ${(cols - 1) * 0.5 / cols}rem)`;
       const cellShape = content.cellShape === 'circle' ? '50%' : content.cellShape === 'soft' ? '12px' : '6px';
       const gridGap = Number(content.gap) > 0 ? `${Number(content.gap)}px` : undefined;
@@ -178,7 +248,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
               borderColor: content.borderColor || undefined,
             }}
           >
-            {cells.map((cell: any, i: number) => (
+            {cells.map((cell, i: number) => (
               <div
                 key={i}
                 className="block-grid-cell border border-zinc-300 bg-white rounded-md flex items-center justify-center font-black text-base"
@@ -205,8 +275,8 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
     }
 
     case 'table': {
-      const headers: string[] = content.headers || content.columns || [];
-      const rows: any[][] = content.rows || content.data || content.items || [];
+      const headers: string[] = content.headers || (Array.isArray(content.columns) ? (content.columns as string[]) : []);
+      const rows: unknown[][] = (content.rows || content.data || content.items || []) as unknown[][];
       const zebra = content.zebra === true;
       const alignClass =
         content.align === 'left'
@@ -267,7 +337,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
                 </thead>
               )}
               <tbody>
-                {rows.map((row: any[], i: number) => (
+                {rows.map((row, i: number) => (
                   <tr
                     key={i}
                     className={`border-t border-zinc-200 ${zebra && i % 2 === 1 ? 'bg-zinc-50' : ''}`}
@@ -328,12 +398,12 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
           )}
           {content.data && (
             <div className="flex justify-center gap-3">
-              {content.data.map((box: string[], bIdx: number) => (
+              {content.data.map((box, bIdx: number) => (
                 <div
                   key={bIdx}
                   className="border-2 border-zinc-800 p-2 rounded-xl bg-zinc-50 flex flex-wrap justify-center gap-1 min-w-[60px]"
                 >
-                  {box.map((num, nIdx) => (
+                  {(box as string[]).map((num, nIdx) => (
                     <span key={nIdx} className="font-mono font-black text-base">
                       {num}
                     </span>
@@ -504,8 +574,8 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
 
     case 'categorical_sorting': {
       const cats: string[] = content.categories || [];
-      const items: any[] = content.items || [];
-      const unassigned = items.filter((it: any) => !it.category);
+      const items: BlockItem[] = content.items || [];
+      const unassigned = items.filter((it) => !it.category);
       const colCount = Math.min(cats.length || 2, 4);
       return (
         <div className="block-categorical mb-4 break-inside-avoid print:break-inside-avoid">
@@ -515,7 +585,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
                 Sırala →
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {unassigned.map((item: any, j: number) => (
+                {unassigned.map((item, j: number) => (
                   <span
                     key={j}
                     className="block-cat-item px-2 py-1 bg-zinc-100 border border-zinc-200 rounded-lg text-xs font-black text-zinc-700"
@@ -529,14 +599,14 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
           )}
           <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${colCount}, 1fr)` }}>
             {cats.map((cat: string, i: number) => {
-              const catItems = items.filter((item: any) => item.category === cat);
+              const catItems = items.filter((item) => item.category === cat);
               return (
                 <div key={i} className="flex flex-col gap-1.5">
                   <div className="block-cat-header bg-zinc-900 text-white p-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest text-center">
                     {cat}
                   </div>
                   <div className="block-cat-body flex-1 min-h-[80px] border-2 border-zinc-200 border-dashed rounded-xl p-2 flex flex-col gap-1 bg-white/50">
-                    {catItems.map((item: any, j: number) => (
+                    {catItems.map((item, j: number) => (
                       <div
                         key={j}
                         className="block-cat-item px-2 py-1 bg-white border border-zinc-200 rounded-lg text-xs font-bold flex items-center gap-1.5"
@@ -573,8 +643,8 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
         '\u2468',
         '\u2469',
       ];
-      const leftItems: any[] = content.leftColumn || content.left || [];
-      const rightItems: any[] = content.rightColumn || content.right || [];
+      const leftItems: BlockItem[] = content.leftColumn || (Array.isArray(content.left) ? (content.left as BlockItem[]) : []);
+      const rightItems: BlockItem[] = content.rightColumn || (Array.isArray(content.right) ? (content.right as BlockItem[]) : []);
       return (
         <div className="block-match mb-2 print:mb-1 break-inside-avoid print:break-inside-avoid p-3 print:p-2 bg-white border border-zinc-200 rounded-xl shadow-xs">
           <div className="flex gap-2.5">
@@ -582,7 +652,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
               <p className="block-match-label text-[8px] font-black text-zinc-400 uppercase tracking-widest mb-1 text-center">
                 Kavram
               </p>
-              {leftItems.map((item: any, i: number) => (
+              {leftItems.map((item, i: number) => (
                 <div
                   key={i}
                   className="block-match-item flex items-center gap-2 p-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-xs font-bold"
@@ -597,7 +667,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
               ))}
             </div>
             <div className="flex flex-col items-center w-6 pt-6">
-              {leftItems.map((_: any, i: number) => (
+              {leftItems.map((_, i: number) => (
                 <div key={i} className="flex-1 flex items-center">
                   <div className="w-5 border-t border-dashed border-zinc-200"></div>
                 </div>
@@ -607,7 +677,7 @@ export const BlockRenderer = React.memo(({ block }: { block: WorksheetBlock }) =
               <p className="block-match-label text-[8px] font-black text-zinc-400 uppercase tracking-widest mb-1 text-center">
                 Eşleşim
               </p>
-              {rightItems.map((item: any, i: number) => (
+              {rightItems.map((item, i: number) => (
                 <div
                   key={i}
                   className="block-match-item flex items-center gap-2 p-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-xs font-bold"

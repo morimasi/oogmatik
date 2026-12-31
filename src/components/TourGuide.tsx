@@ -76,7 +76,7 @@ export const TourGuide: React.FC<TourGuideProps> = ({ steps = [], isOpen, onClos
             if (element && element.offsetParent !== null) {
                 try {
                     element.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-                } catch (_e) { /* ignore */ }
+                } catch  { /* ignore */ }
 
                 scrollTimeout = setTimeout(() => {
                     // Check element existence again inside timeout to be safe

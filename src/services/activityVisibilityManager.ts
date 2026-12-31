@@ -164,7 +164,7 @@ export class ActivityVisibilityManager {
     const visible: ActivityType[] = [];
 
     // Check all activities
-    for (const [activityType, visibility] of this.visibilityCache) {
+    for (const [activityType, _visibility] of this.visibilityCache) {
       if (this.canAccess(activityType as ActivityType, userRole)) {
         visible.push(activityType as ActivityType);
       }
@@ -200,7 +200,7 @@ export class ActivityVisibilityManager {
   /**
    * Reset to defaults
    */
-  async resetToDefaults(adminId: string): Promise<void> {
+  async resetToDefaults(_adminId: string): Promise<void> {
     this.visibilityCache.clear();
     this.categoryCache.clear();
 

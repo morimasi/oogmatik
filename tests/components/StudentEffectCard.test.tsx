@@ -22,6 +22,8 @@ const mockStudent: Student = {
   contactEmail: '',
   strengths: [],
   weaknesses: [],
+  teacherId: "t1",
+  createdAt: new Date().toISOString(),
 };
 
 test('renders student name and details', () => {

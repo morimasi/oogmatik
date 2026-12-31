@@ -55,7 +55,7 @@ export const ActivityManagerPanel: React.FC = () => {
     try {
       const data = await adminService.getAllActivities();
       setActivities(data);
-    } catch (e) {
+    } catch  {
       toast.error('Aktiviteler yüklenemedi');
     } finally {
       setLoading(false);
@@ -93,7 +93,7 @@ export const ActivityManagerPanel: React.FC = () => {
       await adminService.updateActivity(id, { [field]: newValue });
       setActivities(prev => prev.map(a => a.id === id ? { ...a, [field]: newValue } : a));
       toast.success(`${activity.title} güncellendi`);
-    } catch (e) {
+    } catch  {
       toast.error('Güncelleme başarısız');
     }
   };
@@ -105,7 +105,7 @@ export const ActivityManagerPanel: React.FC = () => {
       setActivities(prev => prev.map(a => a.id === updated.id ? updated : a));
       toast.success(`${updated.title} başarıyla kaydedildi`);
       setIsInspectorOpen(false);
-    } catch (e) {
+    } catch  {
       toast.error('Kaydetme hatası');
     } finally {
       setIsSaving(false);
@@ -131,7 +131,7 @@ export const ActivityManagerPanel: React.FC = () => {
       }
       setSelectedIds([]);
       setIsSelectionMode(false);
-    } catch (e) {
+    } catch  {
       toast.error('Toplu işlem başarısız');
     } finally {
       setIsSaving(false);
@@ -387,15 +387,16 @@ const InspectorContent = ({ id, activity, onClose, onSave, isSaving }: {
 }) => {
   const [formData, setFormData] = useState<DynamicActivity>({ ...activity });
 
-  const updateField = (path: string, value: any) => {
-    const fresh = { ...formData };
+  const updateField = (path: string, value: unknown) => {
+    const fresh = { ...formData } as Record<string, unknown>;
     if (path.includes('.')) {
       const [p1, p2] = path.split('.');
-      (fresh as any)[p1] = { ...(fresh as any)[p1], [p2]: value };
+      const prev = (fresh[p1] as Record<string, unknown>) || {};
+      fresh[p1] = { ...prev, [p2]: value };
     } else {
-      (fresh as any)[path] = value;
+      fresh[path] = value;
     }
-    setFormData(fresh);
+    setFormData(fresh as unknown as DynamicActivity);
   };
 
   return (

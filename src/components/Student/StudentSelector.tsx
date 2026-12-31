@@ -7,7 +7,7 @@ import type { Student } from '../../types';
 import { logError } from '../../utils/logger.js';
 export const StudentSelector = () => {
   const { user } = useAuthStore();
-  const { students, activeStudent, setActiveStudent, addStudent } = useStudentStore();
+  const { students, activeStudent: _activeStudent, setActiveStudent, addStudent } = useStudentStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
 

@@ -3,7 +3,7 @@
  * Gemini 2.5 Flash üzerinden AI içerik üretimi + JSON repair + hece post-processing
  * Sadece AI mod - Benzersiz içerik üretimi
  */
-import type { SariKitapConfig, SariKitapGeneratedContent } from '../../../types/sariKitap';
+import type { SariKitapConfig, SariKitapGeneratedContent, MemoryPhaseData, HeceRow } from '../../../types/sariKitap';
 import { getPromptBuilder } from './shared';
 import { metniHecele, metniKelimele } from '../../../utils/heceAyirici';
 import { generateWithSchema } from '../../geminiClient';
@@ -52,7 +52,7 @@ export async function generateSariKitapContent(
     };
 
     // Use the robust geminiClient instead of direct fetch
-    const aiData = await generateWithSchema(prompt, schema) as any;
+    const aiData = await generateWithSchema(prompt, schema);
 
     if (!aiData || (!aiData.rawText && !aiData.wordBlocks && !aiData.sourceTexts)) {
         throw new Error('AI yanıtı geçersiz veya boş.');
@@ -61,7 +61,7 @@ export async function generateSariKitapContent(
     // 3. Hece/Kelime post-processing
     const rawText = (aiData.rawText as string) ?? '';
     
-    let heceRows = [];
+    let heceRows: HeceRow[] = [];
     if (config.type === 'pencere') {
         heceRows = processPencereContent(config, rawText);
     } else if (config.type === 'nokta') {
@@ -70,22 +70,19 @@ export async function generateSariKitapContent(
         heceRows = processKopruContent(config, rawText);
     } else {
         // Diğer tipler için standart fallback
-        const useWordLevel = (
-            ((config as any).type === 'nokta' && (config as any).dotPlacement === 'kelime') ||
-            ((config as any).type === 'kopru' && (config as any).bridgePlacement === 'kelime')
-        );
+        const useWordLevel = false;
         heceRows = useWordLevel ? metniKelimele(rawText) : metniHecele(rawText);
     }
 
     const content: SariKitapGeneratedContent = {
         title: aiData.title ?? 'BursaDisleksi Hızlı Okuma Etkinliği',
-        instructions: aiData.instructions ?? '',
-        targetSkills: aiData.targetSkills ?? [...config.targetSkills],
+        instructions: (aiData.instructions as string) ?? '',
+        targetSkills: (aiData.targetSkills as string[] | undefined) ?? [...config.targetSkills],
         rawText,
         heceRows,
-        sourceTexts: aiData.sourceTexts,
-        wordBlocks: aiData.wordBlocks,
-        memoryData: aiData.memoryData,
+        sourceTexts: aiData.sourceTexts as SariKitapGeneratedContent['sourceTexts'],
+        wordBlocks: aiData.wordBlocks as string[][] | undefined,
+        memoryData: aiData.memoryData as MemoryPhaseData | undefined,
         generatedAt: new Date().toISOString(),
         model: 'gemini-2.5-flash-lite',
     };

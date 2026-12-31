@@ -1,34 +1,35 @@
 import React from 'react';
 import { StandardSheetFooter } from '../common';
-import { PatternCompletionData, PatternCell } from '../../../types/visual';
+import { PatternCell } from '../../../types/visual';
 import { ShapeType } from '../../../types/core';
 
 interface Props {
-  data: PatternCompletionData;
-  settings?: any;
+  data: Record<string, unknown>;
+  settings?: Record<string, unknown>;
 }
 
 export const PatternCompletionSheet: React.FC<Props> = ({ data, settings: globalSettings }) => {
-  const rawData = data as any;
-  const gridSize = rawData?.settings?.gridSize || 3;
-  const patternType = rawData?.settings?.patternType || 'geometric';
+  const rawData = data as Record<string, unknown>;
+  const settingsObj = (rawData?.settings as Record<string, unknown>) || {};
+  const gridSize = (settingsObj.gridSize as number) || 3;
+  const patternType = (settingsObj.patternType as string) || 'geometric';
 
-  const resolvedData = rawData?.data || rawData;
-  const content = resolvedData?.content || resolvedData;
+  const resolvedData = (rawData?.data || rawData) as Record<string, unknown>;
+  const content = (resolvedData?.content || resolvedData) as Record<string, unknown>;
 
   // Desteklenen tüm veri yapılarını tara (content.puzzles, puzzles, tekli matrix)
-  const puzzles: any[] = content?.puzzles || resolvedData?.puzzles || rawData?.puzzles || [
+  const puzzles: unknown[] = (content?.puzzles as unknown[]) || (resolvedData?.puzzles as unknown[]) || (rawData?.puzzles as unknown[]) || [
     {
       id: 'pz_old',
       gridSize: gridSize,
       patternType: patternType,
-      matrix: content?.matrix || resolvedData?.matrix || rawData?.matrix || [],
-      options: content?.options || resolvedData?.options || rawData?.options || []
+      matrix: (content?.matrix as unknown[]) || (resolvedData?.matrix as unknown[]) || (rawData?.matrix as unknown[]) || [],
+      options: (content?.options as unknown[]) || (resolvedData?.options as unknown[]) || (rawData?.options as unknown[]) || []
     }
   ];
 
   const isLandscape = globalSettings?.orientation === 'landscape';
-  const isCompact = globalSettings?.compact ?? data.settings?.compactLayout ?? true;
+  const isCompact = (globalSettings?.compact as boolean) ?? (settingsObj.compactLayout as boolean) ?? true;
 
   // Bulmaca sayısına göre sığdırma stratejisi
   // 1 bulmaca: Çok büyük (eski stil)
@@ -105,10 +106,10 @@ export const PatternCompletionSheet: React.FC<Props> = ({ data, settings: global
       <div className={`flex justify-between items-center border-b-[3px] border-sky-500 pb-2 ${isCompact ? 'mb-2' : 'mb-6 print:mb-4'}`}>
         <div>
           <h1 className="text-2xl md:text-3xl font-black text-sky-900 tracking-tighter uppercase leading-tight">
-            {data.content?.title || 'Kafayı Çalıştır!'}
+            {(data.content as Record<string, unknown>)?.title as string || 'Kafayı Çalıştır!'}
           </h1>
           <p className="text-xs md:text-sm font-bold text-sky-600 uppercase tracking-widest">
-            {data.content?.instruction || 'Eksik parçayı bul ve işaretle.'}
+            {(data.content as Record<string, unknown>)?.instruction as string || 'Eksik parçayı bul ve işaretle.'}
           </p>
         </div>
         <div className="w-12 h-12 bg-sky-50 text-sky-500 rounded-xl flex items-center justify-center text-xl shadow-inner border border-sky-100 shrink-0">
@@ -118,17 +119,18 @@ export const PatternCompletionSheet: React.FC<Props> = ({ data, settings: global
 
       <div className={`flex-1 grid ${gridCols} ${gapClass} auto-rows-max overflow-hidden`}>
         {puzzles.map((pz, index) => {
-          const pzGridSize = pz.gridSize || gridSize;
-          const pzPatternType = pz.patternType || patternType;
+          const pzObj = pz as Record<string, unknown>;
+          const pzGridSize = (pzObj.gridSize as number) || gridSize;
+          const pzPatternType = (pzObj.patternType as string) || patternType;
 
           // Tekli mod ise yanyana matrix+seçenekler, değilse üstte matrix altta seçenekler.
           const isSingleMode = pzCount === 1;
 
           return (
-            <div key={pz.id || index} className={`flex ${isSingleMode ? (isLandscape ? 'flex-row' : 'flex-col md:flex-row') : 'flex-col'} items-center justify-center gap-2 print:gap-1 p-2 border-2 border-slate-100 rounded-xl bg-slate-50/50 relative page-break-inside-avoid min-h-0`}>
+            <div key={(pzObj.id as string) || index} className={`flex ${isSingleMode ? (isLandscape ? 'flex-row' : 'flex-col md:flex-row') : 'flex-col'} items-center justify-center gap-2 print:gap-1 p-2 border-2 border-slate-100 rounded-xl bg-slate-50/50 relative page-break-inside-avoid min-h-0`}>
 
               {/* Sıra numarası (opsiyonel) */}
-              {pzCount > 1 && data.settings?.showNumbers !== false && (
+              {pzCount > 1 && (data.settings as Record<string, unknown>)?.showNumbers !== false && (
                 <div className="absolute top-1 left-2 font-black text-slate-300 text-xs">{index + 1}</div>
               )}
 
@@ -141,7 +143,7 @@ export const PatternCompletionSheet: React.FC<Props> = ({ data, settings: global
                     gridTemplateRows: `repeat(${pzGridSize}, minmax(0, 1fr))`
                   }}
                 >
-                  {pz.matrix.map((cell: PatternCell, idx: number) => (
+                  {(pzObj.matrix as PatternCell[]).map((cell: PatternCell, idx: number) => (
                     <div key={idx} style={{ gridColumn: cell.x + 1, gridRow: cell.y + 1 }} className="h-full w-full">
                       {renderCellContent(cell, pzPatternType)}
                     </div>
@@ -151,14 +153,14 @@ export const PatternCompletionSheet: React.FC<Props> = ({ data, settings: global
 
               {/* Seçenekler */}
               <div className={`${isSingleMode ? 'w-full lg:w-1/2 max-w-[400px]' : 'w-full'} flex flex-col justify-center min-h-0`}>
-                <div className={`grid grid-cols-${pz.options.length > 3 ? (pz.options.length % 2 === 0 ? '2' : pz.options.length) : pz.options.length} gap-2 print:gap-1 w-full justify-items-center`}>
-                  {pz.options.map((opt: any, idx: number) => (
+                <div className={`grid grid-cols-${(pzObj.options as unknown[]).length > 3 ? ((pzObj.options as unknown[]).length % 2 === 0 ? '2' : (pzObj.options as unknown[]).length) : (pzObj.options as unknown[]).length} gap-2 print:gap-1 w-full justify-items-center`}>
+                  {(pzObj.options as Record<string, unknown>[]).map((opt: Record<string, unknown>, idx: number) => (
                     <div key={idx} className="flex flex-col items-center gap-1 group relative cursor-pointer min-h-0">
                       <div className={`aspect-square border-2 border-slate-200 rounded-lg p-1 transition-all group-hover:border-sky-500 bg-white shadow-sm flex items-center justify-center relative pointer-events-none ${isSingleMode ? 'w-24' : 'w-14 md:w-16'}`}>
-                        {renderCellContent(opt.cell, pzPatternType)}
+                        {renderCellContent(opt.cell as PatternCell, pzPatternType)}
                       </div>
                       <div className={`font-black text-slate-400 group-hover:text-sky-600 transition-colors ${isSingleMode ? 'text-lg' : 'text-xs'}`}>
-                        {opt.id}
+                        {String(opt.id)}
                       </div>
                     </div>
                   ))}
@@ -175,7 +177,7 @@ export const PatternCompletionSheet: React.FC<Props> = ({ data, settings: global
         <span>Neuro-bdmind Özel Eğitim Eğitmen Arayüzü</span>
         <span>Modül: Kafayı Çalıştır • Bulmaca Sayısı: {pzCount}</span>
       </div>
-    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
 </div>
   );
 };

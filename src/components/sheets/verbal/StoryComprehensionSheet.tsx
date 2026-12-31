@@ -3,7 +3,9 @@ import React from 'react';
 import { InteractiveStoryData } from '../../../types';
 import { ImageDisplay, PedagogicalHeader, ReadingRuler, StoryHighlighter, StandardSheetFooter, QUESTION_TYPES } from '../common';
 
-const PrintQuestionBlock = ({ title, questions, type, icon }: { title: string, questions: any[] | undefined, type: string, icon?: string }) => {
+interface PrintQuestion { type?: string; question?: string; options?: string[]; sentence?: string; }
+
+const PrintQuestionBlock = ({ title, questions, type, icon }: { title: string, questions: unknown[] | undefined, type: string, icon?: string }) => {
     if (!questions || questions.length === 0) return null;
     return (
         <div className="mb-8 print:mb-2 break-inside-avoid">
@@ -12,7 +14,7 @@ const PrintQuestionBlock = ({ title, questions, type, icon }: { title: string, q
                 <h4 className="font-black text-black uppercase text-sm">{title}</h4>
             </div>
             <div className="space-y-4">
-                {questions.map((q: any, i: number) => (
+                {(questions as PrintQuestion[]).map((q: PrintQuestion, i: number) => (
                     <div key={i} className="text-sm text-black relative">
                         {type === 'open' && q.type && QUESTION_TYPES[q.type] ? (
                             <div className="flex items-start gap-3">
@@ -40,7 +42,7 @@ const PrintQuestionBlock = ({ title, questions, type, icon }: { title: string, q
                         ) : type === 'fill' ? (
                             <div className="p-3 bg-indigo-50/50 rounded-xl border-l-4 border-indigo-400">
                                 <p className="leading-loose font-medium italic">
-                                    {(q.sentence || q.question || '').split('........').map((part: string, idx: number, arr: any[]) => (
+                                    {(q.sentence || q.question || '').split('........').map((part: string, idx: number, arr: unknown[]) => (
                                         <React.Fragment key={idx}>
                                             {part}
                                             {idx < arr.length - 1 && (

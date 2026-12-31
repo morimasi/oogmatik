@@ -28,7 +28,7 @@ export const useActivitySettings = (activityId: string) => {
     });
 
     // 2. Ayar Değiştirme Fonksiyonu
-    const updateOption = useCallback((key: keyof GeneratorOptions, value: any) => {
+    const updateOption = useCallback((key: keyof GeneratorOptions, value: unknown) => {
         setOptions(prev => {
             const newOptions = { ...prev, [key]: value };
             
@@ -55,7 +55,7 @@ export const useActivitySettings = (activityId: string) => {
                 } else {
                     setOptions(defaultOptions);
                 }
-            } catch (_e) {
+            } catch  {
                 setOptions(getDefaultOptionsForActivity(activityId));
             }
         };

@@ -44,7 +44,7 @@ export const generateOfflineSentenceFiveWOneH = async (
     pedagogicalNote: 'Cümlede 5N1K; cümle içindeki zaman, yer, kişi ve sebep ilişkilerini ayırt etme becerisini güçlendirir.',
     items,
     settings: {
-      difficulty: difficulty as any,
+      difficulty: difficulty as NonNullable<Sentence5W1HData['settings']>['difficulty'],
       topic: options.topic || 'Genel',
       itemCount,
       showIcons: options.useIcons !== false,

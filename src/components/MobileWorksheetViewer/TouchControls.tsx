@@ -1,1 +1,1 @@
-export const TouchControls = (props: any) => null;
+export const TouchControls = (_props: Record<string, unknown>) => null;

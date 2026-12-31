@@ -32,7 +32,7 @@ export const FamilyTreeMatrixSheet: React.FC<Props> = ({ data }) => {
                     <div className="text-xs font-black">{node.name || '???'}</div>
                 )}
                 {isTarget && <div className="absolute -top-2.5 -right-2.5 w-5 h-5 bg-emerald-400 text-white rounded-full flex items-center justify-center text-[10px] font-black shadow-sm"><i className="fa-solid fa-question"></i></div>}
-                <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+                <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
   </div>
   );
     };

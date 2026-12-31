@@ -34,7 +34,7 @@ export const ExcalidrawCanvas: React.FC<ExcalidrawCanvasProps> = ({
             >
                 <ExcalidrawComponent
                     initialData={{
-                        elements: initialElements as any,
+                        elements: initialElements as never,
                         appState: {
                             viewBackgroundColor: 'transparent',
                             theme,

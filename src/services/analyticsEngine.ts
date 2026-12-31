@@ -405,7 +405,7 @@ export class AnalyticsEngine {
   /**
    * Export Report (CSV format)
    */
-  exportToCSV(data: Record<string, unknown>[], filename: string): string {
+  exportToCSV(data: Record<string, unknown>[], _filename: string): string {
     if (data.length === 0) {
       return '';
     }

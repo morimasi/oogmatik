@@ -6,16 +6,16 @@
 import { generateWithSchema } from '../../geminiClient.js';
 import { GeneratorOptions } from '../../../types.js';
 
-export const generateQueueOrderingFromAI = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateQueueOrderingFromAI = async (options: GeneratorOptions): Promise<Record<string, unknown>[]> => {
     const { topic, difficulty, worksheetCount, ageGroup, customSettings } = options as Record<string, unknown>;
     
     // UNIQUE CONTENT GENERATION
     const generationSeed = Date.now() + Math.random();
     
     // Premium settings - type-safe access
-    const settings = (options as any).queueOrdering || customSettings as Record<string, unknown> || {};
+    const settings = ((options as Record<string, unknown>).queueOrdering || customSettings) as Record<string, unknown> || {};
     const locationType = options.locationType || settings.locationType || 'school';
-    const customLocations = settings.customLocations || [];
+    const customLocations = (settings.customLocations || []) as unknown[];
     const maxQueueSize = options.maxQueueSize || settings.maxQueueSize || 10;
     const minQueueSize = options.minQueueSize || settings.minQueueSize || 5;
     const problemCount = options.problemCount || settings.problemCount || 4;
@@ -32,7 +32,7 @@ export const generateQueueOrderingFromAI = async (options: GeneratorOptions): Pr
     const showScenario = (options.showScenario !== undefined ? options.showScenario : settings.showScenario) !== false;
     const showVisualClues = (options.showVisualClues !== undefined ? options.showVisualClues : settings.showVisualClues) !== false;
     const showPositionNumbers = (options.showPositionNumbers !== undefined ? options.showPositionNumbers : settings.showPositionNumbers) !== false;
-    const showAnswers = options.showAnswers || settings.showAnswers || false;
+    const _showAnswers = options.showAnswers || settings.showAnswers || false;
     const customInstruction = settings.customInstruction || '';
     
     const prompt = `
@@ -162,5 +162,5 @@ export const generateQueueOrderingFromAI = async (options: GeneratorOptions): Pr
     };
     
     const schema = { type: 'ARRAY', items: singleSchema };
-    return generateWithSchema(prompt, schema) as unknown as Promise<any[]>;
+    return generateWithSchema(prompt, schema) as unknown as Promise<Record<string, unknown>[]>;
 };

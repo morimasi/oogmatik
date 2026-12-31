@@ -1,5 +1,7 @@
 import React from 'react';
-import { SyllableMasterLabData } from '../../../types';
+import { SyllableMasterLabData, SyllableMasterLabItem } from '../../../types';
+
+type SyllableLike = string | { value?: string; text?: string };
 import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { EditableElement, EditableText } from '../../Editable';
 
@@ -7,7 +9,7 @@ export const SyllableMasterLabSheet = ({ data }: { data: SyllableMasterLabData }
   const { mode, items = [] } = data;
   const gridCols = data.settings?.gridCols || 5;
 
-  const renderItem = (item: any, idx: number) => {
+  const renderItem = (item: SyllableMasterLabItem, idx: number) => {
     const isSplit = mode === 'split';
     const isCombine = mode === 'combine';
     const _isComplete = mode === 'complete';
@@ -26,7 +28,7 @@ export const SyllableMasterLabSheet = ({ data }: { data: SyllableMasterLabData }
                 {item.word}
               </h4>
               <div className="flex gap-0.5 justify-center">
-                {item.syllables?.map((_: any, sIdx: number) => (
+                {item.syllables?.map((_: SyllableLike, sIdx: number) => (
                   <div
                     key={sIdx}
                     className="w-7 h-5 border border-zinc-300 rounded flex items-center justify-center bg-zinc-50/70"
@@ -41,7 +43,7 @@ export const SyllableMasterLabSheet = ({ data }: { data: SyllableMasterLabData }
           {isCombine && (
             <div className="flex flex-col items-center gap-0.5">
               <div className="flex gap-0.5 flex-wrap justify-center">
-                {item.syllables?.map((s: any, sIdx: number) => {
+                {item.syllables?.map((s: SyllableLike, sIdx: number) => {
                   const textVal = typeof s === 'object' && s !== null ? s.value || s.text || '' : s;
                   return (
                     <div
@@ -49,7 +51,7 @@ export const SyllableMasterLabSheet = ({ data }: { data: SyllableMasterLabData }
                       className="px-1 py-0.5 bg-zinc-800 text-white rounded font-black text-[9px] print:text-[7px] uppercase"
                     >
                       <EditableText value={textVal} tag="span" />
-                        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+                        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
   </div>
   );
                 })}
@@ -60,7 +62,7 @@ export const SyllableMasterLabSheet = ({ data }: { data: SyllableMasterLabData }
 
           {isRainbow && (
             <div className="flex items-center justify-center gap-0.5 flex-wrap py-0.5">
-              {item.syllables?.map((s: any, sIdx: number) => {
+              {item.syllables?.map((s: SyllableLike, sIdx: number) => {
                 const colors = ['#be123c', '#1d4ed8', '#047857', '#b45309', '#6d28d9', '#0e7490'];
                 const color = colors[sIdx % colors.length];
                 const textVal = typeof s === 'object' && s !== null ? s.value || s.text || '' : s;
@@ -83,7 +85,7 @@ export const SyllableMasterLabSheet = ({ data }: { data: SyllableMasterLabData }
             <div className="flex flex-col gap-0.5">
               <div className="flex gap-0.5 flex-wrap justify-center">
                 {item.scrambledIndices?.map((origIdx: number) => {
-                  const syl = item.syllables[origIdx];
+                  const syl = item.syllables[origIdx] as SyllableLike;
                   const textVal =
                     typeof syl === 'object' && syl !== null ? syl.value || syl.text || '' : syl;
                   return (
@@ -97,7 +99,7 @@ export const SyllableMasterLabSheet = ({ data }: { data: SyllableMasterLabData }
                 })}
               </div>
               <div className="flex gap-0.5 px-0.5">
-                {item.syllables?.map((_: any, i: number) => (
+                {item.syllables?.map((_: SyllableLike, i: number) => (
                   <div
                     key={i}
                     className="flex-1 h-5 border-b border-zinc-300 bg-zinc-50/50"

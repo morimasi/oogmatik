@@ -108,7 +108,7 @@ Detaylı rapor için: ${shareUrl}`;
       await messagingService.sendMessage({
         senderId: currentUser?.id || 'anon-user',
         senderName: currentUser?.name || 'Kullanıcı',
-        senderRole: (currentUser?.role as any) || 'teacher',
+        senderRole: (currentUser?.role as 'teacher' | 'parent' | 'admin') || 'teacher',
         participantIds: [currentUser?.id || 'anon-user', selectedUser.id],
         text: fullText,
         studentId: screening.studentId,
@@ -126,7 +126,7 @@ Detaylı rapor için: ${shareUrl}`;
       setTimeout(() => {
         onClose();
       }, 1500);
-    } catch (e) {
+    } catch  {
       setSendingInApp(false);
       // Fallback notification for local demo mode
       toast.success(`Tarama raporu ${selectedUser.name} kullanıcısına iletildi.`);

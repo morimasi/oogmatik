@@ -53,8 +53,8 @@ export const generateOfflineDirectionalCodeReading = async (
     return path;
   };
 
-  const generateSinglePuzzle = (theme: any, puzzleIndex: number) => {
-    const grid: any[][] = [];
+  const generateSinglePuzzle = (theme: { intro: string; name: string; icon: string; obstacleIcon: string; color: string }, puzzleIndex: number) => {
+    const grid: Record<string, unknown>[][] = [];
     for (let y = 0; y < gridSize; y++) {
       const row = [];
       for (let x = 0; x < gridSize; x++) {
@@ -89,7 +89,7 @@ export const generateOfflineDirectionalCodeReading = async (
     grid[clampedStartY][clampedStartX].type = 'start';
     grid[targetPos.y][targetPos.x].type = 'target';
 
-    const instructions = path.reduce((acc: any[], step) => {
+    const instructions = path.reduce((acc: { step: number; count: number; direction: string; label: string; arrow: string; coord: string }[], step) => {
       const dir = directions.find(d => d.name === step.dir);
       const coordLabel = `${String.fromCharCode(65 + step.x)}${step.y + 1}`;
       
@@ -127,7 +127,7 @@ export const generateOfflineDirectionalCodeReading = async (
     };
   };
 
-  const puzzles = [];
+  const puzzles: unknown[] = [];
   const selectedThemes = getRandomItems(themes, puzzleCount);
   for (let i = 0; i < puzzleCount; i++) {
     puzzles.push(generateSinglePuzzle(selectedThemes[i % selectedThemes.length], i));
@@ -146,5 +146,5 @@ export const generateOfflineDirectionalCodeReading = async (
     },
     puzzles,
     pedagogicalNote: 'Şifre ve rota matrisi; mekansal planlama ve koordinat takibi becerisini güçlendirir.',
-  } as any;
+  } as unknown as DirectionalCodeReadingData;
 };

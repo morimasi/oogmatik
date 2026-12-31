@@ -29,7 +29,7 @@ class Logger {
     if (typeof process !== 'undefined' && process.env.NODE_ENV === 'development') {
       return true;
     }
-    if (typeof window !== 'undefined' && (window as any).__VITE_IS_DEV__) {
+    if (typeof window !== 'undefined' && (window as unknown as { __VITE_IS_DEV__?: boolean }).__VITE_IS_DEV__) {
       return true;
     }
     return false;
@@ -41,6 +41,7 @@ class Logger {
    */
   info(message: string, meta?: Record<string, unknown>): void {
     if (this.isDevelopment) {
+      // eslint-disable-next-line no-console -- geliştirme ortamı bilgi günlüğü
       console.log(`[INFO] ${message}`, meta || '');
     } else {
       // Production: Vercel Analytics veya başka bir servis
@@ -110,6 +111,7 @@ class Logger {
     };
 
     if (this.isDevelopment) {
+      // eslint-disable-next-line no-console -- geliştirme ortamı denetim günlüğü
       console.log('[AUDIT]', auditEntry);
     } else {
       // Production: Audit log database'e yazılır
@@ -155,9 +157,12 @@ export const logger = new Logger();
  * Sadece error ve warn'a izin ver
  */
 export const disableConsoleInProduction = (): void => {
-  if (typeof window !== 'undefined' && typeof import.meta !== 'undefined' && (import.meta as any).env?.PROD) {
+  if (typeof window !== 'undefined' && typeof import.meta !== 'undefined' && (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD) {
+    // eslint-disable-next-line no-console -- üretimde günlük çıktılarını kapatır
     console.log = () => { };
+    // eslint-disable-next-line no-console -- üretimde günlük çıktılarını kapatır
     console.info = () => { };
+    // eslint-disable-next-line no-console -- üretimde günlük çıktılarını kapatır
     console.debug = () => { };
     // console.error ve console.warn'a dokunma - bunlar kritik
   }

@@ -41,7 +41,7 @@ const SectionHeader: React.FC<{ icon: string; title: string; badge?: string; isO
 );
 
 // Format kontrol satırı (label + seçenek butonları)
-const FmtRow: React.FC<{
+const _FmtRow: React.FC<{
   label: string;
   children: React.ReactNode;
 }> = ({ label, children }) => (
@@ -149,7 +149,7 @@ export const SinavStudyosu: React.FC<SinavStudyosuProps> = ({ initialData, onBac
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [shareUserId, setShareUserId] = useState('');
-  const [assignedStudentId, setAssignedStudentId] = useState<string | null>(null);
+  const [_assignedStudentId, setAssignedStudentId] = useState<string | null>(null);
   const [isAssigning, setIsAssigning] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
 

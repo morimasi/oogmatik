@@ -1,4 +1,4 @@
-import { ActivityType, GeneratorOptions, SingleWorksheetData } from '../../../types';
+import { ActivityType, GeneratorOptions, SingleWorksheetData, WorksheetBlock } from '../../../types';
 import { generateCreativeMultimodal } from '../../geminiClient';
 import { WorksheetBuilder } from './WorksheetBuilder';
 import { getPromptTemplate } from '../prompts/index.js';
@@ -141,7 +141,7 @@ Konu: ${topic || 'Rastgele'}`;
     .addPremiumHeader()
     .setInstruction(responseData.instruction as unknown as string)
     .addPrimaryActivity(
-      (responseData.primaryActivity as unknown as Record<string, unknown>)?.type as unknown as string || 'text',
+      ((responseData.primaryActivity as unknown as Record<string, unknown>)?.type as unknown as WorksheetBlock['type']) || 'text',
       (responseData.primaryActivity as unknown as Record<string, unknown>)?.content as unknown as Record<string, unknown> || {}
     )
     .addSupportingDrill(

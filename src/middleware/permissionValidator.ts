@@ -6,6 +6,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { AppError, AuthenticationError, AuthorizationError } from '../utils/AppError.js';
 import { UserRole } from '../types/user.js';
+import type { PermissionModule, PermissionAction } from '../types/rbac-advanced.js';
 import { rbacService } from '../services/rbacService.js';
 import { logError } from '../utils/errorHandler.js';
 import { JWTService } from '../services/jwtService.js';
@@ -23,7 +24,7 @@ export const extractUserInfo = (req: VercelRequest): {
         const role = req.headers['x-user-role'] as UserRole;
 
         // Verify JWT token from Authorization header (Primary Method)
-        const authHeader = req.headers.authorization;
+        const authHeader = req.headers.authorization as string | undefined;
         if (authHeader?.startsWith('Bearer ')) {
             try {
                 const token = authHeader.substring(7);
@@ -121,7 +122,7 @@ export const requirePermission = (
             const checkSingle = (perm: string): boolean => {
                 const parsed = parsePermission(perm);
                 if (!parsed) return false;
-                return rbacService.hasPermission(role, parsed.module as any, parsed.action as any);
+                return rbacService.hasPermission(role, parsed.module as PermissionModule, parsed.action as PermissionAction);
             };
 
             const hasAccess = Array.isArray(requiredPermission)

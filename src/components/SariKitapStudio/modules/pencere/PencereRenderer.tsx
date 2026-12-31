@@ -42,7 +42,7 @@ export const PencereRenderer = memo(({ config, content }: RendererProps) => {
     const maskBg = c.maskColor ?? '#1e293b';
     const maskOp = c.maskOpacity ?? 0.6;
 
-    const bStyle = (c as any).borderStyle || 'solid';
+    const bStyle = (c as unknown as Record<string, unknown>).borderStyle as string || 'solid';
     const cellBorder = bStyle === 'none' ? 'none' : 
                       bStyle === 'bold' ? '2px solid #18181b' :
                       bStyle === 'dashed' ? '1px dashed #94a3b8' : '1px solid #94a3b8';

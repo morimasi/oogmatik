@@ -1,4 +1,4 @@
-import { ActivityType, GeneratorOptions, StoryData, StoryCreationPromptData, WordsInStoryData, StoryAnalysisData, StorySequencingData, StorySequencingPanel, StoryQuestion, ReadingStroopData, ReadingSudokuData } from '../../types';
+import { ActivityType, GeneratorOptions, StoryData, StoryCreationPromptData, WordsInStoryData, StoryAnalysisData, StorySequencingData, StorySequencingPanel, StoryQuestion, ReadingStroopData, ReadingSudokuData, SynonymAntonymMatchData } from '../../types';
 import { shuffle, getRandomItems, generateSudokuGrid, getRandomInt } from './helpers';
 import { COHERENT_STORY_TEMPLATES } from '../../data/sentences';
 import { TR_VOCAB } from './helpers';
@@ -62,7 +62,7 @@ export const generateOfflineReadingSudoku = async (options: GeneratorOptions): P
             symbols: selectedSymbols.map(s => ({ value: s, label: s, imagePrompt: variant === 'visuals' ? s : undefined })),
             settings: {
                 size: gridSize,
-                variant: variant as any,
+                variant: variant as ReadingSudokuData['settings']['variant'],
                 fontFamily: options.fontFamily || 'OpenDyslexic',
                 aestheticMode: 'ultra-compact',
                 pageFormat: 'A4',
@@ -74,7 +74,7 @@ export const generateOfflineReadingSudoku = async (options: GeneratorOptions): P
     });
 };
 
-export const generateOfflineSynonymAntonymMatch = async (options: GeneratorOptions): Promise<any> => {
+export const generateOfflineSynonymAntonymMatch = async (options: GeneratorOptions): Promise<SynonymAntonymMatchData[]> => {
     const { difficulty = 'Orta', itemCount, variant = 'mixed' } = options;
     const customParams = (options.customParams || {}) as Record<string, unknown>;
     const showAnswerKey = Boolean(options.showAnswerKey ?? customParams.showAnswerKey ?? (options.customSettings as Record<string, unknown> | undefined)?.showAnswerKey);
@@ -87,8 +87,8 @@ export const generateOfflineSynonymAntonymMatch = async (options: GeneratorOptio
 
     const pairs = selection.map(item => ({
         source: item.word,
-        target: (item as any).synonym || (item as any).antonym,
-        type: (item as any).synonym ? 'synonym' : 'antonym'
+        target: 'synonym' in item ? item.synonym : item.antonym,
+        type: 'synonym' in item ? 'synonym' : 'antonym'
     }));
 
     const title = variant === 'synonym' ? 'Eş Anlamlı Kelimeler' : variant === 'antonym' ? 'Zıt Anlamlı Kelimeler' : 'Eş ve Zıt Anlamlar';
@@ -117,7 +117,7 @@ export const generateOfflineSynonymAntonymMatch = async (options: GeneratorOptio
         },
         pedagogicalNote: 'Eş ve zıt anlamlar; sözcük haznesi ve semantik ilişki becerisini güçlendirir.',
         showAnswerKey,
-    }];
+    }] as unknown as SynonymAntonymMatchData[];
 };
 
 export const generateOfflineReadingStroop = async (options: GeneratorOptions): Promise<ReadingStroopData[]> => {
@@ -174,7 +174,7 @@ export const generateOfflineReadingStroop = async (options: GeneratorOptions): P
                 // Öncelik gridSize, yoksa zorluk seviyesine göre default
                 cols: gridSize || (difficulty === 'Başlangıç' ? 3 : (difficulty === 'Orta' ? 4 : 5)),
                 fontSize: difficulty === 'Başlangıç' ? 32 : (difficulty === 'Orta' ? 24 : 20),
-                wordType: variant as any
+                wordType: String(variant)
             },
             evaluationBox: true,
             showAnswerKey
@@ -215,7 +215,7 @@ export const generateOfflineStoryComprehension = async (options: GeneratorOption
     return Array.from({ length: worksheetCount ?? 1 }, () => {
         const { title, story, imagePrompt, template, chosenValues } = buildBaseStory(difficulty ?? 'Orta');
 
-        const questions: StoryQuestion[] = template.questions.map((qTemp: any) => {
+        const questions: StoryQuestion[] = template.questions.map((qTemp) => {
             let qText = qTemp.q;
             Object.keys(chosenValues).forEach(key => {
                 qText = qText.replace(new RegExp(`{${key}}`, 'g'), chosenValues[key]);
@@ -228,7 +228,7 @@ export const generateOfflineStoryComprehension = async (options: GeneratorOption
                 correctAnswer = chosenValues[qTemp.aKey];
             }
 
-            const distractors = getRandomItems(qTemp.distractors as string[], 3);
+            const distractors = getRandomItems(qTemp.distractors, 3);
             return {
                 type: 'multiple-choice',
                 question: qText,
@@ -293,7 +293,7 @@ export const generateOfflineWordsInStory = async (options: GeneratorOptions): Pr
     return Array.from({ length: worksheetCount ?? 1 }, () => {
         const { title: _title, story, imagePrompt, template } = buildBaseStory(difficulty ?? 'Orta');
 
-        const vocabWork = (template.vocabulary || []).map((v: any) => ({
+        const vocabWork = (template.vocabulary || []).map((v) => ({
             word: v.word,
             contextQuestion: `"${v.word}" kelimesi metinde ne anlama geliyor?`,
             type: 'meaning' as const
@@ -336,7 +336,7 @@ export const generateOfflineStoryAnalysis = async (options: GeneratorOptions): P
                     subThemes: ['Dostluk', 'Cesaret', 'Yardımlaşma']
                 }
             },
-            questions: template.questions.map((q: any) => {
+            questions: template.questions.map((q) => {
                 let qText = q.q;
                 Object.keys(chosenValues).forEach(key => {
                     qText = qText.replace(new RegExp(`{${key}}`, 'g'), chosenValues[key]);
@@ -382,7 +382,7 @@ export const generateOfflineStorySequencing = async (options: GeneratorOptions):
                 fullStory: seq.steps.join(' ')
             },
             settings: {
-                difficulty: difficulty as any,
+                difficulty: difficulty as NonNullable<StorySequencingData['settings']>['difficulty'],
                 panelCount: panels.length,
                 showTransitionWords: true
             }
@@ -390,7 +390,7 @@ export const generateOfflineStorySequencing = async (options: GeneratorOptions):
     });
 };
 
-export const generateOfflineStoryCloze = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateOfflineStoryCloze = async (options: GeneratorOptions): Promise<unknown[]> => {
     const { worksheetCount = 1, difficulty = 'orta' } = options;
     return Array.from({ length: worksheetCount ?? 1 }, () => {
         const { title, story, chosenValues } = buildBaseStory(difficulty);
@@ -417,7 +417,7 @@ export const generateOfflineStoryCloze = async (options: GeneratorOptions): Prom
                 wordBank: shuffle([...words, 'Çeldirici 1', 'Çeldirici 2'])
             },
             settings: {
-                difficulty: difficulty as any,
+                difficulty: difficulty as string,
                 blankType: 'word',
                 showWordBank: true,
                 topic: 'Genel'

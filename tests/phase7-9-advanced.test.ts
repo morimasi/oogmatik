@@ -19,7 +19,7 @@ describe('Phases 7-9: Advanced Features Integration', () => {
   
   describe('1. Analytics Engine', () => {
     it('should retrieve dashboard metrics', async () => {
-      const metrics = await analyticsEngine.getDashboardMetrics();
+      const metrics = await analyticsEngine.getDashboardMetrics('u1');
       
       expect(metrics).toBeDefined();
       expect(metrics.activeUsers).toBeGreaterThan(0);
@@ -411,7 +411,7 @@ describe('Phases 7-9: Advanced Features Integration', () => {
   describe('5. Integration Tests', () => {
     it('should flow: analytics → prediction → intervention', async () => {
       // Get metrics
-      const metrics = await analyticsEngine.getDashboardMetrics();
+      const metrics = await analyticsEngine.getDashboardMetrics('u1');
       expect(metrics.activeUsers).toBeGreaterThan(0);
 
       // Predict student risk

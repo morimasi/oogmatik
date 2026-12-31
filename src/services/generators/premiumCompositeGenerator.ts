@@ -132,18 +132,18 @@ ${widgetListStr}
         }
 
         // Backend ids matched to frontend added widget ids
-        response.widgets.forEach((w: any, index: number) => {
+        response.widgets.forEach((w: Record<string, unknown>, index: number) => {
             if (widgets[index]) {
                 w.id = widgets[index].id;
                 w.activityId = widgets[index].activityId;
             }
             // Auto-detect widget type if AI missed it based on activityId
             if (!w.type) {
-                if (w.activityId.includes('MATH') || w.activityId.includes('GEOMETRY') || w.activityId.includes('DATA')) {
+                if ((w.activityId as string).includes('MATH') || (w.activityId as string).includes('GEOMETRY') || (w.activityId as string).includes('DATA')) {
                     w.type = 'math_graphic';
-                } else if (w.activityId.includes('READING') || w.activityId.includes('STORY')) {
+                } else if ((w.activityId as string).includes('READING') || (w.activityId as string).includes('STORY')) {
                     w.type = 'reading_passage';
-                } else if (w.activityId.includes('SINAV') || w.activityId.includes('QUIZ')) {
+                } else if ((w.activityId as string).includes('SINAV') || (w.activityId as string).includes('QUIZ')) {
                     w.type = 'quiz_block';
                 } else {
                     w.type = 'infographic';

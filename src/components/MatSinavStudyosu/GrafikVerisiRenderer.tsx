@@ -485,8 +485,8 @@ function renderAngleSVG(veri: GrafikVeriElementi[], ozellikler: unknown, width: 
   svg += `<line x1="${cx}" y1="${cy}" x2="${cx + r * Math.cos(angleRad)}" y2="${cy - r * Math.sin(angleRad)}" stroke="#333" stroke-width="2"/>`; 
 
   // Açı yayı 
-  const arcX = cx + (r / 2) * Math.cos(angleRad / 2); 
-  const arcY = cy - (r / 2) * Math.sin(angleRad / 2); 
+  const _arcX = cx + (r / 2) * Math.cos(angleRad / 2); 
+  const _arcY = cy - (r / 2) * Math.sin(angleRad / 2); 
   svg += `<path d="M ${cx + r / 2} ${cy} A ${r / 2} ${r / 2} 0 0 0 ${cx + (r / 2) * Math.cos(angleRad)} ${cy - (r / 2) * Math.sin(angleRad)}" fill="none" stroke="#e74c3c" stroke-width="2"/>`; 
 
   svg += createText(cx + 30, cy - 20, `${aci}°`, 14); 
@@ -654,7 +654,7 @@ function renderFrequencyTableSVG(veri: GrafikVeriElementi[], width: number, heig
 function renderLinesSVG(tip: string, veri: GrafikVeriElementi[], width: number, height: number): string { 
   const cx = width / 2; 
   const cy = height / 2; 
-  const r = 80; 
+  const _r = 80; 
 
   let svg = createSVGHeader(width, height); 
 

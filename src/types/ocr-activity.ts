@@ -20,7 +20,7 @@ export type { Difficulty };
 // ─── Temel Enumlar ──────────────────────────────────────────────────────
 
 /** Etkinlik üretim modları */
-export type ProductionMode = 'prompt_generation';
+export type ProductionMode = 'architecture_clone' | 'prompt_generation' | 'exact_clone';
 
 /** Onay durumu akış diyagramı: draft → pending_review → approved | rejected */
 export type ApprovalStatus = 'draft' | 'pending_review' | 'approved' | 'rejected';

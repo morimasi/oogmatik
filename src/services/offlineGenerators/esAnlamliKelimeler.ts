@@ -4,8 +4,8 @@ import { shuffle } from './helpers';
 
 export const generateOfflineEsAnlamliKelimeler = async (
   options: GeneratorOptions
-): Promise<any[]> => {
-  const { difficulty = 'Orta' } = options;
+): Promise<unknown[]> => {
+  const { _difficulty = 'Orta' } = options;
   const opts = options as Record<string, unknown>;
 
   // Config'den gelen parametreleri karşıla

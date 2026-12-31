@@ -6,7 +6,7 @@
 import { generateWithSchema } from '../../geminiClient.js';
 import type { CiftMetinConfig } from '../../../types/sariKitap.js';
 
-export const generateCiftMetinFromAI = async (config: CiftMetinConfig): Promise<any[]> => {
+export const generateCiftMetinFromAI = async (config: CiftMetinConfig): Promise<Record<string, unknown>[]> => {
     const generationSeed = Date.now() + Math.random();
     
     const topic = config.topics.join(', ');
@@ -92,5 +92,5 @@ export const generateCiftMetinFromAI = async (config: CiftMetinConfig): Promise<
     };
     
     const schema = { type: 'ARRAY', items: singleSchema };
-    return generateWithSchema(prompt, schema) as unknown as Promise<any[]>;
+    return generateWithSchema(prompt, schema) as unknown as Promise<Record<string, unknown>[]>;
 };

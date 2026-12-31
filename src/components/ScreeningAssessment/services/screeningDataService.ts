@@ -92,7 +92,7 @@ export const screeningDataService = {
     return this.deleteScreeningFromFirestore(id);
   },
 
-  async shareResult(id: string, recipientEmail: string, message?: string): Promise<boolean> {
+  async shareResult(id: string, recipientEmail: string, _message?: string): Promise<boolean> {
     try {
       useToastStore.getState().success(`${recipientEmail} ile başarıyla paylaşıldı.`);
       return true;
@@ -116,7 +116,7 @@ export const screeningDataService = {
       const raw = localStorage.getItem('bdmind_screening_history');
       if (!raw) return [];
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.map((item: any) => ({ ...item, date: new Date(item.date) })) : [];
+      return Array.isArray(parsed) ? parsed.map((item: Record<string, unknown>) => ({ ...item, date: new Date(item.date as string) })) as ScreeningResult[] : [];
     } catch {
       return [];
     }

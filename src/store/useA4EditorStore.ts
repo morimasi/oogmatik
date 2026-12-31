@@ -391,7 +391,7 @@ export const useA4EditorStore = create<A4EditorState>()((set, get) => ({
     const {
       bridge,
       history,
-      future,
+      future: _future,
       mergeKey: currentMergeKey,
       mergeAt,
       pendingBase,

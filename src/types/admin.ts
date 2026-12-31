@@ -36,7 +36,7 @@ export interface RecycleBinItem {
   role?: string;
   deletedAt: string;
   deletedBy: string;
-  originalData: any;
+  originalData: unknown;
   status: 'archived' | 'deleted';
 }
 
@@ -164,7 +164,7 @@ export interface ActivityDraft {
   createdAt: string;
   customInstructions: string;
   // OCR Activity Generation fields
-  productionMode?: 'prompt_generation';
+  productionMode?: import('./ocr-activity').ProductionMode;
   status?: 'draft' | 'pending_review' | 'approved' | 'rejected';
   version?: string;
   metadata?: {

@@ -64,7 +64,7 @@ export const AdminActivityApproval: React.FC = () => {
       await loadDrafts();
       setSelectedDraft(null);
       toast.success('İçerik onaylandı');
-    } catch (err) {
+    } catch  {
       toast.error('Onaylama başarısız');
     }
   };
@@ -91,7 +91,7 @@ export const AdminActivityApproval: React.FC = () => {
       await loadDrafts();
       setSelectedDraft(null);
       toast.success('İçerik reddedildi');
-    } catch (err) {
+    } catch  {
       toast.error('Reddetme başarısız');
     }
   };

@@ -15,12 +15,12 @@ export const adminService = {
         try {
             const snapshot = await getDocs(collection(db, "config_activities"));
             return snapshot.docs
-                .map((d: any) => {
+                .map((d) => {
                     const data = d.data();
                     if (!data) return null;
                     return { ...data, id: d.id } as DynamicActivity;
                 })
-                .filter((a: any): a is DynamicActivity => !!a && !!a.id);
+                .filter((a): a is DynamicActivity => !!a && !!a.id);
         } catch (e) {
             logError(e instanceof Error ? e : String(e), { source: 'adminService' });
             return [];
@@ -66,12 +66,12 @@ export const adminService = {
     getAllPrompts: async (): Promise<PromptTemplate[]> => {
         const snapshot = await getDocs(collection(db, "config_prompts"));
         return snapshot.docs
-            .map((d: any) => {
+            .map((d) => {
                 const data = d.data();
                 if (!data) return null;
                 return { ...data, id: d.id } as PromptTemplate;
             })
-            .filter((p: any): p is PromptTemplate => !!p && !!p.id);
+            .filter((p): p is PromptTemplate => !!p && !!p.id);
     },
 
     getPromptTemplate: async (id: string): Promise<PromptTemplate | null> => {
@@ -142,7 +142,7 @@ export const adminService = {
     // --- SNIPPETS ---
     getAllSnippets: async (): Promise<PromptSnippet[]> => {
         const snapshot = await getDocs(collection(db, "config_snippets"));
-        return snapshot.docs.map((d: any) => ({ ...d.data(), id: d.id } as PromptSnippet));
+        return snapshot.docs.map((d) => ({ ...d.data(), id: d.id } as PromptSnippet));
     },
 
     saveSnippet: async (snippet: PromptSnippet) => {
@@ -154,12 +154,12 @@ export const adminService = {
     getAllStaticContent: async (): Promise<StaticContentItem[]> => {
         const snapshot = await getDocs(collection(db, "config_static_content"));
         return snapshot.docs
-            .map((d: any) => {
+            .map((d) => {
                 const data = d.data();
                 if (!data) return null;
                 return { ...data, id: d.id } as StaticContentItem;
             })
-            .filter((i: any): i is StaticContentItem => !!i && !!i.id);
+            .filter((i): i is StaticContentItem => !!i && !!i.id);
     },
 
     saveStaticContent: async (item: StaticContentItem, note?: string) => {
@@ -191,7 +191,7 @@ export const adminService = {
             let activeUsers = 0;
             let totalWorksheets = 0;
 
-            usersSnap.forEach((doc: any) => {
+            usersSnap.forEach((doc) => {
                 const data = doc.data();
                 if (data.status === 'active') activeUsers++;
                 if (data.worksheetCount) totalWorksheets += data.worksheetCount;
@@ -220,12 +220,12 @@ export const adminService = {
         try {
             const snapshot = await getDocs(collection(db, "users"));
             return snapshot.docs
-                .map((d: any) => {
+                .map((d) => {
                     const data = d.data();
                     if (!data) return null;
                     return { ...data, id: d.id } as User;
                 })
-                .filter((u: any): u is User => !!u && !!u.id);
+                .filter((u): u is User => !!u && !!u.id);
         } catch (error) {
             logError(error instanceof Error ? error : String(error));
             return [];
@@ -259,15 +259,15 @@ export const adminService = {
     getAllDrafts: async (): Promise<ActivityDraft[]> => {
         const snapshot = await getDocs(collection(db, "activity_drafts"));
         return snapshot.docs
-            .map((d: any) => {
+            .map((d) => {
                 const data = d.data();
                 if (!data) return null;
                 return { ...data, id: d.id } as ActivityDraft;
             })
-            .filter((d: any): d is ActivityDraft => !!d && !!d.id);
+            .filter((d): d is ActivityDraft => !!d && !!d.id);
     },
 
-    publishDraft: async (draft: ActivityDraft, config: any) => {
+    publishDraft: async (draft: ActivityDraft, config: Partial<DynamicActivity>) => {
         await adminService.saveActivity({
             id: draft.id,
             ...config,

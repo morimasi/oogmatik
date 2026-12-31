@@ -11,7 +11,7 @@ export const GridDrawingSheet = ({ data }: { data: GridDrawingData }) => {
     const gridType = settings?.gridType || 'dots';
     
     // Layout logic: Tüm görevler TEK SÜTUN alt alta (2, 3, 4 görevler için)
-    const isGridMode = false; // Artık grid mod yok, hep tek sütun
+    const _isGridMode = false; // Artık grid mod yok, hep tek sütun
 
     // A4 Baskı Alanı Optimizasyonu (Kullanılabilir Ortalama Alan: Yükseklik 840px, Genişlik 700px)
     const usableHeight = 840;
@@ -153,7 +153,7 @@ export const GridDrawingSheet = ({ data }: { data: GridDrawingData }) => {
                     <i className="fa-solid fa-shield-halved text-zinc-700 text-lg"></i>
                 </div>
             </div>
-        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
 </div>
     );
 };

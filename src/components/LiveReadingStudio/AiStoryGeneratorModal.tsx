@@ -165,8 +165,8 @@ export const AiStoryGeneratorModal: React.FC<AiStoryGeneratorModalProps> = ({
                       onClick={() =>
                         setConfig((prev) => ({
                           ...prev,
-                          gradeLevel: item.grade as any,
-                          ageGroup: item.age as any,
+                          gradeLevel: item.grade as AIStoryConfig['gradeLevel'],
+                          ageGroup: item.age as AIStoryConfig['ageGroup'],
                         }))
                       }
                       className={`p-2 rounded-xl text-center text-xs font-semibold border transition-all ${
@@ -199,7 +199,7 @@ export const AiStoryGeneratorModal: React.FC<AiStoryGeneratorModalProps> = ({
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => setConfig((prev) => ({ ...prev, phonologicalFocus: p.id as any }))}
+                      onClick={() => setConfig((prev) => ({ ...prev, phonologicalFocus: p.id as AIStoryConfig['phonologicalFocus'] }))}
                       className={`p-3 rounded-2xl text-left border transition-all flex flex-col ${
                         config.phonologicalFocus === p.id
                           ? 'bg-amber-500/20 border-amber-400 text-amber-200 font-bold'
@@ -228,7 +228,7 @@ export const AiStoryGeneratorModal: React.FC<AiStoryGeneratorModalProps> = ({
                     <button
                       key={l.id}
                       type="button"
-                      onClick={() => setConfig((prev) => ({ ...prev, length: l.id as any }))}
+                      onClick={() => setConfig((prev) => ({ ...prev, length: l.id as AIStoryConfig['length'] }))}
                       className={`p-2.5 rounded-xl text-center border text-xs transition-all ${
                         config.length === l.id
                           ? 'bg-teal-500/20 border-teal-400 text-teal-300 font-bold'

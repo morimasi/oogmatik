@@ -6,7 +6,7 @@ export const generateOfflineFamilyTreeMatrix = async (options: GeneratorOptions)
 
     return Array.from({ length: worksheetCount ?? 1 }, () => ({
         id: 'family_tree_' + Date.now(),
-        activityType: 'FAMILY_TREE_MATRIX' as any,
+        activityType: 'FAMILY_TREE_MATRIX',
         title: "Akrabalık ve Soy Ağacı Matrisi",
         instruction: "İpuçlarını okuyarak soy ağacındaki boş yerleri doldurun.",
         pedagogicalNote: 'Soy ağacı matrisi; aile ilişkilerini çözümleme ve mantıksal çıkarım becerisini güçlendirir.',
@@ -28,5 +28,5 @@ export const generateOfflineFamilyTreeMatrix = async (options: GeneratorOptions)
             difficulty: difficulty || 'Orta',
             familySize: 'nuclear'
         }
-    } as any));
+    } as unknown as FamilyTreeMatrixData));
 };

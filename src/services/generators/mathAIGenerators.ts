@@ -155,7 +155,7 @@ const MATH_PEDAGOGICAL_PROMPT = `
 // ─────────────────────────────────────────────────────────────
 // 1. MATH_BASIC_OPERATIONS
 // ─────────────────────────────────────────────────────────────
-export const generateBasicOperationsFromAI = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateBasicOperationsFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const { difficulty = 'Orta', worksheetCount = 1, itemCount = 12 } = options;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet temel matematik işlemi üret.
     Kolay: 1-20 arası toplama/çıkarma. Orta: 1-100 arası 4 işlem. Zor: 1-500 arası 4 işlem.
@@ -164,22 +164,23 @@ export const generateBasicOperationsFromAI = async (options: GeneratorOptions): 
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Temel Matematik İşlemleri',
         instruction: p.instruction || 'Aşağıdaki işlemleri çöz ve sonuçları kutucuklara yaz.',
         problems: Array.isArray(p.problems) ? p.problems : Array.isArray(p.items) ? p.items : [],
         pedagogicalNote: p.pedagogicalNote || 'Dört işlem becerisi, sayısal akıcılığı ve işlem doğruluğunu geliştirir.'
-    }));
+    })));
 };
 
 // ─────────────────────────────────────────────────────────────
 // 2. MATH_WORD_PROBLEMS
 // ─────────────────────────────────────────────────────────────
-export const generateMathWordProblemsFromAI = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateMathWordProblemsFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const { difficulty = 'Orta', worksheetCount = 1, itemCount = 5 } = options;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet sözel matematik problemi üret.
     Her problem günlük hayattan bir senaryo içersin (market, okul, bahçe vb.).
@@ -189,22 +190,23 @@ export const generateMathWordProblemsFromAI = async (options: GeneratorOptions):
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Sözel Problemler',
         instruction: p.instruction || 'Problemleri dikkatlice oku ve çöz.',
         problems: Array.isArray(p.problems) ? p.problems : Array.isArray(p.items) ? p.items : [],
         pedagogicalNote: p.pedagogicalNote || 'Sözel problem çözme becerisi, okuduğunu anlama ve matematiksel modelleme yeteneğini geliştirir.'
-    }));
+    })));
 };
 
 // ─────────────────────────────────────────────────────────────
 // 3. CLOCK_READING
 // ─────────────────────────────────────────────────────────────
-export const generateClockReadingFromAI = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateClockReadingFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const { difficulty = 'Orta', worksheetCount = 1, itemCount = 8 } = options;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet saat okuma etkinliği üret.
     Kolay: tam saatler (3:00, 7:00). Orta: yarım ve çeyrek saatler (2:30, 4:15). Zor: 5'er dakika aralıkları (3:25, 8:40).
@@ -214,22 +216,23 @@ export const generateClockReadingFromAI = async (options: GeneratorOptions): Pro
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Saat Okuma',
         instruction: p.instruction || 'Saatleri oku ve doğru zamanı yaz.',
         clockTimes: Array.isArray(p.clockTimes) ? p.clockTimes : [],
         pedagogicalNote: p.pedagogicalNote || 'Zaman kavramı, analog saat okuma ve günlük hayat becerilerini geliştirir.'
-    }));
+    })));
 };
 
 // ─────────────────────────────────────────────────────────────
 // 4. MONEY_COUNTING
 // ─────────────────────────────────────────────────────────────
-export const generateMoneyCountingFromAI = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateMoneyCountingFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const { difficulty = 'Orta', worksheetCount = 1, itemCount = 6 } = options;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet para sayma etkinliği üret.
     Türk Lirası kullan (1 TL, 50 kuruş, 25 kuruş, 10 kuruş, 5 kuruş, 1 kuruş).
@@ -239,22 +242,23 @@ export const generateMoneyCountingFromAI = async (options: GeneratorOptions): Pr
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Paralarımız',
         instruction: p.instruction || 'Madeni paraları say ve toplam tutarı yaz.',
         moneyItems: Array.isArray(p.moneyItems) ? p.moneyItems : [],
         pedagogicalNote: p.pedagogicalNote || 'Para tanıma, toplama ve günlük alışveriş becerilerini geliştirir.'
-    }));
+    })));
 };
 
 // ─────────────────────────────────────────────────────────────
 // 5. NUMBER_PATH_LOGIC
 // ─────────────────────────────────────────────────────────────
-export const generateNumberPathLogicFromAI = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateNumberPathLogicFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const { difficulty = 'Orta', worksheetCount = 1, itemCount = 6 } = options;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} zincirli "Sayı Yolu Mantığı" üret.
     Her zincir bir başlangıç sayısı ve sembolik adımlar içersin.
@@ -264,23 +268,24 @@ export const generateNumberPathLogicFromAI = async (options: GeneratorOptions): 
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Sayı Yolu Mantığı',
         instruction: p.instruction || 'Sembolik kurallara göre sayı yolunu takip et.',
         legend: Array.isArray(p.legend) ? p.legend : [],
         chains: Array.isArray(p.chains) ? p.chains : [],
         pedagogicalNote: p.pedagogicalNote || 'Sembolik düşünme, işlem sıralama ve mantıksal çıkarım becerilerini geliştirir.'
-    }));
+    })));
 };
 
 // ─────────────────────────────────────────────────────────────
 // 6. VISUAL_ARITHMETIC
 // ─────────────────────────────────────────────────────────────
-export const generateVisualArithmeticFromAI = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateVisualArithmeticFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const { difficulty = 'Orta', worksheetCount = 1, itemCount = 6 } = options;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet görsel aritmetik problemi üret.
     Her problem iki sayı ve bir işlem içersin. Görselleştirme tipi: ten-frame, dice, blocks veya number-bond.
@@ -290,22 +295,23 @@ export const generateVisualArithmeticFromAI = async (options: GeneratorOptions):
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Görsel Aritmetik',
         instruction: p.instruction || 'Görselleri kullanarak işlemi çöz.',
         problems: Array.isArray(p.problems) ? p.problems : [],
         pedagogicalNote: p.pedagogicalNote || 'Somuttan soyuta geçiş, sayı hissi ve görsel-matematiksel bağ kurma becerilerini geliştirir.'
-    }));
+    })));
 };
 
 // ─────────────────────────────────────────────────────────────
 // 7. NUMBER_SENSE
 // ─────────────────────────────────────────────────────────────
-export const generateNumberSenseFromAI = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateNumberSenseFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const { difficulty = 'Orta', worksheetCount = 1, itemCount = 6 } = options;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet sayı hissi alıştırması üret.
     Alıştırma tipleri: "missing" (eksik sayıyı bul) ve "comparison" (büyük/küçük karşılaştırma).
@@ -316,22 +322,23 @@ export const generateNumberSenseFromAI = async (options: GeneratorOptions): Prom
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Sayı Hissi',
         instruction: p.instruction || 'Sayıları incele ve doğru cevabı bul.',
         exercises: Array.isArray(p.exercises) ? p.exercises : [],
         pedagogicalNote: p.pedagogicalNote || 'Sayı doğrusu kavramı, büyüklük karşılaştırma ve sayı hissi becerilerini geliştirir.'
-    }));
+    })));
 };
 
 // ─────────────────────────────────────────────────────────────
 // 8. REAL_LIFE_MATH_PROBLEMS
 // ─────────────────────────────────────────────────────────────
-export const generateRealLifeMathProblemsFromAI = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateRealLifeMathProblemsFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const { difficulty = 'Orta', worksheetCount = 1, itemCount = 5 } = options;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet gerçek hayat matematik problemi üret.
     Senaryolar: market alışverişi, yemek tarifi, seyahat mesafesi, spor puanları vb.
@@ -341,22 +348,23 @@ export const generateRealLifeMathProblemsFromAI = async (options: GeneratorOptio
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Gerçek Hayat Problemleri',
         instruction: p.instruction || 'Günlük hayattan problemleri çöz.',
         problems: Array.isArray(p.problems) ? p.problems : Array.isArray(p.items) ? p.items : [],
         pedagogicalNote: p.pedagogicalNote || 'Matematiğin günlük hayattaki kullanımını anlama ve problem çözme stratejileri geliştirir.'
-    }));
+    })));
 };
 
 // ─────────────────────────────────────────────────────────────
 // 9. ESTIMATION
 // ─────────────────────────────────────────────────────────────
-export const generateEstimationFromAI = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateEstimationFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const { difficulty = 'Orta', worksheetCount = 1, itemCount = 6 } = options;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet tahmin etkinliği üret.
     Her etkinlikte belirli sayıda nesne (nokta, yıldız vb.) gösterilsin ve öğrenci doğru sayıyı tahmin etsin.
@@ -367,22 +375,23 @@ export const generateEstimationFromAI = async (options: GeneratorOptions): Promi
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Tahmin Et',
         instruction: p.instruction || 'Nesneleri sayarak doğru tahmini seç.',
         items: Array.isArray(p.items) ? p.items : [],
         pedagogicalNote: p.pedagogicalNote || 'Subitizing (anlık algılama), tahmin becerisi ve sayısal büyüklük kavramını geliştirir.'
-    }));
+    })));
 };
 
 // ─────────────────────────────────────────────────────────────
 // 10. SPATIAL_GRID
 // ─────────────────────────────────────────────────────────────
-export const generateSpatialGridFromAI = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateSpatialGridFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const { difficulty = 'Orta', worksheetCount = 1, itemCount = 4 } = options;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet uzamsal ızgara ve küp sayma görevi üret.
     Her görev: {type: "count-cubes", description: "3D küp yapısını say"}.
@@ -392,23 +401,24 @@ export const generateSpatialGridFromAI = async (options: GeneratorOptions): Prom
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Uzamsal Izgara',
         instruction: p.instruction || 'Küpleri sayarak toplam sayıyı bul.',
         tasks: Array.isArray(p.tasks) ? p.tasks : [{ type: 'count-cubes', description: '3D küp yapısını say' }],
         cubeData: Array.isArray(p.cubeData) ? p.cubeData : [],
         pedagogicalNote: p.pedagogicalNote || 'Uzamsal algılama, 3 boyutlu düşünme ve sayma becerilerini geliştirir.'
-    }));
+    })));
 };
 
 // ─────────────────────────────────────────────────────────────
 // 11. SHAPE_SUDOKU
 // ─────────────────────────────────────────────────────────────
-export const generateShapeSudokuFromAI = async (options: GeneratorOptions): Promise<any[]> => {
+export const generateShapeSudokuFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const { difficulty = 'Orta', worksheetCount = 1 } = options;
     const size = difficulty === 'Kolay' ? 4 : difficulty === 'Zor' ? 6 : 4;
     const shapes = difficulty === 'Kolay' ? ['⭐', '🔵', '🔺', '🟩'] : ['⭐', '🔵', '🔺', '🟩', '💜', '🟠'];
@@ -421,15 +431,18 @@ export const generateShapeSudokuFromAI = async (options: GeneratorOptions): Prom
 
     const schema = { type: 'ARRAY', items: mathSchema };
     const rawResult = await generateWithSchema(prompt, schema);
-    let result = Array.isArray(rawResult) ? rawResult : ((rawResult as any)?.items || (rawResult as any)?.data || [rawResult]) as unknown as any[];;
+    const rawRecord = rawResult as Record<string, unknown>;
+    let result: Record<string, unknown>[] = (Array.isArray(rawResult) ? rawResult : (rawRecord?.items || rawRecord?.data || [rawResult])) as Record<string, unknown>[];
     if (!Array.isArray(result)) result = [result];
 
-    return result.filter(p => p && typeof p === 'object').map((p: any) => ({
+    return finalize(result.filter(p => p && typeof p === 'object').map((p) => ({
         ...p,
         title: p.title || 'Şekil Sudokusu',
         instruction: p.instruction || 'Her satır ve sütunda her şekil bir kez olacak şekilde doldur.',
         grid: Array.isArray(p.grid) ? p.grid : [],
         solution: Array.isArray(p.solution) ? p.solution : [],
         pedagogicalNote: p.pedagogicalNote || 'Mantıksal çıkarım, örüntü tanıma ve uzamsal düzenleme becerilerini geliştirir.'
-    }));
+    })));
 };
+
+const finalize = <T,>(items: Record<string, unknown>[]): T[] => items as unknown as T[];

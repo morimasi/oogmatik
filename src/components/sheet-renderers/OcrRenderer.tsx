@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import DOMPurify from 'isomorphic-dompurify';
 import { GraphicRenderer } from '../MatSinavStudyosu/components/GraphicRenderer';
+import type { GrafikVerisi } from '../../types/matSinav';
 
 type OcrData = {
   content?: string;
@@ -160,7 +161,7 @@ export const OcrRenderer: React.FC<Props> = ({ data }) => {
           }}
           className="print:my-1"
         >
-          <GraphicRenderer grafik={data.grafikVeri as any} />
+          <GraphicRenderer grafik={data.grafikVeri as unknown as GrafikVerisi} />
         </div>
       )}
 
@@ -181,7 +182,7 @@ export const OcrRenderer: React.FC<Props> = ({ data }) => {
             if (part.kind === 'grafik') {
               return (
                 <div key={i} style={{ display: 'flex', justifyContent: 'center', margin: '4px 0' }}>
-                  <GraphicRenderer grafik={{ tip: part.tip } as any} />
+                  <GraphicRenderer grafik={{ tip: part.tip } as unknown as GrafikVerisi} />
                 </div>
               );
             }

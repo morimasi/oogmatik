@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { corsMiddleware } from '../../src/utils/cors.js';
-import { RateLimiter } from '../../src/services/rateLimiter.js';
+import { RateLimiter, UserTier } from '../../src/services/rateLimiter.js';
 import { RateLimitError, AppError } from '../../src/utils/AppError.js';
 import { logError } from '../../src/utils/errorHandler.js';
 
@@ -23,7 +23,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const userTier = (req.headers['x-user-tier'] as string) || 'free';
 
     try {
-      await rateLimiter.enforceLimit(actualUserId, userTier as any, 'apiQuery');
+      await rateLimiter.enforceLimit(actualUserId, userTier as UserTier, 'apiQuery');
     } catch (error) {
       if (error instanceof RateLimitError) {
         return res.status(429).json({

@@ -5,8 +5,8 @@ import { MathDrillConfig, MathProblemConfig, MathPageConfig, MathMode } from '..
 import { ThemeConfig, DEFAULT_THEME_CONFIG } from '../MathStudio/constants';
 
 interface MathStudioRendererProps {
-  data: any;
-  settings?: any;
+  data: unknown;
+  settings?: Record<string, unknown>;
 }
 
 export const MathStudioRenderer: React.FC<MathStudioRendererProps> = ({ data, settings }) => {
@@ -33,7 +33,7 @@ export const MathStudioRenderer: React.FC<MathStudioRendererProps> = ({ data, se
         pageConfig={pageConfig}
         themeConfig={themeConfig}
         generatedDrills={items}
-        studentName={settings?.studentName}
+        studentName={settings?.studentName as string}
       />
     );
   }
@@ -46,7 +46,7 @@ export const MathStudioRenderer: React.FC<MathStudioRendererProps> = ({ data, se
       generatedProblems={items}
       instruction={instruction}
       pedagogicalNote={pedagogicalNote}
-      studentName={settings?.studentName}
+      studentName={settings?.studentName as string}
     />
   );
 };

@@ -111,7 +111,7 @@ export const EsAnlamliKelimelerSheet: React.FC<Props> = ({ data }) => {
           <span>Toplam {items.length} Kelime</span>
           <span>Ad: _________________ | Tarih: _________</span>
         </div>
-        <StandardSheetFooter data={activity} showAnswerKey={Boolean((activity as any)?.showAnswerKey)} />
+        <StandardSheetFooter data={activity} showAnswerKey={Boolean((activity as unknown as Record<string, unknown>)?.showAnswerKey)} />
       </div>
     );
   }
@@ -132,7 +132,7 @@ export const EsAnlamliKelimelerSheet: React.FC<Props> = ({ data }) => {
           </EditableElement>
         ))}
       </div>
-      <StandardSheetFooter data={activity} showAnswerKey={Boolean((activity as any)?.showAnswerKey)} />
+      <StandardSheetFooter data={activity} showAnswerKey={Boolean((activity as unknown as Record<string, unknown>)?.showAnswerKey)} />
     </div>
   );
 };

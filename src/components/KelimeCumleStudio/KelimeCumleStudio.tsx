@@ -5,7 +5,8 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import {
     KelimeCumleConfig,
     KelimeCumleGeneratedContent,
-    KelimeCumleActivityType
+    KelimeCumleActivityType,
+    KelimeCumleDifficulty
 } from '../../types/kelimeCumle';
 import { KELIME_CUMLE_REGISTRY } from './registry';
 import { useKelimeCumleGenerator } from './hooks/useKelimeCumleGenerator';
@@ -28,7 +29,7 @@ import './KelimeCumleStudio.css';
 
 interface KelimeCumleStudioProps {
     onBack?: () => void;
-    onSaveToArchive?: (name: string, activityType: string, data: any) => Promise<void>;
+    onSaveToArchive?: (name: string, activityType: string, data: unknown) => Promise<void>;
     initialData?: Record<string, unknown>;
 }
 
@@ -84,19 +85,19 @@ export const KelimeCumleStudio: React.FC<KelimeCumleStudioProps> = ({ onBack, on
     // Initial data hydration (if restored from archive/draft)
     useEffect(() => {
         if (initialData) {
-            const rawData = initialData as Record<string, any>;
-            const data = rawData.content || rawData;
-            if (data.config) setConfig(data.config);
-            if (data.content) setContent(data.content);
+            const rawData = initialData as Record<string, unknown>;
+            const data = (rawData.content || rawData) as Record<string, unknown>;
+            if (data.config) setConfig(data.config as never);
+            if (data.content) setContent(data.content as never);
             else if (data.items) {
                 setContent({
-                    title: data.title || 'Kelime-Cümle Çalışması',
-                    instructions: data.instructions || data.instruction || '',
-                    items: data.items,
-                    activityType: data.activityType || 'bosluk_doldurma',
-                    difficulty: data.difficulty || 'Orta',
-                    pedagogicalNote: data.pedagogicalNote,
-                    settings: data.settings
+                    title: (data.title as string) || 'Kelime-Cümle Çalışması',
+                    instructions: (data.instructions as string) || (data.instruction as string) || '',
+                    items: data.items as never,
+                    activityType: ((data.activityType as string) || 'bosluk_doldurma') as KelimeCumleActivityType,
+                    difficulty: ((data.difficulty as string) || 'Orta') as KelimeCumleDifficulty | undefined,
+                    pedagogicalNote: data.pedagogicalNote as string,
+                    settings: data.settings as never
                 });
             }
         }
@@ -333,7 +334,7 @@ export const KelimeCumleStudio: React.FC<KelimeCumleStudioProps> = ({ onBack, on
                 instruction: content.instructions || 'Yönerge yok',
                 pedagogicalNote: content.pedagogicalNote,
                 targetSkills: content.targetSkills,
-                items: content.items,
+                items: content.items as Record<string, unknown>[],
                 activityType: config.type,
                 difficulty: config.difficulty,
                 learningProfile: config.learningProfile,
@@ -373,14 +374,14 @@ export const KelimeCumleStudio: React.FC<KelimeCumleStudioProps> = ({ onBack, on
     const handleShareWithUser = async (receiverIds: string[]) => {
         if (!user || !content) return;
         try {
-            const mockSavedWorksheet: any = {
+            const mockSavedWorksheet: Record<string, unknown> = {
                 name: content.title || 'Kelime-Cümle Çalışması',
                 activityType: ActivityType.KELIME_CUMLE,
                 worksheetData: [{ content, config }],
                 icon: activityInfo.icon || 'fa-solid fa-file-pen',
                 category: { id: 'reading-verbal', title: 'Okuma & Dil' },
             };
-            await worksheetService.shareWorksheet(mockSavedWorksheet, user.id, user.name || '', receiverIds[0]);
+            await worksheetService.shareWorksheet(mockSavedWorksheet as never, user.id, user.name || '', receiverIds[0]);
             setIsShareModalOpen(false);
             toast.success('Çalışma başarıyla paylaşıldı!');
         } catch {

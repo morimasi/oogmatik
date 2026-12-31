@@ -112,7 +112,7 @@ describe('MatProblemStudyosu — Kapsamlı Fonksiyonel & Pedagojik Testler', () 
         expect(entry).toBeDefined();
         expect(entry?.offline).toBeDefined();
 
-        const result = await entry!.offline!({
+        const result: any = await entry!.offline!({
             sinif: 4,
             problemSayisi: 3,
             difficulty: 'Orta',

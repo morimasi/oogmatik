@@ -28,7 +28,7 @@ import {
 } from '../utils/visionStudio/normalizeActivity.js';
 import { encodeActivity } from '../utils/visionStudio/persistenceCodec.js';
 
-const DEFAULT_MODEL = 'gemini-1.5-flash';
+const _DEFAULT_MODEL = 'gemini-1.5-flash';
 const CANDIDATE_MODELS = [
   'gemini-1.5-flash',
   'gemini-2.0-flash',
@@ -113,7 +113,7 @@ async function consumeQuota(firestore: Firestore, userId: string): Promise<void>
 const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY || '';
 const genAI = new GoogleGenerativeAI(apiKey);
 
-function sanitizeMimeType(raw: string | null | undefined, fileType: string): string {
+function _sanitizeMimeType(raw: string | null | undefined, fileType: string): string {
   const clean = (raw ?? '').split(';')[0].trim().toLowerCase();
   const valid = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
   if (valid.includes(clean)) return clean;
@@ -319,7 +319,7 @@ async function runAnalysis(req: VercelRequest, res: VercelResponse) {
   }
 
   // 1. Auth
-  const authHeader = req.headers.authorization ?? '';
+  const authHeader = (req.headers.authorization ?? '') as string;
   if (!authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ success: false, error: { message: 'Kimlik dogrulama gerekli.', code: 'AUTH_REQUIRED' } });
   }
@@ -406,6 +406,7 @@ async function runAnalysis(req: VercelRequest, res: VercelResponse) {
     );
     rawText = modelOutput;
     usedModelName = modelUsed;
+    // eslint-disable-next-line no-console -- sunucu tarafı model seçimi günlüğü
     console.info('[VisionStudio] Basarili model: ' + modelUsed);
   } catch (err: unknown) {
     console.error('[VisionStudio] Gemini API hatası:', err);

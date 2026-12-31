@@ -28,7 +28,7 @@ export const activityLogService = {
   },
 
   getUserActivities: async (userId: string): Promise<{
-    activities: any[];
+    activities: Record<string, unknown>[];
     typeCounts: Record<string, number>;
   }> => {
     try {
@@ -37,10 +37,10 @@ export const activityLogService = {
       );
       const activities = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       const typeCounts: Record<string, number> = {};
-      activities.forEach((a: any) => {
-        typeCounts[a.type] = (typeCounts[a.type] || 0) + 1;
+      activities.forEach((a: Record<string, unknown>) => {
+        typeCounts[a.type as string] = (typeCounts[a.type as string] || 0) + 1;
       });
-      activities.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      activities.sort((a: Record<string, unknown>, b: Record<string, unknown>) => new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime());
       return { activities, typeCounts };
     } catch (e) {
       logError('Aktivite logları okunamadı', { error: e instanceof Error ? e.message : String(e) });

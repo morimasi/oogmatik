@@ -123,7 +123,7 @@ export function setCorsHeaders(
     maxAge?: number;
   } = {}
 ): void {
-  const origin = req.headers.origin;
+  const origin = req.headers.origin as string | undefined;
 
   // Origin validation
   if (!isAllowedOrigin(origin)) {

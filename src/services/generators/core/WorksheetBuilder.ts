@@ -50,9 +50,9 @@ export class WorksheetBuilder {
   /**
    * Ana etkinlik içeriğini ekler.
    */
-  public addPrimaryActivity(type: string, content: any): this {
+  public addPrimaryActivity(type: WorksheetBlock['type'], content: unknown): this {
     this.blocks.push({
-      type: type as any,
+      type: type,
       content: content,
       weight: 10
     });
@@ -62,7 +62,7 @@ export class WorksheetBuilder {
   /**
    * Ana etkinliği destekleyen kısa bir alıştırma ekler.
    */
-  public addSupportingDrill(title: string, content: any, type: string = 'question'): this {
+  public addSupportingDrill(title: string, content: unknown, type: string = 'question'): this {
     this.blocks.push({
       type: 'text',
       content: `### 🌟 Destekleyici Alıştırma: ${title}`,
@@ -70,7 +70,7 @@ export class WorksheetBuilder {
       weight: 20
     });
     this.blocks.push({
-      type: type as any,
+      type: type as WorksheetBlock['type'],
       content: content,
       style: { backgroundColor: '#fefce8', borderRadius: 12 },
       weight: 21

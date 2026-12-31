@@ -20,13 +20,13 @@ export function processPencereContent(
     if (config.type !== 'pencere') return rows;
 
     const windowSize = config.windowSize;
-    const visibilityRatio = (config as any).visibilityRatio ?? 0.4;
+    const visibilityRatio = (config as { visibilityRatio?: number }).visibilityRatio ?? 0.4;
     
     return rows.map((row) => ({
         ...row,
         syllables: row.syllables.map((s: { isHighlighted?: boolean; dotBelow?: boolean; bridgeNext?: boolean; syllable?: string }, i) => ({
             ...s,
-            syllable: (s as any).syllable ?? '',
+            syllable: s.syllable ?? '',
             isHighlighted: config.showSequential
                 ? i % (windowSize + 1) < windowSize
                 : Math.random() < visibilityRatio,
@@ -52,7 +52,7 @@ export function processNoktaContent(
         ...row,
         syllables: row.syllables.map((s: { isHighlighted?: boolean; dotBelow?: boolean; bridgeNext?: boolean; syllable?: string }, i) => ({
             ...s,
-            syllable: (s as any).syllable ?? '',
+            syllable: s.syllable ?? '',
             isHighlighted: false,
             dotBelow: i % density === 0,
             bridgeNext: false,
@@ -75,7 +75,7 @@ export function processKopruContent(
         ...row,
         syllables: row.syllables.map((s: { isHighlighted?: boolean; dotBelow?: boolean; bridgeNext?: boolean; syllable?: string }, i) => ({
             ...s,
-            syllable: (s as any).syllable ?? '',
+            syllable: s.syllable ?? '',
             isHighlighted: false,
             dotBelow: false,
             bridgeNext: i < row.syllables.length - 1,

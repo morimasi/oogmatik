@@ -318,7 +318,7 @@ const ContentArea: React.FC<ContentAreaProps> = ({
     return () => scroller.removeEventListener('wheel', handleWheel);
   }, [currentView, processedData.length, isLoading, zoomScale, setZoomScale]);
 
-  const breadcrumbs =
+  const _breadcrumbs =
     currentView === 'savedList'
       ? ['Ana Sayfa', 'Arşivim']
       : currentView === 'favorites'
@@ -329,11 +329,11 @@ const ContentArea: React.FC<ContentAreaProps> = ({
   const AssessmentModule = React.lazy(() =>
     import('./AssessmentModule').then((module) => ({ default: module.AssessmentModule }))
   );
-  const ScreeningModule = React.lazy(() =>
+  const _ScreeningModule = React.lazy(() =>
     import('./Screening/ScreeningModule').then((module) => ({ default: module.ScreeningModule }))
   );
 
-  const SinavStudyosu = React.lazy(() =>
+  const _SinavStudyosu = React.lazy(() =>
     import('./SinavStudyosu').then((module) => ({ default: module.SinavStudyosu }))
   );
 

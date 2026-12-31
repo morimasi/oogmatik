@@ -3,7 +3,7 @@ import { useWorksheetStore } from '../store/useWorksheetStore';
 import { useUIStore } from '../store/useUIStore';
 
 export const useNavigationLogic = (
-    setScreeningPlanData: (data: any) => void,
+    setScreeningPlanData: (data: { name: string; age: number; weaknesses: string[]; diagnosisContext?: string } | null) => void,
     setIsAdvancedScreeningOpen: (open: boolean) => void
 ) => {
     const {
@@ -33,9 +33,9 @@ export const useNavigationLogic = (
             if (session.originTab) {
                 try {
                     localStorage.setItem('student_dashboard_active_tab', session.originTab);
-                    (window as any).studentDashboardDefaultTab = session.originTab;
+                    (window as unknown as { studentDashboardDefaultTab?: string }).studentDashboardDefaultTab = session.originTab;
                     if (session.originPlanTab) {
-                        (window as any).academicPlanDefaultTab = session.originPlanTab;
+                        (window as unknown as { academicPlanDefaultTab?: string }).academicPlanDefaultTab = session.originPlanTab;
                     }
                 } catch {
                     // ignore

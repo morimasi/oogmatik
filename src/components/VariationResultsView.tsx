@@ -32,7 +32,7 @@ export const VariationResultsView: React.FC<VariationResultsViewProps> = ({
 }) => {
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
-  const _addWorksheet = (useAppStore() as any)._addWorksheet;
+  const _addWorksheet = (useAppStore() as unknown as Record<string, unknown>)._addWorksheet;
 
   const toggleSelect = (index: number) => {
     const newSelected = new Set(selectedIndices);

@@ -583,7 +583,7 @@ const VisionMaterialCard: React.FC<{
 // --- Main View ---
 
 // --- Premium Confirm Dialog ---
-const ConfirmDialog = ({ isOpen, title, message, onConfirm, onCancel, confirmLabel = 'Sil', isDestructive = true }: {
+const ConfirmDialog = ({ isOpen, title, message, onConfirm, onCancel, confirmLabel = 'Sil', isDestructive: _isDestructive = true }: {
   isOpen: boolean; title: string; message: string; onConfirm: () => void; onCancel: () => void;
   confirmLabel?: string; isDestructive?: boolean;
 }) => {

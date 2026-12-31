@@ -8,10 +8,10 @@ import { HarfBaglamaMode, HarfBaglamaCategory, HarfBaglamaDifficulty } from './t
  */
 export const generateHARF_BAGLAMAFromAI = async (options: GeneratorOptions) => {
   const difficulty = (options.difficulty as HarfBaglamaDifficulty) || 'Orta';
-  const itemCount = Number((options as any).itemCount) || 10;
-  const activityMode = ((options as any).activityMode as HarfBaglamaMode) || 'standard';
+  const itemCount = Number((options as Record<string, unknown>).itemCount) || 10;
+  const activityMode = ((options as Record<string, unknown>).activityMode as HarfBaglamaMode) || 'standard';
   const category = (options.category as HarfBaglamaCategory) || 'genel';
-  const fontSize = Number((options as any).fontSize) || 10;
+  const fontSize = Number((options as Record<string, unknown>).fontSize) || 10;
   const primaryColor = (options.primaryColor as string) || '#4f46e5';
   const secondaryColor = (options.secondaryColor as string) || '#ec4899';
 

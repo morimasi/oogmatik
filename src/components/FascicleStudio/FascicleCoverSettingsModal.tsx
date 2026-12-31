@@ -42,7 +42,7 @@ export const FascicleCoverSettingsModal: React.FC<FascicleCoverSettingsModalProp
     schoolName: 'Oogmatik Eğitim Platformu'
   };
 
-  const handleChange = (key: keyof CoverPageSettings, value: any) => {
+  const handleChange = (key: keyof CoverPageSettings, value: CoverPageSettings[keyof CoverPageSettings]) => {
     updateMetadata({
       coverPageSettings: {
         ...currentSettings,
@@ -69,7 +69,7 @@ export const FascicleCoverSettingsModal: React.FC<FascicleCoverSettingsModalProp
         }
       });
       toast.success('AI kapağı başarıyla oluşturdu!');
-    } catch (e) {
+    } catch  {
       toast.error('AI kapak oluşturulamadı, varsayılan kullanılıyor.');
     } finally {
       setAiLoading(false);

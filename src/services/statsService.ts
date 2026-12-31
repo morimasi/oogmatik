@@ -17,13 +17,13 @@ export const statsService = {
             const stats: ActivityStats[] = [];
 
             querySnapshot.forEach((doc) => {
-                const data = doc.data() as any;
+                const data = doc.data() as Record<string, unknown>;
                 stats.push({
                     activityId: doc.id as ActivityType,
-                    title: data.title,
-                    generationCount: data.generationCount,
-                    lastGenerated: data.lastGenerated,
-                    avgCompletionTime: data.avgCompletionTime || 10
+                    title: data.title as string,
+                    generationCount: data.generationCount as number,
+                    lastGenerated: data.lastGenerated as string,
+                    avgCompletionTime: (data.avgCompletionTime as number) || 10
                 });
             });
             return stats;

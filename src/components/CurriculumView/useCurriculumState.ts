@@ -21,7 +21,7 @@ export type CurriculumViewMode = 'cards' | 'timeline' | 'meb-matrix' | 'analytic
 
 export function useCurriculumState({ initialPlan, preFillData }: UseCurriculumStateParams) {
     const { user } = useAuthStore();
-    const { canAccess, hasPermission, role, isAdmin, isSuperAdmin } = useRBAC();
+    const { canAccess: _canAccess, hasPermission, role, isAdmin, isSuperAdmin } = useRBAC();
     const { students, setActiveStudent, addStudent } = useStudentStore();
     const toast = useToastStore();
 

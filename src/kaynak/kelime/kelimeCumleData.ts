@@ -7,7 +7,7 @@ export interface KelimeCumleSourceEntry {
     ageGroup: AgeGroup;
     difficulty: KelimeCumleDifficulty;
     title: string;
-    items: any[];
+    items: unknown[];
 }
 
 export const KELIME_CUMLE_SOURCES: Record<KelimeCumleActivityType, KelimeCumleSourceEntry[]> = {

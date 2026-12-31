@@ -42,7 +42,7 @@ export const FasciclePageStyleToolbar: React.FC = () => {
           ].map((m) => (
             <button
               key={m.id}
-              onClick={() => handleUpdate({ margin: m.id as any })}
+              onClick={() => handleUpdate({ margin: m.id as 'narrow' | 'normal' | 'wide' })}
               className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                 pageSettings.margin === m.id
                   ? 'bg-[var(--accent-color)] text-white shadow-sm'
@@ -66,7 +66,7 @@ export const FasciclePageStyleToolbar: React.FC = () => {
           ].map((theme) => (
             <button
               key={theme.id}
-              onClick={() => handleUpdate({ paperColor: theme.id as any })}
+              onClick={() => handleUpdate({ paperColor: theme.id as 'white' | 'sepia' | 'yellow' | 'cream' | 'karne' })}
               className={`w-6 h-6 rounded-lg border-2 transition-all flex items-center justify-center ${
                 pageSettings.paperColor === theme.id ? 'border-[var(--accent-color)] scale-110 shadow-sm' : 'border-zinc-300 opacity-70 hover:opacity-100'
               }`}

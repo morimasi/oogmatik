@@ -4,7 +4,7 @@ import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { EditableElement, EditableText } from '../../Editable';
 
 export const FindLetterPairSheet = ({ data }: { data: FindLetterPairData }) => {
-  const { grids = [], settings = { gridSize: 8 } as any } = data || {};
+  const { grids = [], settings = { gridSize: 8 } } = data || {};
 
   // Grid yerleşimi: Öğe sayısına göre sütun belirleme
   const gridColsClass =
@@ -94,7 +94,7 @@ export const FindLetterPairSheet = ({ data }: { data: FindLetterPairData }) => {
           <i className="fa-solid fa-brain text-base"></i>
         </div>
       </div>
-        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
   </div>
   );
 };

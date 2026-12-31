@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { Mail, AlertTriangle, Send as SendIcon, Search, RefreshCcw as RefreshCw, Shield } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
+import { Timestamp } from 'firebase/firestore';
 import { messageService } from '../../services/messaging/messageService';
 import { useToastStore } from '../../store/useToastStore';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -48,7 +49,7 @@ export const AdminCommunication: React.FC = () => {
         type: 'system',
         text: broadcastText,
         isRead: false,
-        dbTimestamp: { seconds: Math.floor(Date.now() / 1000), nanoseconds: 0 } as any,
+        dbTimestamp: Timestamp.fromDate(new Date()),
       });
 
       useToastStore.getState().success('Sistem duyurusu tüm kullanıcılara iletildi.', 4000, 'Duyuru Gönderildi');

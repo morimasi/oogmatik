@@ -2,8 +2,8 @@ import React from 'react';
 import { MarkdownRenderer } from '../Common/MarkdownRenderer';
 
 interface SuperStudioRendererProps {
-  data: any;
-  settings?: any;
+  data: Record<string, unknown>;
+  settings?: Record<string, unknown>;
 }
 
 export const SuperStudioRenderer: React.FC<SuperStudioRendererProps> = ({ data }) => {
@@ -17,7 +17,7 @@ export const SuperStudioRenderer: React.FC<SuperStudioRendererProps> = ({ data }
 
   return (
     <>
-      {pages.map((page: any, idx: number) => (
+      {pages.map((page: Record<string, unknown>, idx: number) => (
         <div 
           key={idx}
           className="print-page a4-page super-turkce-rendered-page"
@@ -37,7 +37,7 @@ export const SuperStudioRenderer: React.FC<SuperStudioRendererProps> = ({ data }
           <div style={{ borderBottom: '2px solid black', paddingBottom: '0.5rem', marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
              <div>
                 <span style={{ fontSize: '10px', color: '#666', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px' }}>Süper Türkçe Stüdyosu</span>
-                <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 900, textTransform: 'uppercase' }}>{page.title || 'Türkçe Etkinliği'}</h1>
+                <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 900, textTransform: 'uppercase' }}>{(page.title as string) || 'Türkçe Etkinliği'}</h1>
              </div>
              <div style={{ textAlign: 'right', fontSize: '12px', fontWeight: 700 }}>
                 {idx + 1} / {pages.length}
@@ -46,7 +46,7 @@ export const SuperStudioRenderer: React.FC<SuperStudioRendererProps> = ({ data }
 
           <div style={{ flex: 1 }}>
             <MarkdownRenderer 
-              content={page.content || ''} 
+              content={(page.content as string) || ''} 
               className="text-lg leading-relaxed"
             />
           </div>

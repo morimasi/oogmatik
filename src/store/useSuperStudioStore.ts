@@ -143,7 +143,7 @@ const initialState = {
 
 import { SUPER_STUDIO_REGISTRY } from '../components/SuperStudio/templates/registry';
 
-export const useSuperStudioStore = create<SuperStudioState>()((set, get) => ({
+export const useSuperStudioStore = create<SuperStudioState>()((set, _get) => ({
   ...initialState,
 
   setStudentId: (id: string | null) => set({ studentId: id }),

@@ -210,14 +210,14 @@ GÖREV:
         throw new Error('Invalid BEP response format');
       }
 
-      return parsed.map((goal: any) => ({
-        domain: goal.domain,
-        objective: goal.objective,
-        baseline: goal.baseline || 0,
-        target: goal.target || 100,
-        timeline: goal.timeline,
-        strategies: goal.strategies || [],
-        accommodations: goal.accommodations || [],
+      return parsed.map((goal: Record<string, unknown>) => ({
+        domain: goal.domain as string,
+        objective: goal.objective as string,
+        baseline: (goal.baseline as number) || 0,
+        target: (goal.target as number) || 100,
+        timeline: goal.timeline as string,
+        strategies: (goal.strategies as string[]) || [],
+        accommodations: (goal.accommodations as string[]) || [],
         progress: 0,
       }));
     } catch (error: unknown) {
@@ -237,7 +237,7 @@ GÖREV:
    */
   private generateRuleBasedGoals(
     cognitive: CognitiveProfile,
-    learning: LearningDNA
+    _learning: LearningDNA
   ): SMARTGoal[] {
     const goals: SMARTGoal[] = [];
 
@@ -376,7 +376,7 @@ GÖREV:
         updatedAt: serverTimestamp()
       });
       logInfo('BEP progress updated', { bepId, goalIndex, progress });
-    } catch (error) {
+    } catch  {
       logError(new AppError('BEP ilerleme güncellenemedi', 'BEP_UPDATE_FAILED', 500, { bepId, progress }));
     }
   }
@@ -403,7 +403,7 @@ GÖREV:
         updatedAt: serverTimestamp()
       });
       logInfo('BEP reviewed', { bepId, reviewer, adjustments });
-    } catch (error) {
+    } catch  {
       logError(new AppError('BEP incelmesi kaydedilemedi', 'BEP_REVIEW_FAILED', 500, { bepId }));
     }
   }

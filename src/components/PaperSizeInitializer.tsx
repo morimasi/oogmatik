@@ -6,7 +6,7 @@ import { useAuthStore } from '../store/useAuthStore';
 
 export const PaperSizeInitializer: React.FC = () => {
   const paperSizeStore = usePaperSizeStore();
-  const auth = useAuthStore((s: any) => s);
+  const auth = useAuthStore((s) => s);
 
   useEffect(() => {
     (async () => {

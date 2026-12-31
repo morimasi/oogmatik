@@ -28,7 +28,7 @@ export interface PDFViewerProps {
   /** URL of the PDF file to display */
   url?: string;
   /** Pre-loaded PDF document proxy (from react-pdf or pdfjs-dist) */
-  document?: any;
+  document?: pdfjsLib.PDFDocumentProxy;
   /** Initial page number (1-indexed) */
   initialPage?: number;
   /** Callback invoked when the page changes */
@@ -99,7 +99,7 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
-  const [pdfDocument, setPdfDocument] = useState<any>(null);
+  const [pdfDocument, setPdfDocument] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
 
   // ── PDF viewer state hook ────────────────────────────────────
   const viewer = usePDFViewer({
@@ -155,7 +155,7 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
 
     const loadTask = pdfjsLib.getDocument({ url });
     loadTask.promise
-      .then((doc: any) => {
+      .then((doc: pdfjsLib.PDFDocumentProxy) => {
         if (cancelled) return;
         setPdfDocument(doc);
         viewer.setTotalPages(doc.numPages);
@@ -171,7 +171,7 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
       cancelled = true;
       loadTask.destroy?.();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [url, documentProp]);
 
   // ── Keyboard navigation ──────────────────────────────────────

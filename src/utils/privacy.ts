@@ -35,7 +35,7 @@ export const hashTcNo = (tcNo: string): string => {
 /**
  * Öğrenci verilerini anonimleştirir
  */
-export const anonymizeStudent = (studentData: any): any => {
+export const anonymizeStudent = (studentData: unknown): unknown => {
   return sanitizeForAI(studentData);
 };
 

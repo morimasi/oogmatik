@@ -2,6 +2,15 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Save, RefreshCw, User, Mail, Building, Briefcase, Phone } from 'lucide-react';
 import { TeacherDetail, TeacherListItem } from '../../../types/teacher';
+import type { UserRole, UserStatus } from '../../../types/user';
+
+interface TeacherWithProfileFields extends TeacherListItem {
+  phone?: string;
+  profession?: string;
+  institution?: string;
+}
+
+const getTeacherProfileFields = (teacher: TeacherListItem | TeacherDetail['user']): TeacherWithProfileFields => teacher as TeacherWithProfileFields;
 import { adminService } from '../../../services/adminService';
 import { authService } from '../../../services/authService';
 import { useToastStore } from '../../../store/useToastStore';
@@ -20,12 +29,13 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({
   onSuccess
 }) => {
   const toast = useToastStore();
+  const profileFields = getTeacherProfileFields(teacher);
   const [formData, setFormData] = useState({
     name: teacher.name || '',
     email: teacher.email || '',
-    phone: (teacher as any).phone || '',
-    profession: (teacher as any).profession || 'Özel Eğitim Öğretmeni',
-    institution: (teacher as any).institution || 'MEB Özel Eğitim Kurumu',
+    phone: profileFields.phone || '',
+    profession: profileFields.profession || 'Özel Eğitim Öğretmeni',
+    institution: profileFields.institution || 'MEB Özel Eğitim Kurumu',
     role: teacher.role || 'teacher',
     status: teacher.status || 'active',
     subscriptionPlan: teacher.subscriptionPlan || 'free',
@@ -39,8 +49,8 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({
     setSaving(true);
     try {
       // Role & Status güncelleme
-      await adminService.updateUserRole(teacher.id, formData.role as any);
-      await adminService.updateUserStatus(teacher.id, formData.status as any);
+      await adminService.updateUserRole(teacher.id, formData.role as UserRole);
+      await adminService.updateUserStatus(teacher.id, formData.status as UserStatus);
 
       // Profil bilgilerini güncelleme (authService.updateProfile kullan)
       await authService.updateProfile(teacher.id, {
@@ -54,7 +64,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({
       toast.success(`${formData.name} profil bilgileri başarıyla güncellendi.`);
       onSuccess();
       onClose();
-    } catch (error) {
+    } catch  {
       toast.error('Öğretmen bilgileri güncellenirken hata oluştu.');
     } finally {
       setSaving(false);
@@ -190,7 +200,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({
                 </label>
                 <select
                   value={formData.role}
-                  onChange={(e) => setFormData({ ...formData, role: e.target.value as any })}
+                  onChange={(e) => setFormData({ ...formData, role: e.target.value as UserRole })}
                   className="w-full px-4 py-2.5 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20"
                 >
                   <option value="teacher">Öğretmen</option>
@@ -204,7 +214,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({
                 </label>
                 <select
                   value={formData.status}
-                  onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
+                  onChange={(e) => setFormData({ ...formData, status: e.target.value as UserStatus })}
                   className="w-full px-4 py-2.5 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20"
                 >
                   <option value="active">Aktif</option>

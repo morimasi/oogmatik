@@ -49,29 +49,30 @@ export const autoGenerateService = {
           .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
           .join('');
         const generatorName = `generateOffline${pascalName}`;
-        const generator = (offlineGenerators as any)[generatorName];
+        const generator = ((offlineGenerators as Record<string, unknown>)[generatorName] as (...args: unknown[]) => unknown) || undefined;
         
         if (generator) {
           try {
-            const generatedData = await generator(defaultOptions as unknown as Record<string, unknown>);
-            generatedData.forEach((sheet: any) => {
+            const generatedData = await generator(defaultOptions as Record<string, unknown>);
+            (generatedData as unknown[]).forEach((sheet: unknown) => {
+              const s = sheet as Record<string, unknown>;
               newItems.push({
                 id: crypto.randomUUID(),
                 activityType: activityId,
-                data: sheet,
+                data: s,
                 settings: { ...styleSettings },
                 title: ACTIVITIES.find((a) => a.id === activityId)?.title || activityId,
               });
             });
           } catch (genErr) {
-            logError(genErr as any, { activityId });
+            logError(genErr as Error | string, { activityId });
           }
         }
       }
       
       return newItems;
     } catch (e) {
-      logError(e as any, { reportSummary: report ? 'var' : 'yok' });
+      logError(e as Error | string, { reportSummary: report ? 'var' : 'yok' });
       throw e;
     }
   }

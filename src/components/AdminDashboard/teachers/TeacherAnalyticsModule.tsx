@@ -110,7 +110,7 @@ export const TeacherAnalyticsModule: React.FC<TeacherAnalyticsModuleProps> = ({ 
           </div>
         </div>
         <div className="flex items-end gap-3 h-44">
-          {monthlyFiltered.map((m, idx) => {
+          {monthlyFiltered.map((m, _idx) => {
             const val = m.worksheets + m.assessments + m.plans;
             const height = Math.max((val / monthlyMax) * 100, 4);
             const monthName = MONTH_NAMES[parseInt(m.month.split('-')[1]) - 1] || m.month;

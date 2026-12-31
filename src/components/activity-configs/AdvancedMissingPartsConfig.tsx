@@ -10,14 +10,14 @@ export const AdvancedMissingPartsConfig = ({
 }) => {
   const opts = options as Record<string, unknown>;
 
-  const ToggleGroup = ({ label, icon, selected, onChange, options }: any) => (
+  const ToggleGroup = ({ label, icon, selected, onChange, options }: { label: string; icon?: string; selected: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
     <div className="space-y-1.5 flex-1">
       <label className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-1.5 px-1">
         {icon && <i className={`fa-solid ${icon} text-[var(--accent-color)]`} />}
         {label}
       </label>
       <div className="flex bg-[var(--surface-elevated)] p-1 rounded-xl border border-[var(--border-color)] shadow-inner">
-        {options.map((opt: any) => (
+        {options.map((opt: { value: string; label: string }) => (
           <button
             key={opt.value}
             onClick={() => onChange(opt.value)}

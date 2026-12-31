@@ -1,8 +1,8 @@
 import React from 'react';
-import { LetterConnectData } from '../types';
+import { LetterConnectDataItem } from '../types';
 
 interface LetterConnectSheetProps {
-  data: LetterConnectData & Record<string, unknown>;
+  data: Record<string, unknown>;
 }
 
 export const LetterConnectSheet: React.FC<LetterConnectSheetProps> = ({ data }) => {
@@ -16,13 +16,22 @@ export const LetterConnectSheet: React.FC<LetterConnectSheetProps> = ({ data }) 
     includeTraceBox = true,
     showAnswerKey = false,
     includeSelfEval = true,
-  } = (data || {}) as Record<string, any>;
+  } = (data || {}) as Record<string, unknown>;
+  const typedTitle = String(title);
+  const typedInstruction = instruction != null ? String(instruction) : undefined;
+  const typedPedagogicalNote = pedagogicalNote != null ? String(pedagogicalNote) : undefined;
+  const typedDifficulty = String(difficulty);
+  const typedActivityMode = String(activityMode);
+  const typedIncludeSelfEval = Boolean(includeSelfEval);
+  const typedShowAnswerKey = Boolean(showAnswerKey);
+  const typedIncludeTraceBox = Boolean(includeTraceBox);
+  const typedItems = (items as LetterConnectDataItem[]) || [];
 
-  const isMono = activityMode === 'mono';
-  const isPastel = activityMode === 'pastel' || activityMode === 'girl';
+  const isMono = typedActivityMode === 'mono';
+  const isPastel = typedActivityMode === 'pastel' || typedActivityMode === 'girl';
   const accent = isMono ? '#0F172A' : isPastel ? '#DB2777' : '#4F46E5';
   const softBg = isMono ? '#F8FAFC' : isPastel ? '#FDF2F8' : '#EEF2FF';
-  const boxSize = items.length >= 11 ? 'h-9 w-12 text-lg' : items.length >= 9 ? 'h-10 w-14 text-xl' : 'h-11 w-14 text-2xl';
+  const boxSize = typedItems.length >= 11 ? 'h-9 w-12 text-lg' : typedItems.length >= 9 ? 'h-10 w-14 text-xl' : 'h-11 w-14 text-2xl';
 
   return (
     <div
@@ -44,9 +53,9 @@ export const LetterConnectSheet: React.FC<LetterConnectSheetProps> = ({ data }) 
             </div>
             <div>
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900 leading-tight">
-                {title}
+                {typedTitle}
               </h2>
-              <p className="text-xs text-slate-700 mt-1 leading-relaxed">{instruction}</p>
+              <p className="text-xs text-slate-700 mt-1 leading-relaxed">{typedInstruction}</p>
             </div>
           </div>
           <div className="flex flex-col items-end gap-1 shrink-0">
@@ -54,10 +63,10 @@ export const LetterConnectSheet: React.FC<LetterConnectSheetProps> = ({ data }) 
               className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full text-white"
               style={{ backgroundColor: accent }}
             >
-              {difficulty}
+              {typedDifficulty}
             </span>
             <span className="text-[10px] font-semibold text-slate-600">
-              {items.length} Eşleştirme
+              {typedItems.length} Eşleştirme
             </span>
           </div>
         </div>
@@ -79,7 +88,6 @@ export const LetterConnectSheet: React.FC<LetterConnectSheetProps> = ({ data }) 
         </div>
       </div>
 
-      {/* Ana İki Sütunlu Eşleştirme Platformu (Deterministik Sıra) */}
       <div className="rounded-2xl border-2 border-slate-300 bg-white px-8 py-4 break-inside-avoid shadow-sm">
         <div className="grid grid-cols-[1fr_110px_1fr] items-center mb-2 pb-1.5 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-widest text-slate-500">
           <span className="text-center">1. Sütun</span>
@@ -88,7 +96,7 @@ export const LetterConnectSheet: React.FC<LetterConnectSheetProps> = ({ data }) 
         </div>
 
         <div className="space-y-2.5">
-          {items.map((item: any, idx: number) => (
+          {typedItems.map((item: LetterConnectDataItem, idx: number) => (
             <div key={item.id || idx} className="grid grid-cols-[1fr_110px_1fr] items-center">
               {/* Sol Kutu */}
               <div className="flex items-center justify-end gap-3">
@@ -122,8 +130,7 @@ export const LetterConnectSheet: React.FC<LetterConnectSheetProps> = ({ data }) 
         </div>
       </div>
 
-      {/* Alt Yazma / Kopyalama Kutusu */}
-      {includeTraceBox && (
+      {typedIncludeTraceBox && (
         <div className="rounded-2xl border-2 border-dashed border-slate-400 bg-slate-50/70 p-3 space-y-2 break-inside-avoid">
           <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-800">
             ✏️ Pekiştirme: Eşleştirdiğin 4 harf çiftini yan yana yaz (Örnek: A - a)
@@ -139,13 +146,13 @@ export const LetterConnectSheet: React.FC<LetterConnectSheetProps> = ({ data }) 
       )}
 
       {/* Öğretmen Cevap Anahtarı */}
-      {showAnswerKey && (
+      {typedShowAnswerKey && (
         <div className="rounded-xl border border-dashed border-slate-400 bg-slate-50 px-3 py-1.5 flex items-center justify-between text-[10px] text-slate-600 break-inside-avoid">
           <span className="font-bold text-slate-800 uppercase tracking-wider">Cevap Anahtarı:</span>
           <div className="flex items-center gap-3 font-mono font-bold flex-wrap">
-            {items.map((item: any, idx: number) => (
+            {typedItems.map((item: LetterConnectDataItem, idx: number) => (
               <span key={idx}>
-                {item.leftItem}↔{item.correctTarget || String(item.leftItem).toLocaleLowerCase('tr')}
+                {item.leftItem}↔{item.rightItem || String(item.leftItem).toLocaleLowerCase('tr')}
               </span>
             ))}
           </div>
@@ -154,7 +161,7 @@ export const LetterConnectSheet: React.FC<LetterConnectSheetProps> = ({ data }) 
 
       {/* Öz Değerlendirme & Öğretmen Notu */}
       <div className="space-y-2 break-inside-avoid">
-        {includeSelfEval && (
+        {typedIncludeSelfEval && (
           <div className="rounded-xl border border-slate-300 bg-white px-4 py-2 flex items-center justify-between text-xs">
             <span className="font-bold text-slate-800">Harfleri doğru eşleştirdim mi?</span>
             <div className="flex items-center gap-4 text-[11px] font-medium text-slate-700">
@@ -171,9 +178,9 @@ export const LetterConnectSheet: React.FC<LetterConnectSheetProps> = ({ data }) 
           </div>
         )}
 
-        {pedagogicalNote && (
+        {typedPedagogicalNote && (
           <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
-            <strong className="font-bold text-slate-900">Öğretmen Notu:</strong> {pedagogicalNote}
+            <strong className="font-bold text-slate-900">Öğretmen Notu:</strong> {typedPedagogicalNote}
           </div>
         )}
       </div>

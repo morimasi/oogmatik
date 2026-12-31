@@ -2,14 +2,14 @@ import React from 'react';
 import { MatSinavOnizleme } from '../MatSinavStudyosu/MatSinavOnizleme';
 
 interface MatSinavRendererProps {
-    data: any;
-    settings: any;
+    data: Record<string, unknown>;
+    settings: Record<string, unknown>;
 }
 
-export const MatSinavRenderer: React.FC<MatSinavRendererProps> = ({ data, settings }) => {
+export const MatSinavRenderer: React.FC<MatSinavRendererProps> = ({ data, settings: _settings }) => {
     const activeData = Array.isArray(data) ? data[0] : data;
     const sinavObj = activeData?.data?.[0] || activeData;
-    const printConfig = activeData?.printConfig || (activeData?.config as any);
+    const printConfig = activeData?.printConfig || (activeData?.config as Record<string, unknown>);
 
     if (!sinavObj || !sinavObj.sorular) {
         return (

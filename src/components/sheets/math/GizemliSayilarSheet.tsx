@@ -1,18 +1,17 @@
 import React from 'react';
 import { PedagogicalHeader } from '../common';
-import { GizemliSayilarWorksheetData } from '../../../services/offlineGenerators/gizemliSayilar';
+import { GizemliSayilarWorksheetData, GizemliSayiPuzzle } from '../../../services/offlineGenerators/gizemliSayilar';
 
 interface GizemliSayilarSheetProps {
-  data: GizemliSayilarWorksheetData | any;
-  settings?: any;
+  data: GizemliSayilarWorksheetData;
+  settings?: Record<string, unknown>;
 }
 
 export const GizemliSayilarSheet: React.FC<GizemliSayilarSheetProps> = ({ data }) => {
-  const contentData = data?.content || data || {};
-  const puzzles = contentData.puzzles || [];
-  const title = contentData.title || 'Gizemli Sayılar: İpuçlarını Takip Et!';
+  const puzzles = data.puzzles || [];
+  const title = data.title || 'Gizemli Sayılar: İpuçlarını Takip Et!';
   const instruction =
-    contentData.instruction ||
+    data.instruction ||
     'Verilen dedektif ipuçlarını incele, tüm kuralları sağlayan TEK gizemli sayıyı bul ve işaretle.';
 
   if (!puzzles || !Array.isArray(puzzles) || puzzles.length === 0) {
@@ -25,14 +24,14 @@ export const GizemliSayilarSheet: React.FC<GizemliSayilarSheetProps> = ({ data }
 
   return (
     <div className="w-full flex flex-col font-['Lexend'] min-h-[297mm] p-4 print:p-2 bg-white transition-all duration-300 justify-between">
-      <PedagogicalHeader title={title} instruction={instruction} data={contentData} />
+      <PedagogicalHeader title={title} instruction={instruction} data={data} />
 
       {/* PUZZLES GRID - ULTRA COMPACT & FULL A4 FILL */}
       <div
         className={`grid ${puzzles.length <= 4 ? 'grid-cols-2 gap-4 my-auto' : 'grid-cols-2 gap-3 flex-1 my-2'
           } items-stretch justify-items-center`}
       >
-        {puzzles.map((puzzle: any, idx: number) => {
+        {puzzles.map((puzzle: GizemliSayiPuzzle, idx: number) => {
           const clues = puzzle.clues || puzzle.riddleParts || [];
           const options = puzzle.options || [];
 
@@ -58,7 +57,7 @@ export const GizemliSayilarSheet: React.FC<GizemliSayilarSheetProps> = ({ data }
 
               {/* Clues List */}
               <div className="space-y-1.5 my-1 flex-1">
-                {clues.map((clue: any, cIdx: number) => (
+                {clues.map((clue: { id?: string; text?: string; icon?: string }, cIdx: number) => (
                   <div
                     key={clue.id || cIdx}
                     className="flex items-center gap-2 bg-white/90 p-2 rounded-xl border border-indigo-100/80 shadow-2xs"
@@ -95,9 +94,9 @@ export const GizemliSayilarSheet: React.FC<GizemliSayilarSheetProps> = ({ data }
       </div>
 
       {/* Öğretmen Notu */}
-      {contentData.pedagogicalNote && (
+      {data.pedagogicalNote && (
         <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-relaxed break-inside-avoid">
-          <strong className="font-bold text-slate-900">Öğretmen Notu:</strong> {contentData.pedagogicalNote}
+          <strong className="font-bold text-slate-900">Öğretmen Notu:</strong> {data.pedagogicalNote}
         </div>
       )}
 

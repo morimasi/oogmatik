@@ -64,7 +64,7 @@ export const SyllableWordBuilderSheet = ({ data }: { data: SyllableWordBuilderDa
         </div>
       </div>
     </div>
-  <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+  <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
 </div>
 );
 

@@ -1,10 +1,14 @@
 import React from 'react';
 import { PedagogicalHeader, StandardSheetFooter } from '../common';
+import type { BaseActivityData } from '../../../types';
 
-export const KendokuSheet = ({ data }: { data: any }) => {
-    const contentData = data?.content || data;
-    const targetData = Array.isArray(contentData) ? (contentData[0] || {}) : (contentData || {});
-    const { puzzles, gridSize = 4, title, instruction } = targetData;
+export const KendokuSheet = ({ data }: { data: Record<string, unknown> }) => {
+    const contentData = (data?.content || data) as Record<string, unknown> | unknown[];
+    const targetData = (Array.isArray(contentData) ? (contentData[0] || {}) : (contentData || {})) as Record<string, unknown>;
+    const puzzles = targetData.puzzles as Record<string, unknown>[];
+    const gridSize = (targetData.gridSize as number) || 4;
+    const title = targetData.title as string;
+    const instruction = targetData.instruction as string;
 
     if (!puzzles || !Array.isArray(puzzles) || puzzles.length === 0) {
         return (
@@ -17,29 +21,29 @@ export const KendokuSheet = ({ data }: { data: any }) => {
     return (
         <div className="w-full flex flex-col font-['Lexend'] min-h-[297mm] p-4 print:p-2 bg-white transition-all duration-300">
             <PedagogicalHeader
-                title={title || 'Kendoku Bulmacaları'}
-                instruction={instruction || 'Her satır ve sütunda 1-N arası sayılar birer kez bulunur. Kafeslerdeki işlem sonuçlarına göre boşlukları doldur.'}
-                data={targetData}
+                title={(title as string) || 'Kendoku Bulmacaları'}
+                instruction={(instruction as string) || 'Her satır ve sütunda 1-N arası sayılar birer kez bulunur. Kafeslerdeki işlem sonuçlarına göre boşlukları doldur.'}
+                data={targetData as unknown as BaseActivityData}
             />
 
             {/* PUZZLES GRID */}
             <div className="grid grid-cols-2 gap-4 print:gap-2 flex-1 my-2 content-start items-center justify-items-center">
-                {puzzles.map((puz: any, idx: number) => {
-                    const size = puz.size || gridSize || 4;
-                    const cages = puz.cages || [];
+                {puzzles.map((puz: Record<string, unknown>, idx: number) => {
+                    const size = (puz.size as number) || gridSize || 4;
+                    const cages = (puz.cages as Record<string, unknown>[]) || [];
 
                     // Map cage target/op to top-left cell of cage
                     const cellCageMap: Record<string, { target: number; op: string }> = {};
-                    cages.forEach((c: any) => {
-                        if (c.cells && c.cells.length > 0) {
-                            const key = `${c.cells[0][0]}_${c.cells[0][1]}`;
-                            cellCageMap[key] = { target: c.target, op: c.op };
+                    cages.forEach((c: Record<string, unknown>) => {
+                        if (c.cells && (c.cells as unknown[]).length > 0) {
+                            const key = `${(c.cells as unknown[][])[0][0]}_${(c.cells as unknown[][])[0][1]}`;
+                            cellCageMap[key] = { target: c.target as number, op: c.op as string };
                         }
                     });
 
                     return (
                         <div
-                            key={puz.id || idx}
+                            key={(puz.id as string) || idx}
                             className="rounded-3xl border-2 border-purple-200 bg-gradient-to-br from-purple-50/30 to-white p-4 print:p-2 flex flex-col items-center justify-between shadow-2xs w-full max-w-[130mm]"
                         >
                             {/* Header Label */}
@@ -67,7 +71,7 @@ export const KendokuSheet = ({ data }: { data: any }) => {
                                 {Array.from({ length: size }).map((_, r) =>
                                     Array.from({ length: size }).map((_, c) => {
                                         const cageInfo = cellCageMap[`${r}_${c}`];
-                                        const hintVal = puz.initialGrid ? puz.initialGrid[r]?.[c] : null;
+                                        const hintVal = puz.initialGrid ? (puz.initialGrid as unknown[][] | undefined)?.[r]?.[c] : null;
                                         return (
                                             <div
                                                 key={`${r}_${c}`}
@@ -76,12 +80,12 @@ export const KendokuSheet = ({ data }: { data: any }) => {
                                                 {/* Cage Target Label */}
                                                 {cageInfo && (
                                                     <span className="absolute top-0.5 left-1 text-[8px] print:text-[7px] font-extrabold text-purple-600 leading-none">
-                                                        {cageInfo.target}{cageInfo.op}
+                                                        {cageInfo.target as React.ReactNode}{cageInfo.op as React.ReactNode}
                                                     </span>
                                                 )}
                                                 {/* Hint value if present */}
                                                 {hintVal !== null && hintVal !== undefined && (
-                                                    <span className="text-purple-600 font-black text-base">{hintVal}</span>
+                                                    <span className="text-purple-600 font-black text-base">{hintVal as React.ReactNode}</span>
                                                 )}
                                             </div>
                                         );
@@ -120,7 +124,7 @@ export const KendokuSheet = ({ data }: { data: any }) => {
                     </div>
                 ))}
             </div>
-        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
         </div>
     );
 };

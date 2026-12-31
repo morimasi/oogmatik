@@ -19,7 +19,7 @@ interface FascicleStudioProps {
   onBack?: () => void;
 }
 
-export const FascicleStudio: React.FC<FascicleStudioProps> = ({ onBack }) => {
+export const FascicleStudio: React.FC<FascicleStudioProps> = ({ onBack: _onBack }) => {
   const { currentFascicleId, metadata, items, undo, redo, past, future } = useFascicleStore();
   const { user } = useAuthStore();
   const { activeStudent } = useStudentStore();
@@ -90,7 +90,7 @@ export const FascicleStudio: React.FC<FascicleStudioProps> = ({ onBack }) => {
         user.id,
         metadata.title || 'İsimsiz Fasikül',
         ActivityType.FASCICLE,
-        [{ metadata, items }] as any,
+        [{ metadata, items }] as unknown as import('../../types').SingleWorksheetData[],
         'fa-solid fa-layer-group',
         { id: 'fascicles', title: 'Fasiküller' },
         undefined,
@@ -154,7 +154,7 @@ export const FascicleStudio: React.FC<FascicleStudioProps> = ({ onBack }) => {
         toast.success("Fasikül başarıyla paylaşıldı!");
       }
       setIsShareModalOpen(false);
-    } catch (error) {
+    } catch  {
       toast.error("Paylaşım gönderilirken bir hata oluştu.");
     } finally {
       setIsSharing(false);

@@ -18,14 +18,14 @@ export const ShapeCountingSheet = ({
   settings: globalSettings,
 }: {
   data: ShapeCountingData;
-  settings?: any;
+  settings?: Record<string, unknown>;
 }) => {
   const settings = data?.settings;
   const sections = data?.sections || [];
   const isLandscape = globalSettings?.orientation === 'landscape';
   const layout = settings?.layout || 'single';
   const aestheticMode =
-    (settings as any)?.aestheticMode || globalSettings?.aestheticMode || 'standard';
+    (settings as Record<string, unknown>)?.aestheticMode || globalSettings?.aestheticMode || 'standard';
   const isPremium = aestheticMode === 'premium' || aestheticMode === 'glassmorphism';
 
   let gridCols =
@@ -128,20 +128,20 @@ export const ShapeCountingSheet = ({
                 </defs>
                 <rect width="100%" height="100%" fill="url(#grid-dots)" />
 
-                {section.searchField.map((item: any) => {
+                {section.searchField.map((item) => {
                   const tx = (item.x ?? 50) * 5;
                   const ty = (item.y ?? 50) * 5;
                   const rot = item.rotation ?? 0;
                   const sc = (item.size ?? 1) * 0.55;
-                  const isTarget = item.type === settings?.targetShape;
+                  const _isTarget = item.type === settings?.targetShape;
 
                   return (
                     <g
-                      key={item.id}
+                      key={item.id || Math.random()}
                       transform={`translate(${tx}, ${ty}) rotate(${rot}) scale(${sc})`}
                     >
                       <path
-                        d={SHAPE_PATHS[item.type] ?? SHAPE_PATHS.triangle}
+                        d={SHAPE_PATHS[item.type as string] ?? SHAPE_PATHS.triangle}
                         fill={
                           settings?.overlapping
                             ? `hsla(220, 10%, 90%, 0.05)`
@@ -254,7 +254,7 @@ export const ShapeCountingSheet = ({
           </div>
         </div>
       </div>
-    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
 </div>
   );
 };

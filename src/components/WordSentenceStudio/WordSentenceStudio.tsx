@@ -23,11 +23,11 @@ type StudioFormat = 'fill_blanks' | 'multiple_choice' | 'word_completion' | 'mix
 
 export const WordSentenceStudio: React.FC = () => {
   const [activeFormat, setActiveFormat] = useState<StudioFormat>('fill_blanks');
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<unknown>(null);
   const [isLoading, setIsLoading] = useState(false);
   
-  const { updateStyleSettings } = useUIStore();
-  const currentStudent = (useAppStore() as any).currentStudent;
+  const { updateStyleSettings: _updateStyleSettings } = useUIStore();
+  const currentStudent = (useAppStore() as unknown as { currentStudent?: { name?: string; grade?: string | number } }).currentStudent;
 
   const handleGenerate = async () => {
     setIsLoading(true);
@@ -36,7 +36,7 @@ export const WordSentenceStudio: React.FC = () => {
       topic: 'Genel Kültür ve Günlük Yaşam',
       difficulty: 'orta' as const,
       ageGroup: '8-10' as const,
-      gradeLevel: currentStudent?.grade || 3,
+      gradeLevel: (Number(currentStudent?.grade) || 3) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8,
       itemCount: 12
     };
 
@@ -116,11 +116,11 @@ export const WordSentenceStudio: React.FC = () => {
         <div className="max-w-[210mm] mx-auto bg-white shadow-[0_30px_100px_-20px_rgba(0,0,0,0.15)] ring-1 ring-black/5 min-h-[297mm] transition-all duration-700 relative overflow-hidden rounded-[2px]">
           {data ? (
             <div className="p-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
-              {activeFormat === 'fill_blanks' && <FillBlanksRenderer data={data} />}
-              {activeFormat === 'multiple_choice' && <MultipleChoiceVerbalRenderer data={data} />}
-              {activeFormat === 'word_completion' && <WordCompletionRenderer data={data} />}
-              {activeFormat === 'mixed_sentence' && <MixedSentenceRenderer data={data} />}
-              {activeFormat === 'antonyms' && <AntonymRenderer data={data} />}
+              {activeFormat === 'fill_blanks' && <FillBlanksRenderer data={data as never} />}
+              {activeFormat === 'multiple_choice' && <MultipleChoiceVerbalRenderer data={data as never} />}
+              {activeFormat === 'word_completion' && <WordCompletionRenderer data={data as never} />}
+              {activeFormat === 'mixed_sentence' && <MixedSentenceRenderer data={data as never} />}
+              {activeFormat === 'antonyms' && <AntonymRenderer data={data as never} />}
               
             </div>
           ) : (

@@ -67,9 +67,9 @@ export const AdminDraftReview = () => {
     if (!selectedDraft) return;
     setIsRefining(true);
     try {
-      const rawContent = `Title: ${selectedDraft.title}\nDescription: ${selectedDraft.description}\nInstructions: ${selectedDraft.customInstructions}\nDraft Data: ${JSON.stringify((selectedDraft as any).draftData)}`;
+      const rawContent = `Title: ${selectedDraft.title}\nDescription: ${selectedDraft.description}\nInstructions: ${selectedDraft.customInstructions}\nDraft Data: ${JSON.stringify((selectedDraft as unknown as { draftData?: unknown }).draftData)}`;
       const refined = await adminService.refineActivityDraft(rawContent);
-      setRefinedData((prev: any) => ({ ...prev, ...refined }));
+      setRefinedData((prev) => ({ ...prev, ...refined }));
     } catch (error) {
       logError(error instanceof Error ? error : String(error));
     } finally {
@@ -214,7 +214,7 @@ export const AdminDraftReview = () => {
                       <i className="fa-solid fa-quote-right text-4xl"></i>
                     </div>
                     <p className="text-zinc-500 dark:text-zinc-400 font-mono text-xs leading-relaxed whitespace-pre-wrap max-h-96 overflow-y-auto custom-scrollbar-minimal pr-4 italic">
-                      {JSON.stringify((selectedDraft as any).draftData, null, 2)}
+                      {JSON.stringify((selectedDraft as unknown as { draftData?: unknown }).draftData, null, 2)}
                     </p>
                   </div>
 
@@ -254,7 +254,7 @@ export const AdminDraftReview = () => {
                       <input
                         type="text"
                         value={refinedData.title || ''}
-                        onChange={(e: any) =>
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                           setRefinedData({ ...refinedData, title: e.target.value })
                         }
                         className="w-full p-5 bg-zinc-50 dark:bg-black border-2 border-zinc-100 dark:border-zinc-800 rounded-[1.5rem] text-sm font-black focus:border-indigo-500 outline-none transition-all uppercase"
@@ -268,12 +268,12 @@ export const AdminDraftReview = () => {
                         </label>
                         <select
                           value={refinedData.category || ''}
-                          onChange={(e: any) =>
+                          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
                             setRefinedData({ ...refinedData, category: e.target.value })
                           }
                           className="w-full p-5 bg-zinc-50 dark:bg-black border-2 border-zinc-100 dark:border-zinc-800 rounded-[1.5rem] text-xs font-black focus:border-indigo-500 outline-none transition-all appearance-none uppercase"
                         >
-                          {ACTIVITY_CATEGORIES.map((c: any) => (
+                          {ACTIVITY_CATEGORIES.map((c) => (
                             <option key={c.id} value={c.id}>
                               {c.title}
                             </option>
@@ -290,7 +290,7 @@ export const AdminDraftReview = () => {
                           </div>
                           <select
                             value={refinedData.icon || ''}
-                            onChange={(e: any) =>
+                            onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
                               setRefinedData({ ...refinedData, icon: e.target.value })
                             }
                             className="w-full pl-16 pr-5 py-5 bg-zinc-50 dark:bg-black border-2 border-zinc-100 dark:border-zinc-800 rounded-[1.5rem] text-xs font-black focus:border-indigo-500 outline-none transition-all appearance-none uppercase"
@@ -311,7 +311,7 @@ export const AdminDraftReview = () => {
                       </label>
                       <textarea
                         value={refinedData.description || ''}
-                        onChange={(e: any) =>
+                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                           setRefinedData({ ...refinedData, description: e.target.value })
                         }
                         className="w-full p-5 bg-zinc-50 dark:bg-black border-2 border-zinc-100 dark:border-zinc-800 rounded-[1.5rem] text-xs font-bold leading-relaxed focus:border-indigo-500 outline-none transition-all h-28 resize-none"

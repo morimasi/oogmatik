@@ -5,7 +5,7 @@ import { SHORT_ANSWER_QUESTION_POOL, GENERIC_QUESTIONS } from './shortAnswerData
 
 export const generateOfflineShortAnswer = async (
   options: GeneratorOptions
-): Promise<any[]> => {
+): Promise<unknown[]> => {
   const { difficulty = 'Orta' } = options;
   const opts = options as Record<string, unknown>;
   const cp = (options.customParams || {}) as Record<string, unknown>;

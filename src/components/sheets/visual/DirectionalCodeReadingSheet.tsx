@@ -3,21 +3,38 @@ import { Terminal, Compass, Route } from 'lucide-react';
 import { DirectionalCodeReadingData } from '../../../types';
 import { PedagogicalHeader, StandardSheetFooter } from '../common';
 
+type DcrInstruction = DirectionalCodeReadingData['content']['puzzles'][number]['instructions'][number] & {
+  arrow?: string;
+  coord?: string;
+};
+type DcrPuzzle = Omit<DirectionalCodeReadingData['content']['puzzles'][number], 'instructions'> & {
+  instructions: DcrInstruction[];
+  clinicalMeta?: DirectionalCodeReadingData['content']['puzzles'][number]['clinicalMeta'] & {
+    complexity?: number;
+    totalSteps?: number;
+  };
+};
+
 export const DirectionalCodeReadingSheet: React.FC<{ data: DirectionalCodeReadingData }> = ({ data }) => {
   // Veri yapısı hem 'data.puzzles' hem de 'data.content.puzzles' olabilir.
-  const content = data?.content || (data as any);
-  const puzzles = (data as any)?.puzzles || (content as any)?.puzzles || [];
-  const settings = (data as any)?.settings || (content as any)?.settings;
+  const rootData = data as DirectionalCodeReadingData & {
+    puzzles?: DcrPuzzle[];
+    title?: string;
+    instruction?: string;
+    content?: DirectionalCodeReadingData['content'] & { puzzles?: DcrPuzzle[]; settings?: DirectionalCodeReadingData['settings']; instruction?: string };
+  };
+  const puzzles: DcrPuzzle[] = rootData?.puzzles || rootData?.content?.puzzles || [];
+  const settings = rootData?.settings || rootData?.content?.settings;
   const cipherType = settings?.cipherType || 'arrows';
   const isMulti = puzzles.length > 1;
 
   // A4 Premium Compact Boyutları
-  const A4_WIDTH = 210;
-  const A4_HEIGHT = 297;
-  const MARGIN_TOP = 15;
-  const MARGIN_BOTTOM = 15;
-  const MARGIN_LEFT = 12;
-  const MARGIN_RIGHT = 12;
+  const _A4_WIDTH = 210;
+  const _A4_HEIGHT = 297;
+  const _MARGIN_TOP = 15;
+  const _MARGIN_BOTTOM = 15;
+  const _MARGIN_LEFT = 12;
+  const _MARGIN_RIGHT = 12;
 
   return (
     <div className="flex flex-col w-full bg-white font-['Lexend'] text-zinc-900 border-none print:w-[210mm] print:h-[297mm] print:overflow-hidden relative px-[48px] py-[60px] print:px-[12mm] print:py-[15mm] professional-worksheet print:box-border">
@@ -25,13 +42,13 @@ export const DirectionalCodeReadingSheet: React.FC<{ data: DirectionalCodeReadin
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 opacity-100 print:opacity-100"></div>
 
       <PedagogicalHeader
-        title={(data as any)?.title || (content as any)?.title || 'ŞİFRE VE ROTA MATRİSİ'}
-        instruction={(data as any)?.instruction || (content as any)?.instruction || 'Başlangıç noktasından şifreli adımları takip ederek hedefe ulaş!'}
+        title={rootData?.title || (data as unknown as { content?: { title?: string } })?.content?.title || 'ŞİFRE VE ROTA MATRİSİ'}
+        instruction={rootData?.instruction || (data as unknown as { content?: { instruction?: string } })?.content?.instruction || 'Başlangıç noktasından şifreli adımları takip ederek hedefe ulaş!'}
       />
 
       {/* Ana İçerik - Kompakt Grid */}
       <div className={`flex-1 grid ${isMulti ? 'grid-cols-1 md:grid-cols-2 mt-1 gap-4 print:gap-3' : 'grid-cols-1 mt-2 max-w-full w-full gap-3'} content-start h-full print:max-h-full`}>
-        {puzzles.map((puzzle: any, pIdx: number) => {
+        {puzzles.map((puzzle, pIdx: number) => {
           if (!puzzle || !puzzle.grid || !puzzle.grid[0]) return null;
           const gridRows = puzzle.grid.length;
           const gridCols = puzzle.grid[0].length;
@@ -77,7 +94,7 @@ export const DirectionalCodeReadingSheet: React.FC<{ data: DirectionalCodeReadin
                                   gridTemplateRows: `repeat(${gridRows}, minmax(0, 1fr))`
                               }}
                           >
-                              {puzzle.grid.map((row: any, r: number) => row.map((cell: any, c: number) => (
+                              {puzzle.grid.map((row, r: number) => row.map((cell, c: number) => (
                                   <div 
                                       key={`${r}-${c}`} 
                                       className="bg-white flex items-center justify-center relative min-w-0 min-h-0"
@@ -116,7 +133,7 @@ export const DirectionalCodeReadingSheet: React.FC<{ data: DirectionalCodeReadin
                   </div>
                   
                   <div className="flex flex-wrap gap-1.5 print:gap-1 z-10">
-                      {puzzle.instructions.map((ins: any, iIdx: number) => (
+                      {puzzle.instructions.map((ins, iIdx: number) => (
                           <div 
                               key={iIdx} 
                               className="bg-white/10 px-2 py-1 print:px-1.5 print:py-0.5 rounded-md flex items-center gap-1.5 border border-white/10 shadow-inner"
@@ -162,7 +179,7 @@ export const DirectionalCodeReadingSheet: React.FC<{ data: DirectionalCodeReadin
               <span className="text-[9px] print:text-[8px] font-black text-zinc-900 tracking-widest">NAVI_OS V4</span>
           </div>
       </div>
-    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
 </div>
   );
 };

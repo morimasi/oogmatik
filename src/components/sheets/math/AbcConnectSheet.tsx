@@ -126,7 +126,7 @@ export const AbcConnectSheet = ({ data }: { data: AbcConnectData }) => {
                     <p>Yolları yatay veya dikey çizerek aynı numaralı sembolleri birbirine bağla. Yollar asla kesişmemeli!</p>
                 </div>
             </div>
-        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
         </div>
     );
 };

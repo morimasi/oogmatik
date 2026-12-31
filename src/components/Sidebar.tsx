@@ -70,7 +70,7 @@ interface SidebarProps {
 
 const Sidebar = ({
   isSidebarOpen,
-  closeSidebar,
+  closeSidebar: _closeSidebar,
   selectedActivity,
   onSelectActivity,
   setWorksheetData,
@@ -79,7 +79,7 @@ const Sidebar = ({
   isLoading,
   onAddToHistory,
   isExpanded = true,
-  onOpenOCR,
+  onOpenOCR: _onOpenOCR,
   onOpenCurriculum,
   onOpenReadingStudio,
   onOpenMathStudio,
@@ -269,7 +269,7 @@ const Sidebar = ({
             ],
           }))
         );
-      } catch (_e) {
+      } catch  {
         logError('Dinamik kaynaklar yüklenemedi');
       }
     };
@@ -299,7 +299,7 @@ const Sidebar = ({
             selectedActivity,
             dynamicAct.engineConfig.baseBlueprint,
             finalOptions
-          );
+          ) as unknown as WorksheetData;
         }
       }
       if (!result) {
@@ -309,10 +309,10 @@ const Sidebar = ({
           options.mode === 'ai' ? GeneratorMode.AI : GeneratorMode.OFFLINE
         );
         // response.data ApiResponse içindedir. Eğer bir array ise ve ilk eleman tekil bir worksheet objesiyse veya array ise düzgünce extract et.
-        if (response && response.success) {
-          result = response.data;
-        } else if (response && response.data) {
-          result = response.data;
+        if (response && (response as Record<string, unknown>).success) {
+          result = (response as Record<string, unknown>).data as WorksheetData;
+        } else if (response && (response as Record<string, unknown>).data) {
+          result = (response as Record<string, unknown>).data as WorksheetData;
         }
       }
       if (result) {

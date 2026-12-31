@@ -190,7 +190,7 @@ export class ReadingAssessmentPdfGenerator {
     doc.text(tr('Onerilen Bireysellestirilmis Gelisim Calismalari'), MARGIN, y);
     y += 5;
 
-    (metrics.recommendations || []).forEach((rec, idx) => {
+    (metrics.recommendations || []).forEach((rec, _idx) => {
       doc.setFontSize(8.5);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(55, 65, 81);

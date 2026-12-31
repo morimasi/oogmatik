@@ -25,16 +25,16 @@ export const SayiDedektifiSheet: React.FC<{ data?: Partial<SayiDedektifiData> }>
       return data as SayiDedektifiData;
     }
     const builder = new PremiumBlockBuilder()
-      .addPremiumHeader((data as any)?.title || 'Sayı Dedektifi Macerası')
-      .setInstruction((data as any)?.instruction || 'İpuçlarını takip et, gizli sayıları bul!')
+      .addPremiumHeader(data?.title || 'Sayı Dedektifi Macerası')
+      .setInstruction(data?.instruction || 'İpuçlarını takip et, gizli sayıları bul!')
 
-    if (data && (data as any).riddles) {
-      for (const r of (data as any).riddles) builder.addRiddle(r as any);
+    if (data && data.riddles) {
+      for (const r of data.riddles) builder.addRiddle(r);
     }
-    return builder.build() as any;
+    return builder.build() as unknown as SayiDedektifiData;
   }, [data]);
 
-  const d = effectiveData as any;
+  const d = effectiveData;
   return (
   <div className="flex flex-col bg-white p-6 text-black font-lexend min-h-[1123px]">
     <PedagogicalHeader
@@ -43,7 +43,7 @@ export const SayiDedektifiSheet: React.FC<{ data?: Partial<SayiDedektifiData> }>
     />
     
     <div className="grid grid-cols-2 gap-4 mt-4 print:gap-3">
-      {d.riddles?.map((riddle: any, idx: number) => (
+      {d.riddles?.map((riddle, idx: number) => (
         <div 
           key={riddle.id} 
           className="bg-zinc-50 border-2 border-zinc-200 rounded-[2rem] p-4 flex flex-col relative overflow-hidden group hover:border-indigo-300 transition-colors"
@@ -59,7 +59,7 @@ export const SayiDedektifiSheet: React.FC<{ data?: Partial<SayiDedektifiData> }>
           </h3>
 
           <div className="flex-1 space-y-2">
-            {riddle.clues?.map((clue: any) => (
+            {riddle.clues?.map((clue) => (
               <div key={clue.id} className="flex gap-2 items-start bg-white p-2 rounded-xl border border-zinc-100 shadow-sm">
                 <span className="text-indigo-500 mt-0.5"><i className="fa-solid fa-circle-check text-[10px]"></i></span>
                 <EditableText 
@@ -85,7 +85,7 @@ export const SayiDedektifiSheet: React.FC<{ data?: Partial<SayiDedektifiData> }>
        <div className="text-[10px] font-black uppercase tracking-tighter">bdmind Premium Etkinlik</div>
        <div className="text-[10px] font-medium italic">Bursa Disleksi Akademisi</div>
     </div>
-    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+    <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
   </div>
   );
 };

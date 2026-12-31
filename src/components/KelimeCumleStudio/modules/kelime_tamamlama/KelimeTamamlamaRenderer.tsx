@@ -50,7 +50,7 @@ const getMaskedWord = (fullWord: string, difficulty: KelimeCumleDifficulty = 'Or
 };
 
 export const KelimeTamamlamaRenderer: React.FC<Props> = ({ content, showAnswers }) => {
-    const items = content.items as KelimeTamamlamaItem[];
+    const items = (content.items as KelimeTamamlamaItem[]);
     const difficulty = content.difficulty || 'Orta';
 
     return (

@@ -9,7 +9,7 @@ export interface PremiumContentBlock {
   instruction?: string;
   riddles?: Riddle[];
   // allow arbitrary settings for future extensibility
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export class PremiumBlockBuilder {
@@ -32,7 +32,7 @@ export class PremiumBlockBuilder {
   }
 
   // Allows composing arbitrary content blocks when needed
-  set(key: string, value: any): this {
+  set(key: string, value: unknown): this {
     this.content[key] = value;
     return this;
   }

@@ -27,7 +27,7 @@ import { A4EditorOverlays, resolveFontSizePx, StudentInfoStrip } from './A4PageS
 
 const getBlockWeight = (block: WorksheetBlock): number => {
   const type = block.type;
-  const content: any = block.content;
+  const content = block.content as Record<string, unknown>;
   if (!content) return 0;
 
   switch (type) {
@@ -39,25 +39,29 @@ const getBlockWeight = (block: WorksheetBlock): number => {
       return 25 + lines * 28;
     }
     case 'grid': {
-      const rows = Math.ceil((content.cells?.length || 0) / (content.cols || 4));
+      const cellArr = Array.isArray(content.cells) ? content.cells : [];
+      const gridCols = typeof content.cols === 'number' && content.cols > 0 ? content.cols : 4;
+      const rows = Math.ceil(cellArr.length / gridCols);
       return 45 + rows * 40;
     }
     case 'table': {
-      const rows = (content.rows || content.data || []).length;
-      return 50 + rows * 35;
+      const rowArr = Array.isArray(content.rows) ? content.rows : Array.isArray(content.data) ? content.data : [];
+      return 50 + rowArr.length * 35;
     }
     case 'image':
-      return content.height || 300;
+      return typeof content.height === 'number' ? content.height : 300;
     case 'cloze_test': {
       const text = recursiveSafeText(content.text || '');
       const lines = Math.ceil(text.length / 70);
       return 70 + lines * 30;
     }
-    case 'categorical_sorting':
-      return 80 + (content.categories?.length || 0) * 55;
+    case 'categorical_sorting': {
+      const catArr = Array.isArray(content.categories) ? content.categories : [];
+      return 80 + catArr.length * 55;
+    }
     case 'match_columns': {
-      const leftLen = (content.leftColumn || content.left || []).length;
-      return 60 + leftLen * 45;
+      const leftArr = Array.isArray(content.leftColumn) ? content.leftColumn : Array.isArray(content.left) ? content.left : [];
+      return 60 + leftArr.length * 45;
     }
     case 'dual_column': {
       const sideUnits = (side: unknown): number => {
@@ -79,14 +83,14 @@ const getBlockWeight = (block: WorksheetBlock): number => {
     case 'footer_validation':
       return 120;
     case 'svg_shape':
-      return content.height || 120;
+      return typeof content.height === 'number' ? content.height : 120;
     default:
       return 85;
   }
 };
 
 const splitLargeBlock = (block: WorksheetBlock, maxWeight: number): WorksheetBlock[] => {
-  const content: any = block.content;
+  const content = block.content as Record<string, unknown>;
   const weight = getBlockWeight(block);
   if (weight <= maxWeight) return [block];
 
@@ -149,8 +153,8 @@ const splitLargeBlock = (block: WorksheetBlock, maxWeight: number): WorksheetBlo
 
   // 2. GRID BLOKLARI (Satır Bütünlüğü ile Hücre Bölme)
   if (block.type === 'grid') {
-    const cells: any[] = content.cells || content.items || content.data || [];
-    const cols = Math.max(1, content.cols || content.columns || 4);
+    const cells: unknown[] = (content.cells || content.items || content.data || []) as unknown[];
+    const cols = Math.max(1, (content.cols as number) || (content.columns as number) || 4);
     const rowHeight = 44;
     const headerHeight = 45;
     const maxRows = Math.max(1, Math.floor((maxWeight - headerHeight) / rowHeight));
@@ -180,7 +184,7 @@ const splitLargeBlock = (block: WorksheetBlock, maxWeight: number): WorksheetBlo
   if (block.type === 'table') {
     const rowKey = Array.isArray(content.rows) ? 'rows' : Array.isArray(content.data) ? 'data' : null;
     if (rowKey) {
-      const rows: any[] = content[rowKey];
+      const rows: unknown[] = content[rowKey] as unknown[];
       const maxRows = Math.max(1, Math.floor((maxWeight - 55) / 36));
       if (rows.length > maxRows && maxRows >= 1) {
         return [
@@ -206,8 +210,8 @@ const splitLargeBlock = (block: WorksheetBlock, maxWeight: number): WorksheetBlo
 
   // 4. MATCH COLUMNS (Eşleştirme Çiftlerini Bölme)
   if (block.type === 'match_columns') {
-    const left: any[] = content.leftColumn || content.left || [];
-    const right: any[] = content.rightColumn || content.right || [];
+    const left: unknown[] = (content.leftColumn || content.left || []) as unknown[];
+    const right: unknown[] = (content.rightColumn || content.right || []) as unknown[];
     const chunkSize = Math.max(1, Math.floor((maxWeight - 50) / 45));
     if (left.length > chunkSize && chunkSize >= 1) {
       return [
@@ -258,8 +262,8 @@ const splitLargeBlock = (block: WorksheetBlock, maxWeight: number): WorksheetBlo
 
   // 6. CATEGORICAL SORTING
   if (block.type === 'categorical_sorting') {
-    const cats: string[] = content.categories || [];
-    const items: any[] = content.items || [];
+    const cats: string[] = (content.categories || []) as string[];
+    const items: unknown[] = (content.items || []) as unknown[];
     if (cats.length > 2) {
       const mid = Math.ceil(cats.length / 2);
       return [
@@ -282,7 +286,7 @@ const splitLargeBlock = (block: WorksheetBlock, maxWeight: number): WorksheetBlo
         : null;
 
   if (listKey && Array.isArray(content[listKey]) && content[listKey].length > 1) {
-    const items: any[] = content[listKey];
+    const items: unknown[] = content[listKey];
     const itemWeight = Math.max(50, Math.floor(weight / items.length));
     const maxItems = Math.max(1, Math.floor((maxWeight - 40) / itemWeight));
     if (items.length > maxItems && maxItems >= 1) {
@@ -388,7 +392,7 @@ const LazyPage: React.FC<{ children: React.ReactNode; pageIdx: number; totalPage
 
 export const UnifiedContentRenderer = ({
   data,
-  activityType,
+  activityType: _activityType,
   studentProfile,
   settings,
   renderNonStandardBlock,
@@ -398,7 +402,7 @@ export const UnifiedContentRenderer = ({
   activityType: ActivityType | null;
   studentProfile?: StudentProfile | null;
   settings?: StyleSettings;
-  renderNonStandardBlock?: (block: any) => React.ReactNode;
+  renderNonStandardBlock?: (block: WorksheetBlock) => React.ReactNode;
   hideWrapper?: boolean;
 }) => {
   const {
@@ -440,12 +444,12 @@ export const UnifiedContentRenderer = ({
   const unwrappedData = Array.isArray(data) ? data[0] : data;
   if (!unwrappedData) return null;
 
-  const activeData = (unwrappedData as any)?.data || unwrappedData;
+  const activeData = ((unwrappedData as Record<string, unknown>)?.data || unwrappedData) as Record<string, unknown>;
   if (!activeData || typeof activeData !== 'object' || Array.isArray(activeData)) return null;
 
   const isValidData = true;
 
-  const architecture = activeData?.layoutArchitecture;
+  const architecture = activeData?.layoutArchitecture as { blocks?: unknown; cols?: number } | undefined;
   /**
    * Blok katmanının tek doğruluk kaynağı `layoutArchitecture.blocks`'tur.
    * Üreticiler (WorksheetBuilder, AI jeneratörleri) blokları yalnızca burada

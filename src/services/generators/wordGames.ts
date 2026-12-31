@@ -71,18 +71,19 @@ const schema = {
     const rawResult = await generateWithSchema(prompt, schema);
     
     // Güvenli dizi dönüşümü
-    let result: any[] = [];
+    let result: unknown[] = [];
     if (Array.isArray(rawResult)) {
         result = rawResult;
     } else if (rawResult && typeof rawResult === 'object') {
-        const potential = (rawResult as any).items || (rawResult as any).data || (rawResult as any).grids;
+        const rawObj = rawResult as Record<string, unknown>;
+        const potential = rawObj.items || rawObj.data || rawObj.grids;
         result = Array.isArray(potential) ? potential : [rawResult];
     }
 
-    return result.filter(p => p && typeof p === 'object').map((page: any) => ({
-        title: (page.title as string) ?? 'Gizli Şifre Matrisi',
-        instruction: (page.instruction as string) ?? 'Şifreyi bulmak için harfleri takip et.',
-        grids: Array.isArray(page.grids) ? page.grids : [],
+    return result.filter(p => p && typeof p === 'object').map((page: unknown) => ({
+        title: ((page as Record<string, unknown>).title as string) ?? 'Gizli Şifre Matrisi',
+        instruction: ((page as Record<string, unknown>).instruction as string) ?? 'Şifreyi bulmak için harfleri takip et.',
+        grids: (Array.isArray((page as Record<string, unknown>).grids) ? (page as Record<string, unknown>).grids : []) as HiddenPasswordGridData['grids'],
         settings: {
             gridSize,
             itemCount,
@@ -173,11 +174,11 @@ export const generateWordSearchFromAI = async (
   
   const arrayResult = Array.isArray(rawResult) ? rawResult : [rawResult];
   
-  return arrayResult.map((item: any) => ({
+  return arrayResult.map((item: unknown) => ({
     id: 'word_search_ai',
     activityType: 'WORD_SEARCH',
-    title: item.title || 'Kelime Bulmaca',
-    instruction: item.instruction || 'Gizlenen kelimeleri bulun.',
+    title: (item as Record<string, unknown>).title as string || 'Kelime Bulmaca',
+    instruction: (item as Record<string, unknown>).instruction as string || 'Gizlenen kelimeleri bulun.',
     settings: {
       difficulty: difficulty === 'Zor' ? 'expert' : difficulty === 'Orta' ? 'intermediate' : 'beginner',
       layout: gridRows >= 15 ? 'ultra_dense' : 'classic',
@@ -186,8 +187,8 @@ export const generateWordSearchFromAI = async (
       showClinicalNotes: true,
       isProfessionalMode: true
     },
-    grid: item.grid || [],
-    words: item.words || [],
-    clinicalMeta: item.clinicalMeta || { intersections: 2, reversals: 0, density: 0.3 }
-  })) as any[];
+    grid: (item as Record<string, unknown>).grid || [],
+    words: (item as Record<string, unknown>).words || [],
+    clinicalMeta: (item as Record<string, unknown>).clinicalMeta || { intersections: 2, reversals: 0, density: 0.3 }
+  })) as unknown as WordSearchData[];
 };

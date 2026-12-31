@@ -37,7 +37,7 @@ export const MeyveliToplamaSheet: React.FC<{ data: MeyveliToplamaData }> = ({ da
 
       <div className={getGridContainerClass()}>
         {grids.map((puzzle, index) => {
-          const gridSize = puzzle.gridIndices?.length || 3;
+          const _gridSize = puzzle.gridIndices?.length || 3;
           
           return (
             <div key={index} className="flex flex-col items-center bg-zinc-50 p-6 rounded-2xl border-2 border-zinc-100 shadow-sm relative">
@@ -102,7 +102,7 @@ export const MeyveliToplamaSheet: React.FC<{ data: MeyveliToplamaData }> = ({ da
           <p className="text-[8px] font-bold uppercase tracking-wider">Cebirsel Düşünme & Problem Çözme</p>
         </div>
       </div>
-      <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+      <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
     </div>
   );
 };

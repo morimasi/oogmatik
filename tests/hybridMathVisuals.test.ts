@@ -12,7 +12,6 @@ const mockMeta: HybridGeneratorMeta = {
   activityType: 'FRACTION_VISUAL',
   signature: 'sig_math_1',
   strategy: 'math-visual',
-  updatedAt: '2026-12-06T00:00:00.000Z',
 };
 
 describe('Faz 10: Matematik & Görsel Algı Vektörleri', () => {

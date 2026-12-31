@@ -12,8 +12,8 @@ function getSecureRandomString(length: number): string {
 
   // Prefer the Web Crypto API when available (browser / worker contexts).
   const cryptoObj: Crypto | undefined =
-    (typeof window !== 'undefined' && (window.crypto || (window as any).msCrypto)) ||
-    (typeof self !== 'undefined' && (self as any).crypto);
+    ((typeof window !== 'undefined' && (window.crypto || (window as unknown as { msCrypto?: Crypto }).msCrypto)) ||
+    (typeof self !== 'undefined' && (self as unknown as { crypto?: Crypto }).crypto)) as Crypto | undefined;
 
   if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
     const bytes = new Uint8Array(length);

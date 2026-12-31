@@ -24,7 +24,7 @@ import './SariKitapStudio.css';
 interface SariKitapStudioInnerProps {
     onBack: () => void;
     onAddToWorkbook?: () => void;
-    initialData?: any;
+    initialData?: Record<string, unknown>;
 }
 
 const SariKitapStudioInner = ({ onBack, onAddToWorkbook, initialData }: SariKitapStudioInnerProps) => {
@@ -56,9 +56,9 @@ const SariKitapStudioInner = ({ onBack, onAddToWorkbook, initialData }: SariKita
     // --- INITIAL DATA LOAD ---
     React.useEffect(() => {
         if (initialData) {
-            if (initialData.type) setActiveType(initialData.type);
-            if (initialData.config) updateConfig(initialData.config);
-            if (initialData.content) setContent(initialData.content);
+            if (initialData.type) setActiveType(initialData.type as never);
+            if (initialData.config) updateConfig(initialData.config as never);
+            if (initialData.content) setContent(initialData.content as never);
         }
     }, [initialData]);
     const { generate } = useSariKitapGenerator();
@@ -185,7 +185,7 @@ const SariKitapStudioInner = ({ onBack, onAddToWorkbook, initialData }: SariKita
 
     const handleAddToWorkbookBridge = useCallback(() => {
         if (activeType && generatedContent && onAddToWorkbook) {
-            (onAddToWorkbook as any)(ActivityType.SARI_KITAP_STUDIO, {
+            (onAddToWorkbook as (type: ActivityType, data: Record<string, unknown>) => void)(ActivityType.SARI_KITAP_STUDIO, {
                 title: generatedContent.title || 'Hızlı Okuma Etkinliği',
                 pages: [{
                     title: generatedContent.title || 'Hızlı Okuma Etkinliği',
@@ -239,7 +239,7 @@ const SariKitapStudioInner = ({ onBack, onAddToWorkbook, initialData }: SariKita
                         <div className="sk-panel" style={{ marginTop: 'auto' }}>
                             <div className="sk-section-title">Son Üretimler</div>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
-                                {recentGenerations.slice(0, 3).map((gen: any, i: number) => (
+                                {recentGenerations.slice(0, 3).map((gen, i) => (
                                     <div
                                         key={i}
                                         className="sk-history-item"

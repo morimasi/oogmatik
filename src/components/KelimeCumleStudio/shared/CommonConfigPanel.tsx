@@ -63,7 +63,7 @@ export const CommonConfigPanel: React.FC<CommonConfigPanelProps> = ({
                                 <select 
                                     className="kc-select"
                                     value={config.ageGroup}
-                                    onChange={(e) => onConfigChange({ ageGroup: e.target.value as any })}
+                                    onChange={(e) => onConfigChange({ ageGroup: e.target.value as never })}
                                 >
                                     <option value="5-7">5-7 Yaş</option>
                                     <option value="8-10">8-10 Yaş</option>
@@ -78,7 +78,7 @@ export const CommonConfigPanel: React.FC<CommonConfigPanelProps> = ({
                                 <select 
                                     className="kc-select"
                                     value={config.difficulty}
-                                    onChange={(e) => onConfigChange({ difficulty: e.target.value as any })}
+                                    onChange={(e) => onConfigChange({ difficulty: e.target.value as never })}
                                 >
                                     <option value="Başlangıç">Başlangıç</option>
                                     <option value="Orta">Orta</option>

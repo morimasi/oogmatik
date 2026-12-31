@@ -48,7 +48,7 @@ export async function mountActivity(
     mode: 'fast',
     ...options,
   } as never);
-  const pages = response.data as Array<Record<string, unknown>>;
+  const pages = (response as Record<string, unknown>).data as Array<Record<string, unknown>>;
   const firstPage = Array.isArray(pages) ? pages[0] : pages;
 
   const container = document.createElement('div');

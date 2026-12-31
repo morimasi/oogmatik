@@ -56,7 +56,7 @@ export const AuditoryProcessingTest: React.FC<AuditoryProcessingTestProps> = ({ 
     const [options, setOptions] = useState<string[]>([]);
     const [lastWasCorrect, setLastWasCorrect] = useState<boolean | null>(null);
     const maxScoreRef = React.useRef(0);
-    const audioContextRef = useRef<AudioContext | null>(null);
+    const _audioContextRef = useRef<AudioContext | null>(null);
 
     const playWord = (word: string) => {
         if (!('speechSynthesis' in window)) return;

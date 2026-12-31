@@ -6,6 +6,7 @@ import {
   where,
   onSnapshot,
   QuerySnapshot,
+  QueryDocumentSnapshot,
   DocumentData,
 } from 'firebase/firestore';
 import { 
@@ -58,7 +59,7 @@ export const useAssignmentStore = create<AssignmentState>()((set) => ({
 
     return onSnapshot(q, (snapshot: QuerySnapshot<DocumentData>) => {
       const assignmentList: ActivityAssignment[] = [];
-      snapshot.forEach((docSnap: any) => {
+      snapshot.forEach((docSnap: QueryDocumentSnapshot<DocumentData>) => {
         assignmentList.push({ id: docSnap.id, ...docSnap.data() } as ActivityAssignment);
       });
       set({ assignments: assignmentList, isLoading: false });
@@ -78,7 +79,7 @@ export const useAssignmentStore = create<AssignmentState>()((set) => ({
 
     return onSnapshot(q, (snapshot: QuerySnapshot<DocumentData>) => {
       const assignmentList: ActivityAssignment[] = [];
-      snapshot.forEach((docSnap: any) => {
+      snapshot.forEach((docSnap: QueryDocumentSnapshot<DocumentData>) => {
         assignmentList.push({ id: docSnap.id, ...docSnap.data() } as ActivityAssignment);
       });
       set({ assignments: assignmentList, isLoading: false });

@@ -14,7 +14,7 @@ export const FindTheDifferenceSheet = ({ data }: { data: FindTheDifferenceData }
         );
     }
     const puzzleCount = settings?.puzzleCount || puzzles.length || 1;
-    const diffType = settings?.differenceType || 'visual';
+    const _diffType = settings?.differenceType || 'visual';
 
     // A4 Alan hesaplaması (Milimetrik optimizasyon)
     const containerCols = puzzleCount > 1 ? (puzzleCount > 2 ? 2 : 1) : 1;
@@ -60,7 +60,7 @@ export const FindTheDifferenceSheet = ({ data }: { data: FindTheDifferenceData }
                                     className="flex items-center justify-center border-[0.5px] border-zinc-100 font-bold text-zinc-900"
                                     style={{ width: cellSize, height: cellSize, fontSize: cellSize * 0.55 }}
                                 >
-                                    {item}
+                                    {item as React.ReactNode}
                                 </div>
                             ))}
                          </div>
@@ -85,9 +85,10 @@ export const FindTheDifferenceSheet = ({ data }: { data: FindTheDifferenceData }
                                     className="flex items-center justify-center border-[0.5px] border-indigo-50 font-bold text-indigo-950"
                                     style={{ width: cellSize, height: cellSize, fontSize: cellSize * 0.55 }}
                                 >
-                                    {item}
+                                    {item as React.ReactNode}
                                 </div>
                             ))}
+
                          </div>
                          <div className="absolute -top-3 -right-3 px-2 py-0.5 bg-indigo-600 text-white text-[6px] font-black rounded-lg uppercase shadow-lg border border-indigo-500 z-20 animate-pulse">FARK TARAMA</div>
                     </div>
@@ -151,7 +152,7 @@ export const FindTheDifferenceSheet = ({ data }: { data: FindTheDifferenceData }
                     </div>
                 </div>
             </div>
-        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as any)?.showAnswerKey)} />
+        <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
 </div>
     );
 };

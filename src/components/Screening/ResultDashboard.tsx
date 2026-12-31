@@ -16,20 +16,20 @@ import { logError } from '../../utils/logger.js';
 interface Props {
   result: ScreeningResult;
   onRestart: () => void;
-  onSelectActivity?: (id: any) => void;
+  onSelectActivity?: (id: string) => void;
   onGeneratePlan?: (
     studentName: string,
     age: number,
     weaknesses: string[],
     diagnosisContext?: string
   ) => void;
-  onAddToWorkbook?: (item: any) => void;
+  onAddToWorkbook?: (item: unknown) => void;
 }
 
 export const ResultDashboard: FC<Props> = ({
   result,
   onRestart,
-  onSelectActivity,
+  onSelectActivity: _onSelectActivity,
   onGeneratePlan,
   onAddToWorkbook,
 }: Props) => {
@@ -216,7 +216,7 @@ export const ResultDashboard: FC<Props> = ({
       );
       setIsSharing(false);
       alert('Rapor paylaşıldı.');
-    } catch (_e) {
+    } catch  {
       alert('Paylaşım hatası.');
     }
   };
@@ -253,7 +253,7 @@ export const ResultDashboard: FC<Props> = ({
       const weaknesses: string[] = [];
       const diagnosisDetails: string[] = [];
 
-      Object.entries(result.categoryScores || {}).forEach(([key, val]: [string, any]) => {
+      Object.entries(result.categoryScores || {}).forEach(([key, val]) => {
         // Sadece yüksek ve orta riskli alanları al
         if (val.riskLevel === 'high' || val.riskLevel === 'moderate') {
           // Kategori ismini ekle
@@ -322,7 +322,7 @@ export const ResultDashboard: FC<Props> = ({
                   paperSize: 'A4',
                   quality: 'high',
                 });
-              } catch (e) {
+              } catch  {
                 alert('PDF indirme başarısız oldu.');
               }
             }}
@@ -522,9 +522,9 @@ export const ResultDashboard: FC<Props> = ({
                       {CATEGORY_LABELS[cat]}
                     </td>
                     <td className="p-3 border-r border-zinc-200 text-center">
-                      {(data as any).riskLabel}
+                      {data.riskLabel}
                     </td>
-                    <td className="p-3 text-right font-black">%{(data as any).score}</td>
+                    <td className="p-3 text-right font-black">%{data.score}</td>
                   </tr>
                 ))}
               </tbody>
@@ -550,14 +550,14 @@ export const ResultDashboard: FC<Props> = ({
               </h3>
               <div className="grid grid-cols-1 gap-2">
                 {Object.values(result.categoryScores)
-                  .flatMap((s) => (s as any).findings)
+                  .flatMap((s) => s.findings)
                   .map((finding: string, i: number) => (
                     <div key={i} className="flex items-start gap-3 p-2 border-b border-zinc-100">
                       <div className="w-1.5 h-1.5 rounded-full bg-rose-500 mt-2 shrink-0"></div>
                       <p className="text-sm font-medium">{finding}</p>
                     </div>
                   ))}
-                {Object.values(result.categoryScores).flatMap((s) => (s as any).findings).length ===
+                {Object.values(result.categoryScores).flatMap((s) => s.findings).length ===
                   0 && (
                   <p className="text-sm italic text-zinc-500">
                     Belirgin bir risk bulgusu kaydedilmedi.

@@ -2,7 +2,7 @@ import React, { ChangeEvent, useState } from 'react';
 import { useProfileSettings } from '../../hooks/useProfileSettings';
 import type { UserProfileSettingsProps } from '../../types';
 
-export const UserProfileSettings: React.FC<UserProfileSettingsProps> = ({ data }) => {
+export const UserProfileSettings: React.FC<UserProfileSettingsProps> = ({ data: _data }) => {
     const { profileFields, setProfileFields, saveProfile, debouncedSave, isSaving, profileCompletion } = useProfileSettings();
     const [showAvatarInput, setShowAvatarInput] = useState(false);
 

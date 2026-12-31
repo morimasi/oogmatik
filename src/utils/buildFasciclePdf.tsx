@@ -213,20 +213,21 @@ const FasciclePdfDoc: React.FC<BuildPdfOptions> = ({ fascicle, watermarkText, wa
 
       {/* 2. İçerik Sayfaları (Gerçek Veri Rendering - Normalizer Destekli) */}
       {fascicle.items.map((item, idx) => {
-        const normalized = normalizeFascicleContent(item as any, 1);
-        const normData = (normalized.data || {}) as Record<string, any>;
-        const rawContent = (item.content as Record<string, any>) || {};
+        const normalized = normalizeFascicleContent(item as { type: string; content: unknown }, 1);
+        const normData = (normalized.data || {}) as Record<string, unknown>;
+        const rawContent = (item.content as Record<string, unknown>) || {};
+        const pageConfig = rawContent.pageConfig as { title?: string } | undefined;
 
-        const contentTitle = normData.title || rawContent.title || rawContent.pageConfig?.title || `Bölüm ${idx + 1}: ${item.type.replace(/_/g, ' ')}`;
-        const contentInstruction = normData.instruction || rawContent.instruction || rawContent.description || 'Aşağıdaki yönergeleri takip ederek etkinliği tamamlayınız.';
-        const dataItems = Array.isArray(normData.sorular)
-          ? normData.sorular
+        const contentTitle = (normData.title as string) || (rawContent.title as string) || pageConfig?.title || `Bölüm ${idx + 1}: ${item.type.replace(/_/g, ' ')}`;
+        const contentInstruction = (normData.instruction as string) || (rawContent.instruction as string) || (rawContent.description as string) || 'Aşağıdaki yönergeleri takip ederek etkinliği tamamlayınız.';
+        const dataItems: unknown[] = Array.isArray(normData.sorular)
+          ? (normData.sorular as unknown[])
           : Array.isArray(normData.items)
-          ? normData.items
+          ? (normData.items as unknown[])
           : Array.isArray(rawContent.data)
-          ? rawContent.data
+          ? (rawContent.data as unknown[])
           : [];
-        const pedagogicalNote = normData.pedagogicalNote || rawContent.pedagogicalNote;
+        const pedagogicalNote = (normData.pedagogicalNote as string) || (rawContent.pedagogicalNote as string);
 
         return (
           <Page key={item.id} size="A4" style={styles.page}>
@@ -250,23 +251,27 @@ const FasciclePdfDoc: React.FC<BuildPdfOptions> = ({ fascicle, watermarkText, wa
             {/* Aktivite İçeriği */}
             <View style={styles.contentContainer}>
               {dataItems.length > 0 ? (
-                dataItems.slice(0, 5).map((d: any, dIdx: number) => (
-                  <View key={dIdx} style={styles.itemCard}>
-                    <Text style={styles.itemTitle}>
-                      {d.title || d.question || d.soruMetni || d.sentence || `Soru / Görev ${dIdx + 1}`}
-                    </Text>
-                    {d.instruction && <Text style={styles.itemBody}>{d.instruction}</Text>}
-                    {d.options && Array.isArray(d.options) && (
-                      <View style={{ marginTop: 4 }}>
-                        {d.options.map((opt: string, oIdx: number) => (
-                          <Text key={oIdx} style={{ fontSize: 9, color: '#64748b', marginVertical: 1 }}>
-                            {String.fromCharCode(65 + oIdx)}) {opt}
-                          </Text>
-                        ))}
-                      </View>
-                    )}
-                  </View>
-                ))
+                dataItems.slice(0, 5).map((d, dIdx) => {
+                  const row = d as Record<string, unknown>;
+                  const rowTitle = (row.title as string) || (row.question as string) || (row.soruMetni as string) || (row.sentence as string) || `Soru / Görev ${dIdx + 1}`;
+                  const rowInstruction = typeof row.instruction === 'string' ? row.instruction : null;
+                  const rowOptions = Array.isArray(row.options) ? (row.options as string[]) : null;
+                  return (
+                    <View key={dIdx} style={styles.itemCard}>
+                      <Text style={styles.itemTitle}>{rowTitle}</Text>
+                      {rowInstruction && <Text style={styles.itemBody}>{rowInstruction}</Text>}
+                      {rowOptions && (
+                        <View style={{ marginTop: 4 }}>
+                          {rowOptions.map((opt, oIdx) => (
+                            <Text key={oIdx} style={{ fontSize: 9, color: '#64748b', marginVertical: 1 }}>
+                              {String.fromCharCode(65 + oIdx)}) {opt}
+                            </Text>
+                          ))}
+                        </View>
+                      )}
+                    </View>
+                  );
+                })
               ) : (
                 <View style={styles.itemCard}>
                   <Text style={styles.itemTitle}>Bireysel Öğrenme & Etkinlik Alanı</Text>
@@ -300,7 +305,7 @@ const FasciclePdfDoc: React.FC<BuildPdfOptions> = ({ fascicle, watermarkText, wa
 export const buildFasciclePdfBlob = async (options: BuildPdfOptions): Promise<Blob> => {
   try {
      const doc = <FasciclePdfDoc {...options} />;
-     const pdfStream = await pdf(doc as any).toBlob();
+     const pdfStream = await pdf(doc).toBlob();
      return pdfStream;
    } catch (error) {
       logError("PDF Generate Error: " + String(error));

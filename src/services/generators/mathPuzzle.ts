@@ -202,13 +202,13 @@ export const generateMathPuzzleOffline = (options: GeneratorOptions) => {
     return shuffled.slice(0, 3);
   };
 
-  const puzzles = Array.from({ length: itemCount }, (_, idx) => {
+  const puzzles = Array.from({ length: itemCount }, (_, _idx) => {
     const usedObjects = pick3();
     const vals = [rand(min, Math.floor(max / 2)), rand(min, Math.floor(max / 2)), rand(min, Math.floor(max / 2))];
     const namedObjects = usedObjects.map((o, i) => ({ ...o, value: vals[i] }));
     const [a, b, c] = vals;
 
-    const eqs: any[] = [
+    const eqs: { leftSide: { objectName: string; multiplier: number }[]; operator: string; rightSide: number }[] = [
       {
         leftSide: [{ objectName: namedObjects[0].name, multiplier: 2 }],
         operator: '+',

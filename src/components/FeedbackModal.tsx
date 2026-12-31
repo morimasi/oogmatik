@@ -1,4 +1,3 @@
-// @ts-nocheck
 import React, { useState } from 'react';
 import { ActivityType, FeedbackCategory } from '../types';
 import { feedbackService } from '../services/feedbackService';
@@ -55,7 +54,7 @@ export const FeedbackModal = ({ isOpen, onClose, activityType, activityTitle }: 
       }, 3000);
 
     } catch (err) {
-      logError("Geri bildirim gönderileme hatası:", err);
+      logError(err as Error);
       alert("Bir hata oluştu. Lütfen daha sonra tekrar deneyin.");
       setIsSending(false);
     }

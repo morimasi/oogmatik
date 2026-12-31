@@ -202,7 +202,7 @@ YANIT FORMATI (JSON):
   /**
    * Validate worksheet with all 4 expert agents
    */
-  validateWithAgents: async (worksheetContent: any): Promise<AIWorksheetValidation> => {
+  validateWithAgents: async (worksheetContent: unknown): Promise<AIWorksheetValidation> => {
     const agents: Array<{
       role: 'ozel-ogrenme-uzmani' | 'ozel-egitim-uzmani' | 'yazilim-muhendisi' | 'ai-muhendisi';
       category: 'pedagogical' | 'clinical' | 'technical' | 'ai';
@@ -214,13 +214,11 @@ YANIT FORMATI (JSON):
       ];
 
     const validationTasks = await Promise.all(
-      agents.map(({ role, category }) =>
+      agents.map(({ role: _role, category }) =>
         agentService.createTask({
           type: 'validation',
-          description: `Çalışma kâğıdı doğrulama: ${category}`,
-          priority: 1,
-          input: { worksheet: worksheetContent }
-        } as any)
+          payload: { description: `Çalışma kâğıdı doğrulama: ${category}`, worksheet: worksheetContent }
+        })
       )
     );
 
@@ -232,7 +230,7 @@ YANIT FORMATI (JSON):
     const issues: AIWorksheetValidation['issues'] = [];
     const approvedBy: string[] = [];
 
-    if (!Array.isArray(worksheetContent?.activities) || worksheetContent.activities.length === 0) {
+    if (!Array.isArray((worksheetContent as Record<string, unknown>)?.activities) || ((worksheetContent as Record<string, unknown>).activities as unknown[]).length === 0) {
       issues.push({
         severity: 'critical',
         category: 'technical',
@@ -362,7 +360,7 @@ YANIT FORMATI (JSON):
       required: ['suggestions']
     });
 
-    return ((result as any).suggestions || []).map((suggestion: SmartWorksheetSuggestion) => ({
+    return (((result as Record<string, unknown>).suggestions as SmartWorksheetSuggestion[]) || []).map((suggestion: SmartWorksheetSuggestion) => ({
       ...suggestion,
       estimatedDifficulty: normalizeDifficulty(suggestion.estimatedDifficulty),
     }));

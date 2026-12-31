@@ -4,7 +4,7 @@ import { AppError } from '../../utils/AppError';
 
 export const generateAdvancedMissingPartsFromAI = async (
   options: GeneratorOptions
-): Promise<any> => {
+): Promise<Record<string, unknown>> => {
   const opts = options as unknown as Record<string, unknown>;
   const topic = (opts.topic as string) || 'Genel Kültür';
   const difficulty = options.difficulty || 'Orta';

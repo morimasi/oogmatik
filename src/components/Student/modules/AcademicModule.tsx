@@ -7,7 +7,7 @@ interface AcademicModuleProps {
     onUpdate?: (data: Partial<AdvancedStudent>) => void;
 }
 
-export const AcademicModule: React.FC<AcademicModuleProps> = ({ student, onUpdate }) => {
+export const AcademicModule: React.FC<AcademicModuleProps> = ({ student, onUpdate: _onUpdate }) => {
     // Akademik metriklerin hesaplanması
     const gpa = student.academic?.metrics?.gpa || 0;
     const homeworkRate = student.academic?.metrics?.homeworkCompletionRate || 0;

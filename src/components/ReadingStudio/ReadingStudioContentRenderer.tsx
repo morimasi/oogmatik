@@ -166,7 +166,7 @@ const renderItemContent = (
   }
   // 7. LOGIC PROBLEM
   else if (item.id === 'logic_problem') {
-    const puzzle = (item.specificData as any)?.puzzle as { question?: string } | undefined;
+    const puzzle = (item.specificData as Record<string, unknown>)?.puzzle as { question?: string } | undefined;
     content = (
       <div className="flex flex-col bg-orange-50/50 rounded-2xl border border-orange-200" style={baseStyle}>
         <h4 className="font-black text-[12px] uppercase mb-3 text-orange-800 flex items-center gap-2">
@@ -186,7 +186,7 @@ const renderItemContent = (
   }
   // 8. SYLLABLE TRAIN
   else if (item.id === 'syllable_train') {
-    const words = Array.isArray((item.specificData as any)?.words) ? (item.specificData as any).words : [];
+    const words = Array.isArray((item.specificData as Record<string, unknown>)?.words) ? (item.specificData as Record<string, unknown>).words : [];
     content = (
       <div className="flex flex-col" style={baseStyle}>
         <h4 className="font-black text-[12px] uppercase mb-4 text-cyan-800 flex items-center gap-2">
@@ -194,7 +194,7 @@ const renderItemContent = (
           <span>Hecelerle Tren Yolculuğu</span>
         </h4>
         <div className="flex flex-wrap gap-x-12 gap-y-8 justify-start reading-studio-grid" data-reading-studio="true">
-          {words.map((w: any, i: number) => (
+          {(words as Record<string, unknown>[]).map((w: Record<string, unknown>, i: number) => (
             <div key={i} className="flex items-end gap-0.5">
               <div className="w-10 h-10 bg-cyan-600 rounded-l-lg flex flex-col justify-center items-center text-white relative">
                 <i className="fa-solid fa-train text-xs" />

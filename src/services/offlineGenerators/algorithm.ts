@@ -337,7 +337,7 @@ export const generateOfflineAlgorithmGenerator = async (options: GeneratorOption
     const showSubSteps = Boolean(options.showSubSteps ?? settings.showSubSteps ?? false);
     const stepCount = Number(options.stepCount ?? settings.stepCount ?? 6);
     const topic = String(options.topic ?? settings.topic ?? '');
-    const ageGroup = String(options.ageGroup ?? settings.ageGroup ?? '8-10');
+    const _ageGroup = String(options.ageGroup ?? settings.ageGroup ?? '8-10');
 
     const pool = getScenariosByCategory(category || undefined);
     const source = pool.length > 0 ? pool : SCENARIOS;

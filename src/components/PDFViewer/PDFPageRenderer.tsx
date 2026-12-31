@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useCallback } from 'react';
+import * as pdfjsLib from 'pdfjs-dist';
 import styles from './PDFViewer.module.css';
 import type { DyslexiaSettings } from './hooks/useDyslexiaSettings';
 
 interface PDFPageRendererProps {
   /** PDF.js document object */
-  pdfDocument: any | null;
+  pdfDocument: pdfjsLib.PDFDocumentProxy | null;
   pageNumber: number;
   zoom: number;
   dyslexiaSettings?: Partial<DyslexiaSettings>;
@@ -30,7 +31,7 @@ export const PDFPageRenderer: React.FC<PDFPageRendererProps> = React.memo(
     ariaLabel,
   }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const renderTaskRef = useRef<any>(null);
+    const renderTaskRef = useRef<{ cancel: () => void; promise: Promise<void> } | null>(null);
 
     const renderPage = useCallback(async () => {
       if (!pdfDocument || !canvasRef.current) return;
@@ -72,11 +73,13 @@ export const PDFPageRenderer: React.FC<PDFPageRendererProps> = React.memo(
 
         const renderContext = {
           canvasContext: context,
+          canvas,
           viewport,
         };
 
-        renderTaskRef.current = page.render(renderContext);
-        await renderTaskRef.current.promise;
+        const task = page.render(renderContext);
+        renderTaskRef.current = task;
+        await task.promise;
         renderTaskRef.current = null;
         onPageRendered?.();
       } catch (err: unknown) {

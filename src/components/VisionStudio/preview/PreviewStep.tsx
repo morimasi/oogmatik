@@ -23,7 +23,7 @@ import {
   Award,
 } from 'lucide-react';
 import { v4 as uuid } from 'uuid';
-import type { GeneratedActivity, ActivitySection, SectionType } from '../../../types/visionStudio';
+import type { GeneratedActivity, ActivitySection, ActivitySectionContent, SectionType } from '../../../types/visionStudio';
 import { useVisionStudioStore } from '../../../store/useVisionStudioStore';
 import { SharePublishModal } from './SharePublishModal';
 
@@ -853,7 +853,7 @@ export default function PreviewStep({ activity, onSendForApproval, isSending }: 
 
   const handleAddSection = (type: SectionType) => {
     const id = uuid();
-    let content: any = { type: 'text', text: 'Yeni içerik...' };
+    let content: Record<string, unknown> = { type: 'text', text: 'Yeni içerik...' };
 
     if (type === 'question') {
       content = {
@@ -897,7 +897,7 @@ export default function PreviewStep({ activity, onSendForApproval, isSending }: 
       order: activity.sections.length + 1,
       type,
       title: 'Yeni Bölüm',
-      content,
+      content: content as unknown as ActivitySectionContent,
       points: 10,
       objectiveRefs: [],
     };

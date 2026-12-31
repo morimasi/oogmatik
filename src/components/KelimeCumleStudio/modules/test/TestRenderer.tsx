@@ -20,7 +20,7 @@ export const TestRenderer: React.FC<Props> = ({ content, showAnswers }) => {
             </p>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1.5rem', flex: 1, padding: '0.5rem' }}>
-                {content.items.map((item: TestItem, index: number) => (
+                {(content.items as TestItem[]).map((item, index: number) => (
                     <div key={index} style={{ 
                         border: '1.5px solid #e2e8f0', 
                         borderRadius: '0.75rem', 

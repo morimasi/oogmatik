@@ -12,7 +12,7 @@ export interface WorksheetStoreState {
   activeWorksheetTitle: string;
   isLoading: boolean;
   error: string | null;
-  studioData: any | null;
+  studioData: Record<string, unknown> | null;
 
   // Actions
   setCurrentView: (view: View) => void;
@@ -23,7 +23,7 @@ export interface WorksheetStoreState {
   clearForwardHistory: () => void;
   setSelectedActivity: (activity: ActivityType | null) => void;
   setWorksheetData: (data: WorksheetData | null) => void;
-  setStudioData: (data: any | null) => void;
+  setStudioData: (data: Record<string, unknown> | null) => void;
   setActiveCurriculumSession: (session: ActiveCurriculumSession | null) => void;
   setActiveWorksheet: (id: string | null, title?: string) => void;
   setIsLoading: (isLoading: boolean) => void;
@@ -31,7 +31,7 @@ export interface WorksheetStoreState {
   resetGeneratorContext: () => void;
 }
 
-export const useWorksheetStore = create<WorksheetStoreState>((set: any, get: any) => ({
+export const useWorksheetStore = create<WorksheetStoreState>()((set, get) => ({
   currentView: 'generator',
   viewHistory: [],
   forwardHistory: [],
@@ -78,7 +78,7 @@ export const useWorksheetStore = create<WorksheetStoreState>((set: any, get: any
   clearForwardHistory: () => set({ forwardHistory: [] }),
   setSelectedActivity: (activity: ActivityType | null) => set({ selectedActivity: activity }),
   setWorksheetData: (data: WorksheetData | null) => set({ worksheetData: data }),
-  setStudioData: (data: any | null) => set({ studioData: data }),
+  setStudioData: (data: Record<string, unknown> | null) => set({ studioData: data }),
   setActiveCurriculumSession: (session: ActiveCurriculumSession | null) =>
     set({ activeCurriculumSession: session }),
   setActiveWorksheet: (id: string | null, title?: string) =>

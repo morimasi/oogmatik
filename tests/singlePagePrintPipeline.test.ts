@@ -171,14 +171,14 @@ describe('buildExportPages — alt bilgi yalnız başına sayfa üretmez', () =>
 describe('applySinglePageBudget — jeneratör sayaç takma adları', () => {
   it('MISSING_PARTS için blankCount da bütçeye çekilir', () => {
     const res = applySinglePageBudget('MISSING_PARTS', { difficulty: 'Kolay' });
-    expect(res.itemCount).toBe(4);
-    expect(res.blankCount).toBe(4);
+    expect( (res as any).itemCount).toBe(4);
+    expect( (res as any).blankCount).toBe(4);
   });
 
   it('mevcut özel sayaç anahtarlarında istenen sayıyı korur', () => {
     const res = applySinglePageBudget('PATTERN_COMPLETION', { puzzleCount: 12 });
-    expect(res.puzzleCount).toBe(12);
-    expect(res.itemCount).toBe(12);
+    expect( (res as any).puzzleCount).toBe(12);
+    expect( (res as any).itemCount).toBe(12);
   });
 });
 

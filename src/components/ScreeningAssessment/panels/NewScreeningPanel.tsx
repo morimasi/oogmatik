@@ -33,7 +33,7 @@ export const NewScreeningPanel: React.FC = () => {
       setSelectedStudentDiagnosis([]);
       return;
     }
-    const student = students.find((s: any) => s.id === id);
+    const student = students.find((s: { id: string; name: string; age?: number | string; grade?: string }) => s.id === id);
     if (student) {
       setSelectedStudentName(student.name);
       setSelectedStudentId(student.id);
@@ -84,7 +84,7 @@ export const NewScreeningPanel: React.FC = () => {
               className="w-full px-4 py-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)] text-[var(--text-primary)] font-lexend focus:ring-2 focus:ring-[var(--accent-color)] outline-none text-sm"
             >
               <option value="manual">-- Manuel Giriş --</option>
-              {students.map((s: any) => (
+              {students.map((s: { id: string; name: string; age?: number | string; grade?: string }) => (
                 <option key={s.id} value={s.id}>{s.name} ({s.grade || s.age ? `${s.age || ''} yaş` : ''})</option>
               ))}
             </select>

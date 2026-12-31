@@ -9,7 +9,7 @@ interface Props {
 export const BoslukDoldurmaRenderer: React.FC<Props> = ({ content, showAnswers }) => {
     // Kelime havuzunu (sağ sütundaki kelimeler) oluştur ve karıştır
     const wordBank = useMemo(() => {
-        const answers = content.items.map(item => item.answer || '');
+        const answers = (content.items as BoslukDoldurmaItem[]).map(item => item.answer || '');
         return answers.sort(() => Math.random() - 0.5);
     }, [content.items]);
 
@@ -23,7 +23,7 @@ export const BoslukDoldurmaRenderer: React.FC<Props> = ({ content, showAnswers }
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', flex: 1, borderTop: '2px solid #0f172a', borderBottom: '2px solid #0f172a', padding: '0.25rem 0', gap: '0.15rem' }}>
-                {content.items.map((item: BoslukDoldurmaItem, index: number) => (
+                {(content.items as BoslukDoldurmaItem[]).map((item, index: number) => (
                     <div key={index} style={{ 
                         display: 'grid', 
                         gridTemplateColumns: 'minmax(0, 1fr) 130px', 

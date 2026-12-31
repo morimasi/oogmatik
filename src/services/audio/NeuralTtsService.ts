@@ -25,8 +25,7 @@ export class NeuralTtsService {
     if (!this.isPiperAttempted) {
       this.isPiperAttempted = true;
       try {
-        const dynamicImport = new Function('m', 'return import(m)') as (m: string) => Promise<typeof NeuralTtsService.piperModule>;
-        this.piperModule = await dynamicImport('@realtimex/piper-tts-web');
+        this.piperModule = (await import(/* @vite-ignore */ '@realtimex/piper-tts-web')) as unknown as typeof NeuralTtsService.piperModule;
       } catch {
         this.piperModule = null;
       }

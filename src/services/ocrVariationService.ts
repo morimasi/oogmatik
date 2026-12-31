@@ -31,7 +31,7 @@ import {
 
 // ─── CONSTANTS ────────────────────────────────────────────────────────────
 
-const MASTER_MODEL = MODEL_AGENTIC_FLASH; // gemini-3.8-flash
+const _MASTER_MODEL = MODEL_AGENTIC_FLASH; // gemini-3.8-flash
 
 // ─── DIRECT GEMINI CALLER (server-side only) ─────────────────────────────
 
@@ -291,8 +291,17 @@ const getVariationSchema = () => ({
 
 // ─── POST-PROCESSING ─────────────────────────────────────────────────────
 
+interface AIVariation {
+  pedagogicalNote?: string;
+  title?: string;
+  content?: string;
+  targetSkills?: string[];
+  grafikVeri?: unknown;
+  [key: string]: unknown;
+}
+
 const validateVariation = (
-  variation: any,
+  variation: AIVariation,
   index: number
 ): string[] => {
   const warnings: string[] = [];
@@ -318,7 +327,7 @@ const validateVariation = (
 };
 
 const postProcessVariation = (
-  variation: any,
+  variation: AIVariation,
   index: number,
   request: VariationRequest
 ): SingleWorksheetData => {
@@ -339,7 +348,7 @@ const postProcessVariation = (
       generatedFrom: 'blueprint_cloning',
       blueprintQuality: request.blueprint.quality
     }
-  };
+  } as unknown as SingleWorksheetData;
 };
 
 // ─── MAIN SERVICE ────────────────────────────────────────────────────────
@@ -377,34 +386,34 @@ export const generateVariations = async (
 
   try {
     // Gemini API'ye tek seferde gönder (batch generation)
-    const result = await retryWithBackoff<{ variations: any[] }>(
+    const result = await retryWithBackoff<{ variations: unknown[] }>(
       async () => {
         const apiResult = process.env.NODE_ENV === 'test'
           ? await analyzeImage('', prompt, schema)
           : await callGeminiDirect(prompt);
 
-        if (!apiResult || !Array.isArray((apiResult as any).variations)) {
+        if (!apiResult || !Array.isArray((apiResult as Record<string, unknown>).variations)) {
           throw new InternalServerError(
             'Gemini API geçersiz varyasyon yanıtı döndü.'
           );
         }
 
-        return apiResult as { variations: any[] };
+        return apiResult as { variations: unknown[] };
       },
       {
         maxRetries: 2,
         initialDelay: 2000,
         maxDelay: 8000,
-        shouldRetry: (error: any) => error.isRetryable || error.httpStatus === 503
+        shouldRetry: (error: { isRetryable?: boolean; httpStatus?: number }) => Boolean(error.isRetryable) || error.httpStatus === 503
       }
     );
 
     // Post-processing ve validation
     const allWarnings: string[] = [];
     const processedVariations: SingleWorksheetData[] = result.variations.map((variation, index) => {
-      const warnings = validateVariation(variation, index);
+      const warnings = validateVariation(variation as AIVariation, index);
       allWarnings.push(...warnings);
-      return postProcessVariation(variation, index, request);
+      return postProcessVariation(variation as AIVariation, index, request);
     });
 
     // Kalite kontrolü
