@@ -7,6 +7,7 @@ import { logError } from '../../src/utils/logger.js';
 import { permissionService } from '../../src/middleware/permissionValidator.js';
 import { createServerRateLimiter } from '../../src/server/apiRateLimiter.js';
 import { RateLimitError } from '../../src/utils/AppError.js';
+import { corsMiddleware } from '../../src/utils/cors.js';
 
 const rateLimiter = createServerRateLimiter();
 const VALID_PAPER_SIZES = ['A4', 'Letter', 'Legal', 'Extreme_Yatay', 'Extreme_Dikey'] as const;
@@ -18,20 +19,9 @@ type PaperSize = (typeof VALID_PAPER_SIZES)[number];
 const paperSizeStore = new Map<string, PaperSize>();
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // CORS headers — credentials ile birlikte wildcard (*) kullanılamaz (CORS spec)
-  // Origin header yalnızca cross-origin isteklerde gönderilir; same-origin için CORS gerekmez
-  const requestOrigin = req.headers.origin as string | undefined;
-  if (requestOrigin) {
-    res.setHeader('Access-Control-Allow-Origin', requestOrigin);
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-User-ID');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-
-  // OPTIONS preflight
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  // CORS: whitelist tabanlı doğrulama, preflight ve güvenlik başlıkları
+  if (!corsMiddleware(req, res)) {
+    return;
   }
 
   try {

@@ -1,23 +1,23 @@
 /**
  * BDMIND — Authentication Gate Middleware
- * 
- * Mandatory authentication for all protected routes
- * Blocks unauthorized access and validates JWT tokens
- * 
+ *
+ * Mandatory authentication for protected routes.
+ * Uses the shared verification pipeline (custom JWT + Firebase ID token)
+ * and reads the user document only through the Admin SDK on the server.
+ *
  * Usage:
- * - API routes: Wrap handler with authGate()
- * - Frontend: useAuthGate() hook for page protection
+ * - API routes: call authGate(req)
+ * - Role checks: requireRole(...), requireAdmin(), requireTeacherOrAbove()
  */
 
 import type { VercelRequest } from '@vercel/node';
-import { JWTService } from '../services/jwtService.js';
+import { extractUserInfo } from '../middleware/permissionValidator.js';
+import { getAdminDb } from '../server/firebaseAdmin.js';
 import { AppError, AuthenticationError } from './AppError.js';
 import { logError, logInfo } from './logger.js';
-import { db } from '../services/firebaseClient.js';
-import { doc, getDoc } from 'firebase/firestore';
 
 /**
- * User info extracted from JWT or session
+ * User info extracted from a verified token and the server-side user record
  */
 export interface AuthenticatedUser {
   userId: string;
@@ -27,72 +27,57 @@ export interface AuthenticatedUser {
   status: 'active' | 'suspended' | 'inactive';
 }
 
+const asString = (value: unknown, fallback = ''): string =>
+  typeof value === 'string' ? value : fallback;
+
 /**
  * Authentication Gate
- * Validates JWT token and extracts user info
+ * Validates the token, loads the user record via Admin SDK and checks the account status.
  */
-export async function authGate(
-  req: VercelRequest
-): Promise<AuthenticatedUser> {
+export async function authGate(req: VercelRequest): Promise<AuthenticatedUser> {
   try {
-    // 1. Extract token from Authorization header
-    const authHeader = req.headers.authorization as string | undefined;
-    if (!authHeader?.startsWith('Bearer ')) {
-      throw new AuthenticationError(
-        'Kimlik doğrulama token\'ı bulunamadı'
-      );
+    // 1. Verify custom JWT or Firebase ID token (production: no header fallback)
+    const { userId, role } = await extractUserInfo(req);
+    if (!userId || !role) {
+      throw new AuthenticationError('Kimlik doğrulama gereklidir. Lütfen giriş yapınız.');
     }
 
-    const token = authHeader.substring(7);
+    // 2. Load user record through Admin SDK
+    const db = getAdminDb();
+    let userData: Record<string, unknown> = {};
 
-    // 2. Verify JWT token
-    let decoded;
-    try {
-      decoded = JWTService.verifyToken(token);
-    } catch  {
-      throw new AuthenticationError(
-        'Geçersiz veya süresi dolmuş token'
-      );
+    if (db) {
+      const userSnap = await db.collection('users').doc(userId).get();
+      if (!userSnap.exists) {
+        throw new AuthenticationError('Kullanıcı bulunamadı');
+      }
+      userData = (userSnap.data() ?? {}) as Record<string, unknown>;
+    } else if (process.env.NODE_ENV === 'production') {
+      throw new AuthenticationError('Kullanıcı doğrulama servisi kullanılamıyor');
     }
 
-    if (!decoded.userId) {
-      throw new AuthenticationError(
-        'Token\'da kullanıcı bilgisi eksik'
-      );
-    }
+    // 3. Check user status
+    const rawStatus = userData.status;
+    const status: AuthenticatedUser['status'] =
+      rawStatus === 'suspended' || rawStatus === 'inactive' ? rawStatus : 'active';
 
-    // 3. Fetch user from Firestore
-    const userDocRef = doc(db, 'users', decoded.userId);
-    const userDocSnap = await getDoc(userDocRef);
-
-    if (!userDocSnap.exists()) {
-      throw new AuthenticationError(
-        'Kullanıcı bulunamadı'
-      );
-    }
-
-    const userData = userDocSnap.data();
-
-    // 4. Check user status
-    if (userData.status === 'suspended') {
+    if (status === 'suspended') {
       throw new AuthenticationError(
         'Hesabınız askıya alınmıştır. Lütfen yönetici ile iletişime geçin.'
       );
     }
 
-    if (userData.status === 'inactive') {
-      throw new AuthenticationError(
-        'Hesabınız aktif değil. Lütfen giriş yapın.'
-      );
+    if (status === 'inactive') {
+      throw new AuthenticationError('Hesabınız aktif değil. Lütfen giriş yapın.');
     }
 
-    // 5. Return authenticated user
+    // 4. Return authenticated user (role comes from the verified token / server record)
     const user: AuthenticatedUser = {
-      userId: decoded.userId,
-      role: userData.role || 'user',
-      email: userData.email || '',
-      name: userData.name || 'Kullanıcı',
-      status: userData.status || 'active',
+      userId,
+      role,
+      email: asString(userData.email),
+      name: asString(userData.name, 'Kullanıcı'),
+      status,
     };
 
     logInfo('Authentication successful', {
@@ -111,9 +96,7 @@ export async function authGate(
 
     logError(new AuthenticationError('Authentication gate error'));
 
-    throw new AuthenticationError(
-      'Kimlik doğrulama başarısız oldu'
-    );
+    throw new AuthenticationError('Kimlik doğrulama başarısız oldu');
   }
 }
 
