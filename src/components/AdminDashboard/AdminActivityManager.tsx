@@ -200,6 +200,7 @@ export const AdminActivityManager: React.FC<AdminActivityManagerProps> = ({ onOp
       themeColor: '#6366f1',
       targetSkills: ['Bilişsel Esneklik'],
       learningObjectives: ['Yönergeyi anlayarak adımları doğru uygular.'],
+      pedagogicalNote: 'Bu aktivite disleksi desteği için tasarlanmıştır.',
       engineConfig: {
         mode: newAct.mode,
         parameters: {
@@ -248,6 +249,7 @@ export const AdminActivityManager: React.FC<AdminActivityManagerProps> = ({ onOp
           enriched.learningObjectives && enriched.learningObjectives.length > 0
             ? enriched.learningObjectives
             : act.learningObjectives,
+        pedagogicalNote: enriched.pedagogicalNote || act.pedagogicalNote,
         updatedAt: new Date().toISOString(),
       };
       await adminService.saveActivity(updated);
