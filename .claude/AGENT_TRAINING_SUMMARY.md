@@ -67,4 +67,33 @@ Kullanıcı isteği: "Ajanları uygulamanın tüm işlevleri ile yeniden profesy
 - `SemanticLinkerSheet.tsx` ve `FascicleContentNormalizer` ile okuma/fasikül render boşlukları kapatıldı.
 
 ---
+
+## 🚀 2026-12-31 Güncellemesi: İçerik Motoru Hardening & Görünüm Ayarları Sistemi
+
+### 1. İçerik Motoru (Content Engine) Hardening
+- `AdminContentEngine` quickLinks listesine `approvals`, `vision_approvals`, `feedbacks`, `ad_studio` eklendi; tüm alt modüllere tek tıkla erişim.
+- `AdminDraftReview` rafine edilmiş veriye `pedagogicalNote` alanı eklendi; `refineActivityDraft` şemasına `pedagogicalNote` dahil edildi.
+- `AdminActivityManager` AI zenginleştirme ve varsayılan `pedagogicalNote` desteği eklendi.
+- Plan belgesi: `docs/superpowers/plans/2027-01-01-content-engine-hardening.md`.
+
+### 2. Görünüm Ayarları (Appearance Settings) — Kalıcı, Premium ve Erişilebilir Sistem
+- **Kalıcılık**: `theme` ve `uiSettings` Firestore kullanıcı belgesine kaydedilir; oturum açıldığında geri yüklenir (`src/types/user.ts`, `src/services/authService.ts`, `src/App.tsx`).
+- **Premium Temalar**: 4 yeni tema eklendi: `slate-pro`, `midnight`, `graphite` (karanlık), `pearl` (açık). Premium tema grubunda tekrar eden "Premium" etiketi kaldırıldı.
+- **Canlı Kontroller**: doygunluk, kontrast, köşe yuvarlaklığı, cam yoğunluğu, kompakt mod, animasyon seviyesi; `useGlobalSettings` üzerinden canlı CSS değişkenlerine uygulanır.
+- **Erişilebilirlik**: renk körlüğü filtreleri (protanopia/deuteranopia/tritanopia), okuma cetveli (fare izleme), OS tercihleri (prefers-color-scheme/reduced-motion/high-contrast) otomatik algılama; WCAG kontrast uyarıları; klavye ok tuşu navigasyonu.
+- **İçe/Dışa Aktarma & Yazdırma**: ayarlar JSON olarak içe/dışa aktarılabilir; yazdırma desteği eklendi.
+- **Admin Varsayılanı**: admin kullanıcılar için varsayılan görünüm ayarları yükleme (`App.tsx`).
+- **Smoke Testler**: `tests/appearanceSettingsSmoke.test.ts` (3 test geçti): tema sayısı ve yeni temalar.
+- **Kontroller**: `tsc --noEmit` 0 hata, `eslint src api` 0, `npm run build` başarılı.
+- **Commitler**: `51161696` (kalıcılık), `c2ea216e` (premium temalar+canlı), `63bd2243` (takip iyileştirmeleri) — push edildi.
+
+### 3. İlgili Dosyalar
+- `src/types/core.ts`: `AppTheme`, `UiSettings` (yeni alanlar: `colorBlindnessMode`, `readingRuler`, `autoOsSettings`).
+- `src/components/SettingsModal.tsx`: `THEME_GROUPS` (export edildi), tema seçimi, erişilebilirlik kontrolleri, içe/dışa aktarma, admin varsayılanı, WCAG kontrast yardımcıları.
+- `src/hooks/useGlobalSettings.ts`: tema/karanlık sınıfı, canlı CSS değişkenleri, OS tercihleri, renk körlüğü, okuma cetveli.
+- `src/styles/tailwind.css`: renk körlüğü filtreleri, yüksek kontrast, okuma cetveli CSS.
+- `src/store/useUIStore.ts`: varsayılan `uiSettings`.
+- `src/App.tsx`: kullanıcı görünüm ayarlarını yükleme ve admin varsayılanı uygulama.
+
+---
 *Bu belge bdmind AI Ekip Koordinasyonu tarafından otomatik olarak güncellenmiştir.*

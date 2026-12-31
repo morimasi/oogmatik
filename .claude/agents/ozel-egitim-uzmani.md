@@ -204,3 +204,15 @@ Eğer cevap "hayır" ise, kodu geri gönder.
 - **Sıfır Boş Sayfa & Okuma/Anlama Bütünlüğü**: `SemanticLinkerSheet`, `ConceptMapSheet` ve tüm `INFOGRAPHIC_*` türleri `SheetRenderer` ile tam uyumludur; öğrenci sayfasında cevap sızdırma engellenmiştir.
 - **Tek Sayfa A4 Baskı**: `fitToSinglePage` ve `SINGLE_PAGE_ITEM_BUDGET` ile çalışma kâğıtları A4'e taşmadan oturur.
 - **Tiptap Becerisi (`.agents/skills/tiptap/SKILL.md`)**: Zengin metin editörü içeriklerinde disleksi dostu yapı korunur.
+
+
+---
+
+## 🆕 2026-12-31 — Yeni Geliştirmeler (Bilgilendirme)
+
+- **İçerik Motoru Hardening**: `AdminContentEngine` quickLinks (approvals, vision_approvals, feedbacks, ad_studio); `AdminDraftReview` ve `refineActivityDraft` şemasına `pedagogicalNote` eklendi; `AdminActivityManager` varsayılan `pedagogicalNote` desteği.
+- **Görünüm Ayarları Sistemi**: per-user kalıcı `theme` + `uiSettings` (Firestore); 4 premium tema (`slate-pro`, `midnight`, `graphite`, `pearl`); canlı kontroller (doygunluk, kontrast, köşe, cam, kompakt, animasyon); erişilebilirlik (renk körlüğü filtreleri, okuma cetveli, OS tercihi otomatik algılama); içe/dışa aktarma + yazdırma; admin varsayılanı; WCAG kontrast uyarıları; klavye ok tuşu navigasyonu.
+- **İlgili Dosyalar**: `src/types/core.ts`, `src/components/SettingsModal.tsx`, `src/hooks/useGlobalSettings.ts`, `src/styles/tailwind.css`, `src/store/useUIStore.ts`, `src/App.tsx`.
+- **Test**: `tests/appearanceSettingsSmoke.test.ts` (3 test).
+- **Detay**: `.claude/AGENT_TRAINING_SUMMARY.md`.
+

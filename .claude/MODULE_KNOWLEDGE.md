@@ -4,7 +4,7 @@
 > Bu belge, bdmind platformundaki tüm modüllerin, işlevlerin ve bileşenlerin kapsamlı açıklamasını içerir.
 > Her ajan geliştirme yapmadan önce ilgili modülü buradan öğrenmeli ve bağlamı anlamalıdır.
 
-**Son Güncelleme**: 2026-05-24
+**Son Güncelleme**: 2026-12-31
 **Kapsam**: Tüm uygulama modülleri, API'ler, servisler ve UI bileşenleri
 
 ---
@@ -531,7 +531,11 @@ KVKK Madde 6 sınırları içinde çalışır.
   state'i sıfırlamaz. 2 saniyelik debounce, unmount sırasında `flushPendingSave` ile kaydedilir.
   Debounce zamanlayıcısı güncel alanları ref üzerinden kaydeder (stale closure yok).
 - `modules/settings/` — `UserProfileSettings` (kimlik), `AppearanceSettings` (tema için tek
-  kaynak: genel `SettingsModal`), `SecuritySettings` (şifre, KVKK JSON dışa aktarma, hesap silme).
+  kaynak: genel `SettingsModal`; kalıcı per-user `theme` + `uiSettings` Firestore'da saklanır;
+  4 premium tema: `slate-pro`, `midnight`, `graphite`, `pearl`; canlı kontroller (doygunluk,
+  kontrast, köşe, cam, kompakt, animasyon); erişilebilirlik (renk körlüğü filtreleri,
+  okuma cetveli, OS tercihi otomatik algılama); içe/dışa aktarma + yazdırma; admin varsayılanı),
+  `SecuritySettings` (şifre, KVKK JSON dışa aktarma, hesap silme).
 - `components/sharedStudio/` — Paylaşım Stüdyosu yardımcıları: `sharedStudioUtils.ts` (birleşik
   liste, filtre, sıralama, istatistik) ve `sharedReadState.ts` (kullanıcı bazlı okundu durumu).
   Profil paneli ile stüdyo aynı `bdmind_shared_read_{uid}` anahtarını paylaşır.
@@ -552,7 +556,9 @@ KVKK Madde 6 sınırları içinde çalışır.
   (Pro / Ücretsiz); avatar URL yalnızca http(s) bağlantısıysa kullanılır; form alanları
   statik Tailwind sınıfları kullanır.
 - `SettingsModal` — canlı önizlemede kanıtsız sayısal iddia kullanmaz; tema önerisi
-  kullanıcıya özgü yerel veriden üretilir.
+  kullanıcıya özgü yerel veriden üretilir; `THEME_GROUPS` export edilir; renk körlüğü,
+  okuma cetveli ve OS tercihi kontrolleri; ayarları JSON içe/dışa aktarma ve yazdırma;
+  admin varsayılanı yükleme; WCAG kontrast uyarıları; klavye ok tuşu navigasyonu.
 - Silme işlemleri onay ister: değerlendirme kaydı, plan hedefi ve paylaşım kaldırma.
   Rapor notu `savePrefixedNote` ile tek Firestore yazımında güncellenir.
 
@@ -1832,3 +1838,38 @@ Tüm bdmind modülleri/stüdyoları için AI destekli, özelleştirilebilir rekl
 
 ### 15.3 Yeni Beceriler (Skills)
 - **Tiptap (`.agents/skills/tiptap/SKILL.md`)**: Tiptap editör kurulumu, extension geliştirme, iş birliği (collaboration), yorumlar, AI özellikleri ve doküman dönüşümü.
+
+---
+
+## 16. İçerik Motoru Hardening & Görünüm Ayarları Sistemi (2026-12-31)
+
+### 16.1 İçerik Motoru (Content Engine) Hardening
+
+- `AdminContentEngine` quickLinks listesine `approvals`, `vision_approvals`, `feedbacks`, `ad_studio` eklendi; tüm alt modüllere tek tıkla erişim.
+- `AdminDraftReview` rafine edilmiş veriye `pedagogicalNote` alanı eklendi; `refineActivityDraft` şemasına `pedagogicalNote` dahil edildi.
+- `AdminActivityManager` AI zenginleştirme ve varsayılan `pedagogicalNote` desteği eklendi.
+- Plan belgesi: `docs/superpowers/plans/2027-01-01-content-engine-hardening.md`.
+
+### 16.2 Görünüm Ayarları (Appearance Settings) — Kalıcı, Premium ve Erişilebilir Sistem
+
+- **Kalıcılık**: `theme` ve `uiSettings` Firestore kullanıcı belgesine kaydedilir; oturum açıldığında geri yüklenir (`src/types/user.ts`, `src/services/authService.ts`, `src/App.tsx`).
+- **Premium Temalar**: 4 yeni tema eklendi: `slate-pro`, `midnight`, `graphite` (karanlık), `pearl` (açık). Premium tema grubunda tekrar eden "Premium" etiketi kaldırıldı.
+- **Canlı Kontroller**: doygunluk, kontrast, köşe yuvarlaklığı, cam yoğunluğu, kompakt mod, animasyon seviyesi; `useGlobalSettings` üzerinden canlı CSS değişkenlerine uygulanır.
+- **Erişilebilirlik**: renk körlüğü filtreleri (protanopia/deuteranopia/tritanopia), okuma cetveli (fare izleme), OS tercihleri (prefers-color-scheme/reduced-motion/high-contrast) otomatik algılama; WCAG kontrast uyarıları; klavye ok tuşu navigasyonu.
+- **İçe/Dışa Aktarma & Yazdırma**: ayarlar JSON olarak içe/dışa aktarılabilir; yazdırma desteği eklendi.
+- **Admin Varsayılanı**: admin kullanıcılar için varsayılan görünüm ayarları yükleme (`App.tsx`).
+- **Smoke Testler**: `tests/appearanceSettingsSmoke.test.ts` (3 test geçti): tema sayısı ve yeni temalar.
+- **Kontroller**: `tsc --noEmit` 0 hata, `eslint src api` 0, `npm run build` başarılı.
+
+### 16.3 İlgili Dosyalar
+
+- `src/types/core.ts`: `AppTheme`, `UiSettings` (yeni alanlar: `colorBlindnessMode`, `readingRuler`, `autoOsSettings`).
+- `src/components/SettingsModal.tsx`: `THEME_GROUPS` (export edildi), tema seçimi, erişilebilirlik kontrolleri, içe/dışa aktarma, admin varsayılanı, WCAG kontrast yardımcıları.
+- `src/hooks/useGlobalSettings.ts`: tema/karanlık sınıfı, canlı CSS değişkenleri, OS tercihleri, renk körlüğü, okuma cetveli.
+- `src/styles/tailwind.css`: renk körlüğü filtreleri, yüksek kontrast, okuma cetveli CSS.
+- `src/store/useUIStore.ts`: varsayılan `uiSettings`.
+- `src/App.tsx`: kullanıcı görünüm ayarlarını yükleme ve admin varsayılanı uygulama.
+
+### 16.4 Commitler
+
+- `51161696` (kalıcılık), `c2ea216e` (premium temalar+canlı), `63bd2243` (takip iyileştirmeleri) — push edildi.

@@ -203,3 +203,15 @@ Eğer cevap "hayır" ise, tasarımı baştan yap.
 - **KVKK DOM Maskeleme & PDF Güvenliği**: `UnifiedPrintEngine` ve `api/export-pdf` üzerinde öğrenci adı, tanı ve skor ayrımı DOM maskesiyle korunur.
 - **Sıfır Boş Sayfa & 65/65 Aktivite**: Tüm aktiviteler `src/constants.ts` içinde kategorize edilmiş ve `SheetRenderer` ile doğrulanmıştır.
 - **Tiptap Becerisi (`.agents/skills/tiptap/SKILL.md`)**: Editör tabanlı klinik/BEP dokümanlarında tanı koyucu dil yasağı geçerlidir.
+
+
+---
+
+## 🆕 2026-12-31 — Yeni Geliştirmeler (Bilgilendirme)
+
+- **İçerik Motoru Hardening**: `AdminContentEngine` quickLinks (approvals, vision_approvals, feedbacks, ad_studio); `AdminDraftReview` ve `refineActivityDraft` şemasına `pedagogicalNote` eklendi; `AdminActivityManager` varsayılan `pedagogicalNote` desteği.
+- **Görünüm Ayarları Sistemi**: per-user kalıcı `theme` + `uiSettings` (Firestore); 4 premium tema (`slate-pro`, `midnight`, `graphite`, `pearl`); canlı kontroller (doygunluk, kontrast, köşe, cam, kompakt, animasyon); erişilebilirlik (renk körlüğü filtreleri, okuma cetveli, OS tercihi otomatik algılama); içe/dışa aktarma + yazdırma; admin varsayılanı; WCAG kontrast uyarıları; klavye ok tuşu navigasyonu.
+- **İlgili Dosyalar**: `src/types/core.ts`, `src/components/SettingsModal.tsx`, `src/hooks/useGlobalSettings.ts`, `src/styles/tailwind.css`, `src/store/useUIStore.ts`, `src/App.tsx`.
+- **Test**: `tests/appearanceSettingsSmoke.test.ts` (3 test).
+- **Detay**: `.claude/AGENT_TRAINING_SUMMARY.md`.
+

@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "lastUpdated": "2026-03-31",
+  "lastUpdated": "2026-12-31",
   "updateMdVersion": "v3.0 Ultra Premium",
   "leaders": {
     "elif": {
@@ -79,7 +79,13 @@
         "animasyon",
         "mikro-animasyon",
         "print trigger",
-        "A4 izolasyon"
+        "A4 izolasyon",
+        "erişilebilirlik",
+        "color blindness",
+        "renk körlüğü",
+        "okuma cetveli",
+        "OS tercihi",
+        "admin varsayılan"
       ],
       "capabilities": [
         "React 18 + TypeScript development",
@@ -290,7 +296,13 @@
         "palette reflection",
         "shimmer",
         "glow",
-        "focus mode"
+        "focus mode",
+        "color blindness",
+        "renk körlüğü",
+        "okuma cetveli",
+        "reading ruler",
+        "OS tercihi",
+        "admin varsayılan"
       ],
       "examples": [
         "Yeni tema ekle veya güncelle",
