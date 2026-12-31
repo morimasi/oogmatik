@@ -362,7 +362,7 @@ Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) mode
 
 **İşlevler**:
 1. **Metrik Kartları**: Toplam şablon, başarı oranı, ortalama gecikme süresi, toplam üretim sayısı
-2. **Hızlı Erişim**: Aktivite Yöneticisi, Prompt Stüdyosu, İçerik Onayları, Veri Kaynakları'na tek tıkla navigasyon
+2. **Hızlı Erişim**: Aktivite Yöneticisi, Prompt Stüdyosu, OCR Taslakları, İçerik Onayları, Vision Onay Kuyruğu, Gelen Kutusu, Veri Kaynakları ve Reklam Stüdyosu'na tek tıkla navigasyon
 3. **Üretim Kaydı**: Son AI içerik üretimlerinin durum, süre, token kullanımı ile listelenmesi
 4. **Pipeline Sağlığı**: AI servisi, Firebase, Rate Limiter gibi altyapı bileşenlerinin canlı durumu
 
@@ -435,6 +435,7 @@ Ortak çalışma bilinçli olarak "son yazan kazanır" (whole-document LWW) mode
 - **Firestore kuralları**: `users` belgesinde sahip `role/status/email/createdAt` alanlarını değiştiremez, yeni kullanıcı yalnızca yetkisiz rol ile kayıt oluşturabilir; `saved_worksheets` okuması yöneticiye açıktır; `activity_stats` tüm oturumlara okunur, öğretmen/yönetici yazar.
 - **Silinen ölü dosyalar**: `src/components/Admin/AdminCommunication.tsx`, `AdvancedRBACPanel.tsx`, `ActivityManagerPanel.tsx` (import edilmiyordu; ilki sahte rapor listesi içeriyordu).
 - **Plan belgesi**: `docs/superpowers/plans/2026-12-31-admin-panel-hardening.md`
+- **İçerik Motoru hardening (2027-01-01)**: quickLinks tüm sekmeleri içerir; AdminDraftReview ve DynamicActivity `pedagogicalNote` alanını destekler; AdminActivityManager AI zenginleştirme `pedagogicalNote` uygular. Plan: `docs/superpowers/plans/2027-01-01-content-engine-hardening.md`
 
 ---
 
