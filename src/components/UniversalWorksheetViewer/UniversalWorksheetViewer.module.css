@@ -1242,3 +1242,51 @@
     transition: none !important;
   }
 }
+
+/* ─── Anthracite Light theme override ─────────────────────────────────────── */
+/* When the app theme is light (anthracite-light / hc), ignore OS dark mode. */
+
+:root.theme-anthracite-light .viewer,
+:root.theme-anthracite-light-hc .viewer {
+  --uwv-bg: #f8fafc;
+  --uwv-text: #1e293b;
+  --uwv-toolbar-bg: #ffffff;
+  --uwv-border: #e2e8f0;
+}
+
+:root.theme-anthracite-light .toolbar,
+:root.theme-anthracite-light .sidePanel,
+:root.theme-anthracite-light-hc .toolbar,
+:root.theme-anthracite-light-hc .sidePanel {
+  background: #ffffff;
+}
+
+:root.theme-anthracite-light .toolbarBtn,
+:root.theme-anthracite-light-hc .toolbarBtn {
+  background: #ffffff;
+  color: #374151;
+  border-color: #e2e8f0;
+}
+
+:root.theme-anthracite-light .select,
+:root.theme-anthracite-light .textInput,
+:root.theme-anthracite-light .numberInput,
+:root.theme-anthracite-light .blockTextarea,
+:root.theme-anthracite-light .blockHeadingInput,
+:root.theme-anthracite-light .listItemInput,
+:root.theme-anthracite-light-hc .select,
+:root.theme-anthracite-light-hc .textInput,
+:root.theme-anthracite-light-hc .numberInput,
+:root.theme-anthracite-light-hc .blockTextarea,
+:root.theme-anthracite-light-hc .blockHeadingInput,
+:root.theme-anthracite-light-hc .listItemInput {
+  background: #ffffff;
+  color: #1e293b;
+  border-color: #e2e8f0;
+}
+
+:root.theme-anthracite-light .templateCard,
+:root.theme-anthracite-light-hc .templateCard {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}

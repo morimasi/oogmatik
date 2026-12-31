@@ -532,7 +532,7 @@ KVKK Madde 6 sınırları içinde çalışır.
   Debounce zamanlayıcısı güncel alanları ref üzerinden kaydeder (stale closure yok).
 - `modules/settings/` — `UserProfileSettings` (kimlik), `AppearanceSettings` (tema için tek
   kaynak: genel `SettingsModal`; kalıcı per-user `theme` + `uiSettings` Firestore'da saklanır;
-  4 premium tema: `slate-pro`, `midnight`, `graphite`, `pearl`; canlı kontroller (doygunluk,
+  5 premium tema: `slate-pro`, `midnight`, `graphite`, `pearl`, `anthracite-light`; canlı kontroller (doygunluk,
   kontrast, köşe, cam, kompakt, animasyon); erişilebilirlik (renk körlüğü filtreleri,
   okuma cetveli, OS tercihi otomatik algılama); içe/dışa aktarma + yazdırma; admin varsayılanı),
   `SecuritySettings` (şifre, KVKK JSON dışa aktarma, hesap silme).

@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { THEME_GROUPS } from '../src/components/SettingsModal';
 
 describe('appearance settings', () => {
-  it('has 22 themes total', () => {
+  it('has 23 themes total', () => {
     const total = THEME_GROUPS.reduce((acc, g) => acc + g.themes.length, 0);
-    expect(total).toBe(22);
+    expect(total).toBe(23);
   });
 
   it('new premium themes exist', () => {

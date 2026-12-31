@@ -72,6 +72,7 @@ export const THEME_GROUPS: { label: string; themes: ThemeEntry[] }[] = [
       { id: 'light-sage', name: 'Adaçayı', color: '#F4F9F5', accent: '#059669', desc: 'Doğal', premium: true },
       { id: 'pearl', name: 'Pearl', color: '#F8FAFC', accent: '#475569', desc: 'Profesyonel', premium: true },
       { id: 'anthracite-light', name: 'Anthracite Light', color: '#F1F5F9', accent: '#F5D702', desc: 'Hafif Prof', premium: true },
+      { id: 'anthracite-light-hc', name: 'Anthracite HC', color: '#F1F5F9', accent: '#7E6B01', desc: 'Yüksek Kontrast', premium: true },
     ],
   },
   {
@@ -411,9 +412,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             }`}
                           >
                             <div
-                              className="w-full aspect-square rounded-lg mb-1.5 shadow-inner"
+                              className="w-full aspect-square rounded-lg mb-1.5 shadow-inner relative overflow-hidden"
                               style={{ backgroundColor: t.color }}
-                            ></div>
+                            >
+                              <span
+                                className="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full border border-white/40 shadow-sm"
+                                style={{ backgroundColor: t.accent }}
+                              ></span>
+                            </div>
                             <span className="text-[9px] font-bold text-[var(--text-primary)] block text-center truncate leading-tight">
                               {t.name}
                             </span>

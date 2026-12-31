@@ -369,7 +369,8 @@ export type AppTheme =
   | 'graphite'
   | 'pearl'
   | 'anthracite-pro'
-  | 'anthracite-light';
+  | 'anthracite-light'
+  | 'anthracite-light-hc';
 
 export interface HistoryItem {
   id: string;

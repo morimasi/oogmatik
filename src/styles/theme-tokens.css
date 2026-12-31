@@ -1015,10 +1015,64 @@ input[type="radio"] {
 
   --text-primary: #1e293b;
   --text-secondary: #475569;
-  --text-muted: #94a3b8;
+  --text-muted: #64748b;
   --border-color: rgba(71, 85, 105, 0.12);
 
   --shadow-premium: 0 10px 30px -5px rgba(0, 0, 0, 0.15), 0 4px 10px -4px rgba(0, 0, 0, 0.08);
   --bg-viewport: rgb(226, 232, 240);
   --bg-viewport-dot: rgba(71, 85, 105, 0.04);
+}
+
+/* ----------------------------------------------------------------
+ * ANTHRACITE LIGHT HC — Yüksek Kontrast (Açık)
+ * ---------------------------------------------------------------- */
+:root.theme-anthracite-light-hc {
+  --accent-h: 51;
+  --accent-s: 98%;
+  --accent-l: 25%;
+  --accent-color: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
+  --accent-hover: hsl(var(--accent-h), 95%, 18%);
+  --accent-muted: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.12);
+
+  --bg-primary-rgb: 241, 245, 249;
+  --bg-secondary-rgb: 226, 232, 240;
+  --bg-paper-rgb: 255, 255, 255;
+  --bg-inset-rgb: 226, 232, 240;
+
+  --bg-primary: rgb(var(--bg-primary-rgb));
+  --bg-secondary: rgb(var(--bg-secondary-rgb));
+  --bg-paper: rgb(var(--bg-paper-rgb));
+  --bg-inset: rgb(var(--bg-inset-rgb));
+
+  --surface-glass: rgba(0, 0, 0, 0.05);
+  --surface-glass-blur: 8px;
+  --surface-elevated: rgba(0, 0, 0, 0.08);
+
+  --text-primary: #0f172a;
+  --text-secondary: #1e293b;
+  --text-muted: #334155;
+  --border-color: rgba(30, 41, 59, 0.25);
+
+  --shadow-premium: 0 10px 30px -5px rgba(0, 0, 0, 0.2), 0 4px 10px -4px rgba(0, 0, 0, 0.1);
+  --bg-viewport: rgb(226, 232, 240);
+  --bg-viewport-dot: rgba(30, 41, 59, 0.08);
+}
+
+/* ----------------------------------------------------------------
+ * TEMA GEÇİŞ ANİMASYONU — yumuşak crossfade
+ * ---------------------------------------------------------------- */
+:root {
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* ----------------------------------------------------------------
+ * ÖNİZLEME YÜZEYİ — stüdyo önizlemeleri için açık tema izolasyonu
+ * ---------------------------------------------------------------- */
+.preview-surface,
+.preview-surface * {
+  color-scheme: light;
+}
+.preview-surface {
+  background-color: #ffffff;
+  color: #0f172a;
 }

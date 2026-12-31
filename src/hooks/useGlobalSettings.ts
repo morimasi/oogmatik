@@ -17,7 +17,7 @@ const DARK_THEMES: AppTheme[] = [
 ];
 
 const isDarkTheme = (t: AppTheme): boolean =>
-    DARK_THEMES.includes(t) || (t.includes('anthracite') && t !== 'anthracite-light');
+    DARK_THEMES.includes(t) || (t.includes('anthracite') && t !== 'anthracite-light' && t !== 'anthracite-light-hc');
 
 export const useGlobalSettings = (
     uiSettings: UiSettings,
