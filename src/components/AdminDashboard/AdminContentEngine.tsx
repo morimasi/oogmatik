@@ -171,6 +171,31 @@ export const AdminContentEngine: React.FC<AdminContentEngineProps> = ({ onNaviga
       icon: 'fa-database',
       desc: 'Statik içerik havuzunu, snapshot versiyonlarını ve JSON verilerini yönet',
     },
+    {
+      tab: 'approvals',
+      label: 'İçerik Onayları',
+      icon: 'fa-clipboard-check',
+      desc: 'OCR ve etkinlik taslaklarını onayla veya reddet',
+      badge: computedMetrics.pendingDrafts > 0 ? `${computedMetrics.pendingDrafts} bekleyen` : undefined,
+    },
+    {
+      tab: 'vision_approvals',
+      label: 'Vision Onay Kuyruğu',
+      icon: 'fa-eye',
+      desc: 'Görsel analizden üretilen etkinlikleri onayla',
+    },
+    {
+      tab: 'feedbacks',
+      label: 'Gelen Kutusu',
+      icon: 'fa-inbox',
+      desc: 'Kullanıcı geri bildirimlerini yönet ve yanıtla',
+    },
+    {
+      tab: 'ad_studio',
+      label: 'Reklam Stüdyosu',
+      icon: 'fa-bullhorn',
+      desc: 'Kampanya ve reklam içerikleri oluştur',
+    },
   ];
 
   const pipelineHealth: ServiceHealthItem[] = [

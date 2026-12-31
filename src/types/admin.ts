@@ -101,6 +101,7 @@ export interface DynamicActivity {
   targetSkills?: string[];
   curriculumNode?: string; // Müfredat ağacındaki yeri (örn: phonology.awareness.syllables)
   learningObjectives?: string[]; // Pedagojik hedefler
+  pedagogicalNote?: string; // Öğretmen için pedagojik not
   // Üretim Motoru Ayarları
   engineConfig: {
     mode: 'ai_only' | 'hybrid' | 'logic_only';

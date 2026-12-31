@@ -60,6 +60,7 @@ export const AdminDraftReview = () => {
       icon: 'fa-wand-magic-sparkles',
       targetSkills: [],
       learningObjectives: [],
+      pedagogicalNote: '',
     });
   };
 
@@ -362,6 +363,19 @@ export const AdminDraftReview = () => {
                         </div>
                       </div>
                     </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest ml-1">
+                      PEDAGOJİK NOT
+                    </label>
+                    <textarea
+                      value={refinedData.pedagogicalNote || ''}
+                      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                        setRefinedData({ ...refinedData, pedagogicalNote: e.target.value })
+                      }
+                      className="w-full p-5 bg-zinc-50 dark:bg-black border-2 border-zinc-100 dark:border-zinc-800 rounded-[1.5rem] text-xs font-bold leading-relaxed focus:border-indigo-500 outline-none transition-all h-24 resize-none"
+                    />
                   </div>
 
                   {/* Preview Banner */}

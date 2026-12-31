@@ -313,7 +313,8 @@ export const adminService = {
                 "targetSkills": ["beceri1", "beceri2"],
                 "learningObjectives": ["hedef1", "hedef2"],
                 "themeColor": "#HEX_COLOR",
-                "icon": "font-awesome-icon-name"
+                "icon": "font-awesome-icon-name",
+                "pedagogicalNote": "Öğretmen için pedagojik not"
             }
         `;
 
@@ -326,7 +327,8 @@ export const adminService = {
                 targetSkills: { type: 'ARRAY', items: { type: 'STRING' } },
                 learningObjectives: { type: 'ARRAY', items: { type: 'STRING' } },
                 themeColor: { type: 'STRING' },
-                icon: { type: 'STRING' }
+                icon: { type: 'STRING' },
+                pedagogicalNote: { type: 'STRING' }
             },
             required: ["title", "description", "category"]
         });
