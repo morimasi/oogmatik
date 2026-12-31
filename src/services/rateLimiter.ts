@@ -7,6 +7,10 @@
 
 import { RateLimitError } from '../utils/AppError.js';
 import { db, doc, runTransaction, getDoc } from './firebaseClient.js';
+import { logWarn } from '../utils/logger.js';
+
+const errorMessage = (error: unknown): string =>
+    error instanceof Error ? error.message : String(error);
 
 interface TokenBucket {
     tokens: number;           // Mevcut token sayısı
@@ -117,8 +121,12 @@ export class RateLimiter {
                         lastRefill: typeof data.lastRefill === 'number' ? data.lastRefill : Date.now(),
                     });
                 }
-            } catch {
-                // Sessiz hata
+            } catch (error: unknown) {
+                logWarn('Rate limit quota hydration failed; using local bucket', {
+                    userId,
+                    limitKey,
+                    error: errorMessage(error),
+                });
             }
         }
 
@@ -144,7 +152,13 @@ export class RateLimiter {
                     tokens: remaining,
                     lastRefill: bucket.lastRefill
                 });
-            }).catch(() => {});
+            }).catch((error: unknown) => {
+                logWarn('Rate limit quota sync failed', {
+                    userId,
+                    limitKey,
+                    error: errorMessage(error),
+                });
+            });
         }
 
         return { allowed, remaining, resetAfterMs };
@@ -211,7 +225,12 @@ export class RateLimiter {
                         lastRefill: Date.now()
                     });
                 }
-            }).catch(() => {});
+            }).catch((error: unknown) => {
+                logWarn('Rate limit quota reset sync failed', {
+                    userId,
+                    error: errorMessage(error),
+                });
+            });
         }
     }
 
