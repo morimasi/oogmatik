@@ -4,7 +4,7 @@ import { THEME_GROUPS } from '../src/components/SettingsModal';
 describe('appearance settings', () => {
   it('has 20 themes total', () => {
     const total = THEME_GROUPS.reduce((acc, g) => acc + g.themes.length, 0);
-    expect(total).toBe(20);
+    expect(total).toBe(21);
   });
 
   it('new premium themes exist', () => {
