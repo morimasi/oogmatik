@@ -1853,7 +1853,7 @@ Tüm bdmind modülleri/stüdyoları için AI destekli, özelleştirilebilir rekl
 ### 16.2 Görünüm Ayarları (Appearance Settings) — Kalıcı, Premium ve Erişilebilir Sistem
 
 - **Kalıcılık**: `theme` ve `uiSettings` Firestore kullanıcı belgesine kaydedilir; oturum açıldığında geri yüklenir (`src/types/user.ts`, `src/services/authService.ts`, `src/App.tsx`).
-- **Premium Temalar**: 4 yeni tema eklendi: `slate-pro`, `midnight`, `graphite` (karanlık), `pearl` (açık). Yeni ana tema `anthracite-pro` (modern profesyonel karanlık) eklendi ve varsayılan tema olarak ayarlandı. Premium tema grubunda tekrar eden "Premium" etiketi kaldırıldı.
+- **Premium Temalar**: 4 yeni tema eklendi: `slate-pro`, `midnight`, `graphite` (karanlık), `pearl` (açık). Yeni ana tema `anthracite-light` (açık premium antrasit, logo altın vurgu) eklendi ve varsayılan tema olarak ayarlandı. Premium tema grubunda tekrar eden "Premium" etiketi kaldırıldı.
 - **Canlı Kontroller**: doygunluk, kontrast, köşe yuvarlaklığı, cam yoğunluğu, kompakt mod, animasyon seviyesi; `useGlobalSettings` üzerinden canlı CSS değişkenlerine uygulanır.
 - **Erişilebilirlik**: renk körlüğü filtreleri (protanopia/deuteranopia/tritanopia), okuma cetveli (fare izleme), OS tercihleri (prefers-color-scheme/reduced-motion/high-contrast) otomatik algılama; WCAG kontrast uyarıları; klavye ok tuşu navigasyonu.
 - **İçe/Dışa Aktarma & Yazdırma**: ayarlar JSON olarak içe/dışa aktarılabilir; yazdırma desteği eklendi.
