@@ -14,7 +14,7 @@ export async function loadCurrentUserPaperSize(): Promise<PaperSize | null> {
       '/api/user/paperSize',
       {
         method: 'GET',
-        headers: getAuthHeaders(user.id, user.role),
+        headers: await getAuthHeaders(user.id, user.role),
       }
     );
 
@@ -44,7 +44,7 @@ export async function saveCurrentUserPaperSize(size: PaperSize): Promise<void> {
       '/api/user/paperSize',
       {
         method: 'POST',
-        headers: getAuthHeaders(user.id, user.role),
+        headers: await getAuthHeaders(user.id, user.role),
         body: JSON.stringify({ paperSize: size }),
       }
     );

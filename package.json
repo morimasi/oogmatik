@@ -15,7 +15,7 @@
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:run": "vitest run",
-    "test:rules": "firebase emulators:exec --project demo-profile-rules --only firestore \"vitest run tests/profileFirestoreRules.test.ts\"",
+    "test:rules": "firebase emulators:exec --project demo-profile-rules --only firestore \"vitest run tests/profileFirestoreRules.test.ts tests/firestoreRulesHardening.test.ts tests/adminApiProgress.emulator.test.ts\"",
     "scaffold": "npx tsx src/tools/scaffold/scaffoldCLI.ts",
     "test:e2e": "playwright test tests/e2e",
     "firestore:reset-launch": "node scripts/firestore-reset-for-launch.mjs"

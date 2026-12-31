@@ -8,6 +8,7 @@ import { AppError } from '../src/utils/AppError.js';
 import { generateExam } from '../src/services/generators/sinavGenerator.js';
 import type { SinavAyarlari } from '../src/types/sinav.js';
 import { corsMiddleware } from '../src/utils/cors.js';
+import { permissionService } from '../src/middleware/permissionValidator.js';
 
 import { logError } from '../src/utils/logger.js';
 // Rate limiting helper (inline to avoid import issues)
@@ -51,8 +52,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     // Rate limiting
-    const clientIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0] || 'unknown';
-    const userId = (req.headers['x-user-id'] as string) || clientIp;
+    const clientIp = permissionService.getClientIp(req);
+    const identity = await permissionService.resolveRateLimitIdentity(req);
+    const userId = identity.userId;
 
     const ipLimit = checkRateLimit(`exam:ip:${clientIp}`, 10, 3600); // 10/saat
     const userLimit = checkRateLimit(`exam:user:${userId}`, 30, 86400); // 30/gün

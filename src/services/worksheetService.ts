@@ -36,7 +36,7 @@ const _FIRESTORE_RETRY_CONFIG = {
 /**
  * Serialize worksheet data to JSON string
  */
-const serializeData = (data: unknown): string => {
+export const serializeData = (data: unknown): string => {
     try {
         return JSON.stringify(data);
     } catch (e) {
@@ -93,7 +93,7 @@ const normalizeCategory = (cat: unknown): { id: string; title: string } => {
     return { id: 'uncategorized', title: 'Kategorisiz' };
 };
 
-const mapDbToWorksheet = (docData: firestore.DocumentData, id: string): SavedWorksheet => ({
+export const mapDbToWorksheet = (docData: firestore.DocumentData, id: string): SavedWorksheet => ({
     id: id,
     userId: (docData.userId as string) || '',
     studentId: docData.studentId as string | undefined,

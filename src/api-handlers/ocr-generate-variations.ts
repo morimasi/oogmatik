@@ -8,10 +8,11 @@ import { generateVariations } from '../services/ocrVariationService.js';
 import type { VariantGenerationConfig, VariationRequest } from '../services/ocrVariationService.js';
 import type { OCRResult } from '../types.js';
 import { corsMiddleware } from '../utils/cors.js';
-import { RateLimiter } from '../services/rateLimiter.js';
+import { permissionService } from '../middleware/permissionValidator.js';
+import { createServerRateLimiter } from '../server/apiRateLimiter.js';
 import { RateLimitError } from '../utils/AppError.js';
 
-const rateLimiter = new RateLimiter();
+const rateLimiter = createServerRateLimiter();
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // CORS
@@ -27,10 +28,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     // Rate Limiting
-    const userId = (req.headers['x-user-id'] as string) || 'anonymous';
-    const userTier = (req.headers['x-user-tier'] as string) || 'free';
+    const identity = await permissionService.resolveRateLimitIdentity(req);
     try {
-      await rateLimiter.enforceLimit(userId, userTier as 'free' | 'pro' | 'admin', 'ocrScan');
+      await rateLimiter.enforceLimit(identity.userId, identity.tier, 'ocrScan');
     } catch (error) {
       if (error instanceof RateLimitError) {
         return res.status(429).json({

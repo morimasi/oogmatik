@@ -71,7 +71,7 @@ export async function analyzeUploadedFile(
       headers: {
         'Content-Type': 'application/json',
         Authorization: authorization,
-        ...getAuthHeaders(userId, userRole),
+        ...(await getAuthHeaders(userId, userRole)),
       },
       body: JSON.stringify(parsed.data),
       signal: controller.signal,

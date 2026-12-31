@@ -6,13 +6,14 @@
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { corsMiddleware } from '../utils/cors.js';
-import { RateLimiter } from '../services/rateLimiter.js';
+import { permissionService } from '../middleware/permissionValidator.js';
+import { createServerRateLimiter } from '../server/apiRateLimiter.js';
 import { RateLimitError, AppError, InternalServerError } from '../utils/AppError.js';
 import { logError } from '../utils/errorHandler.js';
 import { tryRepairJson } from '../utils/jsonRepair.js';
 
 const MASTER_MODEL = 'gemini-2.5-flash-lite'; // Katman 1: Ultra Hızlı & Ekonomik
-const rateLimiter = new RateLimiter();
+const rateLimiter = createServerRateLimiter();
 
 // ─── JSON Repair ────────────────────────────────────────────────
 // tryRepairJson is now imported from src/utils/jsonRepair.js
@@ -73,10 +74,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     try {
         // Rate Limiting
-        const userId = (req.headers['x-user-id'] as string) || 'anonymous';
-        const userTier = (req.headers['x-user-tier'] as string) || 'free';
+        const identity = await permissionService.resolveRateLimitIdentity(req);
         try {
-            await rateLimiter.enforceLimit(userId, userTier as 'free' | 'pro' | 'admin', 'apiGeneration');
+            await rateLimiter.enforceLimit(identity.userId, identity.tier, 'apiGeneration');
         } catch (error) {
             if (error instanceof RateLimitError) {
                 res.status(429).json({

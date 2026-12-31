@@ -62,7 +62,7 @@ export const useGetUserWorksheets = ({
                     `/api/worksheets?${params}`,
                     {
                         method: 'GET',
-                        headers: getAuthHeaders(userId, userRole),
+                        headers: await getAuthHeaders(userId, userRole),
                     }
                 );
 
@@ -115,7 +115,7 @@ export const useGetWorksheet = (
 
                 const result = await safeFetch<ApiResponse<SavedWorksheet>>(`/api/worksheets?id=${worksheetId}`, {
                     method: 'GET',
-                    headers: getAuthHeaders(userId, userRole),
+                    headers: await getAuthHeaders(userId, userRole),
                 });
 
                 setState({
@@ -163,7 +163,7 @@ export const useCreateWorksheet = (userId: string, userRole: string) => {
 
                 const result = await safeFetch<ApiResponse<SavedWorksheet>>('/api/worksheets', {
                     method: 'POST',
-                    headers: getAuthHeaders(userId, userRole),
+                    headers: await getAuthHeaders(userId, userRole),
                     body: JSON.stringify(worksheetData),
                 });
 
@@ -213,7 +213,7 @@ export const useUpdateWorksheet = (userId: string, userRole: string) => {
 
                 const result = await safeFetch<ApiResponse<SavedWorksheet>>(`/api/worksheets?id=${worksheetId}`, {
                     method: 'PUT',
-                    headers: getAuthHeaders(userId, userRole),
+                    headers: await getAuthHeaders(userId, userRole),
                     body: JSON.stringify(updateData),
                 });
 
@@ -262,7 +262,7 @@ export const useDeleteWorksheet = (userId: string, userRole: string) => {
 
                 await safeFetch<ApiResponse<void>>(`/api/worksheets?id=${worksheetId}`, {
                     method: 'DELETE',
-                    headers: getAuthHeaders(userId, userRole),
+                    headers: await getAuthHeaders(userId, userRole),
                 });
 
                 setState({ loading: false, error: null });
@@ -304,7 +304,7 @@ export const useShareWorksheet = (userId: string, userRole: string) => {
 
                 await safeFetch<ApiResponse<void>>(`/api/worksheets?id=${worksheetId}&share=true`, {
                     method: 'POST',
-                    headers: getAuthHeaders(userId, userRole),
+                    headers: await getAuthHeaders(userId, userRole),
                     body: JSON.stringify({ recipientId, ownerName }),
                 });
 
@@ -360,7 +360,7 @@ export const useGetSharedWorksheets = ({
                     `/api/worksheets/shared/with-me?${params}`,
                     {
                         method: 'GET',
-                        headers: getAuthHeaders(userId, userRole),
+                        headers: await getAuthHeaders(userId, userRole),
                     }
                 );
 

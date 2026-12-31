@@ -68,7 +68,7 @@ export const AIVectorModal: React.FC<AIVectorModalProps> = ({
       const fullPrompt = `${prompt.trim()}. Disleksi ve özel eğitim dostu, sıfır bilişsel yüklü, yüksek kontrastlı temiz saf SVG vektör çizimi üret.`;
       const data = await safeFetch<Record<string, unknown>>('/api/generate', {
         method: 'POST',
-        headers: getAuthHeaders(user?.id ?? 'anonymous', user?.role ?? 'teacher'),
+        headers: await getAuthHeaders(user?.id ?? 'anonymous', user?.role ?? 'teacher'),
         body: JSON.stringify({
           prompt: fullPrompt,
           systemInstruction: SVG_SYSTEM_INSTRUCTION,

@@ -11,7 +11,7 @@ import {
 } from '../types/progress.js';
 import { AppError } from '../utils/AppError.js';
 import { logError } from '../utils/errorHandler.js';
-import { achievementService } from './achievementService.js';
+import { buildUpdatedProgressSnapshot } from './progressSnapshot.js';
 
 /**
  * Öğrenci İlerleme Servisi (Faz 4.1)
@@ -49,75 +49,8 @@ export const progressService = {
     try {
       const snapshotRef = doc(db, 'students', studentId, 'progress_summary', 'current');
       const snapshotDoc = await getDoc(snapshotRef);
-      
-      let snapshot: StudentProgressSnapshot;
-
-      if (snapshotDoc.exists()) {
-        const currentData = snapshotDoc.data() as StudentProgressSnapshot;
-        
-        // Başarımları kontrol et
-        const existingBadges = currentData.achievements || [];
-        const newlyAwardedBadges = achievementService.checkAndAwardAchievements(currentData);
-
-        // Mevcut veriyi güncelle
-        snapshot = {
-          ...currentData,
-          overallScore: Math.round((currentData.overallScore * currentData.activitiesCompleted + latestCompletion.score) / (currentData.activitiesCompleted + 1)),
-          totalTimeSpent: currentData.totalTimeSpent + (latestCompletion.duration / 3600),
-          activitiesCompleted: currentData.activitiesCompleted + 1,
-          lastUpdated: new Date().toISOString(),
-          achievements: [...existingBadges, ...newlyAwardedBadges],
-          // Basit bir şekilde son 5 aktiviteyi tutalım
-          recentActivities: [latestCompletion, ...currentData.recentActivities.slice(0, 4)]
-        };
-        
-        // Beceri bazlı dağılımı güncelle (basitleştirilmiş)
-        const activityCategory = latestCompletion.activityType; // Veya bir map kullanılabilir
-        const skillIndex = snapshot.skillDistribution.findIndex(s => s.category === activityCategory);
-        
-        if (skillIndex > -1) {
-          const s = snapshot.skillDistribution[skillIndex];
-          s.score = Math.round((s.score * s.totalActivities + latestCompletion.score) / (s.totalActivities + 1));
-          s.totalActivities += 1;
-          s.lastTested = latestCompletion.timestamp;
-          s.trend = latestCompletion.score >= s.score ? 'up' : 'down';
-        } else {
-          snapshot.skillDistribution.push({
-            category: activityCategory,
-            score: latestCompletion.score,
-            totalActivities: 1,
-            lastTested: latestCompletion.timestamp,
-            trend: 'stable'
-          });
-        }
-      } else {
-        // İlk kez snapshot oluştur
-        const initialSnapshot: StudentProgressSnapshot = {
-          studentId,
-          overallScore: latestCompletion.score,
-          totalTimeSpent: latestCompletion.duration / 3600,
-          activitiesCompleted: 1,
-          skillDistribution: [{
-            category: latestCompletion.activityType,
-            score: latestCompletion.score,
-            totalActivities: 1,
-            lastTested: latestCompletion.timestamp,
-            trend: 'stable'
-          }],
-          weeklyActivity: [], // Periyodik bir job ile doldurulabilir
-          recentActivities: [latestCompletion],
-          achievements: [],
-          lastUpdated: new Date().toISOString()
-        };
-
-        // Başarımları ilk kez kontrol et
-        const initialBadges = achievementService.checkAndAwardAchievements(initialSnapshot);
-        snapshot = {
-          ...initialSnapshot,
-          achievements: initialBadges
-        };
-      }
-
+      const current = snapshotDoc.exists() ? (snapshotDoc.data() as StudentProgressSnapshot) : null;
+      const snapshot = buildUpdatedProgressSnapshot(current, studentId, latestCompletion);
       await setDoc(snapshotRef, snapshot);
     } catch (error) {
       logError(new AppError('Snapshot güncellenemedi', 'SNAPSHOT_UPDATE_ERROR'), { context: 'updateProgressSnapshot', error });

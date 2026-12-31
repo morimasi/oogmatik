@@ -2,11 +2,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Buffer } from 'buffer';
 import { corsMiddleware } from '../utils/cors.js';
-import { RateLimiter } from '../services/rateLimiter.js';
+import { permissionService } from '../middleware/permissionValidator.js';
+import { createServerRateLimiter } from '../server/apiRateLimiter.js';
 import { RateLimitError } from '../utils/AppError.js';
 import { logInfo, logError, logWarn } from '../utils/logger.js';
 
-const rateLimiter = new RateLimiter();
+const rateLimiter = createServerRateLimiter();
 
 // Görsel üretimi soğuk başlangıçta 10 sn'yi aşabildiği için fonksiyon süresi uzatılır.
 export const maxDuration = 60;
@@ -199,10 +200,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     try {
-        const userId = (req.headers['x-user-id'] as string) || 'anonymous';
-        const userTier = (req.headers['x-user-tier'] as string) || 'free';
+        const identity = await permissionService.resolveRateLimitIdentity(req);
         try {
-            await rateLimiter.enforceLimit(userId, userTier as 'free' | 'pro' | 'admin', 'ocrScan');
+            await rateLimiter.enforceLimit(identity.userId, identity.tier, 'ocrScan');
         } catch (error) {
             if (error instanceof RateLimitError) {
                 return res.status(429).json({ error: { message: error.userMessage, code: error.code } });
@@ -255,7 +255,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             return res.status(200).json({ url: pollinationsResult, provider: 'pollinations' });
         }
 
-        logError('Tüm görsel sağlayıcıları başarısız oldu', { userId });
+        logError('Tüm görsel sağlayıcıları başarısız oldu', { userId: identity.userId });
         return res.status(503).json({
             error: {
                 message: 'Görsel şu anda üretilemedi. Etkinlik görselsiz olarak kullanılabilir.',

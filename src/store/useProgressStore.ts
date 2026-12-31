@@ -32,7 +32,7 @@ export const useProgressStore = create<ProgressStore>((set) => ({
         `/api/progress?studentId=${studentId}`,
         {
           method: 'GET',
-          headers: getAuthHeaders(user.id, user.role),
+          headers: await getAuthHeaders(user.id, user.role),
         }
       );
       

@@ -1,13 +1,14 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { corsMiddleware } from '../../src/utils/cors.js';
-import { RateLimiter, UserTier } from '../../src/services/rateLimiter.js';
+import { permissionService } from '../../src/middleware/permissionValidator.js';
+import { createServerRateLimiter } from '../../src/server/apiRateLimiter.js';
 import { RateLimitError, AppError } from '../../src/utils/AppError.js';
 import { logError } from '../../src/utils/errorHandler.js';
 
-const rateLimiter = new RateLimiter();
+const rateLimiter = createServerRateLimiter();
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (corsMiddleware(req, res)) return;
+  if (!corsMiddleware(req, res)) return;
 
   if (req.method !== 'POST' && req.method !== 'GET') {
     return res.status(405).json({
@@ -18,12 +19,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const clientIp = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || 'unknown';
-    const actualUserId = (req.headers['x-user-id'] as string) || clientIp;
-    const userTier = (req.headers['x-user-tier'] as string) || 'free';
+    const identity = await permissionService.resolveRateLimitIdentity(req);
 
     try {
-      await rateLimiter.enforceLimit(actualUserId, userTier as UserTier, 'apiQuery');
+      await rateLimiter.enforceLimit(identity.userId, identity.tier, 'apiQuery');
     } catch (error) {
       if (error instanceof RateLimitError) {
         return res.status(429).json({

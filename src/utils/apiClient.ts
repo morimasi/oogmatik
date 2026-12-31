@@ -1,14 +1,36 @@
 import { AppError } from './AppError.js';
 import { logError } from './logger.js';
+import { auth } from '../services/firebaseClient.js';
 
 /**
- * Get authorization headers for API calls
+ * API çağrıları için kimlik başlıkları.
+ * Birincil kimlik: Firebase ID token (Authorization: Bearer) — sunucu Admin SDK ile doğrular.
+ * x-user-id / x-user-role yalnızca geliştirme ortamındaki başlık yedeği içindir.
+ * Kota kademesi istemciden gönderilmez; sunucu rolü kullanıcı belgesinden türetir.
  */
-export const getAuthHeaders = (userId: string, userRole: string) => ({
-    'x-user-id': userId,
-    'x-user-role': userRole,
-    'x-user-tier': 'pro', // Default to pro for now to avoid strict limits during testing
-});
+export const getAuthHeaders = async (
+    userId: string,
+    userRole: string
+): Promise<Record<string, string>> => {
+    const headers: Record<string, string> = {
+        'x-user-id': userId,
+        'x-user-role': userRole,
+    };
+
+    try {
+        const currentUser = auth?.currentUser;
+        if (currentUser) {
+            const token = await currentUser.getIdToken();
+            headers.Authorization = `Bearer ${token}`;
+        }
+    } catch (error: unknown) {
+        logError('Kimlik token\'ı alınamadı', {
+            error: error instanceof Error ? error.message : String(error),
+        });
+    }
+
+    return headers;
+};
 
 /**
  * BDMIND - Güvenli Fetch İstemcisi

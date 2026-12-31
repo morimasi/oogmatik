@@ -40,7 +40,7 @@ export const initPaperSizeForCurrentUser = async (user: User | null) => {
             '/api/user/paperSize',
             {
               method: 'GET',
-              headers: getAuthHeaders(user.id, user.role),
+              headers: await getAuthHeaders(user.id, user.role),
             }
           );
           return data?.paperSize ?? null;

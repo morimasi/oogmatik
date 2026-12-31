@@ -1,33 +1,62 @@
 /**
  * BDMIND - Permission Validation Middleware
  * Enforce permissions before operations
+ *
+ * Kimlik doğrulama yolu:
+ * 1. Özel JWT (HS256, `JWTService`) — eski imzalama yolu.
+ * 2. Firebase ID token (RS256) — istemcinin gönderdiği birincil token; Admin SDK doğrular.
+ * 3. Yalnızca development/test: x-user-id / x-user-role başlık yedeği.
+ * Production'da başlık yedeği kapalıdır.
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { AppError, AuthenticationError, AuthorizationError } from '../utils/AppError.js';
 import { UserRole } from '../types/user.js';
 import type { PermissionModule, PermissionAction } from '../types/rbac-advanced.js';
+import type { UserTier } from '../services/rateLimiter.js';
 import { rbacService } from '../services/rbacService.js';
 import { logError } from '../utils/errorHandler.js';
 import { JWTService } from '../services/jwtService.js';
+import { verifyFirebaseIdToken } from '../server/firebaseAdmin.js';
+
+const isProduction = (): boolean =>
+    typeof process !== 'undefined' && process.env.NODE_ENV === 'production';
 
 /**
- * Extract user info from request headers or JWT token
+ * Firebase ID token'ları RS256 + `kid` başlığı taşır. İmzası doğrulanamayan bir
+ * özel JWT/çöp token'ı "Admin yok" diye yorumlayıp development yedeğine düşmemek için
+ * token şekli kontrol edilir.
  */
-export const extractUserInfo = (req: VercelRequest): {
+const looksLikeFirebaseIdToken = (token: string): boolean => {
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    try {
+        const base64 = parts[0].replace(/-/g, '+').replace(/_/g, '/');
+        const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+        const header = JSON.parse(atob(padded)) as { alg?: unknown; kid?: unknown };
+        return header.alg === 'RS256' && typeof header.kid === 'string';
+    } catch {
+        return false;
+    }
+};
+
+/**
+ * Extract user info from request headers or verified token
+ */
+export const extractUserInfo = async (req: VercelRequest): Promise<{
     userId: string | null;
     role: UserRole | null;
-} => {
+}> => {
     try {
-        // Try to get from headers
-        const userId = req.headers['x-user-id'] as string;
-        const role = req.headers['x-user-role'] as UserRole;
+        const headerUserId = req.headers['x-user-id'] as string | undefined;
+        const headerRole = req.headers['x-user-role'] as UserRole | undefined;
 
-        // Verify JWT token from Authorization header (Primary Method)
         const authHeader = req.headers.authorization as string | undefined;
         if (authHeader?.startsWith('Bearer ')) {
+            const token = authHeader.substring(7);
+
+            // 1) Özel JWT (HS256)
             try {
-                const token = authHeader.substring(7);
                 const decoded = JWTService.verifyToken(token);
                 if (decoded && decoded.userId && decoded.role) {
                     return {
@@ -36,21 +65,43 @@ export const extractUserInfo = (req: VercelRequest): {
                     };
                 }
             } catch (err) {
-                logError(new AuthenticationError('Geçersiz veya süresi dolmuş token'), { context: 'extractUserInfo.verify', error: err });
-                // Invalid token: Disable fallback (security reason in production + test expectations)
+                logError(new AuthenticationError('Geçersiz veya süresi dolmuş token'), {
+                    context: 'extractUserInfo.verify',
+                    error: err,
+                });
+            }
+
+            // 2) Firebase ID token (RS256) — yalnızca Admin SDK ile doğrulanır
+            if (!looksLikeFirebaseIdToken(token)) {
+                return { userId: null, role: null };
+            }
+
+            const firebaseResult = await verifyFirebaseIdToken(token);
+            if (firebaseResult.status === 'valid') {
+                return { userId: firebaseResult.userId, role: firebaseResult.role };
+            }
+            if (firebaseResult.status === 'invalid') {
+                logError(new AuthenticationError('Geçersiz veya süresi dolmuş token'), {
+                    context: 'extractUserInfo.firebaseVerify',
+                });
+                return { userId: null, role: null };
+            }
+
+            // Admin yapılandırılmamış: production'da kesin ret, dev'de başlık yedeği
+            if (isProduction()) {
                 return { userId: null, role: null };
             }
         }
 
-        // Production modunda header fallback engellenir, sadece JWT kabul edilir
-        if (typeof process !== 'undefined' && process.env.NODE_ENV === 'production') {
+        // Production modunda header fallback engellenir, sadece doğrulanmış token kabul edilir
+        if (isProduction()) {
             return { userId: null, role: null };
         }
 
-        // Development modunda fallback
+        // Development/test fallback
         return {
-            userId: userId || null,
-            role: role || null,
+            userId: headerUserId || null,
+            role: headerRole || null,
         };
     } catch (error) {
         logError(
@@ -64,17 +115,58 @@ export const extractUserInfo = (req: VercelRequest): {
 /**
  * Authenticate user - check if user is logged in
  */
-export const authenticate = (req: VercelRequest): {
+export const authenticate = async (req: VercelRequest): Promise<{
     userId: string;
     role: UserRole;
-} => {
-    const { userId, role } = extractUserInfo(req);
+}> => {
+    const { userId, role } = await extractUserInfo(req);
 
     if (!userId || !role) {
         throw new AuthenticationError('Kimlik doğrulama gereklidir. Lütfen giriş yapınız.');
     }
 
     return { userId, role };
+};
+
+const ADMIN_ROLES: ReadonlySet<string> = new Set(['admin', 'superadmin']);
+const PRO_ROLES: ReadonlySet<string> = new Set(['teacher', 'parent']);
+
+/**
+ * Doğrulanmış rolden kota kademesini türetir.
+ */
+export const tierForRole = (role: UserRole | null): UserTier => {
+    if (!role) return 'free';
+    if (ADMIN_ROLES.has(role)) return 'admin';
+    if (PRO_ROLES.has(role)) return 'pro';
+    return 'free';
+};
+
+export const getClientIp = (req: VercelRequest): string => {
+    const forwarded = (req.headers['x-forwarded-for'] as string | undefined)
+        ?.split(',')[0]
+        ?.trim();
+    if (forwarded) return forwarded;
+    const realIp = req.headers['x-real-ip'] as string | undefined;
+    if (realIp) return realIp;
+    const socket = (req as VercelRequest & { socket?: { remoteAddress?: string } }).socket;
+    return socket?.remoteAddress || 'unknown';
+};
+
+export interface RateLimitIdentity {
+    userId: string;
+    tier: UserTier;
+}
+
+/**
+ * Rate limit kimliği yalnızca doğrulanmış kullanıcıdan (veya istemci IP'sinden) gelir.
+ * `x-user-id` / `x-user-tier` başlıkları production'da kimlik veya kademe belirlemez.
+ */
+export const resolveRateLimitIdentity = async (req: VercelRequest): Promise<RateLimitIdentity> => {
+    const { userId, role } = await extractUserInfo(req);
+    if (userId && role) {
+        return { userId, tier: tierForRole(role) };
+    }
+    return { userId: `ip:${getClientIp(req)}`, tier: 'free' };
 };
 
 /**
@@ -115,9 +207,9 @@ const parsePermission = (permission: string): { module: string; action: string }
 export const requirePermission = (
     requiredPermission: string | string[]
 ) => {
-    return (req: VercelRequest, _res: VercelResponse): { userId: string; role: UserRole } | null => {
+    return async (req: VercelRequest, _res: VercelResponse): Promise<{ userId: string; role: UserRole } | null> => {
         try {
-            const { userId, role } = authenticate(req);
+            const { userId, role } = await authenticate(req);
 
             const checkSingle = (perm: string): boolean => {
                 const parsed = parsePermission(perm);
@@ -159,9 +251,9 @@ export const requirePermission = (
  * Middleware factory - check if user has specific role
  */
 export const requireRole = (requiredRole: UserRole | UserRole[]) => {
-    return (req: VercelRequest, _res: VercelResponse): { userId: string; role: UserRole } | null => {
+    return async (req: VercelRequest, _res: VercelResponse): Promise<{ userId: string; role: UserRole } | null> => {
         try {
-            const { userId, role } = authenticate(req);
+            const { userId, role } = await authenticate(req);
 
             // Check role
             if (!rbacService.hasRole(role, requiredRole)) {
@@ -214,6 +306,9 @@ export const permissionService = {
     requirePermission,
     requireRole,
     checkResourceOwnership,
+    resolveRateLimitIdentity,
+    tierForRole,
+    getClientIp,
 };
 
 /**

@@ -1,9 +1,11 @@
 import { VercelRequest, VercelResponse } from '@vercel/node';
 import fs from 'fs';
 import path from 'path';
-import { authenticate } from '../../src/middleware/permissionValidator';
-import { enforceRateLimit } from '../../src/services/rateLimiter';
-import { ValidationError } from '../../src/utils/AppError';
+import { authenticate, tierForRole } from '../../src/middleware/permissionValidator.js';
+import { createServerRateLimiter } from '../../src/server/apiRateLimiter.js';
+import { ValidationError } from '../../src/utils/AppError.js';
+
+const rateLimiter = createServerRateLimiter();
 
 const ALLOWED_DIRECTORIES = [
   'src/components/generators',
@@ -42,12 +44,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const { userId, role } = authenticate(req);
+    const { userId, role } = await authenticate(req);
     if (role !== 'admin') {
       return res.status(403).json({ success: false, error: { message: 'Yetkisiz erişim', code: 'FORBIDDEN' } });
     }
 
-    await enforceRateLimit(userId, role, 'apiFsProxy', 10);
+    await rateLimiter.enforceLimit(userId, tierForRole(role), 'apiFsProxy', 10);
 
     const allowPhysicalSync = process.env.ALLOW_PHYSICAL_SYNC === 'true' || process.env.NODE_ENV !== 'production';
     if (!allowPhysicalSync) {

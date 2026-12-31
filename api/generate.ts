@@ -7,7 +7,8 @@ import {
   toAppError,
 } from '../src/utils/AppError.js';
 import { validateGenerateActivityRequest } from '../src/utils/schemas.js';
-import { RateLimiter, UserTier } from '../src/services/rateLimiter.js';
+import { permissionService } from '../src/middleware/permissionValidator.js';
+import { createServerRateLimiter } from '../src/server/apiRateLimiter.js';
 import { retryWithBackoff, logError } from '../src/utils/errorHandler.js';
 import { QuotaExceededError } from '../src/utils/AppError.js';
 import {
@@ -120,7 +121,7 @@ Tüm üretimler ve mimari kararlar bu 10 Ordinaryüs liderin ortak denetim ve on
 6. Spiral Learning: Kolay -> Orta -> Zor progresyonu ile öğrenciye özgüven kazandır.
 `;
 
-const rateLimiter = new RateLimiter();
+const rateLimiter = createServerRateLimiter();
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // CORS Security - Origin validation (NO WILDCARD!)
@@ -137,7 +138,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     // 1. Basic Validation
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-    const { prompt, schema, image, mimeType, userId, systemInstruction, model, activityType } = body;
+    const { prompt, schema, image, mimeType, systemInstruction, model, activityType } = body;
 
     const validation = validateGenerateActivityRequest(body);
     if (!validation.valid) {
@@ -153,7 +154,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // 2. Prompt Injection Security Check
     // AI Direktoru Selin Arslan: Her prompt AI'a gonderilmeden once guvenlik kontrolunden gecmeli
-    const actualUserId = userId || (req.headers['x-user-id'] as string) || 'anonymous';
+    const identity = await permissionService.resolveRateLimitIdentity(req);
+    const actualUserId = identity.userId;
     const clientIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0] ||
       (req.headers['x-real-ip'] as string) ||
       'unknown';
@@ -203,9 +205,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const sanitizedPrompt = securityResult.sanitizedInput;
 
     // 3. Rate Limiting
-    const userTier = (req.headers['x-user-tier'] as string) || 'free';
     try {
-      await rateLimiter.enforceLimit(actualUserId, userTier as UserTier, 'apiGeneration');
+      await rateLimiter.enforceLimit(actualUserId, identity.tier, 'apiGeneration');
     } catch (error) {
       if (error instanceof RateLimitError) return handleError(res, error);
       throw error;
