@@ -202,7 +202,7 @@ export class ThemeIntelligenceService {
         confidence += 0.3;
         factors.push('Gece saatlerinde koyu tema tercihiniz var');
       } else if (isEveningHours) {
-        recommendedTheme = 'anthracite-pro';
+        recommendedTheme = 'anthracite-light';
         confidence += 0.2;
         factors.push('Akşam saatleri için yumuşak karanlık tema');
       }

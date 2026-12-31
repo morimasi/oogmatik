@@ -71,6 +71,7 @@ export const THEME_GROUPS: { label: string; themes: ThemeEntry[] }[] = [
       { id: 'light-lavender', name: 'Lavanta', color: '#F8F6FF', accent: '#7C3AED', desc: 'Huzurlu', premium: true },
       { id: 'light-sage', name: 'Adaçayı', color: '#F4F9F5', accent: '#059669', desc: 'Doğal', premium: true },
       { id: 'pearl', name: 'Pearl', color: '#F8FAFC', accent: '#475569', desc: 'Profesyonel', premium: true },
+      { id: 'anthracite-light', name: 'Anthracite Light', color: '#F1F5F9', accent: '#F5D702', desc: 'Hafif Prof', premium: true },
     ],
   },
   {
@@ -210,7 +211,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       readingRuler: false,
       autoOsSettings: true,
     });
-    onUpdateTheme('anthracite-pro');
+    onUpdateTheme('anthracite-light');
   }, [onUpdateUiSettings, onUpdateTheme]);
 
   const updateSetting = useCallback(

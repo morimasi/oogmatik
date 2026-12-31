@@ -78,7 +78,7 @@ const initialUiSettings: UiSettings = {
 export const useUIStore = create<UIStoreState>()(
   persist(
     (set) => ({
-      theme: 'anthracite-pro' as AppTheme,
+      theme: 'anthracite-light' as AppTheme,
       sidebarWidth: 320,
       isSidebarOpen: false,
       isTourActive: false,

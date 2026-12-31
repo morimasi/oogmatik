@@ -53,11 +53,11 @@ export function useAmbientLight(): AmbientLightData {
           } else if (illuminance < 200) {
             // Dim lighting (e.g., evening, indoor low light)
             brightnessLevel = 'dim';
-            theme =  'anthracite-pro'; // Dark but not pure black
+            theme =  'anthracite-light'; // Dark but not pure black
           } else if (illuminance < 1000) {
             // Normal indoor lighting
             brightnessLevel = 'normal';
-            theme =  'anthracite-pro'; // Comfortable dark or light
+            theme =  'anthracite-light'; // Comfortable dark or light
           } else {
             // Bright environment (e.g., outdoors, office)
             brightnessLevel = 'bright';
@@ -92,7 +92,7 @@ export function useAmbientLight(): AmbientLightData {
       } else if (hour >= 18 && hour < 22) {
         // Evening (6 PM - 10 PM)
         setBrightness('dim');
-        setRecommendedTheme( 'anthracite-pro');
+        setRecommendedTheme( 'anthracite-light');
         setLux(200);
       } else {
         // Night (10 PM - 6 AM)
@@ -139,8 +139,8 @@ export function useAutoTheme(
  */
 export function getThemeForLux(lux: number): AppTheme {
   if (lux < 50) return 'oled-black';
-  if (lux < 200) return  'anthracite-pro';
-  if (lux < 1000) return  'anthracite-pro';
+  if (lux < 200) return  'anthracite-light';
+  if (lux < 1000) return  'anthracite-light';
   return 'light';
 }
 
