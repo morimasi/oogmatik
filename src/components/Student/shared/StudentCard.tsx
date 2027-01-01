@@ -15,9 +15,9 @@ export function StudentCard({ title, subtitle, children, icon = 'fa-user-graduat
   const shadowClass = elevated ? 'shadow-md' : 'shadow-sm';
 
   return (
-    <div className={`rounded-xl ${borderClass} ${bgClass} ${shadowClass} transition-all hover:border-[var(--accent-color)]/30 ${!elevated ? 'bg-opacity[80]' : ''}`}>
+    <div className={`rounded-xl ${borderClass} ${bgClass} ${shadowClass} transition-all hover:border-[var(--accent-color)]/30 ${!elevated ? 'bg-opacity-80' : ''}`}>
       {icon && (
-        <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border-color)] ${!elevated ? 'bg-[var(--bg-secondary)]' : ''}">
+        <div className={`flex items-center gap-2 px-4 py-3 border-b border-[var(--border-color)] ${!elevated ? 'bg-[var(--bg-secondary)]' : ''}`}>
           <i className={`fa-solid ${icon} text-[var(--accent-color)] text-lg`}></i>
           <span className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wider">{title}</span>
         </div>
