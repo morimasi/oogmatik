@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
-import { X, BookOpen, Target, Sparkles, ArrowRight, Pointer, Layers, Wand } from 'lucide-react';
+import { X, BookOpen, Target, Sparkles, ArrowRight, Pointer, Layers, Wand, CheckCircle2, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../../store/useAuthStore';
 
 export const GuideModule: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { user } = useAuthStore();
   const [activeSection, setActiveSection] = useState(0);
-
-  // Keep track of which sections the user has viewed
   const [viewedSections, setViewedSections] = useState<number[]>([0]);
 
   const sections = [
@@ -101,13 +99,14 @@ export const GuideModule: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       <motion.div
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
         className="bg-[var(--bg-paper)] rounded-3xl shadow-2xl w-full max-w-3xl max-h-[85vh] overflow-hidden border border-[var(--border-color)] flex flex-col font-lexend"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-color)] bg-[var(--surface-glass)]">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-[var(--accent-color)] rounded-xl flex items-center justify-center shadow-lg shadow-[var(--accent-color)]/25">
-              <BookOpen className="w-5 h-5 text-white animate-pulse" />
+              <BookOpen className="w-5 h-5 text-white" />
             </div>
             <div>
               <h2 className="text-sm font-black text-[var(--text-primary)] tracking-tight">bdmind Hızlı Kurulum Rehberi</h2>
@@ -127,7 +126,7 @@ export const GuideModule: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         {isMandatory && (
           <div className="bg-[var(--accent-muted)] px-5 py-2.5 border-b border-[var(--accent-color)]/20 flex items-center justify-between">
             <span className="text-[10px] font-bold text-[var(--accent-color)] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 animate-bounce" />
+              <Sparkles className="w-3.5 h-3.5" />
               Lütfen platformu kullanmaya başlamadan önce tüm rehber bölümlerini okuyunuz.
             </span>
             <span className="text-[10px] font-black text-[var(--accent-color)] bg-white/40 dark:bg-black/20 px-2 py-0.5 rounded-full">
@@ -146,16 +145,12 @@ export const GuideModule: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 <button
                   key={i}
                   onClick={() => handleSectionChange(i)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-[10px] font-black whitespace-nowrap transition-all border ${
-                    activeSection === i
-                      ? 'bg-[var(--accent-color)] text-white border-transparent shadow-md shadow-[var(--accent-color)]/20'
-                      : 'bg-[var(--bg-secondary)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-primary)] hover:border-[var(--text-muted)]/30'
-                  }`}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-[10px] font-black whitespace-nowrap transition-all border ${activeSection === i ? 'bg-[var(--accent-color)] text-white border-transparent shadow-md shadow-[var(--accent-color)]/20' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-primary)] hover:border-[var(--text-muted)]/30'}`}
                 >
                   <s.icon className="w-3.5 h-3.5" />
                   <span>{s.title}</span>
                   {isMandatory && isViewed && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-sm" />
+                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
                   )}
                 </button>
               );
@@ -169,7 +164,7 @@ export const GuideModule: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15 }}
+              transition={{ duration: 0.2 }}
               className="space-y-3"
             >
               <div className="pb-2 border-b border-[var(--border-color)]">
@@ -203,13 +198,7 @@ export const GuideModule: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             {sections.map((_, i) => (
               <div
                 key={i}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  i === activeSection
-                    ? 'w-7 bg-[var(--accent-color)]'
-                    : viewedSections.includes(i)
-                    ? 'w-1.5 bg-emerald-500'
-                    : 'w-1.5 bg-[var(--border-color)]'
-                }`}
+                className={`h-1.5 rounded-full transition-all duration-300 ${i === activeSection ? 'w-7 bg-[var(--accent-color)]' : viewedSections.includes(i) ? 'w-1.5 bg-emerald-500' : 'w-1.5 bg-[var(--border-color)]'}`}
               />
             ))}
           </div>
@@ -228,11 +217,7 @@ export const GuideModule: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   <button
                     onClick={handleComplete}
                     disabled={!allSectionsViewed}
-                    className={`px-6 py-2.5 text-white text-[10px] font-black uppercase tracking-wider rounded-xl transition-all active:scale-95 flex items-center gap-2 shadow-lg ${
-                      allSectionsViewed
-                        ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-500/25'
-                        : 'bg-zinc-400 dark:bg-zinc-700 cursor-not-allowed shadow-none'
-                    }`}
+                    className={`px-6 py-2.5 text-white text-[10px] font-black uppercase tracking-wider rounded-xl transition-all active:scale-95 flex items-center gap-2 shadow-lg ${allSectionsViewed ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-500/25' : 'bg-zinc-400 dark:bg-zinc-700 cursor-not-allowed shadow-none'}`}
                   >
                     {allSectionsViewed ? 'Okudum, Platformu Başlat! 🎉' : `Bölümleri Okuyun (${viewedSections.length}/${sections.length})`}
                   </button>
