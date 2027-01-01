@@ -798,6 +798,18 @@ html[data-header-custom] .surface-header {
   border-color: var(--border-color);
 }
 
+/* ================================================================
+ * YARI SAYDAM PANEL YÜZEYLERİ → TEMA TOKEN KÖPRÜSÜ
+ * Stüdyo ve modallardaki bg-white/40..95 ve dark:bg-black/20..40
+ * gibi yarı saydam sabit sınıflar tema panel tonuna bağlanır.
+ * Böylece karanlık temalar da tüm blok ve panellerin arka planını değiştirir.
+ * Küçük saydamlıklar (bg-white/5, bg-black/60 vb.) ve ön izleme/yazdırma
+ * alanları kapsam dışıdır.
+ * ================================================================ */
+:is([class~="bg-white/40"], [class~="bg-white/50"], [class~="bg-white/60"], [class~="bg-white/70"], [class~="bg-white/80"], [class~="bg-white/90"], [class~="bg-white/95"], [class~="dark:bg-black/20"], [class~="dark:bg-black/30"], [class~="dark:bg-black/40"]):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  background-color: var(--surface-panel-alt);
+}
+
 :is([class*="text-zinc-100"], [class*="text-zinc-200"], [class*="text-gray-100"], [class*="text-slate-100"]):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
   color: var(--text-primary);
 }

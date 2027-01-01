@@ -180,6 +180,13 @@ describe('tema, blok ve yazdırma izolasyonu CSS kuralları', () => {
     expect(tailwindCss).toContain('background-image: none !important');
   });
 
+  it('yarı saydam panel sınıfları tema yüzeyine bağlanır', () => {
+    expect(tailwindCss).toContain('YARI SAYDAM PANEL YÜZEYLERİ');
+    expect(tailwindCss).toContain('[class~="bg-white/40"]');
+    expect(tailwindCss).toContain('[class~="dark:bg-black/20"]');
+    expect(tailwindCss).toContain('background-color: var(--surface-panel-alt);');
+  });
+
   it('ayarlar paneli saydam blur olmadan canlı tema değişimini gösterir', () => {
     expect(settingsModal).not.toContain('bg-black/60 backdrop-blur-xl');
     expect(settingsModal).toContain('bg-black/30');
