@@ -100,7 +100,7 @@ export const AdminDraftReview = () => {
   };
 
   return (
-    <div className="h-[calc(100vh-140px)] flex bg-zinc-50 dark:bg-[#070708] rounded-[2.5rem] border border-zinc-200 dark:border-white/5 shadow-2xl overflow-hidden font-lexend">
+    <div className="h-[calc(100vh-140px)] flex bg-zinc-50 rounded-[2.5rem] border border-zinc-200 dark:border-white/5 shadow-2xl overflow-hidden font-lexend">
       {/* Sidebar: Draft List */}
       <div className="w-80 border-r border-zinc-200 dark:border-white/5 flex flex-col bg-white dark:bg-black/20">
         <div className="p-8 border-b border-zinc-100 dark:border-white/5 bg-zinc-50/50 dark:bg-zinc-900/10">

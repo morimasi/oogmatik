@@ -468,7 +468,7 @@ export const AdminUserManagement: React.FC = () => {
                                 initial={{ opacity: 0, scale: 0.95, y: 10, x: -10 }}
                                 animate={{ opacity: 1, scale: 1, y: 0, x: 0 }}
                                 exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                                className="absolute right-8 top-full mt-2 w-52 bg-white dark:bg-[#121212] border border-zinc-200 dark:border-white/10 rounded-2xl shadow-2xl z-[100] overflow-hidden backdrop-blur-xl"
+                                className="absolute right-8 top-full mt-2 w-52 bg-white border border-zinc-200 dark:border-white/10 rounded-2xl shadow-2xl z-[100] overflow-hidden backdrop-blur-xl"
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 <div className="p-2 space-y-1">

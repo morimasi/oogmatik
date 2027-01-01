@@ -187,6 +187,16 @@ describe('tema, blok ve yazdırma izolasyonu CSS kuralları', () => {
     expect(tailwindCss).toContain('background-color: var(--surface-panel-alt);');
   });
 
+  it('yarı saydam açık nötr sınıflar, hover renkleri ve koyu hex paneller bağlanır', () => {
+    expect(tailwindCss).toContain('Yarı saydam açık nötr zeminler');
+    expect(tailwindCss).toContain('[class^="bg-zinc-50/"]');
+    expect(tailwindCss).toContain('.bg-zinc-300');
+    expect(tailwindCss).toContain('[class~="hover:bg-zinc-50"]');
+    expect(tailwindCss).toContain('Koyu temalarda sabit koyu hex paneller');
+    expect(tailwindCss).toContain('bg-[#0f1115]');
+    expect(tailwindCss).toContain('background-color: var(--bg-primary);');
+  });
+
   it('ayarlar paneli saydam blur olmadan canlı tema değişimini gösterir', () => {
     expect(settingsModal).not.toContain('bg-black/60 backdrop-blur-xl');
     expect(settingsModal).toContain('bg-black/30');

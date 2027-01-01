@@ -810,6 +810,34 @@ html[data-header-custom] .surface-header {
   background-color: var(--surface-panel-alt);
 }
 
+/* Yarı saydam açık nötr zeminler: bg-zinc-50/50, bg-slate-50/70, bg-zinc-200/50 vb. */
+:is([class^="bg-zinc-50/"], [class*=" bg-zinc-50/"], [class^="bg-gray-50/"], [class*=" bg-gray-50/"], [class^="bg-slate-50/"], [class*=" bg-slate-50/"], [class^="bg-neutral-50/"], [class*=" bg-neutral-50/"], [class^="bg-stone-50/"], [class*=" bg-stone-50/"],
+  [class^="bg-zinc-100/"], [class*=" bg-zinc-100/"], [class^="bg-gray-100/"], [class*=" bg-gray-100/"], [class^="bg-slate-100/"], [class*=" bg-slate-100/"], [class^="bg-neutral-100/"], [class*=" bg-neutral-100/"], [class^="bg-stone-100/"], [class*=" bg-stone-100/"],
+  [class^="bg-zinc-200/"], [class*=" bg-zinc-200/"], [class^="bg-gray-200/"], [class*=" bg-gray-200/"], [class^="bg-slate-200/"], [class*=" bg-slate-200/"], [class^="bg-neutral-200/"], [class*=" bg-neutral-200/"], [class^="bg-stone-200/"], [class*=" bg-stone-200/"],
+  [class^="bg-zinc-300/"], [class*=" bg-zinc-300/"], [class^="bg-gray-300/"], [class*=" bg-gray-300/"], [class^="bg-slate-300/"], [class*=" bg-slate-300/"], [class^="bg-neutral-300/"], [class*=" bg-neutral-300/"], [class^="bg-stone-300/"], [class*=" bg-stone-300/"]):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  background-color: var(--surface-panel-alt);
+}
+
+/* Orta ton nötr zeminler: bg-zinc-300, bg-slate-300 vb. */
+:is(.bg-zinc-300, .bg-gray-300, .bg-slate-300, .bg-neutral-300, .bg-stone-300):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  background-color: var(--surface-panel-alt);
+}
+
+/* Hover durumundaki sabit açık renkler */
+:is([class~="hover:bg-zinc-50"], [class~="hover:bg-zinc-100"], [class~="hover:bg-zinc-200"], [class~="hover:bg-slate-50"], [class~="hover:bg-slate-100"], [class~="hover:bg-slate-200"], [class~="hover:bg-gray-50"], [class~="hover:bg-gray-100"], [class~="hover:bg-gray-200"], [class~="hover:bg-neutral-50"], [class~="hover:bg-neutral-100"], [class~="hover:bg-stone-50"], [class~="hover:bg-stone-100"]):hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  background-color: var(--surface-panel-alt);
+}
+
+/* Koyu temalarda sabit koyu hex paneller (mesajlar, tarayıcı, giriş, tam ekran stüdyolar) */
+.dark :is([class^="bg-[#0f1115]" i], [class*=" bg-[#0f1115]" i], [class^="bg-[#0a0a0b]" i], [class*=" bg-[#0a0a0b]" i], [class^="bg-[#050505]" i], [class*=" bg-[#050505]" i], [class^="bg-[#08080c]" i], [class*=" bg-[#08080c]" i], [class^="bg-[#0d0d0f]" i], [class*=" bg-[#0d0d0f]" i], [class^="bg-[#0d0d0e]" i], [class*=" bg-[#0d0d0e]" i], [class^="bg-[#070708]" i], [class*=" bg-[#070708]" i], [class^="bg-[#121212]" i], [class*=" bg-[#121212]" i], [class^="bg-[#16161a]" i], [class*=" bg-[#16161a]" i]):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  background-color: var(--surface-panel);
+}
+
+/* Koyu hex ile tam ekran zeminler tema arka planına bağlanır */
+.dark :is([class^="bg-[#0a0a0b]" i], [class*=" bg-[#0a0a0b]" i], [class^="bg-[#08080c]" i], [class*=" bg-[#08080c]" i]):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  background-color: var(--bg-primary);
+}
+
 :is([class*="text-zinc-100"], [class*="text-zinc-200"], [class*="text-gray-100"], [class*="text-slate-100"]):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
   color: var(--text-primary);
 }
