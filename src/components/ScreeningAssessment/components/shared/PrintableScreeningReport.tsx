@@ -50,7 +50,7 @@ export const PrintableScreeningReport: React.FC<PrintableScreeningReportProps> =
         </div>
         <div className="text-right">
           <div className="inline-block px-3 py-1 bg-indigo-50 border border-indigo-200 rounded-lg text-xs font-black text-indigo-700 uppercase tracking-wider">
-            {screening.riskLevel === 'high' ? 'Öncelikli Destek' : screening.riskLevel === 'medium' ? 'İzleme & Destek' : 'Gelişim Normal'}
+            {screening.riskLevel === 'high' ? 'Öncelikli Destek' : screening.riskLevel === 'medium' ? 'Izleme & Destek' : 'Gelişim Normal'}
           </div>
           <p className="text-[10px] text-zinc-400 font-medium mt-1">
             Tarih: {new Date(screening.generatedAt || screening.date).toLocaleDateString('tr-TR')}
@@ -70,7 +70,7 @@ export const PrintableScreeningReport: React.FC<PrintableScreeningReportProps> =
         </div>
         <div>
           <span className="text-zinc-400 font-bold block uppercase text-[9px] tracking-wider">Genel Bilişsel Skor</span>
-          <span className="font-black text-indigo-600 text-sm">%{screening.overallScore}</span>
+          <span className="font-black text-indigo-600 text-sm"> %{screening.overallScore}</span>
         </div>
         <div>
           <span className="text-zinc-400 font-bold block uppercase text-[9px] tracking-wider">Değerlendiren</span>
@@ -81,7 +81,7 @@ export const PrintableScreeningReport: React.FC<PrintableScreeningReportProps> =
       {/* Kategori Skorları Tablosu */}
       <div className="mb-6">
         <h3 className="text-xs font-black uppercase tracking-wider text-zinc-700 mb-3 border-l-4 border-indigo-600 pl-2">
-          1. Bilişsel Alan Performans Dağılımı
+          1. Bilişcel Alan Performans Dağılımı
         </h3>
         <table className="w-full text-xs border border-zinc-200 rounded-lg overflow-hidden">
           <thead>
@@ -181,9 +181,22 @@ export const PrintableScreeningReport: React.FC<PrintableScreeningReportProps> =
         </div>
       )}
 
+      {/* Eksik Veri Uyarıları */}
+      {professionalReport && professionalReport.cautions.length > 0 && (
+        <div className="alert alert-warning alert-sm mb-4">
+          <p className="text-xs font-medium text-zinc-700">{professionalReport.cautions[0]}</p>
+        </div>
+      )}
+
+      {professionalReport && professionalReport.summary && (
+        <p className="text-xs text-zinc-500 mt-2">{professionalReport.summary}</p>
+      )}
+
       {/* Yasal Uyarı & Dipnot */}
       <div className="pt-4 border-t border-zinc-200 flex items-center justify-between text-[9px] text-zinc-400">
-        <span>* Bu tarama raporu klinik tıbbi tanı yerine geçmez; eğitsel ve pedagojik destek amacıyla üretilmiştir.</span>
+        <span>
+          * Bu tarama raporu klinik tıbbi tanı yerine geçmez; eğitsel ve pedagojik destek amacıyla üretilmiştir.
+        </span>
         <span className="font-bold">MEB 573 KHK & Özel Eğitim Standartları Uyumlu</span>
       </div>
     </div>
