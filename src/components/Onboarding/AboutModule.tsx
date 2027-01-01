@@ -19,11 +19,19 @@ export const AboutModule: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     { role: 'Topluluk', name: '500+ Öğretmen', desc: 'Beta test, geri bildirim, içerik üretimi' }
   ];
 
+  const stats = [
+    { number: '500+', label: 'Öğretmen', color: 'indigo' },
+    { number: '10K+', label: 'Üretim', color: 'violet' },
+    { number: '50K+', label: 'Öğrenci', color: 'emerald' },
+    { number: '%98', label: 'Memnuniyet', color: 'amber' }
+  ];
+
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-3">
       <motion.div
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
         className="bg-[var(--bg-paper)] rounded-3xl shadow-2xl w-full max-w-2xl max-h-[80vh] overflow-hidden border border-[var(--border-color)] flex flex-col font-lexend"
       >
         {/* Header */}
@@ -96,24 +104,15 @@ export const AboutModule: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           </div>
 
           {/* Stats */}
-          <div className="p-3 bg-[var(--accent-muted)] rounded-xl border border-[var(--accent-color)]/20">
+          <div>
+            <h3 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider mb-2">İstatistikler</h3>
             <div className="grid grid-cols-4 gap-2 text-center">
-              <div>
-                <p className="text-lg font-black text-[var(--accent-color)]">500+</p>
-                <p className="text-[8px] font-bold text-[var(--text-muted)]">Öğretmen</p>
-              </div>
-              <div>
-                <p className="text-lg font-black text-[var(--accent-color)]">10K+</p>
-                <p className="text-[8px] font-bold text-[var(--text-muted)]">Üretim</p>
-              </div>
-              <div>
-                <p className="text-lg font-black text-[var(--accent-color)]">50K+</p>
-                <p className="text-[8px] font-bold text-[var(--text-muted)]">Öğrenci</p>
-              </div>
-              <div>
-                <p className="text-lg font-black text-[var(--accent-color)]">%98</p>
-                <p className="text-[8px] font-bold text-[var(--text-muted)]">Memnuniyet</p>
-              </div>
+              {stats.map((s, i) => (
+                <div key={i} className="p-3 bg-[var(--accent-muted)] rounded-xl border border-[var(--accent-color)]/20">
+                  <p className="text-lg font-black text-[var(--accent-color)]">{s.number}</p>
+                  <p className="text-[9px] font-bold text-[var(--text-muted)]">{s.label}</p>
+                </div>
+              ))}
             </div>
           </div>
         </div>

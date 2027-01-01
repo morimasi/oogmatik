@@ -37,21 +37,7 @@ const ALLOWED_MODELS = new Set([
 ]);
 
 function resolveOptimalBackendModel(activityType?: string, prompt?: string, requestedModel?: string): string {
-  if (requestedModel && ALLOWED_MODELS.has(requestedModel)) {
-    return requestedModel;
-  }
-  const act = (activityType || '').toUpperCase();
-  if (act.includes('ASSESSMENT') || act.includes('SINAV') || act.includes('BEP') || act.includes('LOGIC') || act.includes('ALGORITHM')) {
-    return MODEL_PRO_REASONING;
-  }
-  if (act.includes('SYLLABLE') || act.includes('HECE') || act.includes('WORD') || act.includes('MAZE') || act.includes('SHORT_ANSWER')) {
-    return MODEL_FLASH_LITE;
-  }
-  if (prompt) {
-    const pLow = prompt.toLowerCase();
-    if (pLow.includes('tarama') || pLow.includes('bep') || pLow.includes('lgs mantık')) return MODEL_PRO_REASONING;
-    if (pLow.includes('hece') || pLow.includes('zıt anlam') || pLow.includes('eş anlam')) return MODEL_FLASH_LITE;
-  }
+  // Gemini 3.8 Flash is now the standard model for all production activities
   return MODEL_AGENTIC_FLASH;
 }
 

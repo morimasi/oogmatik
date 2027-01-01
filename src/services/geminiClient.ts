@@ -92,40 +92,7 @@ export function resolveOptimalModel(context?: {
   prompt?: string;
   requestedModel?: string;
 }): string {
-  if (context?.requestedModel && context.requestedModel !== 'auto') {
-    if (
-      context.requestedModel === MODEL_FLASH_LITE ||
-      context.requestedModel === MODEL_AGENTIC_FLASH ||
-      context.requestedModel === MODEL_PRO_REASONING ||
-      context.requestedModel === MODEL_LEGACY_FLASH
-    ) {
-      return context.requestedModel;
-    }
-  }
-
-  if (context?.taskType === 'lite') return MODEL_FLASH_LITE;
-  if (context?.taskType === 'pro') return MODEL_PRO_REASONING;
-  if (context?.taskType === 'standard') return MODEL_AGENTIC_FLASH;
-
-  const actType = (context?.activityType || '').toUpperCase().trim();
-  if (LITE_ACTIVITIES.has(actType) || LITE_ACTIVITIES.has(context?.activityType || '')) {
-    return MODEL_FLASH_LITE;
-  }
-  if (PRO_ACTIVITIES.has(actType) || PRO_ACTIVITIES.has(context?.activityType || '')) {
-    return MODEL_PRO_REASONING;
-  }
-
-  // Prompt içeriğine göre sezgisel tespit
-  if (context?.prompt) {
-    const pLow = context.prompt.toLowerCase();
-    if (pLow.includes('tarama testi') || pLow.includes('bep hedef') || pLow.includes('klinik değerlendirme') || pLow.includes('lgs mantık')) {
-      return MODEL_PRO_REASONING;
-    }
-    if (pLow.includes('heceleme') || pLow.includes('zıt anlam') || pLow.includes('eş anlam') || pLow.includes('kelime bulmaca')) {
-      return MODEL_FLASH_LITE;
-    }
-  }
-
+  // Gemini 3.8 Flash is now the standard model for all production activities
   return MODEL_AGENTIC_FLASH;
 }
 

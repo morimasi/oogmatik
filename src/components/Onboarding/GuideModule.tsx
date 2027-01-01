@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, BookOpen, Target, Sparkles, ArrowRight, Pointer, Layers, Wand, CheckCircle2, ChevronRight } from 'lucide-react';
+import { X, BookOpen, Target, Sparkles, ArrowRight, Pointer, Layers, Wand, CheckCircle2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../../store/useAuthStore';
 
