@@ -123,6 +123,9 @@ const HybridStudioEmbed = lazy(() =>
 const LiveReadingStudio = lazy(() =>
   import('./components/LiveReadingStudio/LiveReadingStudio').then((module) => ({ default: module.LiveReadingStudio }))
 );
+const ThemeAuditPage = import.meta.env.DEV
+  ? lazy(() => import('./components/dev/ThemeAuditPage').then((m) => ({ default: m.ThemeAuditPage })))
+  : null;
 
 
 import { LoadingSpinner } from './components/shared/LoadingSpinner';
@@ -150,6 +153,13 @@ import { ConnectPanel } from './components/Student/modules/ConnectPanel';
 import { LoadingSpinner as LoadingPlaceholder } from './components/shared/LoadingSpinner';
 
 const AppContent = () => {
+  if (import.meta.env.DEV && typeof window !== 'undefined' && window.location.search.includes('dev=theme-audit') && ThemeAuditPage) {
+    return (
+      <React.Suspense fallback={<div>Loading...</div>}>
+        <ThemeAuditPage />
+      </React.Suspense>
+    );
+  }
   const authStore = useAuthStore();
   const studentStore = useStudentStore();
   const toast = useToastStore();
