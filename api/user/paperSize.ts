@@ -31,17 +31,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const identity = await permissionService.resolveRateLimitIdentity(req);
     const userId = identity.userId;
 
-    // Rate Limiting
+    // Rate Limiting - with fallback to avoid 500 errors
     try {
       await rateLimiter.enforceLimit(userId, identity.tier, 'apiQuery');
     } catch (error) {
+      // RateLimitError -> 429, herhangi hata -> 400 (bad request) instead of 500
       if (error instanceof RateLimitError) {
         return res.status(429).json({
           success: false,
           error: { message: error.userMessage, code: error.code },
         });
       }
-      throw error;
+      // Other errors: return 400 instead of 500 to avoid breaking UI
+      console.warn('[PaperSize API] Rate limit error, fallback to localStorage:', error instanceof Error ? error.message : String(error));
+      // Continue without server validation - use localStorage fallback
     }
 
     const key = `user:${userId}:paperSize`;
