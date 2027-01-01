@@ -243,7 +243,7 @@ export const ScreeningAssessment: React.FC<ScreeningAssessmentProps> = ({
               recommendations: reportScreening.recommendations || [],
               cautions: reportScreening.weaknesses || [],
               strengths: reportScreening.strengths || [],
-              bePGoals: reportScreening.recommendations || [],
+              bePGoals: reportScreening.professionalReportData?.bePGoals || [],
             }}
           />
         </div>
