@@ -370,7 +370,22 @@ export type AppTheme =
   | 'pearl'
   | 'anthracite-pro'
   | 'anthracite-light'
-  | 'anthracite-light-hc';
+  | 'anthracite-light-hc'
+  | 'sapphire-light'
+  | 'sapphire-mid'
+  | 'sapphire-soft'
+  | 'emerald-light'
+  | 'emerald-mid'
+  | 'emerald-soft'
+  | 'amethyst-light'
+  | 'amethyst-mid'
+  | 'amethyst-soft'
+  | 'coral-light'
+  | 'coral-mid'
+  | 'coral-soft'
+  | 'sandstone-light'
+  | 'sandstone-mid'
+  | 'sandstone-soft';
 
 export interface HistoryItem {
   id: string;

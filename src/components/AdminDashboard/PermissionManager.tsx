@@ -123,7 +123,7 @@ export const PermissionManager: React.FC = () => {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
         <div>
           <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>🔐 İzin Matrisi (RBAC)</h2>
-          <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: '#64748b' }}>
+          <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
             {rows.length} modül · {enabledCount} açık modül-rol eşleşmesi · kaynak: <code>settings/rbac</code>
           </p>
         </div>
@@ -137,19 +137,19 @@ export const PermissionManager: React.FC = () => {
       </div>
 
       {error && (
-        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, padding: '8px 12px', marginBottom: 12, fontSize: '0.8rem' }}>
+        <div style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.35)', color: 'var(--text-primary)', borderRadius: 8, padding: '8px 12px', marginBottom: 12, fontSize: '0.8rem' }}>
           Yetki matrisi yüklenemedi: {error}
         </div>
       )}
 
       {loading ? (
-        <p style={{ textAlign: 'center', color: '#94a3b8', padding: 24 }}>⏳ Yetki matrisi yükleniyor...</p>
+        <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 24 }}>⏳ Yetki matrisi yükleniyor...</p>
       ) : (
-        <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: 10 }}>
+        <div style={{ overflowX: 'auto', border: '1px solid var(--border-color)', borderRadius: 10 }}>
           <table style={{ borderCollapse: 'collapse', fontSize: '0.78rem', minWidth: 620, width: '100%' }} role="grid" aria-label="İzin matrisi">
             <thead>
-              <tr style={{ background: '#f8fafc' }}>
-                <th style={{ ...thStyle, position: 'sticky', left: 0, background: '#f8fafc', zIndex: 1 }}>Modül</th>
+              <tr style={{ background: 'var(--bg-primary)' }}>
+                <th style={{ ...thStyle, position: 'sticky', left: 0, background: 'var(--bg-primary)', zIndex: 1 }}>Modül</th>
                 {MATRIX_ROLES.map((role) => (
                   <th key={role} style={{ ...thStyle, textAlign: 'center' }}>{ROLE_LABELS[role] ?? role}</th>
                 ))}
@@ -157,20 +157,20 @@ export const PermissionManager: React.FC = () => {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.module} style={{ borderTop: '1px solid #f1f5f9' }}>
-                  <td style={{ ...tdStyle, position: 'sticky', left: 0, background: '#fff', fontWeight: 500 }}>
+                <tr key={row.module} style={{ borderTop: '1px solid var(--border-color)' }}>
+                  <td style={{ ...tdStyle, position: 'sticky', left: 0, background: 'var(--bg-paper)', fontWeight: 500 }}>
                     {row.label}
-                    <div style={{ fontSize: '0.65rem', color: '#94a3b8', fontFamily: 'monospace' }}>{row.module}</div>
+                    <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{row.module}</div>
                   </td>
                   {row.cells.map((cell) => (
                     <td key={`${row.module}-${cell.role}`} style={{ ...tdStyle, textAlign: 'center' }}>
                       {cell.enabled ? (
                         <span title={`${cell.actions} eylem${cell.categories > 0 ? `, ${cell.categories} kategori` : ''}`}>
                           <span style={{ color: '#10b981', fontWeight: 700 }}>✓</span>
-                          <span style={{ color: '#94a3b8', marginLeft: 4, fontSize: '0.7rem' }}>{cell.actions}</span>
+                          <span style={{ color: 'var(--text-muted)', marginLeft: 4, fontSize: '0.7rem' }}>{cell.actions}</span>
                         </span>
                       ) : (
-                        <span style={{ color: '#cbd5e1' }}>—</span>
+                        <span style={{ color: 'var(--text-muted)' }}>—</span>
                       )}
                     </td>
                   ))}
@@ -181,7 +181,7 @@ export const PermissionManager: React.FC = () => {
         </div>
       )}
 
-      <p style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: 10 }}>
+      <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 10 }}>
         Not: hücrelerdeki sayı, o rolün modülde sahip olduğu eylem sayısıdır. Düzenleme için “Yetki IDE” görünümünü kullanın;
         süper admin rolü tüm modüllere koşulsuz erişir.
       </p>
@@ -191,10 +191,10 @@ export const PermissionManager: React.FC = () => {
 
 const btnStyle: React.CSSProperties = {
   padding: '5px 10px',
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--border-color)',
   borderRadius: 6,
-  background: '#3b82f6',
-  color: '#fff',
+  background: 'var(--accent-color)',
+  color: 'var(--accent-fg)',
   cursor: 'pointer',
   fontSize: '0.8rem',
 };
@@ -204,7 +204,7 @@ const thStyle: React.CSSProperties = {
   textAlign: 'left',
   fontWeight: 600,
   fontSize: '0.78rem',
-  color: '#64748b',
+  color: 'var(--text-secondary)',
 };
 
 const tdStyle: React.CSSProperties = {

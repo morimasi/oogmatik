@@ -2,9 +2,18 @@ import { describe, it, expect } from 'vitest';
 import { THEME_GROUPS } from '../src/components/SettingsModal';
 
 describe('appearance settings', () => {
-  it('has 23 themes total', () => {
+  it('has 38 themes total', () => {
     const total = THEME_GROUPS.reduce((acc, g) => acc + g.themes.length, 0);
-    expect(total).toBe(23);
+    expect(total).toBe(38);
+  });
+
+  it('has 5 premium full theme families in 3 tones', () => {
+    const ids = THEME_GROUPS.flatMap((g) => g.themes.map((t) => t.id));
+    for (const family of ['sapphire', 'emerald', 'amethyst', 'coral', 'sandstone']) {
+      for (const tone of ['light', 'mid', 'soft']) {
+        expect(ids).toContain(`${family}-${tone}`);
+      }
+    }
   });
 
   it('new premium themes exist', () => {

@@ -111,12 +111,12 @@
     border-radius: 1rem;
     overflow: hidden;
     margin-bottom: 0.5rem;
-    background: rgba(255, 255, 255, 0.02);
+    background: var(--surface-glass);
     transition: all 0.2s ease;
 }
 
 .kc-accordion-item.open {
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface-elevated);
     border-color: var(--accent-subtle);
 }
 
@@ -136,7 +136,7 @@
 }
 
 .kc-accordion-header:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--surface-elevated);
 }
 
 .kc-accordion-content {

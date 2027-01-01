@@ -195,7 +195,7 @@ export const UserManagement: React.FC = () => {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
         <div>
           <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>👥 Toplu Kullanıcı İşlemleri</h2>
-          <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: '#64748b' }}>
+          <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
             {users.length} kayıtlı kullanıcı · Firestore <code>users</code> koleksiyonu
           </p>
         </div>
@@ -206,7 +206,7 @@ export const UserManagement: React.FC = () => {
       </div>
 
       {loadError && (
-        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, padding: '8px 12px', marginBottom: 12, fontSize: '0.8rem' }}>
+        <div style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.35)', color: 'var(--text-primary)', borderRadius: 8, padding: '8px 12px', marginBottom: 12, fontSize: '0.8rem' }}>
           Kullanıcılar yüklenemedi: {loadError}
         </div>
       )}
@@ -244,22 +244,22 @@ export const UserManagement: React.FC = () => {
       </div>
 
       {selectedIds.size > 0 && (
-        <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, padding: '8px 12px', marginBottom: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ background: 'var(--accent-muted)', border: '1px solid var(--border-color)', borderRadius: 8, padding: '8px 12px', marginBottom: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ fontSize: '0.85rem' }}>{selectedIds.size} kullanıcı seçildi</span>
           <button onClick={() => void handleBulkSuspend()} style={{ ...btnStyle, background: '#f59e0b' }} disabled={bulkBusy}>
             {bulkBusy ? 'İşleniyor...' : 'Seçilenleri Askıya Al'}
           </button>
-          <button onClick={() => setSelectedIds(new Set())} style={{ ...btnStyle, background: '#64748b' }}>Seçimi Kaldır</button>
+          <button onClick={() => setSelectedIds(new Set())} style={{ ...btnStyle, background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}>Seçimi Kaldır</button>
         </div>
       )}
 
       {loading ? (
-        <p style={{ textAlign: 'center', color: '#94a3b8', padding: 24 }}>⏳ Kullanıcılar yükleniyor...</p>
+        <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 24 }}>⏳ Kullanıcılar yükleniyor...</p>
       ) : (
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }} role="grid" aria-label="Kullanıcı listesi">
             <thead>
-              <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
+              <tr style={{ background: 'var(--bg-primary)', borderBottom: `2px solid var(--border-color)` }}>
                 <th style={thStyle}>
                   <input
                     type="checkbox"
@@ -283,7 +283,7 @@ export const UserManagement: React.FC = () => {
                 const isSelf = user.id === currentUser?.id;
                 const isBusy = busyId === user.id;
                 return (
-                  <tr key={user.id} style={{ borderBottom: '1px solid #e2e8f0', opacity: isBusy ? 0.6 : 1 }}>
+                  <tr key={user.id} style={{ borderBottom: '1px solid var(--border-color)', opacity: isBusy ? 0.6 : 1 }}>
                     <td style={tdStyle}>
                       <input
                         type="checkbox"
@@ -301,7 +301,7 @@ export const UserManagement: React.FC = () => {
                     </td>
                     <td style={tdStyle}>
                       {user.name}
-                      {isSelf && <span style={{ marginLeft: 6, fontSize: '0.65rem', color: '#3b82f6', fontWeight: 700 }}>(siz)</span>}
+                      {isSelf && <span style={{ marginLeft: 6, fontSize: '0.65rem', color: 'var(--accent-color)', fontWeight: 700 }}>(siz)</span>}
                     </td>
                     <td style={tdStyle}>{user.email}</td>
                     <td style={tdStyle}>
@@ -309,7 +309,7 @@ export const UserManagement: React.FC = () => {
                         value={user.role}
                         disabled={isSelf || isBusy}
                         onChange={(event) => void handleRoleChange(user, event.target.value as UserRole)}
-                        style={{ fontSize: '0.8rem', border: '1px solid #e2e8f0', borderRadius: 4, padding: '2px 4px' }}
+                        style={{ fontSize: '0.8rem', border: '1px solid var(--border-color)', borderRadius: 4, padding: '2px 4px' }}
                         aria-label={`${user.name} rolünü değiştir`}
                       >
                         {(Object.keys(ROLE_LABELS) as UserRole[]).map((role) => (
@@ -345,7 +345,7 @@ export const UserManagement: React.FC = () => {
       )}
 
       {!loading && filteredUsers.length === 0 && (
-        <p style={{ textAlign: 'center', color: '#94a3b8', padding: 24 }}>
+        <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 24 }}>
           {users.length === 0 ? 'Firestore kullanıcı koleksiyonunda kayıt bulunamadı.' : 'Filtreye uyan kullanıcı yok.'}
         </p>
       )}
@@ -355,17 +355,17 @@ export const UserManagement: React.FC = () => {
 
 const btnStyle: React.CSSProperties = {
   padding: '5px 10px',
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--border-color)',
   borderRadius: 6,
-  background: '#3b82f6',
-  color: '#fff',
+  background: 'var(--accent-color)',
+  color: 'var(--accent-fg)',
   cursor: 'pointer',
   fontSize: '0.8rem',
 };
 
 const inputStyle: React.CSSProperties = {
   padding: '6px 10px',
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--border-color)',
   borderRadius: 6,
   fontSize: '0.85rem',
   flex: 1,
@@ -374,7 +374,7 @@ const inputStyle: React.CSSProperties = {
 
 const selectStyle: React.CSSProperties = {
   padding: '6px 8px',
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--border-color)',
   borderRadius: 6,
   fontSize: '0.85rem',
 };
@@ -384,7 +384,7 @@ const thStyle: React.CSSProperties = {
   textAlign: 'left',
   fontWeight: 600,
   fontSize: '0.8rem',
-  color: '#64748b',
+  color: 'var(--text-secondary)',
 };
 
 const tdStyle: React.CSSProperties = {

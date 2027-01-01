@@ -5,10 +5,10 @@ import { statsService } from '../../services/statsService';
 import { logError } from '../../utils/logger';
 
 const STATUS_STYLES: Record<ServiceStatus, { bg: string; color: string; label: string; dot: string }> = {
-  up: { bg: '#f0fdf4', color: '#16a34a', label: '✅ Çalışıyor', dot: '#22c55e' },
-  operational: { bg: '#f0fdf4', color: '#16a34a', label: '✅ Çalışıyor', dot: '#22c55e' },
-  degraded: { bg: '#fffbeb', color: '#d97706', label: '⚠️ Yavaş', dot: '#f59e0b' },
-  down: { bg: '#fef2f2', color: '#dc2626', label: '❌ Çevrimdışı', dot: '#ef4444' },
+  up: { bg: 'rgba(34, 197, 94, 0.12)', color: '#16a34a', label: '✅ Çalışıyor', dot: '#22c55e' },
+  operational: { bg: 'rgba(34, 197, 94, 0.12)', color: '#16a34a', label: '✅ Çalışıyor', dot: '#22c55e' },
+  degraded: { bg: 'rgba(245, 158, 11, 0.12)', color: '#d97706', label: '⚠️ Yavaş', dot: '#f59e0b' },
+  down: { bg: 'rgba(239, 68, 68, 0.12)', color: '#dc2626', label: '❌ Çevrimdışı', dot: '#ef4444' },
 };
 
 const SLOW_THRESHOLD_MS = 1500;
@@ -112,7 +112,7 @@ export const SystemHealth: React.FC = () => {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
         <div>
           <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>🖥️ Sistem Durumu</h2>
-          <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: '#64748b' }}>
+          <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
             Ölçüm: tarayıcıdan yapılan gerçek Firestore okuma gecikmeleri
           </p>
         </div>
@@ -132,7 +132,7 @@ export const SystemHealth: React.FC = () => {
       </div>
 
       {report.lastChecked && (
-        <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: '0 0 12px' }}>
+        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0 0 12px' }}>
           Son kontrol: {new Date(report.lastChecked).toLocaleTimeString('tr-TR')}
         </p>
       )}
@@ -141,16 +141,16 @@ export const SystemHealth: React.FC = () => {
         <div style={{ width: 12, height: 12, borderRadius: '50%', background: overallStyle.dot }} />
         <span style={{ fontWeight: 700, color: overallStyle.color }}>Genel Durum: {overallStyle.label}</span>
         {slowest?.latency !== undefined && (
-          <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
             en yavaş yanıt: {slowest.name} ({slowest.latency}ms)
           </span>
         )}
       </div>
 
-      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden', marginBottom: 16 }}>
-        <h3 style={{ margin: '12px 14px 8px', fontSize: '0.9rem', color: '#374151' }}>🔌 Servis Durumları</h3>
+      <div style={{ background: 'var(--bg-paper)', border: '1px solid var(--border-color)', borderRadius: 10, overflow: 'hidden', marginBottom: 16 }}>
+        <h3 style={{ margin: '12px 14px 8px', fontSize: '0.9rem', color: 'var(--text-primary)' }}>🔌 Servis Durumları</h3>
         {report.services.length === 0 ? (
-          <p style={{ margin: 0, padding: '0 14px 14px', fontSize: '0.8rem', color: '#94a3b8' }}>Kontrol çalıştırılıyor...</p>
+          <p style={{ margin: 0, padding: '0 14px 14px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>Kontrol çalıştırılıyor...</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {report.services.map((service, index) => {
@@ -163,7 +163,7 @@ export const SystemHealth: React.FC = () => {
                     alignItems: 'center',
                     padding: '10px 14px',
                     gap: 10,
-                    borderTop: index > 0 ? '1px solid #f1f5f9' : undefined,
+                    borderTop: index > 0 ? '1px solid var(--border-color)' : undefined,
                     background: service.status !== 'operational' ? style.bg : undefined,
                     flexWrap: 'wrap',
                   }}
@@ -171,7 +171,7 @@ export const SystemHealth: React.FC = () => {
                   <div style={{ width: 8, height: 8, borderRadius: '50%', background: style.dot, flexShrink: 0 }} />
                   <span style={{ flex: 1, fontSize: '0.85rem', fontWeight: 500 }}>{service.name}</span>
                   {service.latency !== undefined && (
-                    <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{service.latency}ms</span>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{service.latency}ms</span>
                   )}
                   <span style={{ fontSize: '0.78rem', color: style.color, fontWeight: 600 }}>{style.label}</span>
                   {service.message && (
@@ -184,9 +184,9 @@ export const SystemHealth: React.FC = () => {
         )}
       </div>
 
-      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: 14 }}>
-        <h3 style={{ margin: '0 0 6px', fontSize: '0.9rem', color: '#374151' }}>ℹ️ Ölçülemeyen metrikler</h3>
-        <p style={{ margin: 0, fontSize: '0.78rem', color: '#64748b', lineHeight: 1.5 }}>
+      <div style={{ background: 'var(--bg-paper)', border: '1px solid var(--border-color)', borderRadius: 10, padding: 14 }}>
+        <h3 style={{ margin: '0 0 6px', fontSize: '0.9rem', color: 'var(--text-primary)' }}>ℹ️ Ölçülemeyen metrikler</h3>
+        <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
           CPU, RAM ve disk kullanımı tarayıcıdan okunamaz; bu değerler için sunucu tarafı izleme (örn. Vercel Analytics)
           gerekir. Bu panel yalnızca gerçekten ölçülebilen veritabanı gecikmelerini gösterir, tahmini değer üretmez.
         </p>
@@ -197,10 +197,10 @@ export const SystemHealth: React.FC = () => {
 
 const btnStyle: React.CSSProperties = {
   padding: '5px 10px',
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--border-color)',
   borderRadius: 6,
-  background: '#3b82f6',
-  color: '#fff',
+  background: 'var(--accent-color)',
+  color: 'var(--accent-fg)',
   cursor: 'pointer',
   fontSize: '0.8rem',
 };

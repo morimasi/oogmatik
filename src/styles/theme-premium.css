@@ -49,7 +49,22 @@
 .theme-light-cool,
 .theme-light-rose,
 .theme-light-lavender,
-.theme-light-sage {
+.theme-light-sage,
+.theme-sapphire-light,
+.theme-sapphire-mid,
+.theme-sapphire-soft,
+.theme-emerald-light,
+.theme-emerald-mid,
+.theme-emerald-soft,
+.theme-amethyst-light,
+.theme-amethyst-mid,
+.theme-amethyst-soft,
+.theme-coral-light,
+.theme-coral-mid,
+.theme-coral-soft,
+.theme-sandstone-light,
+.theme-sandstone-mid,
+.theme-sandstone-soft {
   --glass-base: rgba(0, 0, 0, 0.03);
   --glass-elevated: rgba(0, 0, 0, 0.05);
   --glass-floating: rgba(0, 0, 0, 0.08);

@@ -127,67 +127,41 @@
   /* Premium SaaS tasarımı için ortak glassmorphism bileşeni */
   .glass-panel {
     @apply backdrop-blur-xl rounded-[2.5rem];
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.08) 0%,
-      rgba(255, 255, 255, 0.03) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow:
-      0 8px 32px rgba(0, 0, 0, 0.3),
-      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    background: var(--surface-glass);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-premium);
   }
 
   .glass-card {
     @apply backdrop-blur-lg rounded-2xl;
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.06) 0%,
-      rgba(255, 255, 255, 0.02) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-premium);
   }
 
   .glass-button {
     @apply backdrop-blur-md rounded-xl transition-all duration-200;
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.1) 0%,
-      rgba(255, 255, 255, 0.05) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: var(--surface-glass);
+    border: 1px solid var(--border-color);
   }
   .glass-button:hover {
     @apply scale-[1.02];
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.15) 0%,
-      rgba(255, 255, 255, 0.08) 100%
-    );
-    box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+    background: var(--surface-elevated);
+    box-shadow: 0 4px 20px var(--accent-muted);
   }
 
   /* Admin Panel Özel Glassmorphism */
   .admin-glass {
     @apply glass-panel;
-    background: linear-gradient(
-      135deg,
-      rgba(15, 23, 42, 0.8) 0%,
-      rgba(30, 41, 59, 0.6) 100%
-    );
-    border: 1px solid rgba(148, 163, 184, 0.1);
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-color);
   }
 
   /* Studio Panel Özel Glassmorphism */
   .studio-glass {
     @apply glass-panel;
-    background: linear-gradient(
-      135deg,
-      rgba(17, 24, 39, 0.75) 0%,
-      rgba(31, 41, 55, 0.55) 100%
-    );
-    border: 1px solid rgba(99, 102, 241, 0.15);
+    background: var(--surface-glass);
+    border: 1px solid var(--border-color);
   }
 }
 
@@ -682,6 +656,41 @@
 .colorblind-tritanopia { filter: saturate(0.85) hue-rotate(180deg); }
 .colorblind-achromatopsia { filter: grayscale(1); }
 .high-contrast { filter: contrast(1.35) saturate(1.1); }
+
+/* ================================================================
+ * SABİT RENK → TEMA TOKEN KÖPRÜSÜ
+ * Panel, bölüm ve bileşenlerdeki sabit nötr renkleri tema
+ * token'larına bağlar. A4 çalışma sayfası (yazdırma) ve ön izleme
+ * yüzeyleri kapsam dışıdır. Saydam sınıflar (bg-white/10 gibi) ve
+ * renkli zeminlerde kullanılan text-black bilerek dışarıdadır.
+ * ================================================================ */
+:is(.bg-white):not(.text-black, .worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  background-color: var(--bg-paper);
+}
+
+:is(.bg-zinc-50, .bg-gray-50, .bg-slate-50, .bg-neutral-50, .bg-stone-50):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  background-color: var(--bg-primary);
+}
+
+:is(.bg-zinc-100, .bg-gray-100, .bg-slate-100, .bg-neutral-100, .bg-stone-100, .bg-zinc-200, .bg-gray-200, .bg-slate-200, .bg-neutral-200, .bg-stone-200):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  background-color: var(--bg-secondary);
+}
+
+:is(.text-zinc-900, .text-zinc-800, .text-gray-900, .text-gray-800, .text-slate-900, .text-slate-800, .text-neutral-900, .text-neutral-800, .text-stone-900, .text-stone-800):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  color: var(--text-primary);
+}
+
+:is(.text-zinc-700, .text-zinc-600, .text-gray-700, .text-gray-600, .text-slate-700, .text-slate-600, .text-neutral-700, .text-neutral-600, .text-stone-700, .text-stone-600):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  color: var(--text-secondary);
+}
+
+:is(.text-zinc-500, .text-zinc-400, .text-gray-500, .text-gray-400, .text-slate-500, .text-slate-400, .text-neutral-500, .text-neutral-400, .text-stone-500, .text-stone-400):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  color: var(--text-muted);
+}
+
+:is(.border-zinc-100, .border-zinc-200, .border-zinc-300, .border-gray-100, .border-gray-200, .border-gray-300, .border-slate-100, .border-slate-200, .border-slate-300, .border-neutral-100, .border-neutral-200, .border-neutral-300, .border-stone-100, .border-stone-200, .border-stone-300):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  border-color: var(--border-color);
+}
 
 /* Reading ruler */
 .reading-ruler body::after {

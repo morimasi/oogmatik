@@ -68,7 +68,7 @@ export const WorksheetAnalytics: React.FC<WorksheetAnalyticsProps> = ({ workshee
   }, [rows]);
 
   if (loading) {
-    return <div style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>⏳ Yükleniyor...</div>;
+    return <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>⏳ Yükleniyor...</div>;
   }
 
   const trendValues = productionTrend.map((entry) => entry.value);
@@ -80,7 +80,7 @@ export const WorksheetAnalytics: React.FC<WorksheetAnalyticsProps> = ({ workshee
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
         <div>
           <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>📊 Üretim Analitiği</h2>
-          <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: '#64748b' }}>
+          <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
             Kaynak: <code>saved_worksheets</code> arşiv koleksiyonu (gerçek kayıtlar)
           </p>
         </div>
@@ -91,13 +91,13 @@ export const WorksheetAnalytics: React.FC<WorksheetAnalyticsProps> = ({ workshee
       </div>
 
       {error && (
-        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, padding: '8px 12px', marginBottom: 12, fontSize: '0.8rem' }}>
+        <div style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.35)', color: 'var(--text-primary)', borderRadius: 8, padding: '8px 12px', marginBottom: 12, fontSize: '0.8rem' }}>
           Veriler yüklenemedi: {error}
         </div>
       )}
 
       {lastUpdatedAt && (
-        <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: '0 0 12px' }}>
+        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0 0 12px' }}>
           Son güncelleme: {new Date(lastUpdatedAt).toLocaleTimeString('tr-TR')}
         </p>
       )}
@@ -110,16 +110,16 @@ export const WorksheetAnalytics: React.FC<WorksheetAnalyticsProps> = ({ workshee
           { label: 'Bugün Üretilen', value: stats?.exportsToday ?? 0, icon: '📅', color: '#f59e0b' },
           { label: 'Son 7 Gün', value: stats?.exportsThisWeek ?? 0, icon: '📈', color: '#0d9488' },
         ].map(({ label, value, icon, color }) => (
-          <div key={label} style={{ background: '#fff', border: `1px solid ${color}22`, borderRadius: 10, padding: '12px 14px' }}>
+          <div key={label} style={{ background: 'var(--bg-paper)', border: `1px solid ${color}22`, borderRadius: 10, padding: '12px 14px' }}>
             <div style={{ fontSize: '1.4rem', marginBottom: 4 }}>{icon}</div>
             <div style={{ fontSize: '1.3rem', fontWeight: 700, color }}>{value.toLocaleString('tr-TR')}</div>
-            <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{label}</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{label}</div>
           </div>
         ))}
       </div>
 
-      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: 14, marginBottom: 16 }}>
-        <h3 style={{ margin: '0 0 10px', fontSize: '0.9rem', color: '#374151' }}>📈 Günlük Üretim (14 gün)</h3>
+      <div style={{ background: 'var(--bg-paper)', border: '1px solid var(--border-color)', borderRadius: 10, padding: 14, marginBottom: 16 }}>
+        <h3 style={{ margin: '0 0 10px', fontSize: '0.9rem', color: 'var(--text-primary)' }}>📈 Günlük Üretim (14 gün)</h3>
         <SimpleBarChart
           data={trendValues.length > 0 ? trendValues : [0]}
           labels={trendLabels.length > 0 ? trendLabels : ['—']}
@@ -127,10 +127,10 @@ export const WorksheetAnalytics: React.FC<WorksheetAnalyticsProps> = ({ workshee
         />
       </div>
 
-      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: 14, marginBottom: 16 }}>
-        <h3 style={{ margin: '0 0 10px', fontSize: '0.9rem', color: '#374151' }}>📋 Kategori Dağılımı</h3>
+      <div style={{ background: 'var(--bg-paper)', border: '1px solid var(--border-color)', borderRadius: 10, padding: 14, marginBottom: 16 }}>
+        <h3 style={{ margin: '0 0 10px', fontSize: '0.9rem', color: 'var(--text-primary)' }}>📋 Kategori Dağılımı</h3>
         {categoryBreakdown.length === 0 ? (
-          <p style={{ margin: 0, fontSize: '0.8rem', color: '#94a3b8' }}>Henüz kayıtlı çalışma yok.</p>
+          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>Henüz kayıtlı çalışma yok.</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {categoryBreakdown.map((slice) => {
@@ -138,10 +138,10 @@ export const WorksheetAnalytics: React.FC<WorksheetAnalyticsProps> = ({ workshee
               return (
                 <div key={slice.title}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: 3 }}>
-                    <span style={{ color: '#374151' }}>{slice.title}</span>
-                    <span style={{ color: '#64748b', fontWeight: 600 }}>{slice.count} · %{percent}</span>
+                    <span style={{ color: 'var(--text-primary)' }}>{slice.title}</span>
+                    <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{slice.count} · %{percent}</span>
                   </div>
-                  <div style={{ height: 6, background: '#e2e8f0', borderRadius: 3, overflow: 'hidden' }}>
+                  <div style={{ height: 6, background: 'var(--bg-secondary)', borderRadius: 3, overflow: 'hidden' }}>
                     <div style={{ height: '100%', width: `${percent}%`, background: '#3b82f6', borderRadius: 3 }} />
                   </div>
                 </div>
@@ -151,12 +151,12 @@ export const WorksheetAnalytics: React.FC<WorksheetAnalyticsProps> = ({ workshee
         )}
       </div>
 
-      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden' }}>
-        <h3 style={{ margin: '12px 14px 8px', fontSize: '0.9rem', color: '#374151' }}>🏆 En Çok Üretilen Kategoriler</h3>
+      <div style={{ background: 'var(--bg-paper)', border: '1px solid var(--border-color)', borderRadius: 10, overflow: 'hidden' }}>
+        <h3 style={{ margin: '12px 14px 8px', fontSize: '0.9rem', color: 'var(--text-primary)' }}>🏆 En Çok Üretilen Kategoriler</h3>
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }} role="grid" aria-label="Kategori üretim tablosu">
             <thead>
-              <tr style={{ background: '#f8fafc' }}>
+              <tr style={{ background: 'var(--bg-primary)' }}>
                 <th style={thStyle}>#</th>
                 <th style={thStyle}>Kategori / Etkinlik</th>
                 <th style={thStyle}>Üretim</th>
@@ -165,7 +165,7 @@ export const WorksheetAnalytics: React.FC<WorksheetAnalyticsProps> = ({ workshee
             </thead>
             <tbody>
               {rows.map((row, index) => (
-                <tr key={row.id} style={{ borderTop: '1px solid #f1f5f9' }}>
+                <tr key={row.id} style={{ borderTop: '1px solid var(--border-color)' }}>
                   <td style={tdStyle}>{row.popularityRank ?? index + 1}</td>
                   <td style={tdStyle}>{row.templateName ?? 'Adsız'}</td>
                   <td style={tdStyle}>{row.count}</td>
@@ -176,7 +176,7 @@ export const WorksheetAnalytics: React.FC<WorksheetAnalyticsProps> = ({ workshee
           </table>
         </div>
         {rows.length === 0 && (
-          <p style={{ margin: 0, padding: '16px 14px', fontSize: '0.8rem', color: '#94a3b8', textAlign: 'center' }}>
+          <p style={{ margin: 0, padding: '16px 14px', fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center' }}>
             Arşivde çalışma bulunmuyor.
           </p>
         )}
@@ -187,10 +187,10 @@ export const WorksheetAnalytics: React.FC<WorksheetAnalyticsProps> = ({ workshee
 
 const btnStyle: React.CSSProperties = {
   padding: '5px 10px',
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--border-color)',
   borderRadius: 6,
-  background: '#3b82f6',
-  color: '#fff',
+  background: 'var(--accent-color)',
+  color: 'var(--accent-fg)',
   cursor: 'pointer',
   fontSize: '0.8rem',
 };
@@ -200,7 +200,7 @@ const thStyle: React.CSSProperties = {
   textAlign: 'left',
   fontWeight: 600,
   fontSize: '0.78rem',
-  color: '#64748b',
+  color: 'var(--text-secondary)',
 };
 
 const tdStyle: React.CSSProperties = {

@@ -22,9 +22,9 @@ const ACTION_LABELS: Partial<Record<AuditAction, string>> = {
 };
 
 const SEVERITY_STYLES = {
-  info: { bg: '#eff6ff', color: '#1d4ed8', dot: '#3b82f6' },
-  warning: { bg: '#fffbeb', color: '#d97706', dot: '#f59e0b' },
-  error: { bg: '#fef2f2', color: '#dc2626', dot: '#ef4444' },
+  info: { bg: 'var(--accent-muted)', color: 'var(--accent-color)', dot: 'var(--accent-color)' },
+  warning: { bg: 'rgba(245, 158, 11, 0.12)', color: '#d97706', dot: '#f59e0b' },
+  error: { bg: 'rgba(239, 68, 68, 0.12)', color: '#dc2626', dot: '#ef4444' },
 };
 
 export const AuditLog: React.FC = () => {
@@ -43,7 +43,7 @@ export const AuditLog: React.FC = () => {
   } = useAuditLog();
 
   if (loading) {
-    return <div style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>⏳ Yükleniyor...</div>;
+    return <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>⏳ Yükleniyor...</div>;
   }
 
   return (
@@ -98,13 +98,15 @@ export const AuditLog: React.FC = () => {
           style={selectStyle}
           aria-label="Bitiş tarihi"
         />
-        <button onClick={resetFilter} style={{ ...btnStyle, background: '#64748b' }}>Sıfırla</button>
+        <button onClick={resetFilter} style={{ ...btnStyle, background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}>
+          Sıfırla
+        </button>
       </div>
 
       {/* Log entries */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         {filteredEntries.length === 0 ? (
-          <p style={{ textAlign: 'center', color: '#94a3b8', padding: 24 }}>Kayıt bulunamadı</p>
+          <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 24 }}>Kayıt bulunamadı</p>
         ) : (
           filteredEntries.map((entry) => {
             const sev = SEVERITY_STYLES[entry.severity];
@@ -116,20 +118,20 @@ export const AuditLog: React.FC = () => {
                   alignItems: 'flex-start',
                   gap: 10,
                   padding: '8px 12px',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid var(--border-color)',
                   borderRadius: 8,
-                  background: entry.severity !== 'info' ? sev.bg : '#fff',
+                  background: entry.severity !== 'info' ? sev.bg : 'var(--bg-paper)',
                   fontSize: '0.82rem',
                 }}
                 role="listitem"
               >
                 <div style={{ width: 8, height: 8, borderRadius: '50%', background: sev.dot, marginTop: 4, flexShrink: 0 }} />
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, color: '#374151', marginBottom: 2 }}>
+                  <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}>
                     {ACTION_LABELS[entry.action] ?? entry.action}
-                    {entry.targetLabel && <span style={{ fontWeight: 400, color: '#64748b' }}> — {entry.targetLabel}</span>}
+                    {entry.targetLabel && <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}> — {entry.targetLabel}</span>}
                   </div>
-                  <div style={{ color: '#94a3b8', fontSize: '0.75rem' }}>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                     {entry.userId} •{' '}
                     {new Date(entry.createdAt).toLocaleString('tr-TR')}
                     {entry.ipAddress && <> • {entry.ipAddress}</>}
@@ -139,11 +141,11 @@ export const AuditLog: React.FC = () => {
                   style={{
                     padding: '2px 6px',
                     borderRadius: 4,
-                    background: sev?.bg || '#fff',
-                    color: sev?.color || '#000',
+                    background: sev.bg,
+                    color: sev.color,
                     fontSize: '0.7rem',
                     fontWeight: 600,
-                    border: `1px solid ${(sev?.dot || '#ccc')}44`,
+                    border: '1px solid var(--border-color)',
                     flexShrink: 0,
                   }}
                 >
@@ -161,17 +163,17 @@ export const AuditLog: React.FC = () => {
           <button
             onClick={() => setPage(page - 1)}
             disabled={page === 1}
-            style={{ ...btnStyle, background: '#e2e8f0', color: '#374151' }}
+            style={{ ...btnStyle, background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
           >
             ‹ Önceki
           </button>
-          <span style={{ fontSize: '0.85rem', padding: '5px 10px', color: '#64748b' }}>
+          <span style={{ fontSize: '0.85rem', padding: '5px 10px', color: 'var(--text-secondary)' }}>
             {page} / {totalPages}
           </span>
           <button
             onClick={() => setPage(page + 1)}
             disabled={page === totalPages}
-            style={{ ...btnStyle, background: '#e2e8f0', color: '#374151' }}
+            style={{ ...btnStyle, background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
           >
             Sonraki ›
           </button>
@@ -183,17 +185,17 @@ export const AuditLog: React.FC = () => {
 
 const btnStyle: React.CSSProperties = {
   padding: '5px 10px',
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--border-color)',
   borderRadius: 6,
-  background: '#3b82f6',
-  color: '#fff',
+  background: 'var(--accent-color)',
+  color: 'var(--accent-fg)',
   cursor: 'pointer',
   fontSize: '0.8rem',
 };
 
 const inputStyle: React.CSSProperties = {
   padding: '6px 10px',
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--border-color)',
   borderRadius: 6,
   fontSize: '0.85rem',
   flex: 1,
@@ -202,7 +204,7 @@ const inputStyle: React.CSSProperties = {
 
 const selectStyle: React.CSSProperties = {
   padding: '6px 8px',
-  border: '1px solid #e2e8f0',
+  border: '1px solid var(--border-color)',
   borderRadius: 6,
   fontSize: '0.85rem',
 };

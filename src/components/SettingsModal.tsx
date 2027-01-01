@@ -76,6 +76,26 @@ export const THEME_GROUPS: { label: string; themes: ThemeEntry[] }[] = [
     ],
   },
   {
+    label: 'Premium Full',
+    themes: [
+      { id: 'sapphire-light', name: 'Safir Açık', color: '#EFF6FF', accent: '#2463EB', desc: 'Safir', premium: true },
+      { id: 'sapphire-mid', name: 'Safir Orta', color: '#DBEAFE', accent: '#2463EB', desc: 'Safir', premium: true },
+      { id: 'sapphire-soft', name: 'Safir Koyu Açık', color: '#BED2EB', accent: '#2463EB', desc: 'Safir', premium: true },
+      { id: 'emerald-light', name: 'Zümrüt Açık', color: '#F0FDF6', accent: '#0E7A5E', desc: 'Zümrüt', premium: true },
+      { id: 'emerald-mid', name: 'Zümrüt Orta', color: '#D1F3E2', accent: '#0E7A5E', desc: 'Zümrüt', premium: true },
+      { id: 'emerald-soft', name: 'Zümrüt Koyu Açık', color: '#B2D0BF', accent: '#0E7A5E', desc: 'Zümrüt', premium: true },
+      { id: 'amethyst-light', name: 'Ametist Açık', color: '#F8F5FF', accent: '#6B20B6', desc: 'Ametist', premium: true },
+      { id: 'amethyst-mid', name: 'Ametist Orta', color: '#E8DEFA', accent: '#6B20B6', desc: 'Ametist', premium: true },
+      { id: 'amethyst-soft', name: 'Ametist Koyu Açık', color: '#C5B8DC', accent: '#6B20B6', desc: 'Ametist', premium: true },
+      { id: 'coral-light', name: 'Mercan Açık', color: '#FFF6F3', accent: '#C13815', desc: 'Mercan', premium: true },
+      { id: 'coral-mid', name: 'Mercan Orta', color: '#FDDCD3', accent: '#C13815', desc: 'Mercan', premium: true },
+      { id: 'coral-soft', name: 'Mercan Koyu Açık', color: '#DFB9AD', accent: '#C13815', desc: 'Mercan', premium: true },
+      { id: 'sandstone-light', name: 'Kumtaşı Açık', color: '#FAF5EB', accent: '#A0570D', desc: 'Kumtaşı', premium: true },
+      { id: 'sandstone-mid', name: 'Kumtaşı Orta', color: '#EEE4D0', accent: '#A0570D', desc: 'Kumtaşı', premium: true },
+      { id: 'sandstone-soft', name: 'Kumtaşı Koyu Açık', color: '#D4C6AD', accent: '#A0570D', desc: 'Kumtaşı', premium: true },
+    ],
+  },
+  {
     label: 'Doğa',
     themes: [
       { id: 'ocean', name: 'Nordic Mist', color: '#082F49', accent: '#38BDF8', desc: 'Huzurlu' },
