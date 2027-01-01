@@ -76,7 +76,7 @@ export const SentenceFiveWOneHSheet: React.FC<Props> = ({ data }) => {
         {(data.items || []).map((item, idx) => {
           const questions = Array.isArray(item?.questions) ? item.questions : [];
           return (
-          <div key={item?.id || idx} className="p-2 bg-white border border-zinc-200 rounded-lg relative overflow-hidden group hover:border-indigo-300 transition-colors">
+          <div key={item?.id || idx} data-keep-together="true" className="p-2 bg-white border border-zinc-200 rounded-lg relative overflow-hidden group hover:border-indigo-300 transition-colors break-inside-avoid">
             {/* Index Badge - KALDIRILDI */}
             
             {/* Cümle - Compact */}
@@ -108,12 +108,12 @@ export const SentenceFiveWOneHSheet: React.FC<Props> = ({ data }) => {
                 </div>
               ))}
             </div>
-              <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
-  </div>
-  );
+          </div>
+          );
         })}
       </div>
 
+      <StandardSheetFooter data={data} showAnswerKey={Boolean((data as unknown as Record<string, unknown>)?.showAnswerKey)} />
     </div>
   );
 };

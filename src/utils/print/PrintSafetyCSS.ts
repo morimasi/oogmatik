@@ -46,9 +46,18 @@ export const PRINT_SAFETY_CSS = `
     .block-match,
     .block-categorical,
     .block-logic-card,
+    .grid-item,
+    [class*='grid-cols'] > *,
     [data-keep-together="true"] {
       break-inside: avoid !important;
       page-break-inside: avoid !important;
+    }
+
+    /* Izgaralar kendi içinde sayfa kırabilir ama hücreler asla bölünmez */
+    .grid,
+    [class*='grid-cols'] {
+      break-inside: auto !important;
+      page-break-inside: auto !important;
     }
 
     /* Akıllı mizanpajın ürettiği sayfa parçaları */
