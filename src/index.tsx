@@ -6,6 +6,7 @@ import { disableConsoleInProduction } from './utils/logger.js';
 import './styles/tailwind.css';
 import './styles/theme-tokens.css';
 import './styles/theme-premium.css';
+import './styles/theme-bridge.css';
 import './styles/theme-oled.css';
 import './styles/theme-print.css';
 

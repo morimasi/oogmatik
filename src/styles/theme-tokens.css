@@ -47,6 +47,10 @@
   --ui-contrast: var(--app-contrast, 100%);
   --sidebar-width: 320px;
   --app-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  /* Anlamsal durum renkleri — tema köprüsü başarı/uyarı/tehlike durumlarında kullanır */
+  --success-color: #10b981;
+  --warning-color: #f59e0b;
+  --danger-color: #ef4444;
   /* Panel yüzeyleri — tüm temalarda kenar çubuğu, logo bloğu, ayarlar ve paneller bu token'ları kullanır */
   --surface-chrome: var(--bg-secondary);
   --surface-panel: var(--bg-paper);

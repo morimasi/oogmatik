@@ -197,6 +197,23 @@ describe('tema, blok ve yazdırma izolasyonu CSS kuralları', () => {
     expect(tailwindCss).toContain('background-color: var(--bg-primary);');
   });
 
+  it('sabit Tailwind renk aileleri tema token köprüsüne bağlanır', () => {
+    const bridgeCss = read('src/styles/theme-bridge.css');
+    const entry = read('src/index.tsx');
+    expect(entry).toContain("import './styles/theme-bridge.css';");
+    expect(bridgeCss).toContain('[class~="bg-indigo-600"]');
+    expect(bridgeCss).toContain('background-color: var(--accent-color);');
+    expect(bridgeCss).toContain('color: var(--text-muted);');
+    expect(bridgeCss).toContain('var(--success-color)');
+    expect(bridgeCss).toContain('var(--warning-color)');
+    expect(bridgeCss).toContain('var(--danger-color)');
+    expect(bridgeCss).toContain(':not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *)');
+    expect(bridgeCss).not.toMatch(/worksheet-page\)\s*\{/);
+    expect(tokensCss).toContain('--success-color:');
+    expect(tokensCss).toContain('--warning-color:');
+    expect(tokensCss).toContain('--danger-color:');
+  });
+
   it('ayarlar paneli saydam blur olmadan canlı tema değişimini gösterir', () => {
     expect(settingsModal).not.toContain('bg-black/60 backdrop-blur-xl');
     expect(settingsModal).toContain('bg-black/30');
