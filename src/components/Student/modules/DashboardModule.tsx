@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { AdvancedStudent, SavedWorksheet, SavedAssessment, Curriculum, CurriculumDay } from '../../../types';
 import { ActivityAssignment } from '../../../types/assignment';
 import { useToastStore } from '../../../store/useToastStore';
-import { Card, Metric, Text, ProgressBar } from '@tremor/react';
+import { motion } from 'framer-motion';
 import { StudentModal } from '../shared/StudentModal';
 import { StudentAGGrid } from '../shared/StudentAGGrid';
 import { StudentCard } from '../shared/StudentCard';
@@ -168,14 +168,26 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
         ))}
       </div>
 
-      {/* Tremor Premium KPI (eklenen kütüphane) */}
-      <Card className="rounded-xl p-4 bg-[var(--bg-paper)] border border-[var(--border-color)]">
-        <Text className="text-[11px] font-black text-[var(--text-muted)] uppercase tracking-widest">Ortalama Skor</Text>
-        <Metric className="text-2xl font-black text-[var(--text-primary)]">{Math.round(avgScore)}</Metric>
-        <ProgressBar value={Math.min(100, Math.round(avgScore))} color="indigo" className="mt-2" />
-      </Card>
+      {/* Premium KPI (hafif, framer-motion + Tailwind) */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="rounded-xl p-4 bg-[var(--bg-paper)] border border-[var(--border-color)] shadow-sm"
+      >
+        <p className="text-[11px] font-black text-[var(--text-muted)] uppercase tracking-widest">Ortalama Skor</p>
+        <p className="text-2xl font-black text-[var(--text-primary)] mt-1">{Math.round(avgScore)}</p>
+        <div className="mt-2 h-2 w-full rounded-full bg-[var(--bg-secondary)] overflow-hidden">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${Math.min(100, Math.round(avgScore))}%` }}
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+            className="h-full rounded-full bg-[var(--accent-color)]"
+          />
+        </div>
+      </motion.div>
       
-      {/* AG Grid + Tremor Combo */}
+      {/* Atama Tablosu (hafif tablo) */}
       <div className="bg-[var(--bg-paper)] border border-[var(--border-color)] rounded-xl p-4 mb-4">
         <h4 className="font-bold text-xs text-[var(--text-primary)] uppercase tracking-tight mb-2">
           <i className="fa-solid fa-table text-[var(--accent-color)] text-xs"></i>
