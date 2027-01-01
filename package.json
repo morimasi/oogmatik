@@ -10,6 +10,7 @@
     "lint": "eslint \"src/**/*.{js,jsx,ts,tsx}\" --quiet",
     "typecheck:tests": "tsc --noEmit -p tsconfig.test.json",
     "check:vercelignore": "node scripts/check-vercelignore.mjs",
+    "generate:theme-bridge": "node scripts/generate-theme-bridge.mjs",
     "check:ui-text": "vitest run scripts/check-ui-text.test.ts",
     "format": "prettier --write \"{api,components,context,data,database,hooks,services,types,utils}/**/*.{js,jsx,ts,tsx,css,md}\" \"*.{ts,tsx,json,md}\"",
     "test": "vitest",
