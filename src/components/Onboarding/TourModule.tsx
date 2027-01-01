@@ -21,7 +21,7 @@ export const TourModule: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     {
       icon: Sparkles,
       title: 'AI Stüdyoları',
-      description: 'Kişiselleştirilmiş içerik üretim merkezi',
+      description: 'Kişiselleştir içerik üretim merkezi',
       details: [
         'Süper Türkçe: MEB uyumlu okuma-yazma etkinlikleri',
         'Matematik: Görsel problem ve bulmaca üretimi',
@@ -111,13 +111,7 @@ export const TourModule: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               <div key={i} className="flex items-center gap-1">
                 <button
                   onClick={() => setActiveStep(i)}
-                  className={`w-7 h-7 rounded-lg text-[9px] font-black transition-all ${
-                    i === activeStep
-                      ? 'bg-[var(--accent-color)] text-white'
-                      : i < activeStep
-                      ? 'bg-[var(--accent-muted)] text-[var(--accent-color)]'
-                      : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'
-                  }`}
+                  className={`w-7 h-7 rounded-lg text-[9px] font-black transition-all ${i === activeStep ? 'bg-[var(--accent-color)] text-white' : i < activeStep ? 'bg-[var(--accent-muted)] text-[var(--accent-color)]' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'}`}
                 >
                   {i + 1}
                 </button>
@@ -133,7 +127,8 @@ export const TourModule: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="space-y-3"
+              transition={{ duration: 0.25 }}
+              className="space-y-4"
             >
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[var(--accent-muted)] flex items-center justify-center">
@@ -141,13 +136,13 @@ export const TourModule: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 </div>
                 <div>
                   <h3 className="text-sm font-black text-[var(--text-primary)]">{steps[activeStep].title}</h3>
-                  <p className="text-[10px] text-[var(--text-muted)]">{steps[activeStep].description}</p>
+                  <p className="text-[10px] text-[var(--text-muted)] leading-relaxed">{steps[activeStep].description}</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-1.5">
                 {steps[activeStep].details.map((detail, idx) => (
-                  <div key={idx} className="flex items-start gap-2 p-2 bg-[var(--bg-secondary)] rounded-lg">
+                  <div key={idx} className="flex items-start gap-2 p-2 bg-[var(--bg-secondary)] rounded-lg border border-[var(--border-color)]/20">
                     <ChevronRight className="w-3 h-3 text-[var(--accent-color)] mt-0.5 shrink-0" />
                     <span className="text-[10px] text-[var(--text-secondary)]">{detail}</span>
                   </div>
