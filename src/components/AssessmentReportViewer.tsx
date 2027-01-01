@@ -201,7 +201,7 @@ export const AssessmentReportViewer: React.FC<AssessmentReportViewerProps> = ({
                     <div className="h-6 w-px bg-zinc-300 dark:bg-zinc-700 mx-1"></div>
                     {onAutoGenerateWorkbook && (
                         <button onClick={() => onAutoGenerateWorkbook(report)}
-                            className="flex items-center gap-2 px-3 py-1.5 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-lg text-xs font-bold hover:bg-indigo-200 dark:hover:bg-indigo-900/50 transition-colors">
+                            className="flex items-center gap-2 px-3 py-1.5 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-[var(--accent-color)] rounded-lg text-xs font-bold hover:bg-indigo-200 dark:hover:bg-indigo-900/50 transition-colors">
                             <i className="fa-solid fa-wand-magic-sparkles"></i> Kitapçık Oluştur
                         </button>
                     )}
@@ -354,8 +354,8 @@ export const AssessmentReportViewer: React.FC<AssessmentReportViewerProps> = ({
 
                     {/* Eğitim Rotası */}
                     {roadmap.length > 0 && (
-                        <div className="bg-zinc-900 text-white p-8 rounded-2xl shadow-lg break-inside-avoid">
-                            <h4 className="font-bold text-lg mb-6 flex items-center gap-2 border-b border-zinc-700 pb-4">
+                        <div className="bg-[var(--surface-panel-alt)] text-[var(--text-primary)] p-8 border border-[var(--border-color)] rounded-2xl shadow-lg break-inside-avoid">
+                            <h4 className="font-bold text-lg mb-6 flex items-center gap-2 border-b border-[var(--border-color)] pb-4">
                                 <i className="fa-solid fa-road"></i> Kişiselleştirilmiş Eğitim Rotası
                             </h4>
                             <div className="space-y-4">
@@ -363,11 +363,11 @@ export const AssessmentReportViewer: React.FC<AssessmentReportViewerProps> = ({
                                     const activityDef = ACTIVITIES.find((a: Activity) => a.id === item.activityId);
                                     const title = activityDef?.title || item.activityId;
                                     return (
-                                        <div key={idx} className="bg-zinc-800 p-4 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border border-zinc-700 hover:border-zinc-500 transition-colors">
+                                        <div key={idx} className="bg-[var(--surface-panel)] p-4 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border border-zinc-700 hover:border-zinc-500 transition-colors">
                                             <div className="flex items-center gap-4">
                                                 <div className="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-white shadow-lg flex-shrink-0">{idx + 1}</div>
                                                 <div>
-                                                    <h5 className="font-bold text-indigo-300">{title}</h5>
+                                                    <h5 className="font-bold text-[var(--accent-color)]">{title}</h5>
                                                     <p className="text-xs text-zinc-400 mt-0.5">{item.reason}</p>
                                                 </div>
                                             </div>

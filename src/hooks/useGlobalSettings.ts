@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { UiSettings, AppTheme } from '../types';
+import { buildSurfaceOverrides } from '../utils/appearanceSurfaces';
 
 const DARK_THEMES: AppTheme[] = [
     'dark',
@@ -84,30 +85,26 @@ export const useGlobalSettings = (
         );
         document.documentElement.classList.add(`panel-design-${design}`);
 
-        // Özel blok arka plan rengi — tüm panel yüzeylerine uygulanır
-        const customBg = (uiSettings.blockBgColor ?? '').trim();
-        const validHex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(customBg);
-        const colorVars = [
-            '--bg-paper',
-            '--surface-panel',
-            '--surface-panel-alt',
-            '--surface-chrome',
-            '--surface-glass',
-            '--surface-elevated',
-        ];
-        if (validHex) {
-            const expanded = customBg.length === 4
-                ? `#${customBg[1]}${customBg[1]}${customBg[2]}${customBg[2]}${customBg[3]}${customBg[3]}`
-                : customBg;
-            document.documentElement.style.setProperty('--bg-paper', expanded);
-            document.documentElement.style.setProperty('--surface-panel', expanded);
-            document.documentElement.style.setProperty('--surface-chrome', expanded);
-            document.documentElement.style.setProperty('--surface-panel-alt', `color-mix(in srgb, ${expanded} 88%, #ffffff)`);
-            document.documentElement.style.setProperty('--surface-glass', `color-mix(in srgb, ${expanded} 80%, transparent)`);
-            document.documentElement.style.setProperty('--surface-elevated', `color-mix(in srgb, ${expanded} 92%, #ffffff)`);
-        } else {
-            colorVars.forEach((v) => document.documentElement.style.removeProperty(v));
-        }
+        // Özel blok yüzey renkleri — panel, kenar çubuğu ve üst çubuk ayrı ayrı.
+        // Yazı/kenarlık renkleri seçilen zemine göre otomatik uyumlanır.
+        const surfaces = buildSurfaceOverrides({
+            blockBgColor: uiSettings.blockBgColor,
+            sidebarColor: uiSettings.sidebarColor,
+            headerColor: uiSettings.headerColor,
+        });
+        const rootStyle = document.documentElement.style;
+        surfaces.rootVarsToClear.forEach((name) => rootStyle.removeProperty(name));
+        Object.entries(surfaces.rootVars).forEach(([name, value]) => rootStyle.setProperty(name, value));
+        Object.entries(surfaces.sidebarVars).forEach(([name, value]) => {
+            if (value) rootStyle.setProperty(name, value);
+            else rootStyle.removeProperty(name);
+        });
+        Object.entries(surfaces.headerVars).forEach(([name, value]) => {
+            if (value) rootStyle.setProperty(name, value);
+            else rootStyle.removeProperty(name);
+        });
+        document.documentElement.toggleAttribute('data-sidebar-custom', surfaces.sidebarCustom);
+        document.documentElement.toggleAttribute('data-header-custom', surfaces.headerCustom);
 
         // Reading ruler
         if (uiSettings.readingRuler) {

@@ -448,6 +448,10 @@ export interface UiSettings {
   blockDesign?: BlockDesign;
   /** Tüm panel/blok arka planı için özel renk (boş = tema rengi) */
   blockBgColor?: string;
+  /** Kenar çubuğu arka planı için özel renk (boş = panel/tema rengi) */
+  sidebarColor?: string;
+  /** Üst çubuk (logo bloğu) arka planı için özel renk (boş = panel/tema rengi) */
+  headerColor?: string;
 }
 
 export interface CollectionItem {

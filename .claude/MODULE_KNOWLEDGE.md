@@ -1873,3 +1873,39 @@ Tüm bdmind modülleri/stüdyoları için AI destekli, özelleştirilebilir rekl
 ### 16.4 Commitler
 
 - `51161696` (kalıcılık), `c2ea216e` (premium temalar+canlı), `63bd2243` (takip iyileştirmeleri) — push edildi.
+
+---
+
+## 17. Tema Yüzeyleri, Blok Özelleştirme ve Otomatik Kontrast (2027-01-01)
+
+### 17.1 15 Premium Full Tema + Tema Renkli Yüzeyler
+- `src/styles/theme-tokens.css`: 5 renk ailesi × 3 ton (sapphire, emerald, amethyst, coral, sandstone; `-light`, `-mid`, `-soft`) toplam 38 tema. Premium temalarda `--bg-paper` beyaz yerine tema ailesi tonuna bağlandı; panel kağıdı, kartlar ve paneller tema rengini alır.
+- Yeni yüzey token'ları (tüm temalarda geçerli): `--surface-chrome`, `--surface-panel`, `--surface-panel-alt`, `--surface-sidebar`, `--surface-header`, `--panel-border`. Varsayılan olarak `--surface-chrome` → `--bg-secondary`, `--surface-panel` → `--bg-paper`.
+- Kenar çubuğu (`Sidebar.tsx` → `.surface-sidebar`) ve logo bloğunu içeren üst çubuk (`AppHeader.tsx` → `.surface-header`) ayrı yüzey token'ları kullanır. Ayarlar paneli `.surface-panel` kullanır; arka perdesi bulanıksız (`bg-black/30`) açılır ve açıkken tema değişimi arkadaki uygulamada anında görülür.
+- Panel yüzeyleri varsayılan olarak nettir (`backdrop-filter: none`); cam efekti yalnızca "Cam" tasarımı seçilince açılır (`theme-premium.css` `.panel-design-glass`).
+
+### 17.2 Blok ve Panel Tasarımı (Görünüm Ayarları)
+- `UiSettings` yeni alanlar: `blockDesign` (`theme | solid | gradient | elevated | glass`), `blockBgColor` (paneller), `sidebarColor`, `headerColor` (boş = tema rengi).
+- Ayarlar panelinde "Blok ve Panel Tasarımı" bölümü: 5 tasarım ön izlemesi, hazır renk paletleri, özel renk seçici ve "Temaya Dön". Her renk seçici için zemine göre otomatik metin kontrastı (`Okunur X:1` / `Düşük kontrast X:1`) gösterilir.
+- `useGlobalSettings.ts` → `buildSurfaceOverrides` (`src/utils/appearanceSurfaces.ts`): seçilen panel rengi `--surface-panel`, `--bg-paper`, `--surface-glass`, `--surface-elevated`, `--surface-sidebar`, `--surface-header` değişkenlerini; kenar çubuğu/üst çubuk renkleri kendi yüzey token'larını ve `data-sidebar-custom` / `data-header-custom` niteliklerini ayarlar.
+
+### 17.3 Otomatik Kontrast ve İzolasyon
+- `src/utils/colorContrast.ts`: `normalizeHexColor`, `parseHexColor`, `relativeLuminance`, `contrastRatio`, `deriveSurfacePalette`. Koyu zeminde açık (`#f8fafc`), açık zeminde koyu (`#0f172a`) metin paleti seçer; ikincil/ soluk metin ve kenarlık renklerini de üretir. Seçilen renklerle WCAG AA (4.5:1) kontrolü yapılır, düşükse uyarı etiketi gösterilir.
+- `src/styles/theme-tokens.css`: `.preview-surface` ve alt öğeleri `!important` ile açık tema token'larına sabitlenir; `.preview-surface` içindeki yüzeylerde degrade/blur kapalıdır. `.worksheet-page` izolasyonu ve `@media print` kuralları değişmedi; yazdırma ve ön izleme özel blok renginden etkilenmez.
+- `src/styles/tailwind.css`: koyu sabit panel sınıfları (`bg-zinc-700..950`, `border-zinc-700/800`, `text-zinc-100..600`) için tema köprüsü eklendi; `text-white` taşıyan bilinçli koyu kartlar, `.worksheet-page` ve `.preview-surface` kapsam dışıdır.
+
+### 17.4 Özel Temalarım (Kullanıcı Şablonları)
+- `src/utils/themeCustomization.ts`: `CustomThemePreset` (`id`, `name`, `baseTheme`, `blockDesign`, `blockBgColor`, `sidebarColor`, `headerColor`, `createdAt`), `createCustomTheme`, `sanitizeCustomTheme`, `parseCustomThemes`, `serializeCustomThemes`. `localStorage` anahtarı: `bdmind-custom-themes`.
+- `SettingsModal.tsx`: mevcut tema + blok ayarları adla kaydedilir, "Uygula" ile geri yüklenir, silinebilir. Ayarları dışa/içe aktarma JSON'u `customThemes` alanını da taşır ve içe aktarmada kimliğe göre birleştirilir.
+
+### 17.5 Testler ve Doğrulama
+- `tests/appearanceSurface.test.ts`: kontrast/otomatik palet, panel-kenar çubuğu-üst çubuk ayrı renkleri, özel tema doğrulama ve tekilleştirme, CSS izolasyon (ön izleme, çalışma kağıdı, yazdırma blur sıfırlama) ve ayarlar paneli kuralları.
+- `tests/appearanceSettingsSmoke.test.ts`: 38 tema ve 15 premium full tema kontrolü.
+- Math Studio panelleri (`MathStudio/panels/*`) ve Assessment (`AssessmentModule.tsx`, `AssessmentReportViewer.tsx`) sabit koyu renkleri tema token'larına/otomatik köprüye taşındı; rapor içeriği (beyaz kağıt) ve bilinçli koyu vurgu kartı korunur.
+
+### 17.6 İlgili Dosyalar
+- `src/styles/theme-tokens.css`, `src/styles/tailwind.css`, `src/styles/theme-premium.css`
+- `src/components/SettingsModal.tsx`, `src/components/Sidebar.tsx`, `src/components/AppHeader.tsx`
+- `src/hooks/useGlobalSettings.ts`, `src/store/useUIStore.ts`, `src/types/core.ts`
+- `src/utils/colorContrast.ts`, `src/utils/appearanceSurfaces.ts`, `src/utils/themeCustomization.ts`
+- `tests/appearanceSettingsSmoke.test.ts`, `tests/appearanceSurface.test.ts`

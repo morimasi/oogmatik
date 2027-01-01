@@ -175,6 +175,31 @@
     background-color: var(--surface-panel);
     border-color: var(--panel-border, var(--border-color));
   }
+
+  .surface-sidebar {
+    background-color: var(--surface-sidebar);
+    border-color: var(--panel-border, var(--border-color));
+  }
+
+  .surface-header {
+    background-color: var(--surface-header);
+    border-color: var(--panel-border, var(--border-color));
+  }
+}
+
+/* Kenar çubuğu ve üst çubuk için özel renk seçildiğinde metin/kenarlık otomatik uyumlanır */
+html[data-sidebar-custom] .surface-sidebar {
+  --text-primary: var(--sidebar-fg, var(--text-primary));
+  --text-secondary: var(--sidebar-fg-secondary, var(--text-secondary));
+  --text-muted: var(--sidebar-fg-muted, var(--text-muted));
+  --border-color: var(--sidebar-border, var(--border-color));
+}
+
+html[data-header-custom] .surface-header {
+  --text-primary: var(--header-fg, var(--text-primary));
+  --text-secondary: var(--header-fg-secondary, var(--text-secondary));
+  --text-muted: var(--header-fg-muted, var(--text-muted));
+  --border-color: var(--header-border, var(--border-color));
 }
 
 @layer base {
@@ -667,18 +692,18 @@
  * html üzerindeki panel-design-* sınıfı tüm panel yüzeylerini değiştirir.
  * Yazdırma ve ön izleme alanları kapsam dışıdır.
  * ================================================================ */
-:is(.surface-panel, .surface-chrome, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+:is(.surface-panel, .surface-chrome, .surface-sidebar, .surface-header, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
   transition: background-color 250ms ease, border-color 250ms ease, box-shadow 250ms ease;
 }
 
 /* Tema (varsayılan): net, tema renkli yüzeyler */
-.panel-design-theme :is(.surface-panel, .surface-chrome, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+.panel-design-theme :is(.surface-panel, .surface-chrome, .surface-sidebar, .surface-header, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
 /* Düz renk: hafif kenarlık, gölge yok */
-.panel-design-solid :is(.surface-panel, .surface-chrome, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+.panel-design-solid :is(.surface-panel, .surface-chrome, .surface-sidebar, .surface-header, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
   background-image: none;
   box-shadow: none;
   backdrop-filter: none;
@@ -686,14 +711,14 @@
 }
 
 /* Dezavantajsız degrade: tema renginden vurguya yumuşak geçiş */
-.panel-design-gradient :is(.surface-panel, .surface-chrome, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+.panel-design-gradient :is(.surface-panel, .surface-chrome, .surface-sidebar, .surface-header, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
   background-image: linear-gradient(135deg, var(--surface-panel) 0%, var(--bg-secondary) 55%, var(--accent-muted) 100%);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
 /* Yüksek: derin gölge ve vurgu kenarlığı */
-.panel-design-elevated :is(.surface-panel, .surface-chrome, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+.panel-design-elevated :is(.surface-panel, .surface-chrome, .surface-sidebar, .surface-header, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
   box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.28), 0 8px 18px -8px rgba(0, 0, 0, 0.18);
   border-color: color-mix(in srgb, var(--accent-color) 35%, var(--border-color));
   backdrop-filter: none;
@@ -701,7 +726,7 @@
 }
 
 /* Cam: yarı saydam yüzey ve bulanıklık (opt-in) */
-.panel-design-glass :is(.surface-panel, .surface-chrome, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+.panel-design-glass :is(.surface-panel, .surface-chrome, .surface-sidebar, .surface-header, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
   background-color: color-mix(in srgb, var(--surface-panel) 78%, transparent);
   backdrop-filter: blur(var(--premium-blur, 12px)) saturate(140%);
   -webkit-backdrop-filter: blur(var(--premium-blur, 12px)) saturate(140%);
@@ -710,7 +735,7 @@
 
 /* Yazdırma ve ön izleme alanları her zaman net kalır */
 @media print {
-  :is(.surface-panel, .surface-chrome, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+  :is(.surface-panel, .surface-chrome, .surface-sidebar, .surface-header, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
     background-image: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -757,6 +782,32 @@
 
 :is(.border-zinc-100, .border-zinc-200, .border-zinc-300, .border-gray-100, .border-gray-200, .border-gray-300, .border-slate-100, .border-slate-200, .border-slate-300, .border-neutral-100, .border-neutral-200, .border-neutral-300, .border-stone-100, .border-stone-200, .border-stone-300):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
   border-color: var(--border-color);
+}
+
+/* ================================================================
+ * KOYU SABİT PANEL RENKLERİ → TEMA TOKEN KÖPRÜSÜ
+ * Math Studio, Assessment ve benzeri panellerdeki koyu nötr sınıfları
+ * tema yüzeylerine bağlar. Bilinçli koyu kartlar (text-white taşıyanlar),
+ * çalışma sayfası ve ön izleme kapsam dışıdır.
+ * ================================================================ */
+:is([class*="bg-zinc-950"], [class*="bg-zinc-900"], [class*="bg-zinc-800"], [class*="bg-zinc-700"], [class*="bg-gray-900"], [class*="bg-gray-800"], [class*="bg-slate-900"], [class*="bg-slate-800"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not(.text-white, .worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  background-color: var(--surface-panel-alt);
+}
+
+:is([class*="border-zinc-700"], [class*="border-zinc-800"], [class*="border-gray-700"], [class*="border-gray-800"], [class*="border-slate-700"], [class*="border-slate-800"], [class*="border-neutral-700"], [class*="border-stone-700"]):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  border-color: var(--border-color);
+}
+
+:is([class*="text-zinc-100"], [class*="text-zinc-200"], [class*="text-gray-100"], [class*="text-slate-100"]):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  color: var(--text-primary);
+}
+
+:is([class*="text-zinc-300"], [class*="text-zinc-400"], [class*="text-gray-300"], [class*="text-gray-400"], [class*="text-slate-300"], [class*="text-slate-400"], [class*="text-neutral-300"], [class*="text-neutral-400"], [class*="text-stone-300"], [class*="text-stone-400"]):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  color: var(--text-secondary);
+}
+
+:is([class*="text-zinc-500"], [class*="text-zinc-600"], [class*="text-gray-500"], [class*="text-gray-600"], [class*="text-slate-500"], [class*="text-slate-600"], [class*="text-neutral-500"], [class*="text-stone-500"], [class*="text-stone-600"]):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  color: var(--text-muted);
 }
 
 /* Reading ruler */

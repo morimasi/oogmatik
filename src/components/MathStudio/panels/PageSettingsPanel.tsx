@@ -18,7 +18,7 @@ export const PageSettingsPanel: React.FC<PageSettingsPanelProps> = ({ pageConfig
                     type="text"
                     value={pageConfig.title}
                     onChange={e => setPageConfig({ ...pageConfig, title: e.target.value })}
-                    className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-xs text-white focus:border-accent focus:ring-1 focus:ring-accent/5 outline-none font-bold"
+                    className="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-xs text-[var(--text-primary)] focus:border-accent focus:ring-1 focus:ring-accent/5 outline-none font-bold"
                 />
             </div>
             <div className="flex gap-2 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
@@ -26,7 +26,7 @@ export const PageSettingsPanel: React.FC<PageSettingsPanelProps> = ({ pageConfig
                     <button
                         key={type}
                         onClick={() => setPageConfig({ ...pageConfig, paperType: type })}
-                        className={`flex-1 py-2 text-[10px] font-bold rounded-lg transition-colors ${pageConfig.paperType === type ? 'bg-zinc-700 text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-300'}`}
+                        className={`flex-1 py-2 text-[10px] font-bold rounded-lg transition-colors ${pageConfig.paperType === type ? 'bg-[var(--accent-color)] text-[var(--accent-fg)] shadow-sm' : 'text-zinc-500 hover:text-zinc-300'}`}
                     >
                         {type === 'blank' ? 'Boş' : type === 'grid' ? 'Kareli' : 'Noktalı'}
                     </button>
@@ -38,7 +38,7 @@ export const PageSettingsPanel: React.FC<PageSettingsPanelProps> = ({ pageConfig
                         type="checkbox"
                         checked={pageConfig.showDate}
                         onChange={e => setPageConfig({ ...pageConfig, showDate: e.target.checked })}
-                        className="w-4 h-4 rounded text-accent focus:ring-accent/5 bg-black border-zinc-700"
+                        className="w-4 h-4 rounded text-accent focus:ring-accent/5 bg-[var(--bg-inset)] border-zinc-700"
                     />
                     Tarih
                 </label>
@@ -47,7 +47,7 @@ export const PageSettingsPanel: React.FC<PageSettingsPanelProps> = ({ pageConfig
                         type="checkbox"
                         checked={pageConfig.showName}
                         onChange={e => setPageConfig({ ...pageConfig, showName: e.target.checked })}
-                        className="w-4 h-4 rounded text-accent focus:ring-accent/5 bg-black border-zinc-700"
+                        className="w-4 h-4 rounded text-accent focus:ring-accent/5 bg-[var(--bg-inset)] border-zinc-700"
                     />
                     Ad Soyad
                 </label>

@@ -142,7 +142,7 @@ export const StudentPanel: React.FC<StudentPanelProps> = ({
                                     onClick={() => onSelectAgeGroup(age.id)}
                                     className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all ${
                                         ageGroup === age.id
-                                            ? 'bg-zinc-700 border-zinc-500 text-white shadow-sm'
+                                            ? 'bg-[var(--accent-color)] border-[var(--accent-color)] text-[var(--accent-fg)] shadow-sm'
                                             : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-zinc-300'
                                     }`}
                                 >

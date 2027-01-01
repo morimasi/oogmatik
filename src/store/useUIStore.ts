@@ -74,6 +74,8 @@ const initialUiSettings: UiSettings = {
   autoOsSettings: true,
   blockDesign: 'theme',
   blockBgColor: '',
+  sidebarColor: '',
+  headerColor: '',
 };
 
 // theme, sidebarWidth ve uiSettings gibi değerleri persist edeceğiz.

@@ -310,7 +310,7 @@ export const AssessmentModule = ({ onBack, onSelectActivity, onAutoGenerateWorkb
                                             <button
                                                 key={g}
                                                 onClick={() => setStudentGender(g)}
-                                                className={`flex-1 py-2.5 text-xs font-black rounded-lg transition-colors ${studentGender === g ? 'bg-white dark:bg-zinc-600 shadow-sm text-indigo-600 dark:text-indigo-300' : 'text-zinc-400'}`}
+                                                className={`flex-1 py-2.5 text-xs font-black rounded-lg transition-colors ${studentGender === g ? 'bg-[var(--accent-color)] shadow-sm text-[var(--accent-fg)]' : 'text-zinc-400'}`}
                                             >
                                                 {g === 'Erkek' ? '👦 Erkek' : '👧 Kız'}
                                             </button>
@@ -398,29 +398,29 @@ export const AssessmentModule = ({ onBack, onSelectActivity, onAutoGenerateWorkb
                         </div>
                     </div>
 
-                    <div className="bg-zinc-900 dark:bg-black text-white p-8 rounded-3xl flex flex-col justify-between shadow-2xl relative overflow-hidden">
+                    <div className="bg-[var(--bg-inset)] text-[var(--text-primary)] p-8 border border-[var(--border-color)] rounded-3xl flex flex-col justify-between shadow-2xl relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-600 rounded-full blur-3xl opacity-20 -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
                         <div>
-                            <div className="inline-block px-3 py-1 bg-white/10 rounded-full text-xs font-bold mb-6 backdrop-blur-md border border-white/10 uppercase tracking-widest">
+                            <div className="inline-block px-3 py-1 bg-[var(--surface-panel)] rounded-full text-xs font-bold mb-6 border border-[var(--border-color)] uppercase tracking-widest">
                                 Tanısal Batarya
                             </div>
                             <h2 className="text-3xl font-black mb-4 leading-tight">Analizi Başlat</h2>
-                            <p className="text-white/60 text-sm leading-relaxed mb-8">
+                            <p className="text-[var(--text-secondary)] text-sm leading-relaxed mb-8">
                                 {studentId
                                     ? `${studentName} için kişiselleştirilmiş analizi başlatıyorsunuz.`
                                     : "Yeni bir öğrenci için bilişsel değerlendirme başlatıyorsunuz."
                                 }
                             </p>
                             <div className="space-y-3 mb-8">
-                                <div className="flex items-center gap-3 text-sm text-white/80">
+                                <div className="flex items-center gap-3 text-sm text-[var(--text-secondary)]">
                                     <i className="fa-regular fa-clock w-5 text-center"></i>
                                     <span>Tahmini Süre: ~{totalEstTime} dakika</span>
                                 </div>
-                                <div className="flex items-center gap-3 text-sm text-white/80">
+                                <div className="flex items-center gap-3 text-sm text-[var(--text-secondary)]">
                                     <i className="fa-solid fa-flask w-5 text-center"></i>
                                     <span>{selectedDomains.length} bilişsel alan</span>
                                 </div>
-                                <div className="flex items-center gap-3 text-sm text-white/80">
+                                <div className="flex items-center gap-3 text-sm text-[var(--text-secondary)]">
                                     <i className="fa-solid fa-wand-magic-sparkles w-5 text-center"></i>
                                     <span>AI destekli rapor üretimi</span>
                                 </div>
@@ -429,7 +429,7 @@ export const AssessmentModule = ({ onBack, onSelectActivity, onAutoGenerateWorkb
                         <button
                             onClick={startBattery}
                             disabled={selectedDomains.length === 0}
-                            className="w-full py-4 bg-white text-black font-black rounded-xl hover:bg-zinc-200 transition-colors flex items-center justify-center gap-3 shadow-xl active:scale-95 disabled:opacity-50"
+                            className="w-full py-4 bg-[var(--accent-color)] text-[var(--accent-fg)] font-black rounded-xl hover:opacity-90 transition-colors flex items-center justify-center gap-3 shadow-xl active:scale-95 disabled:opacity-50"
                         >
                             <i className="fa-solid fa-play"></i> TESTİ BAŞLAT
                         </button>
@@ -509,7 +509,7 @@ export const AssessmentModule = ({ onBack, onSelectActivity, onAutoGenerateWorkb
                                 <div className="flex bg-zinc-100 dark:bg-zinc-900 rounded-lg p-1 gap-0.5">
                                     {[['low', 'Düşük'], ['medium', 'Orta'], ['high', 'Yüksek']].map(([v, l]) => (
                                         <button key={v} onClick={() => setObservations(o => ({ ...o, anxietyLevel: v as unknown as "low" | "high" | "medium" }))}
-                                            className={`flex-1 py-1.5 text-[10px] font-black rounded transition-colors ${observations.anxietyLevel === v ? 'bg-white dark:bg-zinc-600 shadow-sm text-black dark:text-white' : 'text-zinc-400'}`}>
+                                            className={`flex-1 py-1.5 text-[10px] font-black rounded transition-colors ${observations.anxietyLevel === v ? 'bg-[var(--accent-color)] shadow-sm text-[var(--accent-fg)]' : 'text-zinc-400'}`}>
                                             {l}
                                         </button>
                                     ))}
@@ -540,7 +540,7 @@ export const AssessmentModule = ({ onBack, onSelectActivity, onAutoGenerateWorkb
                                 <div className="flex bg-zinc-100 dark:bg-zinc-900 rounded-lg p-1 gap-0.5">
                                     {[['cooperative', 'İyi'], ['reluctant', 'İsteksiz'], ['resistant', 'Dirençli']].map(([v, l]) => (
                                         <button key={v} onClick={() => setObservations(o => ({ ...o, cooperationLevel: v as unknown as "cooperative" | "reluctant" | "resistant" }))}
-                                            className={`flex-1 py-1.5 text-[10px] font-black rounded transition-colors ${observations.cooperationLevel === v ? 'bg-white dark:bg-zinc-600 shadow-sm text-black dark:text-white' : 'text-zinc-400'}`}>
+                                            className={`flex-1 py-1.5 text-[10px] font-black rounded transition-colors ${observations.cooperationLevel === v ? 'bg-[var(--accent-color)] shadow-sm text-[var(--accent-fg)]' : 'text-zinc-400'}`}>
                                             {l}
                                         </button>
                                     ))}
@@ -551,7 +551,7 @@ export const AssessmentModule = ({ onBack, onSelectActivity, onAutoGenerateWorkb
                                 <div className="flex bg-zinc-100 dark:bg-zinc-900 rounded-lg p-1 gap-0.5">
                                     {[['normal', 'Normal'], ['mild', 'Hafif'], ['severe', 'Belirgin']].map(([v, l]) => (
                                         <button key={v} onClick={() => setObservations(o => ({ ...o, fatigueIndex: v as unknown as "normal" | "mild" | "severe" }))}
-                                            className={`flex-1 py-1.5 text-[10px] font-black rounded transition-colors ${observations.fatigueIndex === v ? 'bg-white dark:bg-zinc-600 shadow-sm text-black dark:text-white' : 'text-zinc-400'}`}>
+                                            className={`flex-1 py-1.5 text-[10px] font-black rounded transition-colors ${observations.fatigueIndex === v ? 'bg-[var(--accent-color)] shadow-sm text-[var(--accent-fg)]' : 'text-zinc-400'}`}>
                                             {l}
                                         </button>
                                     ))}
@@ -562,7 +562,7 @@ export const AssessmentModule = ({ onBack, onSelectActivity, onAutoGenerateWorkb
                                 <div className="flex bg-zinc-100 dark:bg-zinc-900 rounded-lg p-1 gap-0.5">
                                     {[['high', 'İyi'], ['medium', 'Orta'], ['low', 'Düşük']].map(([v, l]) => (
                                         <button key={v} onClick={() => setObservations(o => ({ ...o, frustrationTolerance: v as unknown as "low" | "medium" | "high" }))}
-                                            className={`flex-1 py-1.5 text-[10px] font-black rounded transition-colors ${observations.frustrationTolerance === v ? 'bg-white dark:bg-zinc-600 shadow-sm text-black dark:text-white' : 'text-zinc-400'}`}>
+                                            className={`flex-1 py-1.5 text-[10px] font-black rounded transition-colors ${observations.frustrationTolerance === v ? 'bg-[var(--accent-color)] shadow-sm text-[var(--accent-fg)]' : 'text-zinc-400'}`}>
                                             {l}
                                         </button>
                                     ))}
@@ -583,7 +583,7 @@ export const AssessmentModule = ({ onBack, onSelectActivity, onAutoGenerateWorkb
                                 <div className="flex bg-zinc-100 dark:bg-zinc-900 rounded-lg p-1 gap-0.5">
                                     {[['normal', 'Normal'], ['reduced', 'Az'], ['avoidant', 'Kaçınan']].map(([v, l]) => (
                                         <button key={v} onClick={() => setObservations(o => ({ ...o, eyeContact: v as unknown as "normal" | "reduced" | "avoidant" }))}
-                                            className={`flex-1 py-1.5 text-[10px] font-black rounded transition-colors ${observations.eyeContact === v ? 'bg-white dark:bg-zinc-600 shadow-sm text-black dark:text-white' : 'text-zinc-400'}`}>
+                                            className={`flex-1 py-1.5 text-[10px] font-black rounded transition-colors ${observations.eyeContact === v ? 'bg-[var(--accent-color)] shadow-sm text-[var(--accent-fg)]' : 'text-zinc-400'}`}>
                                             {l}
                                         </button>
                                     ))}

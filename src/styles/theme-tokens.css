@@ -51,6 +51,8 @@
   --surface-chrome: var(--bg-secondary);
   --surface-panel: var(--bg-paper);
   --surface-panel-alt: var(--bg-secondary);
+  --surface-sidebar: var(--surface-chrome);
+  --surface-header: var(--surface-chrome);
   --panel-border: var(--border-color);
 }
 
@@ -1413,15 +1415,34 @@ input[type="radio"] {
 
 /* ----------------------------------------------------------------
  * ÖNİZLEME YÜZEYİ — stüdyo önizlemeleri için açık tema izolasyonu
+ * Özel blok rengi ve otomatik metin uyarlaması önizlemeye sızmaz.
  * ---------------------------------------------------------------- */
 .preview-surface,
 .preview-surface * {
   color-scheme: light;
+  --bg-paper: #ffffff !important;
+  --surface-panel: #ffffff !important;
+  --surface-panel-alt: #f8fafc !important;
+  --surface-chrome: #f8fafc !important;
+  --surface-sidebar: #f8fafc !important;
+  --surface-header: #f8fafc !important;
+  --surface-glass: rgba(0, 0, 0, 0.03) !important;
+  --surface-elevated: rgba(0, 0, 0, 0.05) !important;
+  --text-primary: #0f172a !important;
+  --text-secondary: #475569 !important;
+  --text-muted: #64748b !important;
+  --border-color: rgba(0, 0, 0, 0.12) !important;
 }
 
 .preview-surface {
   background-color: #ffffff;
   color: #0f172a;
+}
+
+.preview-surface :is(.surface-panel, .surface-chrome, .surface-sidebar, .surface-header, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* ----------------------------------------------------------------

@@ -4,6 +4,14 @@ import { UiSettings, AppTheme } from '../types';
 import { useAuthStore } from '../store/useAuthStore';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { themeIntelligence, ThemeRecommendation } from '../services/themeIntelligence';
+import { deriveSurfacePalette } from '../utils/colorContrast';
+import {
+  CUSTOM_THEMES_STORAGE_KEY,
+  createCustomTheme,
+  parseCustomThemes,
+  serializeCustomThemes,
+  type CustomThemePreset,
+} from '../utils/themeCustomization';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -166,6 +174,76 @@ const TABS: { id: TabId; label: string; icon: string }[] = [
   { id: 'accessibility', label: 'Erişilebilirlik', icon: 'fa-universal-access' },
 ];
 
+const SurfaceColorPicker: React.FC<{
+  title: string;
+  desc: string;
+  value: string;
+  onChange: (value: string) => void;
+}> = ({ title, desc, value, onChange }) => {
+  const palette = deriveSurfacePalette(value);
+  return (
+    <div className="p-2.5 rounded-xl bg-[var(--surface-panel-alt)] border border-[var(--border-color)]">
+      <div className="flex items-start justify-between gap-2 mb-2">
+        <div>
+          <h5 className="text-[10px] font-bold uppercase text-[var(--text-primary)]">{title}</h5>
+          <p className="text-[9px] text-[var(--text-muted)] mt-0.5">{desc}</p>
+        </div>
+        {palette && (
+          <span
+            className={`shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border ${
+              palette.meetsAA
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+            }`}
+            title="Seçilen zemine göre otomatik belirlenen yazı renginin kontrast oranı"
+          >
+            {palette.meetsAA ? `Okunur ${palette.contrast}:1` : `Düşük kontrast ${palette.contrast}:1`}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {BLOCK_COLORS.map((c) => (
+          <button
+            key={c.label}
+            type="button"
+            onClick={() => onChange(c.value)}
+            aria-label={`${title}: ${c.label}`}
+            aria-pressed={(value ?? '') === c.value}
+            title={c.label}
+            className={`w-7 h-7 rounded-lg border-2 transition-all relative ${
+              (value ?? '') === c.value
+                ? 'border-[var(--accent-color)] scale-105 shadow-md'
+                : 'border-[var(--border-color)] hover:border-[var(--accent-color)]/50'
+            }`}
+            style={{
+              background: c.value || 'linear-gradient(135deg, var(--surface-panel), var(--accent-color))',
+            }}
+          ></button>
+        ))}
+        <label className="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-[var(--border-color)] bg-[var(--surface-panel)] cursor-pointer">
+          <input
+            type="color"
+            value={value || '#ffffff'}
+            onChange={(e) => onChange(e.target.value)}
+            aria-label={`${title} için özel renk seç`}
+            className="w-5 h-5 rounded border-0 bg-transparent cursor-pointer p-0"
+          />
+          <span className="text-[9px] font-bold text-[var(--text-muted)] uppercase">Özel</span>
+        </label>
+        {(value ?? '') !== '' && (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            className="px-2 py-1 rounded-lg text-[9px] font-bold text-[var(--accent-color)] bg-[var(--accent-muted)] border border-[var(--accent-color)]/30"
+          >
+            Temaya Dön
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   onClose,
@@ -177,6 +255,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [activeTab, setActiveTab] = useState<TabId>('appearance');
   const [themeRecommendation, setThemeRecommendation] = useState<ThemeRecommendation | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [customThemes, setCustomThemes] = useState<CustomThemePreset[]>([]);
+  const [customThemeName, setCustomThemeName] = useState('');
   const prefersReducedMotion = useReducedMotion();
   const { user } = useAuthStore();
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin';
@@ -200,6 +280,45 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       })
       .catch(() => {});
   }, [isOpen, theme, user?.id]);
+
+  // Kayıtlı özel temaları yükle
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(CUSTOM_THEMES_STORAGE_KEY);
+      if (raw) setCustomThemes(parseCustomThemes(JSON.parse(raw)));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const persistCustomThemes = useCallback((next: CustomThemePreset[]) => {
+    setCustomThemes(next);
+    try {
+      localStorage.setItem(CUSTOM_THEMES_STORAGE_KEY, serializeCustomThemes(next));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const handleSaveCustomTheme = useCallback(() => {
+    const preset = createCustomTheme(customThemeName, theme, uiSettings);
+    persistCustomThemes([...customThemes, preset]);
+    setCustomThemeName('');
+  }, [customThemeName, theme, uiSettings, customThemes, persistCustomThemes]);
+
+  const handleApplyCustomTheme = useCallback(
+    (preset: CustomThemePreset) => {
+      onUpdateTheme(preset.baseTheme);
+      onUpdateUiSettings({
+        ...uiSettings,
+        blockDesign: preset.blockDesign,
+        blockBgColor: preset.blockBgColor,
+        sidebarColor: preset.sidebarColor,
+        headerColor: preset.headerColor,
+      });
+    },
+    [onUpdateTheme, onUpdateUiSettings, uiSettings]
+  );
 
   // Focus trap & Escape
   useEffect(() => {
@@ -254,6 +373,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       autoOsSettings: true,
       blockDesign: 'theme',
       blockBgColor: '',
+      sidebarColor: '',
+      headerColor: '',
     });
     onUpdateTheme('anthracite-light');
   }, [onUpdateUiSettings, onUpdateTheme]);
@@ -541,48 +662,102 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </div>
                     </div>
 
-                    <div>
-                      <h4 className="font-bold text-[11px] uppercase text-[var(--text-primary)] mb-2">Arka Plan Rengi</h4>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {BLOCK_COLORS.map((c) => (
-                          <button
-                            key={c.label}
-                            type="button"
-                            onClick={() => updateSetting('blockBgColor', c.value)}
-                            aria-label={`Blok rengi: ${c.label}`}
-                            aria-pressed={(uiSettings.blockBgColor ?? '') === c.value}
-                            title={c.label}
-                            className={`w-7 h-7 rounded-lg border-2 transition-all relative ${
-                              (uiSettings.blockBgColor ?? '') === c.value
-                                ? 'border-[var(--accent-color)] scale-105 shadow-md'
-                                : 'border-[var(--border-color)] hover:border-[var(--accent-color)]/50'
-                            }`}
-                            style={{
-                              background: c.value || 'linear-gradient(135deg, var(--surface-panel), var(--accent-color))',
-                            }}
-                          ></button>
-                        ))}
-                        <label className="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-[var(--border-color)] bg-[var(--surface-panel-alt)] cursor-pointer">
-                          <input
-                            type="color"
-                            value={(uiSettings.blockBgColor ?? '') || '#ffffff'}
-                            onChange={(e) => updateSetting('blockBgColor', e.target.value)}
-                            aria-label="Özel blok rengi seç"
-                            className="w-5 h-5 rounded border-0 bg-transparent cursor-pointer p-0"
-                          />
-                          <span className="text-[9px] font-bold text-[var(--text-muted)] uppercase">Özel</span>
-                        </label>
-                        {(uiSettings.blockBgColor ?? '') !== '' && (
-                          <button
-                            type="button"
-                            onClick={() => updateSetting('blockBgColor', '')}
-                            className="px-2 py-1 rounded-lg text-[9px] font-bold text-[var(--accent-color)] bg-[var(--accent-muted)] border border-[var(--accent-color)]/30"
-                          >
-                            Temaya Dön
-                          </button>
-                        )}
-                      </div>
+                    <div className="space-y-2">
+                      <p className="text-[9px] text-[var(--text-muted)] leading-snug">
+                        Seçilen renge göre metin ve kenarlık renkleri otomatik uyumlanır. Yazdırma ve ön izleme etkilenmez.
+                      </p>
+                      <SurfaceColorPicker
+                        title="Paneller"
+                        desc="İçerik, ayarlar ve tüm paneller"
+                        value={uiSettings.blockBgColor ?? ''}
+                        onChange={(v) => updateSetting('blockBgColor', v)}
+                      />
+                      <SurfaceColorPicker
+                        title="Kenar Çubuğu"
+                        desc="Sol menü arka planı"
+                        value={uiSettings.sidebarColor ?? ''}
+                        onChange={(v) => updateSetting('sidebarColor', v)}
+                      />
+                      <SurfaceColorPicker
+                        title="Üst Çubuk"
+                        desc="Logo bloğunun bulunduğu başlık"
+                        value={uiSettings.headerColor ?? ''}
+                        onChange={(v) => updateSetting('headerColor', v)}
+                      />
                     </div>
+                  </section>
+
+                  {/* Özel Temalar — kullanıcının kendi görünüm şablonu */}
+                  <section className="surface-panel p-3 rounded-xl border border-[var(--border-color)] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-[10px] font-bold text-[var(--text-muted)] tracking-[0.2em] uppercase flex items-center gap-2">
+                        <i className="fa-solid fa-bookmark text-[var(--accent-color)]"></i> Özel Temalarım
+                      </h3>
+                      <span className="text-[9px] font-bold text-[var(--accent-color)]">
+                        {customThemes.length} kayıt
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={customThemeName}
+                        onChange={(e) => setCustomThemeName(e.target.value)}
+                        maxLength={60}
+                        placeholder="Tema adı (örn: Sınıfım)"
+                        aria-label="Özel tema adı"
+                        className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[var(--surface-panel-alt)] border border-[var(--border-color)] text-[11px] font-bold text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)]"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleSaveCustomTheme}
+                        className="shrink-0 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider bg-[var(--accent-color)] text-[var(--accent-fg)] hover:opacity-90 transition-opacity"
+                      >
+                        Kaydet
+                      </button>
+                    </div>
+                    {customThemes.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        {customThemes.map((preset) => (
+                          <div
+                            key={preset.id}
+                            className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--surface-panel-alt)] border border-[var(--border-color)]"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="w-5 h-5 rounded-md border border-[var(--border-color)] shrink-0"
+                                style={{
+                                  background:
+                                    preset.sidebarColor || preset.blockBgColor || 'var(--accent-color)',
+                                }}
+                              ></span>
+                              <span className="text-[10px] font-bold text-[var(--text-primary)] truncate">
+                                {preset.name}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleApplyCustomTheme(preset)}
+                                aria-label={`${preset.name} temasını uygula`}
+                                className="px-2 py-1 rounded-md text-[9px] font-bold text-[var(--accent-color)] bg-[var(--accent-muted)] border border-[var(--accent-color)]/30"
+                              >
+                                Uygula
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  persistCustomThemes(customThemes.filter((p) => p.id !== preset.id))
+                                }
+                                aria-label={`${preset.name} temasını sil`}
+                                className="w-6 h-6 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
+                              >
+                                <i className="fa-solid fa-trash-can text-[10px]"></i>
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </section>
 
                   {/* Settings Grid */}
@@ -940,7 +1115,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </button>
                 <button
                   onClick={() => {
-                    const blob = new Blob([JSON.stringify({ theme, uiSettings }, null, 2)], { type: 'application/json' });
+                    const blob = new Blob(
+                      [JSON.stringify({ theme, uiSettings, customThemes }, null, 2)],
+                      { type: 'application/json' }
+                    );
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a');
                     a.href = url;
@@ -968,6 +1146,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           const parsed = JSON.parse(String(reader.result));
                           if (parsed?.uiSettings) onUpdateUiSettings(parsed.uiSettings);
                           if (parsed?.theme) onUpdateTheme(parsed.theme);
+                          if (parsed?.customThemes) {
+                            const imported = parseCustomThemes(parsed.customThemes);
+                            if (imported.length > 0) {
+                              const merged = [...customThemes];
+                              imported.forEach((p) => {
+                                if (!merged.some((m) => m.id === p.id)) merged.push(p);
+                              });
+                              persistCustomThemes(merged);
+                            }
+                          }
                         } catch {
                           /* ignore */
                         }

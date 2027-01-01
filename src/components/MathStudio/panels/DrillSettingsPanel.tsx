@@ -321,7 +321,7 @@ export const DrillSettingsPanel: React.FC<DrillSettingsPanelProps> = ({
           <button
             onClick={() => setDrillConfig(prev => ({ ...prev, orientation: 'vertical' }))}
             className={`flex-1 py-2 text-[10px] font-bold rounded-lg transition-all ${
-              drillConfig.orientation === 'vertical' ? 'bg-zinc-700 text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-300'
+              drillConfig.orientation === 'vertical' ? 'bg-[var(--accent-color)] text-[var(--accent-fg)] shadow-sm' : 'text-zinc-500 hover:text-zinc-300'
             }`}
           >
             Alt Alta
@@ -329,7 +329,7 @@ export const DrillSettingsPanel: React.FC<DrillSettingsPanelProps> = ({
           <button
             onClick={() => setDrillConfig(prev => ({ ...prev, orientation: 'horizontal' }))}
             className={`flex-1 py-2 text-[10px] font-bold rounded-lg transition-all ${
-              drillConfig.orientation === 'horizontal' ? 'bg-zinc-700 text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-300'
+              drillConfig.orientation === 'horizontal' ? 'bg-[var(--accent-color)] text-[var(--accent-fg)] shadow-sm' : 'text-zinc-500 hover:text-zinc-300'
             }`}
           >
             Yan Yana
