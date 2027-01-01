@@ -120,6 +120,9 @@ const FascicleStudio = lazy(() =>
 const HybridStudioEmbed = lazy(() =>
   import('./components/hybrid-editor/HybridStudioEmbed').then((module) => ({ default: module.default }))
 );
+const LiveReadingStudio = lazy(() =>
+  import('./components/LiveReadingStudio/LiveReadingStudio').then((module) => ({ default: module.LiveReadingStudio }))
+);
 
 
 import { LoadingSpinner } from './components/shared/LoadingSpinner';
@@ -600,7 +603,7 @@ const AppContent = () => {
         <div
           style={{
             width:
-              isAdvancedScreeningOpen || ['assessment', 'profile', 'admin', 'favorites', 'savedList', 'shared', 'students', 'curriculum', 'screening', 'reading-studio', 'math-studio', 'super-turkce', 'infographic-studio', 'activity-studio', 'sinav-studyosu', 'mat-sinav-studyosu', 'mat-problem-studyosu', 'sari-kitap-studio', 'kelime-cumle-studio', 'fascicle-studio', 'hybrid-studio', 'ocr'].includes(currentView)
+              isAdvancedScreeningOpen || ['assessment', 'profile', 'admin', 'favorites', 'savedList', 'shared', 'students', 'curriculum', 'screening', 'reading-studio', 'math-studio', 'super-turkce', 'infographic-studio', 'activity-studio', 'sinav-studyosu', 'mat-sinav-studyosu', 'mat-problem-studyosu', 'sari-kitap-studio', 'kelime-cumle-studio', 'fascicle-studio', 'hybrid-studio', 'ai-okuma-studio', 'ocr'].includes(currentView)
                 ? 0
                 : (currentView === 'generator' && selectedActivity) ? 296 : 250,
           }}
@@ -634,6 +637,8 @@ const AppContent = () => {
             onOpenFascicleStudio={() => handleOpenStudio('fascicle-studio')}
             onOpenInfographicStudio={() => handleOpenStudio('infographic-studio')}
             onOpenHybridStudio={() => handleOpenStudio('hybrid-studio')}
+            onOpenAssessment={() => handleOpenStudio('assessment')}
+            onOpenAiOkumaStudio={() => handleOpenStudio('ai-okuma-studio')}
             activeCurriculumSession={activeCurriculumSession}
             isExpanded={isSidebarExpanded}
             width={sidebarWidth}
@@ -691,6 +696,7 @@ const AppContent = () => {
               'fascicle-studio',
               'infographic-studio',
               'hybrid-studio',
+              'ai-okuma-studio',
             ].includes(currentView) && (
                 <motion.div
                   key={currentView}
@@ -846,6 +852,13 @@ const AppContent = () => {
                               onClose={() => navigateTo('generator')}
                             />
                           </div>
+                        </React.Suspense>
+                      </ProtectedRoute>
+                    )}
+                    {currentView === 'ai-okuma-studio' && (
+                      <ProtectedRoute module="ai-okuma" onBack={handleGoBack}>
+                        <React.Suspense fallback={<LoadingPlaceholder />}>
+                          <LiveReadingStudio onBack={handleGoBack} />
                         </React.Suspense>
                       </ProtectedRoute>
                     )}

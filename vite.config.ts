@@ -6,6 +6,9 @@ import { fileURLToPath, URL } from 'node:url';
 // https://vitejs.dev/config/
 const config: UserConfig & { test?: Record<string, unknown> } = {
   plugins: [react()],
+  worker: {
+    format: 'es',
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

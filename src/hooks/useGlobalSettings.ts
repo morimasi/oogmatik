@@ -53,10 +53,7 @@ export const useGlobalSettings = (
         document.documentElement.style.setProperty('--premium-blur', `${blurValue}px`);
         document.documentElement.style.setProperty('--surface-glass-blur', `${blurValue}px`);
         document.documentElement.style.setProperty('--blur-premium', `${blurValue}px`);
-        document.documentElement.style.setProperty(
-            '--premium-opacity', 
-            `${0.5 + (uiSettings.premiumIntensity / 100) * 0.4}`
-        );
+        // --premium-opacity kullanılmıyordu; cam yüzey saydamlığı blur ile kontrol edilir.
 
         const radiusMap: Record<string, string> = {
             none: '0px',
@@ -169,6 +166,17 @@ export const useGlobalSettings = (
         if (uiSettings.compactMode) document.documentElement.classList.add('ui-compact');
         document.documentElement.classList.add(`theme-${theme}`);
     }, [theme, uiSettings.compactMode]);
+
+    // Dev-mode token doğrulaması (Korkmaz/QA): çekirdek token'lar boşsa uyar
+    useEffect(() => {
+        if (!import.meta.env?.DEV) return;
+        const root = document.documentElement;
+        const required = ['--bg-primary', '--surface-panel', '--accent-color', '--text-primary', '--border-color'];
+        const missing = required.filter((t) => !root.style.getPropertyValue(t) && !getComputedStyle(root).getPropertyValue(t).trim());
+        if (missing.length) {
+            console.warn('[theme] Eksik çekirdek tokenlar:', missing.join(', '));
+        }
+    }, [theme, uiSettings]);
 
     // Sidebar width
     useEffect(() => {

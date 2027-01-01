@@ -10,6 +10,8 @@ const CORE_TOKENS = [
   '--surface-panel',
   '--accent-color',
   '--text-primary',
+  '--text-secondary',
+  '--text-muted',
   '--border-color',
 ] as const;
 

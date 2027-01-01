@@ -71,7 +71,7 @@
   [style*="--app-font-weight"] .font-bold,
   [style*="--app-font-weight"] .font-extrabold,
   [style*="--app-font-weight"] .font-black {
-    font-weight: var(--app-font-weight, 400);
+    font-weight: var(--app-font-weight, 400) !important;
   }
 }
 

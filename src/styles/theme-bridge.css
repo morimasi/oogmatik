@@ -366,7 +366,8 @@
 [class~="to-rose-200"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
   --tw-gradient-to: color-mix(in srgb, var(--danger-color) 26%, transparent) var(--tw-gradient-to-position);
 }
-[class~="to-emerald-500/10"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+[class~="to-emerald-500/10"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
+[class~="to-green-500/10"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
   --tw-gradient-to: color-mix(in srgb, var(--success-color) 10%, transparent) var(--tw-gradient-to-position);
 }
 [class~="to-emerald-900/20"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {

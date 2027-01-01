@@ -2,7 +2,12 @@ import React, { useState } from 'react';
 import { AdvancedStudent, SavedWorksheet, SavedAssessment, Curriculum, CurriculumDay } from '../../../types';
 import { ActivityAssignment } from '../../../types/assignment';
 import { useToastStore } from '../../../store/useToastStore';
+import { Card, Metric, Text, ProgressBar } from '@tremor/react';
 import { StudentModal } from '../shared/StudentModal';
+import { StudentAGGrid } from '../shared/StudentAGGrid';
+import { StudentCard } from '../shared/StudentCard';
+import { StudentButton } from '../shared/StudentButton';
+import { StudentPremiumCard } from '../shared/StudentPremiumCard';
 import { anonymizeStudentId } from '../../../services/aiTelemetryService';
 import {
   buildIsolatedDocument,
@@ -130,9 +135,9 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
           </p>
         </div>
         <div className="flex gap-1.5">
-          <button onClick={handlePrint} className="w-7 h-7 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-color)] hover:border-[var(--accent-color)] transition-all" title="Yazdır">
-            <i className="fa-solid fa-print text-[11px]"></i>
-          </button>
+          <StudentButton onClick={handlePrint} variant="outline" size="sm" icon="fa-print">
+            Yazdır
+          </StudentButton>
           <button onClick={handleDownload} className="w-7 h-7 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-color)] hover:border-[var(--accent-color)] transition-all" title="İndir">
             <i className="fa-solid fa-download text-[11px]"></i>
           </button>
@@ -159,12 +164,36 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
               <span className="text-[11px] font-black text-[var(--text-muted)] uppercase tracking-widest">{stat.label}</span>
             </div>
             <p className="text-lg font-black text-[var(--text-primary)] leading-none">{stat.value}</p>
-          </div>
+        </div>
         ))}
       </div>
+
+      {/* Tremor Premium KPI (eklenen kütüphane) */}
+      <Card className="rounded-xl p-4 bg-[var(--bg-paper)] border border-[var(--border-color)]">
+        <Text className="text-[11px] font-black text-[var(--text-muted)] uppercase tracking-widest">Ortalama Skor</Text>
+        <Metric className="text-2xl font-black text-[var(--text-primary)]">{Math.round(avgScore)}</Metric>
+        <ProgressBar value={Math.min(100, Math.round(avgScore))} color="indigo" className="mt-2" />
+      </Card>
       
+      {/* AG Grid + Tremor Combo */}
+      <div className="bg-[var(--bg-paper)] border border-[var(--border-color)] rounded-xl p-4 mb-4">
+        <h4 className="font-bold text-xs text-[var(--text-primary)] uppercase tracking-tight mb-2">
+          <i className="fa-solid fa-table text-[var(--accent-color)] text-xs"></i>
+          Atama Tablosu (AG Grid)
+        </h4>
+        <StudentAGGrid
+          data={allAssignments}
+          columns={[
+            { field: 'id', headerName: 'ID', width: 100 },
+            { field: 'status', headerName: 'Durum', width: 120 },
+            { field: 'score', headerName: 'Skor', width: 80 },
+            { field: 'dueDate', headerName: 'Tarih', width: 120 },
+          ]}
+        />
+      </div>
+
       {/* Bugün bloğu */}
-      <div className="bg-[var(--bg-paper)] border border-[var(--border-color)] rounded-xl p-4">
+      <StudentCard title="Bugün" icon="fa-sun" elevated>
         <h4 className="font-bold text-xs text-[var(--text-primary)] uppercase tracking-tight mb-3 flex items-center gap-2">
           <i className="fa-solid fa-sun text-[var(--accent-color)] text-xs"></i>
           Bugün
@@ -187,7 +216,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
             </span>
           </div>
         </div>
-      </div>
+      </StudentCard>
 
       {/* AI Neuro-Pedagogical Insight Widget */}
       <div className="bg-gradient-to-br from-indigo-500/5 to-purple-500/5 border border-indigo-500/10 rounded-2xl p-4 flex items-center gap-4 relative overflow-hidden group">
@@ -214,6 +243,11 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Premium Strateji Kartı */}
+      <StudentPremiumCard title="Nöro-Pedagojik Strateji" subtitle="AI Analiz Önerisi" gradient='from-emerald-500/10 to-green-500/10' delay={100}>
+        {(student.aiProfile && student.aiProfile.recommendedActivities?.[0]) || 'Öğrencinin görsel işlemleme kapasitesini artırmak için Lexend fontu ve yüksek kontrastlı renkler tercih ediniz.'}
+      </StudentPremiumCard>
 
       {/* Two Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

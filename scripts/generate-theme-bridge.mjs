@@ -48,7 +48,7 @@ for (const f of files) {
   let m;
   re.lastIndex = 0;
   while ((m = re.exec(s))) {
-    if (m[2]) continue; // important (!) önekli sınıflar atlanır
+    if (m[2]) continue;
     const variants = m[1] ? m[1].split(':').filter(Boolean) : [];
     tokens.add((variants.length ? variants.join(':') + ':' : '') + m[3]);
   }
@@ -100,12 +100,6 @@ const props = {
 };
 
 const groups = new Map();
-function add(_key, selector, decl) {
-  const g = decl;
-  if (!groups.has(g)) groups.set(g, []);
-  groups.get(g).push(selector);
-}
-
 for (const key of [...tokens].sort()) {
   const parts = key.split(':');
   const token = parts.pop();
@@ -160,14 +154,12 @@ out.push('');
 let ruleCount = 0;
 for (const [decl, sels] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
   if (!sels.length) continue;
-  // seçicileri 6'lı gruplar halinde yaz
   for (let i = 0; i < sels.length; i += 6) {
     const chunk = sels.slice(i, i + 6);
     out.push(chunk.join(',\n') + ' {\n  ' + decl.split('; ').filter(Boolean).join(';\n  ') + ';\n}');
     ruleCount++;
   }
 }
-// Tarihsel son işlem: çift ;; temizle ve PLACEHOLDER:: -> color:
 let css = out.join('\n') + '\n';
 css = css.replace(/;;/g, ';');
 css = css.replace(/PLACEHOLDER::/g, 'color: ');
