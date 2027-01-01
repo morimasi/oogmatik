@@ -77,6 +77,38 @@ export const useGlobalSettings = (
             document.documentElement.classList.add(`colorblind-${cb}`);
         }
 
+        // Panel/blok tasarımı
+        const design = uiSettings.blockDesign ?? 'theme';
+        ['theme', 'solid', 'glass', 'gradient', 'elevated'].forEach((d) =>
+            document.documentElement.classList.remove(`panel-design-${d}`)
+        );
+        document.documentElement.classList.add(`panel-design-${design}`);
+
+        // Özel blok arka plan rengi — tüm panel yüzeylerine uygulanır
+        const customBg = (uiSettings.blockBgColor ?? '').trim();
+        const validHex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(customBg);
+        const colorVars = [
+            '--bg-paper',
+            '--surface-panel',
+            '--surface-panel-alt',
+            '--surface-chrome',
+            '--surface-glass',
+            '--surface-elevated',
+        ];
+        if (validHex) {
+            const expanded = customBg.length === 4
+                ? `#${customBg[1]}${customBg[1]}${customBg[2]}${customBg[2]}${customBg[3]}${customBg[3]}`
+                : customBg;
+            document.documentElement.style.setProperty('--bg-paper', expanded);
+            document.documentElement.style.setProperty('--surface-panel', expanded);
+            document.documentElement.style.setProperty('--surface-chrome', expanded);
+            document.documentElement.style.setProperty('--surface-panel-alt', `color-mix(in srgb, ${expanded} 88%, #ffffff)`);
+            document.documentElement.style.setProperty('--surface-glass', `color-mix(in srgb, ${expanded} 80%, transparent)`);
+            document.documentElement.style.setProperty('--surface-elevated', `color-mix(in srgb, ${expanded} 92%, #ffffff)`);
+        } else {
+            colorVars.forEach((v) => document.documentElement.style.removeProperty(v));
+        }
+
         // Reading ruler
         if (uiSettings.readingRuler) {
             document.documentElement.classList.add('reading-ruler');

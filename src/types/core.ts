@@ -427,6 +427,8 @@ export type View =
   | 'ai-okuma-studio'
   | 'students';
 
+export type BlockDesign = 'theme' | 'solid' | 'glass' | 'gradient' | 'elevated';
+
 export interface UiSettings {
   fontFamily: string;
   fontSizeScale: number;
@@ -442,6 +444,10 @@ export interface UiSettings {
   colorBlindnessMode?: 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
   readingRuler?: boolean;
   autoOsSettings?: boolean;
+  /** Panel/blok tasarımı: tema varsayılanı, düz, cam, degrade veya yüksek */
+  blockDesign?: BlockDesign;
+  /** Tüm panel/blok arka planı için özel renk (boş = tema rengi) */
+  blockBgColor?: string;
 }
 
 export interface CollectionItem {

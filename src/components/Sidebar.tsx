@@ -359,7 +359,7 @@ const Sidebar = ({
     <>
       <aside
         style={{ width: isSidebarOpen ? '225px' : (isExpanded ? '100%' : '76px') }}
-        className={`fixed inset-y-0 left-0 z-[80] bg-[var(--bg-paper)] border-r border-[var(--border-color)] transition-all duration-500 ease-in-out flex flex-col h-full md:relative md:translate-x-0 font-['Lexend'] ${isSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0 md:shadow-none'}`}
+        className={`surface-chrome fixed inset-y-0 left-0 z-[80] border-r border-[var(--border-color)] transition-all duration-500 ease-in-out flex flex-col h-full md:relative md:translate-x-0 font-['Lexend'] ${isSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0 md:shadow-none'}`}
       >
         <div className="flex h-full flex-col overflow-hidden">
           {selectedActivity ? (
@@ -448,7 +448,7 @@ const Sidebar = ({
                 left: popupRect.left + (isExpanded ? 260 : 85)
               }}
             >
-              <div className="premium-popup-content min-w-[240px] max-w-[280px] overflow-hidden bg-[var(--bg-paper)] rounded-2xl shadow-[0_15px_40px_rgba(0,0,0,0.5)] border border-[var(--border-color)]">
+              <div className="premium-popup-content surface-panel min-w-[240px] max-w-[280px] overflow-hidden rounded-2xl shadow-[0_15px_40px_rgba(0,0,0,0.5)] border border-[var(--border-color)]">
                 <div className="px-3 pt-3 pb-1.5 border-b border-[var(--border-color)] mx-2">
                   <h3 className="text-[9px] font-black text-[var(--text-primary)] uppercase tracking-wider">{activeCategory === 'studios' ? 'Merkezi Stüdyolar' : categorizedActivities.find((c: { id: string }) => c.id === activeCategory)?.title}</h3>
                 </div>

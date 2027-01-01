@@ -139,6 +139,27 @@ const ANIMATION_LEVELS: { id: NonNullable<UiSettings['animationLevel']>; label: 
   { id: 'none', label: 'Yok', desc: 'Animasyon yok' },
 ];
 
+const BLOCK_DESIGNS: { id: NonNullable<UiSettings['blockDesign']>; label: string; desc: string; icon: string }[] = [
+  { id: 'theme', label: 'Tema', desc: 'Tema rengi, net yüzey', icon: 'fa-layer-group' },
+  { id: 'solid', label: 'Düz', desc: 'Gölgesiz düz renk', icon: 'fa-square' },
+  { id: 'gradient', label: 'Degrade', desc: 'Temadan vurguya geçiş', icon: 'fa-sliders' },
+  { id: 'elevated', label: 'Yüksek', desc: 'Derin gölge ve vurgu kenarlığı', icon: 'fa-cubes' },
+  { id: 'glass', label: 'Cam', desc: 'Yarı saydam ve bulanık yüzey', icon: 'fa-droplet' },
+];
+
+const BLOCK_COLORS: { value: string; label: string }[] = [
+  { value: '', label: 'Tema rengi' },
+  { value: '#FFFFFF', label: 'Beyaz' },
+  { value: '#F1F5F9', label: 'Açık gri' },
+  { value: '#DBEAFE', label: 'Safir' },
+  { value: '#D1F3E2', label: 'Zümrüt' },
+  { value: '#E8DEFA', label: 'Ametist' },
+  { value: '#FDDCD3', label: 'Mercan' },
+  { value: '#EEE4D0', label: 'Kumtaşı' },
+  { value: '#1E293B', label: 'Koyu lacivert' },
+  { value: '#18181B', label: 'Koyu kömür' },
+];
+
 const TABS: { id: TabId; label: string; icon: string }[] = [
   { id: 'appearance', label: 'Görünüm', icon: 'fa-palette' },
   { id: 'typography', label: 'Tipografi', icon: 'fa-font' },
@@ -231,6 +252,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       colorBlindnessMode: 'none',
       readingRuler: false,
       autoOsSettings: true,
+      blockDesign: 'theme',
+      blockBgColor: '',
     });
     onUpdateTheme('anthracite-light');
   }, [onUpdateUiSettings, onUpdateTheme]);
@@ -248,7 +271,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className="fixed inset-0 bg-black/60 backdrop-blur-xl z-[100] flex items-center justify-center p-4"
+          className="fixed inset-0 bg-black/30 z-[100] flex items-center justify-center p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -258,7 +281,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         >
           <motion.div
             ref={modalRef}
-            className="bg-[var(--bg-paper)] rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col overflow-hidden border border-[var(--border-color)] font-['Lexend']"
+            className="surface-panel rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col overflow-hidden border border-[var(--border-color)] font-['Lexend']"
             initial={{ scale: 0.95, y: 12 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.95, y: 12 }}
@@ -408,6 +431,28 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Appearance Tab */}
               {activeTab === 'appearance' && (
                 <div className="space-y-4" id="panel-appearance" role="tabpanel" aria-labelledby="tab-appearance">
+                  {/* Tema ve blok canlı önizleme — arkadaki uygulama net kalır, bu kart da anında güncellenir */}
+                  <section className="surface-panel p-3 rounded-xl border border-[var(--border-color)]">
+                    <h3 className="text-[10px] font-bold text-[var(--text-muted)] tracking-[0.2em] uppercase mb-2 flex items-center gap-2">
+                      <i className="fa-solid fa-eye text-[var(--accent-color)]"></i> Canlı Yüzey Önizleme
+                    </h3>
+                    <div className="grid grid-cols-[54px_1fr] gap-2">
+                      <div className="surface-chrome rounded-lg border border-[var(--border-color)] p-1.5 flex flex-col gap-1">
+                        <div className="h-3 rounded bg-[var(--accent-color)]"></div>
+                        <div className="h-2 rounded bg-[var(--surface-panel-alt)]"></div>
+                        <div className="h-2 rounded bg-[var(--surface-panel-alt)]"></div>
+                      </div>
+                      <div className="surface-panel rounded-lg border border-[var(--border-color)] p-2">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="text-[9px] font-black text-[var(--text-primary)] uppercase tracking-wider">BDMIND</span>
+                          <span className="w-2 h-2 rounded-full bg-[var(--accent-color)]"></span>
+                        </div>
+                        <div className="h-1.5 w-2/3 rounded bg-[var(--text-muted)] opacity-40 mb-1"></div>
+                        <div className="h-1.5 w-1/2 rounded bg-[var(--text-muted)] opacity-25"></div>
+                      </div>
+                    </div>
+                  </section>
+
                   {THEME_GROUPS.map((group) => (
                     <section key={group.label}>
                       <h3 className="text-[10px] font-bold text-[var(--text-muted)] tracking-[0.2em] uppercase mb-2 flex items-center gap-2">
@@ -433,8 +478,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           >
                             <div
                               className="w-full aspect-square rounded-lg mb-1.5 shadow-inner relative overflow-hidden"
-                              style={{ backgroundColor: t.color }}
+                              style={{ background: `linear-gradient(135deg, ${t.color} 0%, ${t.color} 45%, ${t.accent} 140%)` }}
                             >
+                              <span
+                                className="absolute inset-x-1.5 top-1.5 h-1.5 rounded-sm opacity-70"
+                                style={{ backgroundColor: t.accent }}
+                              ></span>
+                              <span
+                                className="absolute left-1.5 top-4 w-[38%] h-[55%] rounded-sm opacity-50"
+                                style={{ backgroundColor: t.color, filter: 'brightness(0.86)' }}
+                              ></span>
                               <span
                                 className="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full border border-white/40 shadow-sm"
                                 style={{ backgroundColor: t.accent }}
@@ -451,6 +504,86 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </div>
                     </section>
                   ))}
+
+                  {/* Blok Görünümü — tüm panellerin rengi ve tasarımı */}
+                  <section className="surface-panel p-3 rounded-xl border border-[var(--border-color)] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-[10px] font-bold text-[var(--text-muted)] tracking-[0.2em] uppercase flex items-center gap-2">
+                        <i className="fa-solid fa-palette text-[var(--accent-color)]"></i> Blok ve Panel Tasarımı
+                      </h3>
+                      <span className="text-[9px] font-bold text-[var(--accent-color)]">
+                        Tüm panellerde geçerli
+                      </span>
+                    </div>
+
+                    <div>
+                      <h4 className="font-bold text-[11px] uppercase text-[var(--text-primary)] mb-2">Tasarım</h4>
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                        {BLOCK_DESIGNS.map((d) => (
+                          <button
+                            key={d.id}
+                            type="button"
+                            onClick={() => updateSetting('blockDesign', d.id)}
+                            aria-label={`Blok tasarımı: ${d.label}`}
+                            aria-pressed={(uiSettings.blockDesign ?? 'theme') === d.id}
+                            title={d.desc}
+                            className={`p-2 rounded-lg border-2 text-left transition-all ${
+                              (uiSettings.blockDesign ?? 'theme') === d.id
+                                ? 'border-[var(--accent-color)] bg-[var(--accent-muted)]'
+                                : 'border-[var(--border-color)] hover:border-[var(--accent-color)]/40'
+                            }`}
+                          >
+                            <i className={`fa-solid ${d.icon} text-[11px] text-[var(--accent-color)] block mb-1`}></i>
+                            <span className="block text-[10px] font-bold text-[var(--text-primary)] leading-tight">{d.label}</span>
+                            <span className="block text-[8px] text-[var(--text-muted)] leading-tight mt-0.5">{d.desc}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <h4 className="font-bold text-[11px] uppercase text-[var(--text-primary)] mb-2">Arka Plan Rengi</h4>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {BLOCK_COLORS.map((c) => (
+                          <button
+                            key={c.label}
+                            type="button"
+                            onClick={() => updateSetting('blockBgColor', c.value)}
+                            aria-label={`Blok rengi: ${c.label}`}
+                            aria-pressed={(uiSettings.blockBgColor ?? '') === c.value}
+                            title={c.label}
+                            className={`w-7 h-7 rounded-lg border-2 transition-all relative ${
+                              (uiSettings.blockBgColor ?? '') === c.value
+                                ? 'border-[var(--accent-color)] scale-105 shadow-md'
+                                : 'border-[var(--border-color)] hover:border-[var(--accent-color)]/50'
+                            }`}
+                            style={{
+                              background: c.value || 'linear-gradient(135deg, var(--surface-panel), var(--accent-color))',
+                            }}
+                          ></button>
+                        ))}
+                        <label className="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-[var(--border-color)] bg-[var(--surface-panel-alt)] cursor-pointer">
+                          <input
+                            type="color"
+                            value={(uiSettings.blockBgColor ?? '') || '#ffffff'}
+                            onChange={(e) => updateSetting('blockBgColor', e.target.value)}
+                            aria-label="Özel blok rengi seç"
+                            className="w-5 h-5 rounded border-0 bg-transparent cursor-pointer p-0"
+                          />
+                          <span className="text-[9px] font-bold text-[var(--text-muted)] uppercase">Özel</span>
+                        </label>
+                        {(uiSettings.blockBgColor ?? '') !== '' && (
+                          <button
+                            type="button"
+                            onClick={() => updateSetting('blockBgColor', '')}
+                            className="px-2 py-1 rounded-lg text-[9px] font-bold text-[var(--accent-color)] bg-[var(--accent-muted)] border border-[var(--accent-color)]/30"
+                          >
+                            Temaya Dön
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </section>
 
                   {/* Settings Grid */}
                   <div className="grid grid-cols-2 gap-3 pt-2">

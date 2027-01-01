@@ -14,7 +14,7 @@
     font-family: 'Lexend', sans-serif;
     font-weight: var(--app-font-weight, 400);
     filter: saturate(var(--ui-saturation, 100%)) contrast(var(--ui-contrast, 100%));
-    transition:
+    transition:
       background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
       color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     background-color: var(--bg-primary);
@@ -125,43 +125,55 @@
 
   /* ─── DARK GLASSMORPHISM — Admin & Studio Standard ─── */
   /* Premium SaaS tasarımı için ortak glassmorphism bileşeni */
+  /* Paneller bulanık değil; net yüzey kullanır. Cam efekti yalnızca "Cam" tasarımı seçilince açılır. */
   .glass-panel {
-    @apply backdrop-blur-xl rounded-[2.5rem];
-    background: var(--surface-glass);
-    border: 1px solid var(--border-color);
+    @apply rounded-[2.5rem];
+    background-color: var(--surface-panel);
+    border: 1px solid var(--panel-border, var(--border-color));
     box-shadow: var(--shadow-premium);
   }
 
   .glass-card {
-    @apply backdrop-blur-lg rounded-2xl;
-    background: var(--surface-elevated);
-    border: 1px solid var(--border-color);
+    @apply rounded-2xl;
+    background-color: var(--surface-panel-alt);
+    border: 1px solid var(--panel-border, var(--border-color));
     box-shadow: var(--shadow-premium);
   }
 
   .glass-button {
-    @apply backdrop-blur-md rounded-xl transition-all duration-200;
-    background: var(--surface-glass);
-    border: 1px solid var(--border-color);
+    @apply rounded-xl transition-all duration-200;
+    background-color: var(--surface-panel);
+    border: 1px solid var(--panel-border, var(--border-color));
   }
   .glass-button:hover {
     @apply scale-[1.02];
-    background: var(--surface-elevated);
+    background-color: var(--surface-panel-alt);
     box-shadow: 0 4px 20px var(--accent-muted);
   }
 
-  /* Admin Panel Özel Glassmorphism */
+  /* Admin Panel Özel */
   .admin-glass {
     @apply glass-panel;
-    background: var(--surface-elevated);
-    border: 1px solid var(--border-color);
+    background-color: var(--surface-panel);
+    border: 1px solid var(--panel-border, var(--border-color));
   }
 
-  /* Studio Panel Özel Glassmorphism */
+  /* Studio Panel Özel */
   .studio-glass {
     @apply glass-panel;
-    background: var(--surface-glass);
-    border: 1px solid var(--border-color);
+    background-color: var(--surface-panel);
+    border: 1px solid var(--panel-border, var(--border-color));
+  }
+
+  /* Kenar çubuğu, logo bloğu ve ayarlar paneli için ortak yüzeyler */
+  .surface-chrome {
+    background-color: var(--surface-chrome);
+    border-color: var(--panel-border, var(--border-color));
+  }
+
+  .surface-panel {
+    background-color: var(--surface-panel);
+    border-color: var(--panel-border, var(--border-color));
   }
 }
 
@@ -650,6 +662,61 @@
   }
 }
 
+/* ================================================================
+ * PANEL TASARIM SİSTEMİ — Görünüm ayarlarından seçilir
+ * html üzerindeki panel-design-* sınıfı tüm panel yüzeylerini değiştirir.
+ * Yazdırma ve ön izleme alanları kapsam dışıdır.
+ * ================================================================ */
+:is(.surface-panel, .surface-chrome, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+  transition: background-color 250ms ease, border-color 250ms ease, box-shadow 250ms ease;
+}
+
+/* Tema (varsayılan): net, tema renkli yüzeyler */
+.panel-design-theme :is(.surface-panel, .surface-chrome, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Düz renk: hafif kenarlık, gölge yok */
+.panel-design-solid :is(.surface-panel, .surface-chrome, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+  background-image: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Dezavantajsız degrade: tema renginden vurguya yumuşak geçiş */
+.panel-design-gradient :is(.surface-panel, .surface-chrome, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+  background-image: linear-gradient(135deg, var(--surface-panel) 0%, var(--bg-secondary) 55%, var(--accent-muted) 100%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Yüksek: derin gölge ve vurgu kenarlığı */
+.panel-design-elevated :is(.surface-panel, .surface-chrome, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.28), 0 8px 18px -8px rgba(0, 0, 0, 0.18);
+  border-color: color-mix(in srgb, var(--accent-color) 35%, var(--border-color));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Cam: yarı saydam yüzey ve bulanıklık (opt-in) */
+.panel-design-glass :is(.surface-panel, .surface-chrome, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+  background-color: color-mix(in srgb, var(--surface-panel) 78%, transparent);
+  backdrop-filter: blur(var(--premium-blur, 12px)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--premium-blur, 12px)) saturate(140%);
+  border-color: color-mix(in srgb, var(--border-color) 80%, #ffffff 20%);
+}
+
+/* Yazdırma ve ön izleme alanları her zaman net kalır */
+@media print {
+  :is(.surface-panel, .surface-chrome, .glass-panel, .glass-card, .glass-button, .admin-glass, .studio-glass) {
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
 /* Color blindness filters */
 .colorblind-protanopia { filter: saturate(0.85) hue-rotate(-25deg); }
 .colorblind-deuteranopia { filter: saturate(0.85) hue-rotate(25deg); }
@@ -665,7 +732,7 @@
  * renkli zeminlerde kullanılan text-black bilerek dışarıdadır.
  * ================================================================ */
 :is(.bg-white):not(.text-black, .worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: var(--bg-paper);
+  background-color: var(--surface-panel);
 }
 
 :is(.bg-zinc-50, .bg-gray-50, .bg-slate-50, .bg-neutral-50, .bg-stone-50):not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {

@@ -72,6 +72,8 @@ const initialUiSettings: UiSettings = {
   colorBlindnessMode: 'none',
   readingRuler: false,
   autoOsSettings: true,
+  blockDesign: 'theme',
+  blockBgColor: '',
 };
 
 // theme, sidebarWidth ve uiSettings gibi değerleri persist edeceğiz.
