@@ -29,6 +29,23 @@
   --panel-bg-solid: #1f2025;
   --panel-bg-subtle: #272930;
 
+  /* Tam tema token seti (premium fix) */
+  --accent-color: hsl(217, 91%, 64%);
+  --accent-hover: hsl(217, 91%, 56%);
+  --accent-muted: hsla(217, 91%, 64%, 0.16);
+  --accent-fg: #ffffff;
+  --bg-primary: #1a1b20;
+  --bg-secondary: #14151a;
+  --bg-paper: #1f2025;
+  --bg-inset: #17181d;
+  --surface-chrome: var(--bg-secondary);
+  --surface-panel: var(--bg-paper);
+  --surface-panel-alt: var(--bg-secondary);
+  --surface-sidebar: var(--surface-chrome);
+  --surface-header: var(--surface-chrome);
+  --surface-elevated: rgba(255, 255, 255, 0.06);
+  --panel-border: var(--border-color);
+
   /* Visible borders */
   --border-color: rgba(255, 255, 255, 0.14);
   --border-subtle: rgba(255, 255, 255, 0.1);
@@ -112,6 +129,23 @@
   --panel-bg-solid: hsl(47, 50%, 96%);
   --panel-bg-subtle: hsl(47, 50%, 93%);
 
+  /* Tam tema token seti (premium fix) */
+  --accent-color: hsl(210, 80%, 50%);
+  --accent-hover: hsl(210, 80%, 42%);
+  --accent-muted: hsla(210, 80%, 50%, 0.12);
+  --accent-fg: #ffffff;
+  --bg-primary: hsl(47, 50%, 92%);
+  --bg-secondary: hsl(47, 50%, 89%);
+  --bg-paper: hsl(47, 50%, 96%);
+  --bg-inset: hsl(47, 50%, 87%);
+  --surface-chrome: var(--bg-secondary);
+  --surface-panel: var(--bg-paper);
+  --surface-panel-alt: var(--bg-secondary);
+  --surface-sidebar: var(--surface-chrome);
+  --surface-header: var(--surface-chrome);
+  --surface-elevated: hsl(47, 50%, 94%);
+  --panel-border: var(--border-color);
+
   /* Subtle borders */
   --border-color: rgba(210, 180, 140, 0.3);
   --border-subtle: rgba(210, 180, 140, 0.2);
@@ -156,6 +190,23 @@
   /* Mint panels */
   --panel-bg-solid: hsl(160, 40%, 98%);
   --panel-bg-subtle: hsl(160, 40%, 95%);
+
+  /* Tam tema token seti (premium fix) */
+  --accent-color: hsl(160, 60%, 45%);
+  --accent-hover: hsl(160, 60%, 38%);
+  --accent-muted: hsla(160, 60%, 45%, 0.12);
+  --accent-fg: #ffffff;
+  --bg-primary: hsl(160, 40%, 95%);
+  --bg-secondary: hsl(160, 40%, 92%);
+  --bg-paper: hsl(160, 40%, 98%);
+  --bg-inset: hsl(160, 40%, 89%);
+  --surface-chrome: var(--bg-secondary);
+  --surface-panel: var(--bg-paper);
+  --surface-panel-alt: var(--bg-secondary);
+  --surface-sidebar: var(--surface-chrome);
+  --surface-header: var(--surface-chrome);
+  --surface-elevated: hsl(160, 40%, 96%);
+  --panel-border: var(--border-color);
 
   /* Subtle borders */
   --border-color: rgba(120, 190, 160, 0.25);
