@@ -184,7 +184,7 @@ describe('tema, blok ve yazdırma izolasyonu CSS kuralları', () => {
     expect(tailwindCss).toContain('YARI SAYDAM PANEL YÜZEYLERİ');
     expect(tailwindCss).toContain('[class~="bg-white/40"]');
     expect(tailwindCss).toContain('[class~="dark:bg-black/20"]');
-    expect(tailwindCss).toContain('background-color: var(--surface-panel-alt);');
+    expect(tailwindCss).toContain('background-color: var(--surface-panel);');
   });
 
   it('yarı saydam açık nötr sınıflar, hover renkleri ve koyu hex paneller bağlanır', () => {

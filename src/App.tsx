@@ -257,9 +257,12 @@ const AppContent = () => {
 
   const handleUpdateTheme = (t: AppTheme) => {
     setTheme(t);
+    // Tema degistiginde ozel yuzey renkleri temizlenir; boylece secili tema
+    // panel ve blok arka planlarina dogrudan etki eder.
+    updateUiSettings({ ...uiSettings, blockBgColor: '', sidebarColor: '', headerColor: '' });
     const uid = authStore.user?.id;
     if (uid) {
-      authService.updateProfile(uid, { theme: t }).catch(() => {});
+      authService.updateProfile(uid, { theme: t, uiSettings: { ...uiSettings, blockBgColor: '', sidebarColor: '', headerColor: '' } }).catch(() => {});
     }
   };
 

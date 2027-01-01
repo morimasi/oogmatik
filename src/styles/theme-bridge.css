@@ -158,12 +158,12 @@
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
 }
 [class~="from-zinc-500/10"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  --tw-gradient-from: color-mix(in srgb, var(--surface-panel-alt) 10%, transparent) var(--tw-gradient-from-position);
+  --tw-gradient-from: color-mix(in srgb, var(--surface-panel) 10%, transparent) var(--tw-gradient-from-position);
   --tw-gradient-to: transparent var(--tw-gradient-to-position);
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
 }
 .dark [class~="dark:from-zinc-700/30"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  --tw-gradient-from: color-mix(in srgb, var(--surface-panel-alt) 30%, transparent) var(--tw-gradient-from-position);
+  --tw-gradient-from: color-mix(in srgb, var(--surface-panel) 30%, transparent) var(--tw-gradient-from-position);
   --tw-gradient-to: transparent var(--tw-gradient-to-position);
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
 }
@@ -270,7 +270,7 @@
 .dark [class~="dark:hover:from-zinc-600"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="from-neutral-800"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="from-slate-400"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  --tw-gradient-from: var(--surface-panel-alt) var(--tw-gradient-from-position);
+  --tw-gradient-from: var(--surface-panel) var(--tw-gradient-from-position);
   --tw-gradient-to: transparent var(--tw-gradient-to-position);
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
 }
@@ -280,7 +280,7 @@
 [class~="from-zinc-800"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="from-zinc-900"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:from-zinc-300"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  --tw-gradient-from: var(--surface-panel-alt) var(--tw-gradient-from-position);
+  --tw-gradient-from: var(--surface-panel) var(--tw-gradient-from-position);
   --tw-gradient-to: transparent var(--tw-gradient-to-position);
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
 }
@@ -379,14 +379,14 @@
   --tw-gradient-to: color-mix(in srgb, var(--success-color) 65%, transparent) var(--tw-gradient-to-position);
 }
 [class~="to-zinc-600/5"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  --tw-gradient-to: color-mix(in srgb, var(--surface-panel-alt) 5%, transparent) var(--tw-gradient-to-position);
+  --tw-gradient-to: color-mix(in srgb, var(--surface-panel) 5%, transparent) var(--tw-gradient-to-position);
 }
 .dark [class~="dark:to-zinc-950/50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="to-slate-800/50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  --tw-gradient-to: color-mix(in srgb, var(--surface-panel-alt) 50%, transparent) var(--tw-gradient-to-position);
+  --tw-gradient-to: color-mix(in srgb, var(--surface-panel) 50%, transparent) var(--tw-gradient-to-position);
 }
 [class~="to-zinc-950/80"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  --tw-gradient-to: color-mix(in srgb, var(--surface-panel-alt) 80%, transparent) var(--tw-gradient-to-position);
+  --tw-gradient-to: color-mix(in srgb, var(--surface-panel) 80%, transparent) var(--tw-gradient-to-position);
 }
 [class~="to-amber-50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="to-yellow-50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
@@ -469,7 +469,7 @@
 }
 [class~="via-zinc-900/60"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
   --tw-gradient-to: transparent var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), color-mix(in srgb, var(--surface-panel-alt) 60%, transparent) var(--tw-gradient-via-position), var(--tw-gradient-to);
+  --tw-gradient-stops: var(--tw-gradient-from), color-mix(in srgb, var(--surface-panel) 60%, transparent) var(--tw-gradient-via-position), var(--tw-gradient-to);
 }
 [class~="via-orange-50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
   --tw-gradient-to: transparent var(--tw-gradient-to-position);
@@ -517,7 +517,7 @@
 [class~="via-slate-900"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="via-zinc-950"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
   --tw-gradient-to: transparent var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), var(--surface-panel-alt) var(--tw-gradient-via-position), var(--tw-gradient-to);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--surface-panel) var(--tw-gradient-via-position), var(--tw-gradient-to);
 }
 .dark [class~="dark:to-blue-600"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:to-blue-500"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -584,7 +584,7 @@
 [class~="to-neutral-900"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="to-slate-500"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="to-slate-800"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  --tw-gradient-to: var(--surface-panel-alt) var(--tw-gradient-to-position);
+  --tw-gradient-to: var(--surface-panel) var(--tw-gradient-to-position);
 }
 [class~="to-slate-900"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="to-slate-950"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -592,7 +592,7 @@
 [class~="to-zinc-600"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="to-zinc-800"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="to-zinc-950"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  --tw-gradient-to: var(--surface-panel-alt) var(--tw-gradient-to-position);
+  --tw-gradient-to: var(--surface-panel) var(--tw-gradient-to-position);
 }
 [class~="hover:to-orange-500"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="to-amber-500"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1347,25 +1347,25 @@
 [class~="bg-zinc-500/10"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-900/10"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-zinc-900/10"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 10%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 10%, transparent);
 }
 [class~="bg-zinc-500/15"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 15%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 15%, transparent);
 }
 [class~="bg-zinc-800/20"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-zinc-800/20"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-zinc-950/20"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 20%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 20%, transparent);
 }
 [class~="bg-slate-700/30"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-slate-800/30"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-800/30"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-zinc-800/30"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:hover:bg-zinc-700/30"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 30%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 30%, transparent);
 }
 [class~="bg-slate-950/35"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 35%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 35%, transparent);
 }
 [class~="bg-slate-800/40"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-slate-900/40"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1373,14 +1373,14 @@
 [class~="bg-zinc-900/40"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-950/40"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-slate-800/40"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 40%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 40%, transparent);
 }
 .dark [class~="dark:bg-zinc-900/40"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:bg-slate-700/40"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 40%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 40%, transparent);
 }
 [class~="bg-stone-900/5"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 5%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 5%, transparent);
 }
 [class~="bg-slate-700/50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-slate-800/50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1388,7 +1388,7 @@
 [class~="bg-slate-950/50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-700/50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-800/50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 50%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 50%, transparent);
 }
 [class~="bg-zinc-900/50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-950/50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1396,12 +1396,12 @@
 .dark [class~="dark:bg-zinc-800/50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-zinc-900/50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:hover:bg-slate-800/50"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 50%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 50%, transparent);
 }
 .dark [class~="dark:hover:bg-zinc-800/50"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:hover:bg-zinc-900/50"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:bg-zinc-800/50"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 50%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 50%, transparent);
 }
 [class~="bg-slate-800/60"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-slate-900/60"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1409,7 +1409,7 @@
 [class~="bg-zinc-900/60"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-950/60"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-slate-800/60"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 60%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 60%, transparent);
 }
 .dark [class~="dark:bg-slate-900/60"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-zinc-800/60"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1417,7 +1417,7 @@
 [class~="hover:bg-slate-700/60"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:bg-slate-800/60"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:bg-zinc-800/60"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 60%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 60%, transparent);
 }
 [class~="bg-slate-800/70"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-slate-950/70"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1425,10 +1425,10 @@
 [class~="bg-zinc-950/70"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-slate-900/70"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-zinc-800/70"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 70%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 70%, transparent);
 }
 .dark [class~="dark:bg-zinc-900/70"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 70%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 70%, transparent);
 }
 [class~="bg-slate-800/80"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-slate-900/80"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1436,27 +1436,27 @@
 [class~="bg-zinc-800/80"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-900/80"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-950/80"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 80%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 80%, transparent);
 }
 .dark [class~="dark:bg-gray-800/80"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-slate-900/80"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-zinc-800/80"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 80%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 80%, transparent);
 }
 [class~="bg-slate-950/85"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 85%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 85%, transparent);
 }
 [class~="bg-slate-900/90"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-900/90"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-zinc-800/90"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-zinc-900/90"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 90%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 90%, transparent);
 }
 [class~="bg-slate-900/95"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-950/95"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-slate-800/95"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-zinc-900/95"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: color-mix(in srgb, var(--surface-panel-alt) 95%, transparent);
+  background-color: color-mix(in srgb, var(--surface-panel) 95%, transparent);
 }
 [class~="bg-amber-50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-amber-500/10"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1669,7 +1669,7 @@
 [class~="bg-gray-800"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-gray-900"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-slate-300"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: var(--surface-panel-alt);
+  background-color: var(--surface-panel);
 }
 [class~="bg-slate-500"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-slate-600"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1677,7 +1677,7 @@
 [class~="bg-slate-800"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-slate-900"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-slate-950"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: var(--surface-panel-alt);
+  background-color: var(--surface-panel);
 }
 [class~="bg-stone-700"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-300"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1685,7 +1685,7 @@
 [class~="bg-zinc-500"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-600"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-700"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: var(--surface-panel-alt);
+  background-color: var(--surface-panel);
 }
 [class~="bg-zinc-800"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-zinc-900"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1693,7 +1693,7 @@
 .dark [class~="dark:bg-gray-700"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-gray-800"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-slate-700"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: var(--surface-panel-alt);
+  background-color: var(--surface-panel);
 }
 .dark [class~="dark:bg-slate-800"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-slate-900"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1701,7 +1701,7 @@
 .dark [class~="dark:bg-zinc-600"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-zinc-700"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:bg-zinc-800"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: var(--surface-panel-alt);
+  background-color: var(--surface-panel);
 }
 .dark [class~="dark:bg-zinc-900"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:focus:bg-zinc-800"]:focus:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1709,7 +1709,7 @@
 .dark [class~="dark:hover:bg-slate-700"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:hover:bg-slate-800"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:hover:bg-zinc-600"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: var(--surface-panel-alt);
+  background-color: var(--surface-panel);
 }
 .dark [class~="dark:hover:bg-zinc-700"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:hover:bg-zinc-800"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1717,7 +1717,7 @@
 [class~="hover:bg-slate-700"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:bg-slate-800"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:bg-slate-900"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: var(--surface-panel-alt);
+  background-color: var(--surface-panel);
 }
 [class~="hover:bg-zinc-300"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:bg-zinc-600"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
@@ -1725,7 +1725,7 @@
 [class~="hover:bg-zinc-800"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:bg-zinc-850"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:bg-zinc-900"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
-  background-color: var(--surface-panel-alt);
+  background-color: var(--surface-panel);
 }
 [class~="bg-amber-500"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="bg-amber-600"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
