@@ -15,6 +15,10 @@ const DARK_THEMES: AppTheme[] = [
     'midnight',
     'graphite',
     'anthracite-pro',
+    'anthracite-mist',
+    'anthracite-steel',
+    'anthracite-ember',
+    'anthracite-sage',
 ];
 
 const isDarkTheme = (t: AppTheme): boolean =>

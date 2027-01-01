@@ -86,6 +86,15 @@
 /* Dark Theme Overrides */
 .theme-dark,
 .theme-anthracite,
+.theme-anthracite-mist,
+.theme-anthracite-steel,
+.theme-anthracite-ember,
+.theme-anthracite-sage,
+.theme-anthracite-pro,
+.theme-slate-pro,
+.theme-midnight,
+.theme-graphite,
+.theme-oled-black,
 .theme-obsidian {
   --glass-base: rgba(20, 20, 25, 0.4);
   --glass-elevated: rgba(25, 25, 30, 0.6);

@@ -2,49 +2,49 @@
 /* True OLED Dark Mode - Pixel-off optimization for OLED/AMOLED displays */
 
 .theme-oled-black {
-  /* True Black - OLED pixels completely off */
-  --bg-h: 0;
-  --bg-s: 0%;
-  --bg-l: 0%;
+  /* Yumuşak koyu — saf siyah yerine düşük kontrastlı antrasit */
+  --bg-h: 240;
+  --bg-s: 8%;
+  --bg-l: 12%;
 
-  /* High contrast text for OLED */
-  --text-primary: #e8e8e8;
-  --text-secondary: #b0b0b0;
-  --text-muted: #808080;
+  /* Soft contrast text */
+  --text-primary: #e8e9ef;
+  --text-secondary: #b8bcc9;
+  --text-muted: #8e93a3;
 
   /* Accent with glow effect */
-  --accent-h: 210;
-  --accent-s: 100%;
-  --accent-l: 60%;
+  --accent-h: 217;
+  --accent-s: 91%;
+  --accent-l: 64%;
 
-  /* Glass effects for OLED */
-  --surface-glass: rgba(15, 15, 15, 0.85);
-  --glass-base: rgba(10, 10, 10, 0.7);
-  --glass-elevated: rgba(15, 15, 15, 0.85);
-  --glass-floating: rgba(20, 20, 20, 0.9);
-  --glass-popup: rgba(25, 25, 25, 0.95);
-  --glass-focus: rgba(30, 30, 30, 0.98);
+  /* Glass effects for soft dark */
+  --surface-glass: rgba(255, 255, 255, 0.06);
+  --glass-base: rgba(255, 255, 255, 0.04);
+  --glass-elevated: rgba(255, 255, 255, 0.06);
+  --glass-floating: rgba(255, 255, 255, 0.09);
+  --glass-popup: rgba(255, 255, 255, 0.12);
+  --glass-focus: rgba(255, 255, 255, 0.16);
 
-  /* OLED-specific panels */
-  --panel-bg-solid: #000000;
-  --panel-bg-subtle: #0a0a0a;
+  /* Soft dark panels */
+  --panel-bg-solid: #1f2025;
+  --panel-bg-subtle: #272930;
 
-  /* Minimal borders to save power */
-  --border-color: rgba(255, 255, 255, 0.1);
-  --border-subtle: rgba(255, 255, 255, 0.05);
-  --border-medium: rgba(255, 255, 255, 0.1);
-  --border-strong: rgba(255, 255, 255, 0.15);
+  /* Visible borders */
+  --border-color: rgba(255, 255, 255, 0.14);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-medium: rgba(255, 255, 255, 0.16);
+  --border-strong: rgba(255, 255, 255, 0.24);
 
-  /* OLED glow effects (power-efficient) */
-  --glow-soft: 0 0 10px rgba(59, 130, 246, 0.2);
-  --glow-medium: 0 0 20px rgba(59, 130, 246, 0.3);
-  --glow-strong: 0 0 30px rgba(59, 130, 246, 0.4);
+  /* OLED glow effects */
+  --glow-soft: 0 0 10px rgba(96, 165, 250, 0.2);
+  --glow-medium: 0 0 20px rgba(96, 165, 250, 0.3);
+  --glow-strong: 0 0 30px rgba(96, 165, 250, 0.4);
 
-  /* Shadow system (subtle for OLED) */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.9);
-  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.95);
-  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 1);
-  --shadow-xl: 0 8px 24px rgba(0, 0, 0, 1);
+  /* Shadow system */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-xl: 0 8px 24px rgba(0, 0, 0, 0.5);
 
   /* Adaptive blur (reduced for OLED performance) */
   --glass-blur: 12px;

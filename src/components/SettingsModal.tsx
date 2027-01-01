@@ -57,16 +57,20 @@ export const THEME_GROUPS: { label: string; themes: ThemeEntry[] }[] = [
   {
     label: 'Karanlık',
     themes: [
-      { id: 'anthracite', name: 'Anthracite', color: '#121214', accent: '#6366f1', desc: 'Profesyonel' },
-      { id: 'dark', name: 'Obsidian Deep', color: '#09090B', accent: '#818CF8', desc: 'Derin' },
-      { id: 'space', name: 'Deep Space', color: '#020617', accent: '#38bdf8', desc: 'Sonsuz' },
-      { id: 'anthracite-gold', name: 'Imperial Stone', color: '#1C1917', accent: '#F59E0B', desc: 'Prestijli' },
-      { id: 'anthracite-cyber', name: 'Cyber Punk', color: '#020202', accent: '#F43F5E', desc: 'Dinamik' },
-      { id: 'oled-black', name: 'OLED Black', color: '#000000', accent: '#3B82F6', desc: 'OLED', premium: true },
-      { id: 'slate-pro', name: 'Slate Pro', color: '#1E293B', accent: '#6366F1', desc: 'Kurumsal', premium: true },
-      { id: 'midnight', name: 'Midnight', color: '#0B1120', accent: '#22D3EE', desc: 'Gece', premium: true },
-      { id: 'graphite', name: 'Graphite', color: '#18181B', accent: '#A78BFA', desc: 'Nötr', premium: true },
-      { id: 'anthracite-pro', name: 'Anthracite Pro', color: '#0C0D12', accent: '#6366F1', desc: 'Modern Prof', premium: true },
+      { id: 'anthracite', name: 'Anthracite', color: '#28292E', accent: '#818CF8', desc: 'Yumuşak' },
+      { id: 'dark', name: 'Obsidian Deep', color: '#22232B', accent: '#818CF8', desc: 'Yumuşak' },
+      { id: 'space', name: 'Deep Space', color: '#1E263A', accent: '#38bdf8', desc: 'Yumuşak' },
+      { id: 'anthracite-gold', name: 'Imperial Stone', color: '#302C28', accent: '#FBBF24', desc: 'Yumuşak' },
+      { id: 'anthracite-cyber', name: 'Cyber Punk', color: '#2A2028', accent: '#FB7185', desc: 'Yumuşak' },
+      { id: 'oled-black', name: 'OLED Black', color: '#1A1B20', accent: '#60A5FA', desc: 'Yumuşak', premium: true },
+      { id: 'slate-pro', name: 'Slate Pro', color: '#303A50', accent: '#818CF8', desc: 'Yumuşak', premium: true },
+      { id: 'midnight', name: 'Midnight', color: '#202C44', accent: '#22D3EE', desc: 'Yumuşak', premium: true },
+      { id: 'graphite', name: 'Graphite', color: '#303036', accent: '#C4B5FD', desc: 'Yumuşak', premium: true },
+      { id: 'anthracite-pro', name: 'Anthracite Pro', color: '#2A2D38', accent: '#818CF8', desc: 'Yumuşak', premium: true },
+      { id: 'anthracite-mist', name: 'Antrasit Sis', color: '#484B54', accent: '#C7D2FE', desc: 'Yumuşak Antrasit', premium: true },
+      { id: 'anthracite-steel', name: 'Antrasit Çelik', color: '#3A4453', accent: '#38BDF8', desc: 'Yumuşak Antrasit', premium: true },
+      { id: 'anthracite-ember', name: 'Antrasit Kor', color: '#433B35', accent: '#FBBF24', desc: 'Yumuşak Antrasit', premium: true },
+      { id: 'anthracite-sage', name: 'Antrasit Adaçayı', color: '#35423C', accent: '#34D399', desc: 'Yumuşak Antrasit', premium: true },
     ],
   },
   {
@@ -259,6 +263,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [customThemeName, setCustomThemeName] = useState('');
   const prefersReducedMotion = useReducedMotion();
   const { user } = useAuthStore();
+  const updateUser = useAuthStore((s) => s.updateUser);
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin';
   const modalRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -281,24 +286,40 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       .catch(() => {});
   }, [isOpen, theme, user?.id]);
 
-  // Kayıtlı özel temaları yükle
+  // Kayıtlı özel temaları yükle: önce hesap profili (cihazlar arası senkron),
+  // profil boşsa bu cihazdaki eski kayıtlar.
   useEffect(() => {
+    if (user?.customThemes) {
+      setCustomThemes(user.customThemes);
+      try {
+        localStorage.setItem(CUSTOM_THEMES_STORAGE_KEY, serializeCustomThemes(user.customThemes));
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
     try {
       const raw = localStorage.getItem(CUSTOM_THEMES_STORAGE_KEY);
       if (raw) setCustomThemes(parseCustomThemes(JSON.parse(raw)));
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [user?.id, user?.customThemes]);
 
-  const persistCustomThemes = useCallback((next: CustomThemePreset[]) => {
-    setCustomThemes(next);
-    try {
-      localStorage.setItem(CUSTOM_THEMES_STORAGE_KEY, serializeCustomThemes(next));
-    } catch {
-      /* ignore */
-    }
-  }, []);
+  const persistCustomThemes = useCallback(
+    (next: CustomThemePreset[]) => {
+      setCustomThemes(next);
+      try {
+        localStorage.setItem(CUSTOM_THEMES_STORAGE_KEY, serializeCustomThemes(next));
+      } catch {
+        /* ignore */
+      }
+      if (user?.id) {
+        updateUser({ customThemes: next }).catch(() => {});
+      }
+    },
+    [user?.id, updateUser]
+  );
 
   const handleSaveCustomTheme = useCallback(() => {
     const preset = createCustomTheme(customThemeName, theme, uiSettings);

@@ -14,6 +14,7 @@ import * as firestore from "firebase/firestore";
 import { User, UserRole, UserStatus, AppTheme, UiSettings } from '../types.js';
 
 import { logInfo, logError, logWarn } from '../utils/logger.js';
+import { parseCustomThemes } from '../utils/themeCustomization';
 import { activityLogService } from './activityLogService';
 const { doc, getDoc, setDoc, updateDoc, collection, getDocs, query, orderBy, limit, deleteDoc, increment, where } = firestore;
 
@@ -45,6 +46,7 @@ const mapDbUserToAppUser = (docData: Record<string, unknown>, uid: string, email
         bio: (d.bio as string) || '',
         theme: (d.theme as AppTheme) || undefined,
         uiSettings: (d.uiSettings as UiSettings) || undefined,
+        customThemes: d.customThemes ? parseCustomThemes(d.customThemes) : undefined,
     };
 };
 
@@ -331,6 +333,7 @@ export const authService = {
         if (updates.subscriptionPlan) dbUpdates.subscriptionPlan = updates.subscriptionPlan;
         if (updates.theme !== undefined) dbUpdates.theme = updates.theme;
         if (updates.uiSettings !== undefined) dbUpdates.uiSettings = updates.uiSettings;
+        if (updates.customThemes !== undefined) dbUpdates.customThemes = updates.customThemes;
 
         await updateDoc(userDocRef, dbUpdates as Record<string, unknown>);
 

@@ -2,9 +2,16 @@ import { describe, it, expect } from 'vitest';
 import { THEME_GROUPS } from '../src/components/SettingsModal';
 
 describe('appearance settings', () => {
-  it('has 38 themes total', () => {
+  it('has 42 themes total', () => {
     const total = THEME_GROUPS.reduce((acc, g) => acc + g.themes.length, 0);
-    expect(total).toBe(38);
+    expect(total).toBe(42);
+  });
+
+  it('has 4 premium anthracite soft tones', () => {
+    const ids = THEME_GROUPS.flatMap((g) => g.themes.map((t) => t.id));
+    for (const id of ['anthracite-mist', 'anthracite-steel', 'anthracite-ember', 'anthracite-sage']) {
+      expect(ids).toContain(id);
+    }
   });
 
   it('has 5 premium full theme families in 3 tones', () => {

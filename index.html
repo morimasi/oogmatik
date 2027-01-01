@@ -95,33 +95,33 @@
 
       :root {
         /* Design Tokens - Default (Anthracite) */
-        --bg-primary-rgb: 18, 18, 20;
-        --bg-secondary-rgb: 10, 10, 11;
-        --bg-paper-rgb: 24, 24, 27;
-        --bg-inset-rgb: 9, 9, 11;
+        --bg-primary-rgb: 40, 41, 46;
+        --bg-secondary-rgb: 31, 32, 37;
+        --bg-paper-rgb: 55, 57, 64;
+        --bg-inset-rgb: 35, 36, 41;
 
         --bg-primary: rgb(var(--bg-primary-rgb));
         --bg-secondary: rgb(var(--bg-secondary-rgb));
         --bg-paper: rgb(var(--bg-paper-rgb));
         --bg-inset: rgb(var(--bg-inset-rgb));
 
-        --surface-glass: rgba(255, 255, 255, 0.03);
-        --surface-elevated: rgba(255, 255, 255, 0.05);
+        --surface-glass: rgba(255, 255, 255, 0.06);
+        --surface-elevated: rgba(255, 255, 255, 0.08);
 
-        --text-primary: #f8fafc;
-        --text-secondary: #94a3b8;
-        --text-muted: #64748b;
+        --text-primary: #f6f7fb;
+        --text-secondary: #c2c9d6;
+        --text-muted: #98a2b3;
 
-        --border-color: rgba(255, 255, 255, 0.08);
-        --accent-color: #6366f1;
-        --accent-hover: #4f46e5;
-        --accent-muted: rgba(99, 102, 241, 0.1);
+        --border-color: rgba(255, 255, 255, 0.14);
+        --accent-color: #818cf8;
+        --accent-hover: #6366f1;
+        --accent-muted: rgba(129, 140, 248, 0.16);
 
         --radius-premium: var(--app-border-radius, 24px); /* v3 Premium standard */
         --shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.5);
         --blur-premium: 24px; /* v3 Premium standard */
-        --bg-viewport: rgb(22, 22, 26);
-        --bg-viewport-dot: rgba(255, 255, 255, 0.04);
+        --bg-viewport: rgb(34, 35, 40);
+        --bg-viewport-dot: rgba(255, 255, 255, 0.06);
 
         --ui-font: var(--app-font-family, 'Lexend', sans-serif);
         --ui-scale: var(--app-font-size-scale, 1);
@@ -252,124 +252,142 @@
       }
 
       :root.theme-dark {
-        --bg-primary-rgb: 9, 9, 11;
-        --bg-secondary-rgb: 2, 2, 3;
-        --bg-paper-rgb: 18, 18, 20;
-        --bg-inset-rgb: 0, 0, 0;
-        --surface-glass: rgba(255, 255, 255, 0.02);
-        --surface-elevated: rgba(255, 255, 255, 0.04);
-        --text-primary: #ffffff;
-        --text-secondary: #a1a1aa;
-        --text-muted: #52525b;
-        --border-color: rgba(255, 255, 255, 0.06);
+        --bg-primary-rgb: 34, 35, 43;
+        --bg-secondary-rgb: 26, 27, 34;
+        --bg-paper-rgb: 47, 49, 60;
+        --bg-inset-rgb: 30, 31, 39;
+        --surface-glass: rgba(255, 255, 255, 0.06);
+        --surface-elevated: rgba(255, 255, 255, 0.08);
+        --text-primary: #f4f6fb;
+        --text-secondary: #c3cad8;
+        --text-muted: #9aa3b5;
+        --border-color: rgba(148, 163, 255, 0.16);
         --accent-color: #818cf8;
         --accent-hover: #6366f1;
-        --accent-muted: rgba(129, 140, 248, 0.1);
-        --bg-viewport: rgb(12, 12, 14);
-        --bg-viewport-dot: rgba(255, 255, 255, 0.03);
+        --accent-muted: rgba(129, 140, 248, 0.16);
+        --bg-viewport: rgb(29, 30, 37);
+        --bg-viewport-dot: rgba(148, 163, 255, 0.06);
       }
 
       :root.theme-anthracite-gold {
-        --bg-primary-rgb: 18, 18, 20;
-        --bg-paper-rgb: 28, 28, 31;
+        --bg-primary-rgb: 48, 44, 40;
+        --bg-secondary-rgb: 38, 35, 32;
+        --bg-paper-rgb: 62, 57, 51;
         --accent-color: #fbbf24;
         --accent-hover: #f59e0b;
-        --accent-muted: rgba(251, 191, 36, 0.1);
-        --border-color: rgba(251, 191, 36, 0.15);
-        --bg-viewport: rgb(20, 18, 14);
-        --bg-viewport-dot: rgba(251, 191, 36, 0.05);
+        --accent-muted: rgba(251, 191, 36, 0.18);
+        --text-primary: #faf9f7;
+        --text-secondary: #e2d6c2;
+        --text-muted: #bfae96;
+        --border-color: rgba(251, 191, 36, 0.26);
+        --bg-viewport: rgb(40, 36, 32);
+        --bg-viewport-dot: rgba(251, 191, 36, 0.07);
       }
 
       :root.theme-anthracite-cyber {
-        --bg-primary-rgb: 5, 5, 5;
-        --bg-paper-rgb: 13, 13, 13;
-        --bg-secondary-rgb: 0, 0, 0;
-        --accent-color: #ec4899;
-        --accent-hover: #db2777;
-        --text-primary: #ffffff;
-        --border-color: rgba(236, 72, 153, 0.2);
-        --accent-muted: rgba(236, 72, 153, 0.1);
-        --shadow-premium: 0 0 20px rgba(236, 72, 153, 0.15);
-        --bg-viewport: rgb(8, 3, 8);
-        --bg-viewport-dot: rgba(236, 72, 153, 0.04);
+        --bg-primary-rgb: 42, 32, 40;
+        --bg-secondary-rgb: 33, 25, 32;
+        --bg-paper-rgb: 56, 43, 53;
+        --accent-color: #fb7185;
+        --accent-hover: #f43f5e;
+        --accent-muted: rgba(251, 113, 133, 0.18);
+        --text-primary: #fdf2f8;
+        --text-secondary: #f0c2d0;
+        --text-muted: #cfa0b3;
+        --border-color: rgba(251, 113, 133, 0.26);
+        --shadow-premium: 0 0 20px rgba(251, 113, 133, 0.16);
+        --bg-viewport: rgb(34, 26, 33);
+        --bg-viewport-dot: rgba(251, 113, 133, 0.07);
       }
 
       :root.theme-space {
-        --bg-primary-rgb: 2, 6, 23;
-        --bg-paper-rgb: 15, 23, 42;
-        --bg-secondary-rgb: 2, 6, 23;
+        --bg-primary-rgb: 30, 38, 58;
+        --bg-secondary-rgb: 24, 31, 49;
+        --bg-paper-rgb: 43, 54, 78;
         --accent-color: #38bdf8;
         --accent-hover: #0ea5e9;
-        --text-primary: #f1f5f9;
-        --border-color: rgba(56, 189, 248, 0.1);
-        --accent-muted: rgba(56, 189, 248, 0.05);
-        --bg-viewport: rgb(4, 10, 32);
-        --bg-viewport-dot: rgba(56, 189, 248, 0.04);
+        --accent-muted: rgba(56, 189, 248, 0.16);
+        --text-primary: #f2f7fd;
+        --text-secondary: #c2d2ea;
+        --text-muted: #96a8c4;
+        --border-color: rgba(56, 189, 248, 0.2);
+        --bg-viewport: rgb(24, 31, 48);
+        --bg-viewport-dot: rgba(56, 189, 248, 0.06);
       }
 
       :root.theme-nature {
-        --bg-primary-rgb: 5, 46, 22;
-        --bg-paper-rgb: 6, 78, 59;
-        --bg-secondary-rgb: 2, 44, 34;
+        --bg-primary-rgb: 28, 58, 44;
+        --bg-secondary-rgb: 22, 48, 37;
+        --bg-paper-rgb: 38, 74, 56;
         --accent-color: #4ade80;
         --accent-hover: #22c55e;
+        --accent-muted: rgba(74, 222, 128, 0.16);
         --text-primary: #f0fdf4;
-        --border-color: rgba(74, 222, 128, 0.1);
-        --accent-muted: rgba(74, 222, 128, 0.08);
-        --bg-viewport: rgb(3, 30, 18);
-        --bg-viewport-dot: rgba(74, 222, 128, 0.05);
+        --text-secondary: #b8e6c8;
+        --text-muted: #8fc4a4;
+        --border-color: rgba(74, 222, 128, 0.22);
+        --bg-viewport: rgb(21, 44, 34);
+        --bg-viewport-dot: rgba(74, 222, 128, 0.06);
       }
 
       :root.theme-ocean {
-        --bg-primary-rgb: 8, 47, 73;
-        --bg-paper-rgb: 12, 74, 110;
-        --bg-secondary-rgb: 7, 59, 76;
-        --accent-color: #0ea5e9;
-        --accent-hover: #0284c7;
+        --bg-primary-rgb: 28, 54, 72;
+        --bg-secondary-rgb: 22, 45, 62;
+        --bg-paper-rgb: 38, 68, 89;
+        --accent-color: #38bdf8;
+        --accent-hover: #0ea5e9;
+        --accent-muted: rgba(56, 189, 248, 0.16);
         --text-primary: #f0f9ff;
-        --border-color: rgba(14, 165, 233, 0.1);
-        --accent-muted: rgba(14, 165, 233, 0.08);
-        --bg-viewport: rgb(5, 35, 55);
-        --bg-viewport-dot: rgba(14, 165, 233, 0.05);
+        --text-secondary: #b8dcf0;
+        --text-muted: #8fb8d0;
+        --border-color: rgba(56, 189, 248, 0.24);
+        --bg-viewport: rgb(21, 41, 57);
+        --bg-viewport-dot: rgba(56, 189, 248, 0.07);
       }
 
       :root.theme-slate-pro {
-        --bg-primary-rgb: 30, 41, 59;
-        --bg-paper-rgb: 15, 23, 42;
-        --bg-secondary-rgb: 15, 23, 42;
-        --accent-color: #6366f1;
-        --accent-hover: #4f46e5;
-        --text-primary: #f1f5f9;
-        --border-color: rgba(99, 102, 241, 0.15);
-        --accent-muted: rgba(99, 102, 241, 0.1);
-        --bg-viewport: rgb(10, 15, 30);
-        --bg-viewport-dot: rgba(99, 102, 241, 0.04);
+        --bg-primary-rgb: 48, 58, 80;
+        --bg-secondary-rgb: 39, 48, 68;
+        --bg-paper-rgb: 63, 75, 100;
+        --accent-color: #818cf8;
+        --accent-hover: #6366f1;
+        --accent-muted: rgba(129, 140, 248, 0.16);
+        --text-primary: #f1f5fb;
+        --text-secondary: #c4d0e4;
+        --text-muted: #9aa9c0;
+        --border-color: rgba(129, 140, 248, 0.24);
+        --bg-viewport: rgb(37, 45, 63);
+        --bg-viewport-dot: rgba(129, 140, 248, 0.07);
       }
 
       :root.theme-midnight {
-        --bg-primary-rgb: 11, 17, 32;
-        --bg-paper-rgb: 15, 23, 42;
-        --bg-secondary-rgb: 2, 6, 23;
+        --bg-primary-rgb: 32, 44, 68;
+        --bg-secondary-rgb: 25, 35, 56;
+        --bg-paper-rgb: 46, 60, 88;
         --accent-color: #22d3ee;
         --accent-hover: #06b6d4;
-        --text-primary: #e2e8f0;
-        --border-color: rgba(34, 211, 238, 0.15);
-        --accent-muted: rgba(34, 211, 238, 0.08);
-        --bg-viewport: rgb(4, 10, 24);
-        --bg-viewport-dot: rgba(34, 211, 238, 0.04);
+        --accent-muted: rgba(34, 211, 238, 0.16);
+        --text-primary: #eef4fc;
+        --text-secondary: #c0d2ea;
+        --text-muted: #94abc8;
+        --border-color: rgba(34, 211, 238, 0.22);
+        --bg-viewport: rgb(26, 36, 57);
+        --bg-viewport-dot: rgba(34, 211, 238, 0.06);
       }
 
       :root.theme-graphite {
-        --bg-primary-rgb: 24, 24, 27;
-        --bg-paper-rgb: 39, 39, 42;
-        --bg-secondary-rgb: 9, 9, 11;
-        --accent-color: #a78bfa;
-        --accent-hover: #8b5cf6;
+        --bg-primary-rgb: 48, 48, 54;
+        --bg-secondary-rgb: 39, 39, 45;
+        --bg-paper-rgb: 63, 63, 70;
+        --accent-color: #c4b5fd;
+        --accent-hover: #a78bfa;
+        --accent-muted: rgba(196, 181, 253, 0.16);
         --text-primary: #fafafa;
-        --border-color: rgba(167, 139, 250, 0.15);
-        --accent-muted: rgba(167, 139, 250, 0.1);
-        --bg-viewport: rgb(18, 18, 20);
-        --bg-viewport-dot: rgba(167, 139, 250, 0.04);
+        --text-secondary: #d0d0d8;
+        --text-muted: #a4a4b0;
+        --border-color: rgba(196, 181, 253, 0.22);
+        --bg-viewport: rgb(40, 40, 46);
+        --bg-viewport-dot: rgba(196, 181, 253, 0.06);
       }
 
       :root.theme-pearl {
