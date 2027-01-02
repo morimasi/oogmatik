@@ -77,10 +77,23 @@ export const buildIsolatedPrintCSS = (
       ${grayscale ? 'filter: grayscale(100%) contrast(1.08);' : ''}
     }
 
+    body > .bdmind-iso-root,
     .bdmind-iso-root {
-      width: 100%;
-      margin: 0;
-      padding: 0;
+      display: block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    @media print {
+      body > .bdmind-iso-root,
+      .bdmind-iso-root {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+      }
     }
 
     .bdmind-iso-page {
@@ -220,6 +233,14 @@ const copyStylesToIframe = (iframeDoc: Document): HTMLLinkElement[] => {
   nodes.forEach((node) => {
     if (node.id && EXCLUDED_STYLE_IDS.has(node.id)) return;
     const cloned = node.cloneNode(true) as HTMLElement;
+    if (cloned.tagName === 'STYLE' && cloned.textContent) {
+      // Ana sayfadaki "body > *:not(#print-overlay) { display: none !important; }"
+      // kuralı iframe'e taşınırsa tüm yazdırma içeriğini gizleyip boş beyaz sayfa üretir.
+      cloned.textContent = cloned.textContent.replace(
+        /body\s*>\s*\*\s*:not\(#print-overlay\)\s*\{[^}]*\}/g,
+        ''
+      );
+    }
     if (cloned.tagName === 'LINK') {
       links.push(cloned as HTMLLinkElement);
     }

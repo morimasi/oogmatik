@@ -1109,9 +1109,14 @@
           background: white !important;
         }
 
-        /* Hide everything except overlay */
-        body > *:not(#print-overlay) {
+        /* Hide everything except overlay or isolated iframe root */
+        body > *:not(#print-overlay):not(.bdmind-iso-root) {
           display: none !important;
+        }
+
+        .bdmind-iso-root {
+          display: block !important;
+          visibility: visible !important;
         }
 
         #print-overlay {

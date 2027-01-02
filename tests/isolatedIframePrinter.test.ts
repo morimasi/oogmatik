@@ -60,7 +60,7 @@ describe('printInIsolatedIframe', () => {
 
     const appStyle = document.createElement('style');
     appStyle.id = 'app-theme-style';
-    appStyle.textContent = '.card { border: 1px solid #000; }';
+    appStyle.textContent = '.card { border: 1px solid #000; } @media print { body > *:not(#print-overlay) { display: none !important; } }';
     document.head.appendChild(appStyle);
 
     const p1 = document.createElement('div');
@@ -112,6 +112,7 @@ describe('printInIsolatedIframe', () => {
     expect(iframeDoc.getElementById('bdmind-print-style')).toBeNull();
     expect(iframeDoc.getElementById('bdmind-print-core-styles')).toBeNull();
     expect(iframeDoc.getElementById('app-theme-style')).not.toBeNull();
+    expect(iframeDoc.getElementById('app-theme-style')!.textContent).not.toContain('not(#print-overlay)');
     expect(iframeDoc.querySelectorAll('.bdmind-iso-page')).toHaveLength(2);
     expect(iframeDoc.querySelectorAll('.bdmind-iso-page-footer')).toHaveLength(2);
 
