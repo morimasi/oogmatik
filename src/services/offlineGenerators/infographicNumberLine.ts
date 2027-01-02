@@ -113,13 +113,26 @@ const buildDecimalItem = (index: number): InfographicNumberLineItem => {
 export const generateOfflineInfographicNumberLine = async (
   options: GeneratorOptions
 ): Promise<SingleWorksheetData[]> => {
-  const cp = (options.customParams || {}) as Record<string, unknown>;
-  const difficulty = options.difficulty || 'Orta';
-  const numberType = normalizeType(cp.numberType);
-  const layoutStyle = normalizeLayout(cp.layoutStyle);
-  const rawRange = String(cp.range || '0-20');
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const nested = (opts.infographicNumberLine && typeof opts.infographicNumberLine === 'object' ? opts.infographicNumberLine : {}) as Record<string, unknown>;
+  // Öncelik: customParams > options (üst düzey) > customSettings > nested
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
+  const difficulty = String(pick('difficulty', 'Orta'));
+  const numberType = normalizeType(pick('numberType', 'integer'));
+  const layoutStyle = normalizeLayout(pick('layoutStyle', 'dyslexic-high-contrast'));
+  const rawRange = String(pick('range', '0-20'));
   const range = ['0-20', '0-100', 'negatif'].includes(rawRange) ? rawRange : '0-20';
-  const count = Math.min(Math.max(Number(options.itemCount) || 4, 2), 6);
+  const rawCount = Number(pick('itemCount', 4));
+  const count = Math.min(Math.max(Number.isFinite(rawCount) && rawCount > 0 ? Math.round(rawCount) : 4, 2), 6);
 
   const items = Array.from({ length: count }, (_, index) => {
     if (numberType === 'fraction') return buildFractionItem(index);
@@ -132,9 +145,9 @@ export const generateOfflineInfographicNumberLine = async (
     range,
     layoutStyle,
     items,
-    includeSummaryBox: cp.includeSummaryBox !== false,
-    includeSelfEval: cp.includeSelfEval !== false,
-    showAnswerKey: Boolean(cp.showAnswerKey),
+    includeSummaryBox: pick<boolean>('includeSummaryBox', true) !== false,
+    includeSelfEval: pick<boolean>('includeSelfEval', true) !== false,
+    showAnswerKey: Boolean(pick('showAnswerKey', false)),
     difficulty,
   };
 

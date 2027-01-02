@@ -53,24 +53,41 @@ export async function generateOfflineGizemliSayilar(
   options: GeneratorOptions
 ): Promise<GizemliSayilarWorksheetData[]> {
   const opts = options || {};
+  const optsRecord = opts as Record<string, unknown>;
   const cp = (opts.customParams || {}) as Record<string, unknown>;
-  const legacy = {
+  const legacy: Record<string, unknown> = {
     ...((opts as unknown as { customSettings?: Record<string, unknown> }).customSettings || {}),
     ...((opts as unknown as { numberLogicRiddles?: Record<string, unknown> }).numberLogicRiddles || {}),
   };
-  // customParams öncelikli, eski customSettings kayıtları geriye dönük uyumlu
-  const customSettings: Record<string, unknown> = { ...legacy, ...cp };
+  // Öncelik: customParams > options (üst düzey) > customSettings / numberLogicRiddles
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [cp, optsRecord, legacy];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
 
-  const worksheetCount = opts.worksheetCount || 1;
-  const difficulty = opts.difficulty || (customSettings.difficulty as string) || 'Orta';
-  const puzzleCount = Number(
-    opts.itemsPerPage ?? customSettings.itemCount ?? opts.itemCount ?? (difficulty === 'Zor' ? 4 : 6)
-  );
-  const clueCount = Number(
-    opts.clueCount ?? customSettings.clueCount ?? (difficulty === 'Zor' ? 4 : 3)
-  );
-  const showIcons = customSettings.showIcons !== false;
-  const rangeMode = String(customSettings.numberRangeMode || 'auto');
+  const rawWorksheetCount = Number(pick('worksheetCount', 1));
+  const worksheetCount = Number.isFinite(rawWorksheetCount) && rawWorksheetCount > 0
+    ? Math.min(Math.round(rawWorksheetCount), 3)
+    : 1;
+  const difficulty = String(pick('difficulty', 'Orta'));
+  const fallbackCount = difficulty === 'Zor' ? 4 : 6;
+  const cpCount = Number(cp.itemCount);
+  const itemsPerPageCount = Number(optsRecord.itemsPerPage);
+  const optionCount = Number(pick('itemCount', NaN));
+  const puzzleCount = Number.isFinite(cpCount) && cpCount > 0
+    ? cpCount
+    : Number.isFinite(itemsPerPageCount) && itemsPerPageCount > 0
+      ? itemsPerPageCount
+      : Number.isFinite(optionCount) && optionCount > 0
+        ? optionCount
+        : fallbackCount;
+  const clueCount = Number(pick('clueCount', difficulty === 'Zor' ? 4 : 3));
+  const showIcons = pick<boolean>('showIcons', true) !== false;
+  const rangeMode = String(pick('numberRangeMode', 'auto'));
   const difficultyKey = difficulty.toLocaleLowerCase('tr-TR');
   const isEasyDifficulty = difficultyKey === 'başlangıç' || difficultyKey === 'baslangic' || difficultyKey === 'kolay' || difficultyKey === 'çok kolay';
   const isHardDifficulty = difficultyKey === 'zor' || difficultyKey === 'uzman';

@@ -4,8 +4,17 @@ import {
   generateOfflinePremiumMathPuzzle,
   generateOfflinePremiumNumberPattern,
   generateOfflinePremiumNumberPyramid,
+  generateOfflinePremiumKendoku,
 } from '../src/services/offlineGenerators/premiumMath';
-import { generateOfflineMathMemoryCards } from '../src/services/offlineGenerators/dyscalculia';
+import { generateOfflineMathMemoryCards, generateOfflineNumberSense } from '../src/services/offlineGenerators/dyscalculia';
+import { generateOfflineFinancialMarketCalculator } from '../src/services/offlineGenerators/financialMarket';
+import { generateOfflineInfographicMathStep } from '../src/services/offlineGenerators/infographicMathStep';
+import { generateOfflineInfographicNumberLine } from '../src/services/offlineGenerators/infographicNumberLine';
+import { generateOfflineInfographicMultiplicationMap } from '../src/services/offlineGenerators/infographicMultiplicationMap';
+import { generateOfflineClockReading } from '../src/services/offlineGenerators/clockReading';
+import { generateOfflineGizemliSayilar } from '../src/services/offlineGenerators/gizemliSayilar';
+import { generateOfflineMeyveliToplama } from '../src/services/offlineGenerators/meyveliToplama';
+import { generateOfflineSayiDedektifi } from '../src/services/offlineGenerators/sayiDedektifi';
 import { generateOfflineBrainTeasers } from '../src/services/offlineGenerators/brainTeasers';
 import { generateOfflineAbcConnect } from '../src/services/generators/offline/abcConnect';
 import { generateOfflineOddEvenSudoku } from '../src/services/generators/offline/oddEvenSudoku';
@@ -385,5 +394,303 @@ describe('Matematik & Mantık özelleştirme denetimi', () => {
       expect(String(clue)).not.toContain('OTURMAMAKTADIR');
     });
     expect((page.settings as Record<string, unknown>).apartmentFloors).toBe(1);
+  });
+
+  it('Pazar Yeri & Finans: customParams üst düzey ve eski ayarları geçersiz kılar', async () => {
+    const pages = await generateOfflineFinancialMarketCalculator({
+      difficulty: 'Kolay',
+      marketTheme: 'grocery',
+      taskCount: 2,
+      currency: 'TRY',
+      useCents: false,
+      budgetLimit: 100,
+      enableDiscounts: false,
+      showAnswerKey: false,
+      includeSelfEval: true,
+      customSettings: { marketTheme: 'bakery', taskCount: 6, currency: 'EUR', budgetLimit: 500, enableDiscounts: true },
+      financialMarket: { marketTheme: 'toy_store', taskCount: 8, currency: 'USD', budgetLimit: 900 },
+      customParams: {
+        difficulty: 'Zor',
+        marketTheme: 'stationery',
+        taskCount: 3,
+        currency: 'USD',
+        budgetLimit: 200,
+        enableDiscounts: true,
+        showAnswerKey: true,
+        includeSelfEval: false,
+      },
+    } as never);
+    const page = rec(pages[0]);
+    const content = rec(page.content);
+    const settings = rec(page.settings);
+    expect(content.title).toBe('Okul & Kırtasiye Dünyası');
+    expect(arr(content.tasks)).toHaveLength(3);
+    expect(settings.marketTheme).toBe('stationery');
+    expect(settings.taskCount).toBe(3);
+    expect(settings.currency).toBe('USD');
+    expect(settings.budgetLimit).toBe(200);
+    expect(settings.enableDiscounts).toBe(true);
+    expect(settings.showAnswerKey).toBe(true);
+    expect(settings.includeSelfEval).toBe(false);
+    expect(settings.difficulty).toBe('Zor');
+  });
+
+  it('Matematik Adım İnfografiği: customParams zorluk, tür ve pedagojik ekleri uygular', async () => {
+    const pages = await generateOfflineInfographicMathStep({
+      difficulty: 'Kolay',
+      itemCount: 2,
+      customParams: {
+        difficulty: 'Zor',
+        problemType: 'kesir',
+        itemCount: 5,
+        layoutStyle: 'minimal',
+        workedExample: false,
+        includeSummaryBox: false,
+        includeSelfEval: false,
+        showAnswerKey: true,
+      },
+    } as never);
+    const payload = rec(rec(pages[0]).infographicMathStepData);
+    expect(payload.problemType).toBe('kesir');
+    expect(payload.layoutStyle).toBe('minimal');
+    expect(payload.difficulty).toBe('Zor');
+    expect(payload.workedExample).toBe(false);
+    expect(payload.includeSummaryBox).toBe(false);
+    expect(payload.includeSelfEval).toBe(false);
+    expect(payload.showAnswerKey).toBe(true);
+    const items = arr(payload.items);
+    expect(items).toHaveLength(5);
+    items.forEach(item => expect(String(item.problem)).toContain('dilimi'));
+  });
+
+  it('Sayı Doğrusu İnfografiği: sayı türü, aralık ve cevap anahtarı ayarlarını dinler', async () => {
+    const pages = await generateOfflineInfographicNumberLine({
+      difficulty: 'Kolay',
+      itemCount: 2,
+      customParams: {
+        difficulty: 'Orta',
+        numberType: 'decimal',
+        itemCount: 3,
+        layoutStyle: 'modern',
+        showAnswerKey: true,
+        includeSelfEval: false,
+      },
+    } as never);
+    const payload = rec(rec(pages[0]).infographicNumberLineData);
+    expect(payload.numberType).toBe('decimal');
+    expect(payload.layoutStyle).toBe('modern');
+    expect(payload.showAnswerKey).toBe(true);
+    expect(payload.includeSelfEval).toBe(false);
+    const items = arr(payload.items);
+    expect(items).toHaveLength(3);
+    items.forEach(item => expect(String(item.prompt)).toContain('Ondalık'));
+  });
+
+  it('Çarpım Tablosu Haritası: tablo boyutu, mod, vurgu ve ritmik sayma ayarlarını dinler', async () => {
+    const pages = await generateOfflineInfographicMultiplicationMap({
+      difficulty: 'Kolay',
+      itemCount: 2,
+      customParams: {
+        difficulty: 'Zor',
+        tableSize: '12x12',
+        tableMode: 'practice',
+        highlightMode: 'diagonal',
+        includeRhythmPattern: false,
+        itemCount: 4,
+        layoutStyle: 'minimal',
+        showAnswerKey: true,
+      },
+    } as never);
+    const payload = rec(rec(pages[0]).infographicMultiplicationMapData);
+    expect(payload.size).toBe(12);
+    expect(payload.tableMode).toBe('practice');
+    expect(payload.highlightMode).toBe('diagonal');
+    expect(payload.includeRhythmPattern).toBe(false);
+    expect(payload.layoutStyle).toBe('minimal');
+    expect(payload.difficulty).toBe('Zor');
+    expect(payload.showAnswerKey).toBe(true);
+    expect(arr(payload.rhythmTargets)).toHaveLength(0);
+    expect(arr(payload.blankCells).length).toBeGreaterThan(0);
+  });
+
+  it('Saat Okuma: üst düzey boolean ayarları ve customParams hassasiyeti uygulanır', async () => {
+    const sheets = await generateOfflineClockReading({
+      difficulty: 'Orta',
+      itemCount: 8,
+      variant: 'analog-to-digital',
+      showNumbers: false,
+      showTicks: false,
+      is24Hour: true,
+      mixedMode: true,
+      includeRoutine: true,
+      customParams: { precision: '30-min' },
+    } as never);
+    const sheet = rec(sheets[0]);
+    const settings = rec(sheet.settings);
+    expect(settings.precision).toBe('30-min');
+    expect(settings.showNumbers).toBe(false);
+    expect(settings.showTicks).toBe(false);
+    expect(settings.is24Hour).toBe(true);
+    expect(settings.mixedMode).toBe(true);
+    expect(settings.includeRoutine).toBe(true);
+    expect(arr(sheet.routine)).toHaveLength(5);
+    expect(arr(sheet.clocks)).toHaveLength(8);
+    arr(sheet.clocks).forEach(clock => {
+      const hour = Number(String(clock.timeString).split(':')[0]);
+      expect(hour).toBeGreaterThanOrEqual(12);
+      expect([0, 30]).toContain(Number(clock.minute));
+    });
+  });
+
+  it('Sayı Dedektifi / Sayı Hissi: alıştırma türü, aralık, görsel stil ve sayfa sayısını uygular', async () => {
+    const sheets = await generateOfflineNumberSense({
+      difficulty: 'Kolay',
+      itemCount: 4,
+      customSettings: { exerciseType: 'missing', itemCount: 10 },
+      customParams: {
+        difficulty: 'Zor',
+        itemCount: 6,
+        worksheetCount: 2,
+        exerciseType: 'comparison',
+        numberRange: '1-20',
+        visualStyle: 'blocks',
+        showAnswerKey: true,
+        includeSelfEval: false,
+      },
+    } as never);
+    expect(sheets).toHaveLength(2);
+    sheets.forEach(sheet => {
+      const exercises = sheet.exercises as Array<Record<string, unknown>>;
+      expect(exercises).toHaveLength(6);
+      exercises.forEach(ex => {
+        expect(ex.type).toBe('comparison');
+        expect(ex.visualType).toBe('blocks');
+        const values = ex.values as number[];
+        expect(values).toHaveLength(2);
+        values.forEach(v => {
+          expect(v).toBeGreaterThanOrEqual(1);
+          expect(v).toBeLessThanOrEqual(20);
+        });
+        expect(values[0]).not.toBe(values[1]);
+        expect(ex.target).toBe(Math.max(values[0], values[1]));
+      });
+      const settings = rec(sheet.settings);
+      expect(settings.difficulty).toBe('Zor');
+      expect(settings.itemCount).toBe(6);
+      expect(settings.showAnswerKey).toBe(true);
+      expect(settings.includeSelfEval).toBe(false);
+    });
+
+    const [missingSheet] = await generateOfflineNumberSense({
+      customParams: { exerciseType: 'missing', numberRange: '1-100', step: 2, itemCount: 4 },
+    } as never);
+    (missingSheet.exercises as Array<Record<string, unknown>>).forEach(ex => {
+      expect(ex.type).toBe('missing');
+      expect(ex.step).toBe(2);
+      const values = ex.values as number[];
+      for (let i = 1; i < values.length; i++) expect(values[i] - values[i - 1]).toBe(2);
+      expect(values).toContain(ex.target);
+    });
+  });
+
+  it('Kendoku: customParams kafes, işlem, ipucu ve gösterim ayarlarını üst düzeyin önüne alır', async () => {
+    const sheet = rec(await generateOfflinePremiumKendoku({
+      difficulty: 'Kolay',
+      gridSize: 3,
+      kendoku: { gridSize: 6, operationSet: 'all_ops', cageComplexity: 'complex', hintRatio: 30, showOperators: true, puzzleCount: 5 },
+      customParams: {
+        difficulty: 'Zor',
+        gridSize: 4,
+        operationSet: 'add_sub',
+        cageComplexity: 'simple',
+        hintRatio: 0,
+        showOperators: false,
+        puzzleCount: 2,
+      },
+    } as never));
+    const settings = rec(sheet.settings);
+    expect(settings.difficulty).toBe('Zor');
+    expect(settings.gridSize).toBe(4);
+    expect(settings.puzzleCount).toBe(2);
+    expect(settings.operationSet).toBe('add_sub');
+    expect(settings.cageComplexity).toBe('simple');
+    expect(settings.hintRatio).toBe(0);
+    expect(settings.showOperators).toBe(false);
+    const puzzles = arr(sheet.puzzles);
+    expect(puzzles).toHaveLength(2);
+    puzzles.forEach(puzzle => {
+      expect(puzzle.size).toBe(4);
+      arr(puzzle.cages).forEach(cage => expect(cage.op).toBe(''));
+    });
+  });
+
+  it('Gizemli Sayılar / Sayısal Mantık Bilmeceleri: customParams zorluk, sayı ve ipucu sayısını ezer', async () => {
+    const sheets = await generateOfflineGizemliSayilar({
+      difficulty: 'Kolay',
+      itemCount: 8,
+      clueCount: 2,
+      showIcons: true,
+      customSettings: { difficulty: 'Orta', itemCount: 9 },
+      customParams: { difficulty: 'Zor', itemCount: 4, clueCount: 4, showIcons: false, numberRangeMode: '10-40' },
+    } as never);
+    const ws = sheets[0];
+    expect(ws.puzzles).toHaveLength(4);
+    expect(ws.showIcons).toBe(false);
+    ws.puzzles.forEach(p => {
+      expect(p.clues).toHaveLength(4);
+      expect(p.targetNumber).toBeGreaterThanOrEqual(10);
+      expect(p.targetNumber).toBeLessThanOrEqual(40);
+    });
+  });
+
+  it('Meyveli Toplama: özel ızgara, sayfa başına bulmaca ve meyve ayarlarını uygular', async () => {
+    const pages = await generateOfflineMeyveliToplama({
+      gridSize: 3,
+      itemsPerPage: 2,
+      difficulty: 'Orta',
+      customParams: { gridSize: 4, itemsPerPage: 3, difficulty: 'Zor', maxFruitCount: 4, worksheetCount: 2 },
+    } as never);
+    expect(pages).toHaveLength(2);
+    pages.forEach(page => {
+      expect(page.grid).toHaveLength(3);
+      page.grid.forEach(puzzle => {
+        expect(puzzle.gridIndices).toHaveLength(4);
+        expect(puzzle.fruits).toHaveLength(4);
+      });
+    });
+    const settings = rec(pages[0].settings);
+    expect(settings.gridSize).toBe(4);
+    expect(settings.itemsPerPage).toBe(3);
+    expect(settings.difficulty).toBe('Zor');
+  });
+
+  it('Sayı Dedektifi (riddle) üreticisi: customParams aralık, ipucu ve sayfa sayısını uygular', async () => {
+    const pages = await generateOfflineSayiDedektifi({
+      difficulty: 'Zor',
+      itemCount: 8,
+      clueCount: 4,
+      customParams: {
+        difficulty: 'Orta',
+        itemCount: 4,
+        clueCount: 2,
+        worksheetCount: 2,
+        numberRange: '10-40',
+        includeRangeClue: false,
+      },
+    } as never);
+    expect(pages).toHaveLength(2);
+    pages.forEach(page => {
+      expect(page.riddles).toHaveLength(4);
+      page.riddles.forEach(riddle => {
+        expect(riddle.mysteryNumber).toBeGreaterThanOrEqual(10);
+        expect(riddle.mysteryNumber).toBeLessThanOrEqual(40);
+        expect(riddle.clues).toHaveLength(2);
+        riddle.clues.forEach(clue => expect(clue.text).not.toContain('arasındadır'));
+      });
+      const settings = rec(page.settings);
+      expect(settings.clueCount).toBe(2);
+      expect(settings.includeRangeClue).toBe(false);
+      expect(settings.numberRange).toBe('10-40');
+    });
   });
 });

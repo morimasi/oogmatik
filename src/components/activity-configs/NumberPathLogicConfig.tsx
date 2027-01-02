@@ -36,7 +36,7 @@ export const NumberPathLogicConfig = ({ options, onChange }: { options: Generato
                         <option value="Başlangıç">Sadece Toplama/Çıkarma (1-10)</option>
                         <option value="Orta">Dört İşlem Karışık (1-20)</option>
                         <option value="Zor">Büyük Sayılar (1-50)</option>
-                        <option value="Uzman">Eksik Başlangıç Sayısı</option>
+                        <option value="Uzman">Uzman (Büyük Sayılar 1-30)</option>
                     </select>
                 </div>
 

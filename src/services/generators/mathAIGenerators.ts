@@ -209,17 +209,33 @@ export const generateMathWordProblemsFromAI = async (options: GeneratorOptions):
 export const generateClockReadingFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const opts = options as Record<string, unknown>;
     const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
-    const { difficulty = 'Orta', worksheetCount = 1, itemCount = 8 } = options;
-    const variant = String(cp.variant ?? opts.variant ?? 'analog-to-digital');
-    const subVariant = String(cp.subVariant ?? opts.subVariant ?? 'standard');
-    const precision = String(cp.precision ?? opts.precision ?? '15-min');
-    const showNumbers = (cp.showNumbers ?? opts.showNumbers) !== false;
-    const showTicks = (cp.showTicks ?? opts.showTicks) !== false;
-    const is24Hour = Boolean(cp.is24Hour ?? opts.is24Hour ?? false);
-    const showAnswerKey = Boolean(cp.showAnswerKey ?? opts.showAnswerKey ?? false);
-    const includeSelfEval = (cp.includeSelfEval ?? opts.includeSelfEval) !== false;
+    const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+    const nested = (opts.clockReading && typeof opts.clockReading === 'object' ? opts.clockReading : {}) as Record<string, unknown>;
+    const pick = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pick('difficulty', 'Orta'));
+    const worksheetCount = Number(pick('worksheetCount', 1)) || 1;
+    const itemCount = Number(pick('itemCount', 8)) || 8;
+    const variant = String(pick('variant', 'analog-to-digital'));
+    const subVariant = String(pick('subVariant', 'standard'));
+    const precision = String(pick('precision', '15-min'));
+    const mixedMode = Boolean(pick('mixedMode', false));
+    const includeElapsed = Boolean(pick('includeElapsed', false));
+    const includeRoutine = Boolean(pick('includeRoutine', false));
+    const showNumbers = pick<boolean>('showNumbers', true) !== false;
+    const showTicks = pick<boolean>('showTicks', true) !== false;
+    const is24Hour = Boolean(pick('is24Hour', false));
+    const showAnswerKey = Boolean(pick('showAnswerKey', false));
+    const includeSelfEval = pick<boolean>('includeSelfEval', true) !== false;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet saat okuma etkinliği üret.
     Mod: ${variant} (alt mod: ${subVariant}), Hassasiyet: ${precision}, 24 saat biçimi: ${is24Hour ? 'Açık' : 'Kapalı'}, Sayılar: ${showNumbers ? 'Açık' : 'Kapalı'}, Çizgiler: ${showTicks ? 'Açık' : 'Kapalı'}.
+    Karışık mod: ${mixedMode ? 'Açık (üç çalışma tipi sırayla)' : 'Kapalı'}, Zaman farkı problemleri: ${includeElapsed ? 'Evet' : 'Hayır'}, Günlük rutin çizelgesi: ${includeRoutine ? 'Evet' : 'Hayır'}.
     Kolay: tam saatler (3:00, 7:00). Orta: yarım ve çeyrek saatler (2:30, 4:15). Zor: 5'er dakika aralıkları (3:25, 8:40).
     Her saat: hour (saat), minute (dakika), label (gösterilecek metin "Saat kaç?").
     clockTimes dizisinde dön.
@@ -235,7 +251,7 @@ export const generateClockReadingFromAI = async (options: GeneratorOptions): Pro
         ...p,
         title: p.title || 'Saat Okuma',
         instruction: p.instruction || 'Saatleri oku ve doğru zamanı yaz.',
-        settings: { variant, subVariant, precision, showNumbers, showTicks, is24Hour, showAnswerKey, includeSelfEval, difficulty, itemCount },
+        settings: { variant, subVariant, precision, showNumbers, showTicks, is24Hour, mixedMode, includeElapsed, includeRoutine, showAnswerKey, includeSelfEval, difficulty, itemCount },
         clockTimes: Array.isArray(p.clockTimes) ? p.clockTimes : [],
         pedagogicalNote: p.pedagogicalNote || 'Zaman kavramı, analog saat okuma ve günlük hayat becerilerini geliştirir.'
     })));
@@ -247,11 +263,23 @@ export const generateClockReadingFromAI = async (options: GeneratorOptions): Pro
 export const generateMoneyCountingFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const opts = options as Record<string, unknown>;
     const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
-    const { difficulty = 'Orta', worksheetCount = 1, itemCount = 6 } = options;
-    const variant = String(cp.variant ?? opts.variant ?? 'Karışık');
-    const numberRange = String(cp.numberRange ?? opts.numberRange ?? '1-100');
-    const showAnswerKey = Boolean(cp.showAnswerKey ?? opts.showAnswerKey ?? false);
-    const includeSelfEval = (cp.includeSelfEval ?? opts.includeSelfEval) !== false;
+    const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+    const nested = (opts.moneyCounting && typeof opts.moneyCounting === 'object' ? opts.moneyCounting : {}) as Record<string, unknown>;
+    const pick = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pick('difficulty', 'Orta'));
+    const worksheetCount = Number(pick('worksheetCount', 1)) || 1;
+    const itemCount = Number(pick('itemCount', 8)) || 8;
+    const variant = String(pick('variant', 'Karışık'));
+    const numberRange = String(pick('numberRange', '1-100'));
+    const showAnswerKey = Boolean(pick('showAnswerKey', false));
+    const includeSelfEval = pick<boolean>('includeSelfEval', true) !== false;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet para sayma etkinliği üret.
     Türk Lirası kullan (1 TL, 50 kuruş, 25 kuruş, 10 kuruş, 5 kuruş, 1 kuruş).
     Para türü: ${variant}, Tutar aralığı: ${numberRange} TL.
@@ -338,11 +366,35 @@ export const generateVisualArithmeticFromAI = async (options: GeneratorOptions):
 // 7. NUMBER_SENSE
 // ─────────────────────────────────────────────────────────────
 export const generateNumberSenseFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
-    const { difficulty = 'Orta', worksheetCount = 1, itemCount = 6 } = options;
+    const opts = options as Record<string, unknown>;
+    const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+    const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+    const nested = (opts.numberSense && typeof opts.numberSense === 'object' ? opts.numberSense : {}) as Record<string, unknown>;
+    const pick = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pick('difficulty', 'Orta'));
+    const worksheetCount = Number(pick('worksheetCount', 1)) || 1;
+    const itemCount = Number(pick('itemCount', 8)) || 8;
+    const exerciseType = String(pick('exerciseType', 'mixed'));
+    const numberRange = String(pick('numberRange', 'auto'));
+    const visualStyle = String(pick('visualStyle', 'ten-frame'));
+    const step = Number(pick('step', 1)) || 1;
+    const showAnswerKey = Boolean(pick('showAnswerKey', false));
+    const includeSelfEval = pick<boolean>('includeSelfEval', true) !== false;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet sayı hissi alıştırması üret.
-    Alıştırma tipleri: "missing" (eksik sayıyı bul) ve "comparison" (büyük/küçük karşılaştırma).
-    missing tipi: {type: "missing", values: [2,4,6,8,10], target: 6, step: 2}
-    comparison tipi: {type: "comparison", values: [15, 23], visualType: "ten-frame"|"blocks"}
+    Alıştırma türü: ${exerciseType} (missing = eksik sayıyı bul, comparison = büyük/küçük karşılaştırma, ordering = sıralama, mixed = karma).
+    Sayı aralığı: ${numberRange === 'auto' ? 'zorluk seviyesine uygun' : numberRange}. Görsel stil: ${visualStyle}. Örüntü adımı: ${step}.
+    Çıktıda tam ${itemCount} alıştırma olsun.
+    missing tipi: {type: "missing", values: [2,4,6,8,10], target: 6, step: 2, visualType: "${visualStyle}"}
+    comparison tipi: {type: "comparison", values: [15, 23], target: 23, visualType: "${visualStyle}"}
+    ordering tipi: {type: "ordering", values: [9, 3, 7, 5], target: 3, visualType: "${visualStyle}"}
+    Cevap anahtarı: ${showAnswerKey ? 'Açık' : 'Kapalı'}. Öz değerlendirme: ${includeSelfEval ? 'Açık' : 'Kapalı'}.
     exercises dizisinde dön.
     ${MATH_PEDAGOGICAL_PROMPT} ${worksheetCount} adet çalışma sayfası üret.`;
 
@@ -357,6 +409,7 @@ export const generateNumberSenseFromAI = async (options: GeneratorOptions): Prom
         title: p.title || 'Sayı Hissi',
         instruction: p.instruction || 'Sayıları incele ve doğru cevabı bul.',
         exercises: Array.isArray(p.exercises) ? p.exercises : [],
+        settings: { difficulty, itemCount, exerciseType, numberRange, visualStyle, step, showAnswerKey, includeSelfEval },
         pedagogicalNote: p.pedagogicalNote || 'Sayı doğrusu kavramı, büyüklük karşılaştırma ve sayı hissi becerilerini geliştirir.'
     })));
 };
@@ -367,12 +420,24 @@ export const generateNumberSenseFromAI = async (options: GeneratorOptions): Prom
 export const generateRealLifeMathProblemsFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const opts = options as Record<string, unknown>;
     const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
-    const { difficulty = 'Orta', worksheetCount = 1, itemCount = 5 } = options;
-    const topic = String(cp.topic ?? opts.topic ?? 'gunluk_hayat');
-    const showSteps = (cp.showSteps ?? opts.showSteps) !== false;
-    const includeHints = (cp.includeHints ?? opts.includeHints) !== false;
-    const includeSelfEval = (cp.includeSelfEval ?? opts.includeSelfEval) !== false;
-    const showAnswerKey = Boolean(cp.showAnswerKey ?? opts.showAnswerKey ?? false);
+    const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+    const nested = (opts.realLifeMath && typeof opts.realLifeMath === 'object' ? opts.realLifeMath : {}) as Record<string, unknown>;
+    const pick = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, legacy, opts, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pick('difficulty', 'Orta'));
+    const worksheetCount = Number(pick('worksheetCount', 1)) || 1;
+    const itemCount = Number(pick('itemCount', 5)) || 5;
+    const topic = String(pick('topic', 'gunluk_hayat'));
+    const showSteps = pick<boolean>('showSteps', true) !== false;
+    const includeHints = pick<boolean>('includeHints', true) !== false;
+    const includeSelfEval = pick<boolean>('includeSelfEval', true) !== false;
+    const showAnswerKey = Boolean(pick('showAnswerKey', false));
     const prompt = `"${difficulty}" zorluk seviyesinde "${topic}" temalı ${itemCount} adet gerçek hayat matematik problemi üret.
     Senaryolar: market alışverişi, yemek tarifi, seyahat mesafesi, spor puanları vb. (Tema: ${topic}).
     Her problem: question (günlük hayat senaryosu), answer (sayısal sonuç)${includeHints ? ', visualHint (çözüm stratejisi)' : ''}${showSteps ? ', steps (çözüm adımları)' : ''}.

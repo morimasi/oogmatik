@@ -63,30 +63,40 @@ const MARKET_THEMES = {
 const CUSTOMERS = ['Ayşe Hanım', 'Mehmet Bey', 'Selin Öğretmen', 'Caner Dayı', 'Elif Teyze', 'Deniz Müdür'];
 
 export const generateOfflineFinancialMarketCalculator = async (options: GeneratorOptions): Promise<FinancialMarketData[]> => {
-    const { worksheetCount = 1, difficulty } = options;
+    const opts = options as Record<string, unknown>;
     const nested = (options.financialMarket || {}) as Record<string, unknown>;
     const legacy = (options.customSettings || {}) as Record<string, unknown>;
-    const cp = { ...((options.customParams || {}) as Record<string, unknown>), ...legacy, ...nested };
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
+    // Öncelik: customParams > options (üst düzey) > customSettings > nested
+    const pick = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [customParams, opts, legacy, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
 
-    const currency = String(options.currency || cp.currency || 'TRY');
-    const useCents = typeof options.useCents === 'boolean' ? options.useCents : Boolean(cp.useCents);
-    const budgetLimit = Number(options.budgetLimit || cp.budgetLimit) || (difficulty === 'Kolay' ? 100 : 500);
-    const themeKey = String(options.marketTheme || cp.marketTheme || 'grocery') as keyof typeof MARKET_THEMES;
+    const difficulty = String(pick('difficulty', 'Orta'));
+    const rawWorksheetCount = Number(pick('worksheetCount', 1));
+    const worksheetCount = Number.isFinite(rawWorksheetCount) && rawWorksheetCount > 0
+        ? Math.min(Math.round(rawWorksheetCount), 3)
+        : 1;
+    const currency = String(pick('currency', 'TRY'));
+    const useCents = Boolean(pick('useCents', false));
+    const rawBudget = Number(pick('budgetLimit', NaN));
+    const budgetLimit = Number.isFinite(rawBudget) && rawBudget > 0
+        ? rawBudget
+        : difficulty === 'Kolay' ? 100 : 500;
+    const themeKey = String(pick('marketTheme', 'grocery')) as keyof typeof MARKET_THEMES;
     const selectedTheme = MARKET_THEMES[themeKey] || MARKET_THEMES.grocery;
-    const taskCount = Number(options.taskCount || cp.taskCount) || (difficulty === 'Kolay' ? 3 : 4);
-    const enableDiscounts = typeof options.enableDiscounts === 'boolean'
-        ? options.enableDiscounts
-        : typeof cp.enableDiscounts === 'boolean'
-            ? cp.enableDiscounts
-            : difficulty === 'Zor';
-    const showAnswerKey = typeof options.showAnswerKey === 'boolean'
-        ? options.showAnswerKey
-        : typeof cp.showAnswerKey === 'boolean'
-            ? cp.showAnswerKey
-            : false;
-    const includeSelfEval = typeof options.includeSelfEval === 'boolean'
-        ? options.includeSelfEval
-        : cp.includeSelfEval !== false;
+    const rawTaskCount = Number(pick('taskCount', NaN));
+    const taskCount = Number.isFinite(rawTaskCount) && rawTaskCount > 0
+        ? Math.min(Math.max(Math.round(rawTaskCount), 1), 8)
+        : difficulty === 'Kolay' ? 3 : 4;
+    const enableDiscounts = Boolean(pick('enableDiscounts', difficulty === 'Zor'));
+    const showAnswerKey = Boolean(pick('showAnswerKey', false));
+    const includeSelfEval = pick<boolean>('includeSelfEval', true) !== false;
 
     const activities: FinancialMarketData[] = [];
 

@@ -37,8 +37,8 @@ export async function generateOfflinePremiumMathPuzzle(
   const colorfulText = Boolean(pick('colorfulText', false));
   const compactLayout = pick<boolean>('compactLayout', true) !== false;
   const fastMode = Boolean(pick('fastMode', false));
-  const showAnswerKey = Boolean(options.showAnswerKey ?? customParams.showAnswerKey ?? false);
-  const includeSelfEval = (options.includeSelfEval ?? customParams.includeSelfEval ?? true) !== false;
+  const showAnswerKey = Boolean(pick('showAnswerKey', false));
+  const includeSelfEval = pick<boolean>('includeSelfEval', true) !== false;
 
   const operationType =
     rawOperationType.includes('topla') || rawOperationType.includes('add')
@@ -677,24 +677,40 @@ export async function generateOfflinePremiumEstimation(
 export async function generateOfflinePremiumKendoku(
   options: GeneratorOptions
 ): Promise<SingleWorksheetData> {
+  const opts = options as Record<string, unknown>;
   const customParams = (options.customParams || {}) as Record<string, unknown>;
   const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
   const nested = (options.kendoku || customParams.kendoku || optsCustomSettings.kendoku || {}) as Record<string, unknown>;
-  const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
-  const settings = { ...nested, ...customParams, ...optsCustomSettings };
+  // Öncelik: customParams > options (üst düzey) > customSettings > nested (kendoku)
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [customParams, opts, optsCustomSettings, nested];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
+  const difficulty = String(pick('difficulty', 'Orta'));
 
-  const size = Number(settings.gridSize ?? options.gridSize ?? (difficulty === 'Zor' ? 5 : difficulty === 'Orta' ? 4 : 3));
-  const puzzleCount = Number(settings.puzzleCount ?? options.puzzleCount ?? (size >= 5 ? 2 : 4));
+  const rawGrid = Number(pick('gridSize', NaN));
+  const size = Number.isFinite(rawGrid) && rawGrid > 0
+    ? Math.min(Math.max(Math.round(rawGrid), 3), 6)
+    : (difficulty === 'Zor' ? 5 : difficulty === 'Orta' ? 4 : 3);
+  const rawPuzzleCount = Number(pick('puzzleCount', NaN));
+  const puzzleCount = Number.isFinite(rawPuzzleCount) && rawPuzzleCount > 0
+    ? Math.min(Math.round(rawPuzzleCount), 6)
+    : (size >= 5 ? 2 : 4);
 
   // Determine available operations
-  const operationSet = String(settings.operationSet ?? 'add_sub');
+  const operationSet = String(pick('operationSet', 'add_sub'));
   let operations = ['+'];
   if (operationSet === 'add_sub') operations = ['+', '-'];
   if (operationSet === 'all_ops') operations = ['+', '-', '×', '÷'];
 
-  const cageComplexity = String(settings.cageComplexity ?? 'medium');
-  const hintRatio = settings.hintRatio !== undefined ? Number(settings.hintRatio) : 15;
-  const showOperators = settings.showOperators !== false;
+  const cageComplexity = String(pick('cageComplexity', 'medium'));
+  const rawHintRatio = Number(pick('hintRatio', 15));
+  const hintRatio = Number.isFinite(rawHintRatio) ? Math.min(Math.max(rawHintRatio, 0), 100) : 15;
+  const showOperators = pick<boolean>('showOperators', true) !== false;
 
   const puzzles = [];
 
@@ -807,6 +823,7 @@ export async function generateOfflinePremiumKendoku(
     gridSize: size,
     puzzleCount,
     showOperators,
+    settings: { difficulty, gridSize: size, puzzleCount, operationSet, cageComplexity, hintRatio, showOperators },
     pedagogicalNote: 'Kendoku; işlem bloklarıyla mantıksal çıkarım ve sayı yerleşimi becerisini güçlendirir.'
   };
 }

@@ -36,24 +36,41 @@ const FRUITS = ['🍎', '🍐', '🍇', '🍊', '🍋', '🍓', '🥝', '🍑', 
 export const generateOfflineMeyveliToplama = async (
   options: GeneratorOptions
 ): Promise<MeyveliToplamaData[]> => {
-  const opts = options;
-  const {
-    worksheetCount = 1,
-    difficulty = 'Orta',
-    gridSize = 3,
-    itemsPerPage = 4,
-  } = opts;
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const nested = (opts.meyveliToplama && typeof opts.meyveliToplama === 'object' ? opts.meyveliToplama : {}) as Record<string, unknown>;
+  // Öncelik: customParams > options (üst düzey) > customSettings > nested
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
 
-  let finalGridSize = Number(gridSize) || 3;
+  const rawDifficulty = String(pick('difficulty', 'Orta')).toLocaleLowerCase('tr-TR');
+  const difficulty = rawDifficulty === 'başlangıç' || rawDifficulty === 'baslangic' || rawDifficulty === 'kolay'
+    ? 'Başlangıç'
+    : rawDifficulty === 'zor' || rawDifficulty === 'uzman'
+      ? 'Zor'
+      : 'Orta';
+  const rawWorksheetCount = Number(pick('worksheetCount', 1));
+  const worksheetCount = Number.isFinite(rawWorksheetCount) && rawWorksheetCount > 0
+    ? Math.min(Math.round(rawWorksheetCount), 3)
+    : 1;
+  const rawGrid = Number(pick('gridSize', 3));
+  let finalGridSize = Number.isFinite(rawGrid) && rawGrid > 0 ? Math.min(Math.max(Math.round(rawGrid), 2), 5) : 3;
 
   // Determine number of unique fruits per puzzle and value ranges based on difficulty
   let fruitCount = 3;
   let minVal = 1;
   let maxVal = 10;
-  
+
   if (difficulty === 'Başlangıç') {
     fruitCount = 3;
-    finalGridSize = 3; // ensure 3x3
+    finalGridSize = Math.min(finalGridSize, 3);
     minVal = 1;
     maxVal = 5;
   } else if (difficulty === 'Orta') {
@@ -66,7 +83,25 @@ export const generateOfflineMeyveliToplama = async (
     maxVal = 20;
   }
 
-  const numItems = Number(itemsPerPage) || 4;
+  const rawFruitTypes = pick('fruitTypes', [] as unknown);
+  const fruitPool = Array.isArray(rawFruitTypes) && rawFruitTypes.length >= 2
+    ? (rawFruitTypes as string[]).filter((f) => typeof f === 'string' && f.length > 0)
+    : FRUITS;
+  const rawMaxFruitCount = Number(pick('maxFruitCount', NaN));
+  if (Number.isFinite(rawMaxFruitCount) && rawMaxFruitCount >= 2) {
+    fruitCount = Math.min(fruitCount, Math.floor(rawMaxFruitCount), fruitPool.length);
+  }
+  fruitCount = Math.min(Math.max(fruitCount, 2), fruitPool.length);
+  const rawMaxSum = Number(pick('maxSum', NaN));
+  if (Number.isFinite(rawMaxSum) && rawMaxSum > 0) {
+    maxVal = Math.min(maxVal, Math.max(minVal, Math.floor(rawMaxSum)));
+  }
+  if (maxVal < minVal) maxVal = minVal;
+
+  const rawItemsPerPage = Number(pick('itemsPerPage', 4));
+  const numItems = Number.isFinite(rawItemsPerPage) && rawItemsPerPage > 0
+    ? Math.min(Math.round(rawItemsPerPage), 8)
+    : 4;
 
   const pages: MeyveliToplamaData[] = [];
 
@@ -75,7 +110,7 @@ export const generateOfflineMeyveliToplama = async (
 
     for (let p = 0; p < numItems; p++) {
       // Pick random fruits
-      const shuffledFruits = shuffle(FRUITS);
+      const shuffledFruits = shuffle(fruitPool);
       const selectedEmojis = shuffledFruits.slice(0, fruitCount);
       
       // Assign random distinct values to fruits
@@ -162,7 +197,13 @@ export const generateOfflineMeyveliToplama = async (
       instruction: 'Satır ve sütunlardaki toplamları kullanarak her meyvenin değerini bulunuz.',
       pedagogicalNote: 'Meyveli toplama bulmacası, toplama ve çıkarma işlemlerini görsel ve oyunlaştırılmış bir bağlamda uygulayarak işlem becerisini ve mantıksal çıkarımı geliştirir.',
       grid: grids,
-      settings: opts,
+      settings: {
+        ...options,
+        difficulty,
+        gridSize: finalGridSize,
+        itemsPerPage: numItems,
+        worksheetCount,
+      },
     });
   }
 

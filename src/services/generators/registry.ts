@@ -522,6 +522,21 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
   [ActivityType.NUMBER_SENSE]: {
     ai: aiGenerators.generateNumberSenseFromAI,
     offline: offlineGenerators.generateOfflineNumberSense,
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 8,
+      customParams: {
+        difficulty: 'Orta',
+        itemCount: 8,
+        exerciseType: 'mixed',
+        numberRange: 'auto',
+        visualStyle: 'ten-frame',
+        step: 1,
+        showAnswerKey: false,
+        includeSelfEval: true,
+      },
+    },
   },
   [ActivityType.FINANCIAL_MARKET_CALCULATOR]: {
     ai: aiGenerators.generateFinancialMarketCalculatorFromAI,

@@ -50,22 +50,33 @@ const maxTypesForDifficulty = (raw: string): number => {
 export const generateOfflineMoneyCounting = async (
   options: GeneratorOptions
 ): Promise<MoneyCountingData[]> => {
-  const legacy = (options.customSettings || {}) as Record<string, unknown>;
-  const cp = { ...legacy, ...((options.customParams || {}) as Record<string, unknown>) };
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const nested = (opts.moneyCounting && typeof opts.moneyCounting === 'object' ? opts.moneyCounting : {}) as Record<string, unknown>;
+  // Öncelik: customParams > options (üst düzey) > customSettings > nested
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
 
-  const rawVariant = String(cp.variant || options.variant || 'Karışık');
+  const rawVariant = String(pick('variant', 'Karışık'));
   const variant = normalizeVariant(rawVariant);
-  const rawRange = String(cp.numberRange || options.numberRange || '1-100');
+  const rawRange = String(pick('numberRange', '1-100'));
   const numberRange = normalizeRange(rawRange);
-  const rawDifficulty = String(cp.difficulty || options.difficulty || 'Orta');
+  const rawDifficulty = String(pick('difficulty', 'Orta'));
   const maxTypes = maxTypesForDifficulty(rawDifficulty);
 
-  const rawItemCount = Number(cp.itemCount ?? options.itemCount ?? 8);
+  const rawItemCount = Number(pick('itemCount', 8));
   const itemCount = Number.isFinite(rawItemCount) && rawItemCount > 0
     ? Math.min(Math.max(Math.round(rawItemCount), 4), 10)
     : 8;
 
-  const rawWorksheetCount = Number(options.worksheetCount ?? cp.worksheetCount ?? 1);
+  const rawWorksheetCount = Number(pick('worksheetCount', 1));
   const worksheetCount = Number.isFinite(rawWorksheetCount) && rawWorksheetCount > 0
     ? Math.min(Math.round(rawWorksheetCount), 3)
     : 1;
@@ -74,8 +85,8 @@ export const generateOfflineMoneyCounting = async (
   const useNotes = variant === 'Sadece Kağıt' || variant === 'Karışık';
   const useCoins = variant === 'Sadece Madeni' || variant === 'Karışık';
 
-  const includeSelfEval = cp.includeSelfEval !== false;
-  const showAnswerKey = Boolean(cp.showAnswerKey);
+  const includeSelfEval = pick<boolean>('includeSelfEval', true) !== false;
+  const showAnswerKey = Boolean(pick('showAnswerKey', false));
 
   const results: MoneyCountingData[] = [];
 

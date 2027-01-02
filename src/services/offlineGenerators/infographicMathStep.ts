@@ -176,11 +176,24 @@ const buildItem = (type: MathStepProblemType, difficulty: string, index: number)
 export const generateOfflineInfographicMathStep = async (
   options: GeneratorOptions
 ): Promise<SingleWorksheetData[]> => {
-  const cp = (options.customParams || {}) as Record<string, unknown>;
-  const difficulty = options.difficulty || 'Orta';
-  const problemType = normalizeType(cp.problemType);
-  const layoutStyle = normalizeLayout(cp.layoutStyle);
-  const count = Math.min(Math.max(Number(options.itemCount) || 4, 2), 6);
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const nested = (opts.infographicMathStep && typeof opts.infographicMathStep === 'object' ? opts.infographicMathStep : {}) as Record<string, unknown>;
+  // Öncelik: customParams > options (üst düzey) > customSettings > nested
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
+  const difficulty = String(pick('difficulty', 'Orta'));
+  const problemType = normalizeType(pick('problemType', 'problem'));
+  const layoutStyle = normalizeLayout(pick('layoutStyle', 'dyslexic-high-contrast'));
+  const rawCount = Number(pick('itemCount', 4));
+  const count = Math.min(Math.max(Number.isFinite(rawCount) && rawCount > 0 ? Math.round(rawCount) : 4, 2), 6);
   const items = Array.from({ length: count }, (_, index) => buildItem(problemType, difficulty, index));
 
   const typeLabels: Record<MathStepProblemType, string> = {
@@ -194,10 +207,10 @@ export const generateOfflineInfographicMathStep = async (
     problemType,
     layoutStyle,
     items,
-    workedExample: cp.workedExample !== false,
-    includeSummaryBox: cp.includeSummaryBox !== false,
-    includeSelfEval: cp.includeSelfEval !== false,
-    showAnswerKey: Boolean(cp.showAnswerKey),
+    workedExample: pick<boolean>('workedExample', true) !== false,
+    includeSummaryBox: pick<boolean>('includeSummaryBox', true) !== false,
+    includeSelfEval: pick<boolean>('includeSelfEval', true) !== false,
+    showAnswerKey: Boolean(pick('showAnswerKey', false)),
     difficulty,
   };
 

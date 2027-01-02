@@ -61,9 +61,20 @@ const PROBLEMS: Record<'3x3' | '4x4', Omit<LogicalDeductionPayload, 'matrixSize'
 export const generateOfflineLogicalDeductionMatrix = async (
   options: GeneratorOptions
 ): Promise<SingleWorksheetData[]> => {
-  const cp = (options.customParams || {}) as Record<string, unknown>;
-  const difficulty = options.difficulty || 'Orta';
-  const rawSize = String(cp.matrixSize || (difficulty === 'Zor' ? '4x4' : '3x3'));
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const nested = (opts.logicalDeductionMatrix && typeof opts.logicalDeductionMatrix === 'object' ? opts.logicalDeductionMatrix : {}) as Record<string, unknown>;
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
+  const difficulty = String(pick('difficulty', 'Orta'));
+  const rawSize = String(pick('matrixSize', difficulty === 'Zor' ? '4x4' : '3x3'));
   const matrixSize: '3x3' | '4x4' = rawSize === '4x4' ? '4x4' : '3x3';
   const problem = PROBLEMS[matrixSize];
   const rows = problem.entities.map((entity) => [entity, '________', '________']);
@@ -93,9 +104,9 @@ export const generateOfflineLogicalDeductionMatrix = async (
   const payload: LogicalDeductionPayload = {
     matrixSize,
     ...problem,
-    includeEliminationGrid: cp.includeEliminationGrid !== false,
-    includeSelfEval: cp.includeSelfEval !== false,
-    showAnswerKey: Boolean(cp.showAnswerKey),
+    includeEliminationGrid: pick<boolean>('includeEliminationGrid', true) !== false,
+    includeSelfEval: pick<boolean>('includeSelfEval', true) !== false,
+    showAnswerKey: Boolean(pick('showAnswerKey', false)),
     difficulty,
   };
 

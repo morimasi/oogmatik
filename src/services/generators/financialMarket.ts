@@ -4,16 +4,27 @@ import { GeneratorOptions, FinancialMarketData } from '../../types';
 export const generateFinancialMarketCalculatorFromAI = async (options: GeneratorOptions): Promise<FinancialMarketData> => {
     const opts = options as Record<string, unknown>;
     const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
-    const difficulty = options.difficulty || 'Orta';
-    const currency = options.currency || 'TRY';
-    const useCents = options.useCents === true;
-    const budgetLimit = options.budgetLimit || 100;
-    const cartSize = options.cartSize || 2;
-    const taskCount = Number(opts.taskCount ?? cp.taskCount ?? options.itemCount ?? 4); // Kaç farklı alışveriş görevi olacak
-    const marketTheme = String(opts.marketTheme ?? cp.marketTheme ?? 'grocery');
-    const enableDiscounts = Boolean(opts.enableDiscounts ?? cp.enableDiscounts ?? false);
-    const showAnswerKey = Boolean(opts.showAnswerKey ?? cp.showAnswerKey ?? false);
-    const includeSelfEval = (opts.includeSelfEval ?? cp.includeSelfEval) !== false;
+    const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+    const nested = (opts.financialMarket && typeof opts.financialMarket === 'object' ? opts.financialMarket : {}) as Record<string, unknown>;
+    // Öncelik: customParams > options (üst düzey) > customSettings > nested
+    const pick = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pick('difficulty', 'Orta'));
+    const currency = String(pick('currency', 'TRY'));
+    const useCents = Boolean(pick('useCents', false));
+    const budgetLimit = Number(pick('budgetLimit', 100)) || 100;
+    const cartSize = Number(pick('cartSize', 2)) || 2;
+    const taskCount = Number(pick('taskCount', pick('itemCount', 4))) || 4; // Kaç farklı alışveriş görevi olacak
+    const marketTheme = String(pick('marketTheme', 'grocery'));
+    const enableDiscounts = Boolean(pick('enableDiscounts', false));
+    const showAnswerKey = Boolean(pick('showAnswerKey', false));
+    const includeSelfEval = pick<boolean>('includeSelfEval', true) !== false;
     const student = options.studentContext;
 
     let currencySymbol = '₺';
@@ -106,6 +117,8 @@ JSON Şablonu:
             currency,
             useCents,
             budgetLimit,
+            taskCount,
+            cartSize,
             marketTheme,
             enableDiscounts,
             showAnswerKey,

@@ -88,21 +88,57 @@ function generateAdvancedClues(
 export const generateOfflineSayiDedektifi = async (
   options: GeneratorOptions
 ): Promise<SayiDedektifiData[]> => {
-  const {
-    worksheetCount = 1,
-    difficulty = 'Orta',
-    itemCount = 6, // 6 riddles per page for compact layout
-    clueCount = 3
-  } = options;
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const nested = (opts.sayiDedektifi && typeof opts.sayiDedektifi === 'object' ? opts.sayiDedektifi : {}) as Record<string, unknown>;
+  // Öncelik: customParams > options (üst düzey) > customSettings > nested
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
+
+  const rawWorksheetCount = Number(pick('worksheetCount', 1));
+  const worksheetCount = Number.isFinite(rawWorksheetCount) && rawWorksheetCount > 0
+    ? Math.min(Math.round(rawWorksheetCount), 3)
+    : 1;
+  const rawDifficulty = String(pick('difficulty', 'Orta')).toLocaleLowerCase('tr-TR');
+  const difficulty = rawDifficulty === 'başlangıç' || rawDifficulty === 'baslangic' || rawDifficulty === 'kolay'
+    ? 'Başlangıç'
+    : rawDifficulty === 'zor' || rawDifficulty === 'uzman'
+      ? 'Zor'
+      : 'Orta';
+  const rawItemCount = Number(pick('itemCount', 6));
+  const itemCount = Number.isFinite(rawItemCount) && rawItemCount > 0
+    ? Math.min(Math.max(Math.round(rawItemCount), 2), 12)
+    : 6;
+  const rawClueCount = Number(pick('clueCount', 3));
+  const clueCount = Number.isFinite(rawClueCount) && rawClueCount > 0
+    ? Math.min(Math.max(Math.round(rawClueCount), 2), 5)
+    : 3;
+  const includeRangeClue = pick<boolean>('includeRangeClue', true) !== false;
+  const customRange = String(pick('numberRange', 'auto'));
 
   const pages: SayiDedektifiData[] = [];
-  
+
   const rangeMap: Record<string, [number, number]> = {
     'Başlangıç': [1, 20],
     'Orta': [10, 100],
     'Zor': [50, 500]
   };
-  const [min, max] = rangeMap[difficulty] || [1, 100];
+  const parseCustomRange = (): [number, number] | null => {
+    const match = customRange.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (!match) return null;
+    const low = Number(match[1]);
+    const high = Number(match[2]);
+    if (!Number.isFinite(low) || !Number.isFinite(high) || low >= high || low < 1) return null;
+    return [low, high];
+  };
+  const [min, max] = parseCustomRange() || rangeMap[difficulty] || [1, 100];
 
   for (let i = 0; i < worksheetCount; i++) {
     const riddles: SayiDedektifiRiddle[] = [];
@@ -131,8 +167,12 @@ export const generateOfflineSayiDedektifi = async (
       }
       
       usedNumbers.add(mysteryNumber);
-      const clues = generateAdvancedClues(mysteryNumber, difficulty, clueCount);
-      
+      const allClues = generateAdvancedClues(mysteryNumber, difficulty, 6);
+      const filtered = includeRangeClue ? allClues : allClues.filter(c => c.type !== 'range');
+      const clues = [...filtered]
+        .sort(() => Math.random() - 0.5)
+        .slice(0, Math.min(clueCount, filtered.length || 1));
+
       riddles.push({
         id: `riddle_${i}_${riddles.length}`,
         mysteryNumber,
@@ -147,7 +187,15 @@ export const generateOfflineSayiDedektifi = async (
       instruction: 'Aşağıdaki ipuçlarını incele ve her gizli sayıyı bulup kutucuğa yaz.',
       pedagogicalNote: 'Sayı dedektifi etkinliği, sayı hissi ve mantıksal çıkarım becerilerini ipuçlarını analiz etme yoluyla geliştirir.',
       riddles,
-      settings: options,
+      settings: {
+        ...options,
+        difficulty,
+        itemCount,
+        clueCount,
+        worksheetCount,
+        includeRangeClue,
+        numberRange: customRange,
+      },
     });
   }
   return pages;

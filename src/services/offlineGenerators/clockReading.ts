@@ -123,39 +123,50 @@ const normalizeDifficulty = (raw: string): 'Kolay' | 'Orta' | 'Zor' => {
 };
 
 export const generateOfflineClockReading = async (options: GeneratorOptions): Promise<ClockReadingData[]> => {
-  const legacy = (options.customSettings || {}) as Record<string, unknown>;
-  const cp = { ...legacy, ...((options.customParams || {}) as Record<string, unknown>) };
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const nested = (opts.clockReading && typeof opts.clockReading === 'object' ? opts.clockReading : {}) as Record<string, unknown>;
+  // Öncelik: customParams > options (üst düzey) > customSettings > nested
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
 
-  const variantRoot = normalizeVariant(String(cp.variant || options.variant || 'analog-to-digital'));
-  const rawSubVariant = String(cp.subVariant || options.subVariant || '');
+  const variantRoot = normalizeVariant(String(pick('variant', 'analog-to-digital')));
+  const rawSubVariant = String(pick('subVariant', ''));
   const subVariantRoot = resolveSubVariant(
     variantRoot,
     rawSubVariant || SUB_VARIANT_VALUES[variantRoot].fallback
   );
-  const precisionRaw = String(cp.precision || options.precision || '15-min');
+  const precisionRaw = String(pick('precision', '15-min'));
   const precision = ['hour', '30-min', '15-min', '5-min', '1-min'].includes(precisionRaw)
     ? precisionRaw
     : '15-min';
 
-  const rawItemCount = Number(cp.itemCount ?? options.itemCount ?? 12);
+  const rawItemCount = Number(pick('itemCount', 12));
   const itemCount = Number.isFinite(rawItemCount) && rawItemCount > 0
     ? Math.min(Math.max(Math.round(rawItemCount), 6), 16)
     : 12;
 
-  const rawWorksheetCount = Number(options.worksheetCount ?? cp.worksheetCount ?? 1);
+  const rawWorksheetCount = Number(pick('worksheetCount', 1));
   const worksheetCount = Number.isFinite(rawWorksheetCount) && rawWorksheetCount > 0
     ? Math.min(Math.round(rawWorksheetCount), 3)
     : 1;
 
-  const mixedMode = cp.mixedMode === true;
-  const includeElapsed = cp.includeElapsed === true;
-  const includeRoutine = cp.includeRoutine === true;
-  const is24Hour = cp.is24Hour === true;
-  const showNumbers = cp.showNumbers !== false;
-  const showTicks = cp.showTicks !== false;
-  const includeSelfEval = cp.includeSelfEval !== false;
-  const showAnswerKey = Boolean(cp.showAnswerKey);
-  const difficulty = normalizeDifficulty(String(cp.difficulty || options.difficulty || 'Orta'));
+  const mixedMode = pick<boolean>('mixedMode', false) === true;
+  const includeElapsed = pick<boolean>('includeElapsed', false) === true;
+  const includeRoutine = pick<boolean>('includeRoutine', false) === true;
+  const is24Hour = pick<boolean>('is24Hour', false) === true;
+  const showNumbers = pick<boolean>('showNumbers', true) !== false;
+  const showTicks = pick<boolean>('showTicks', true) !== false;
+  const includeSelfEval = pick<boolean>('includeSelfEval', true) !== false;
+  const showAnswerKey = Boolean(pick('showAnswerKey', false));
+  const difficulty = normalizeDifficulty(String(pick('difficulty', 'Orta')));
 
   const elapsedItemCount = includeElapsed ? Math.ceil(itemCount * 0.3) : 0;
   const results: ClockReadingData[] = [];

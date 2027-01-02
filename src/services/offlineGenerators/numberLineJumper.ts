@@ -62,11 +62,25 @@ const parseJumps = (text: string): number[] =>
 export const generateOfflineNumberLineJumper = async (
   options: GeneratorOptions
 ): Promise<SingleWorksheetData[]> => {
-  const cp = (options.customParams || {}) as Record<string, unknown>;
-  const difficulty = options.difficulty || 'Orta';
-  const rawRange = String(cp.range || '0-100');
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const nested = (opts.numberLineJumper && typeof opts.numberLineJumper === 'object' ? opts.numberLineJumper : {}) as Record<string, unknown>;
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
+  const difficulty = String(pick('difficulty', 'Orta'));
+  const rawRange = String(pick('range', '0-100'));
   const range = RANGE_ROWS[rawRange] ? rawRange : '0-100';
-  const count = resolveCompactCount(options, 5);
+  const rawCount = Number(pick('itemCount', NaN));
+  const count = Number.isFinite(rawCount) && rawCount > 0
+    ? Math.min(Math.max(Math.round(rawCount), 1), 8)
+    : resolveCompactCount(options, 5);
   const rows = (RANGE_ROWS[range] || RANGE_ROWS['0-100']).slice(0, count).map((row) => [...row]);
   const [min, max] = range.split('-').map(Number);
 
@@ -81,10 +95,10 @@ export const generateOfflineNumberLineJumper = async (
     };
   });
 
-  const showGuideTicks = cp.showGuideTicks !== false;
-  const includeHints = cp.includeHints !== false;
-  const includeSelfEval = cp.includeSelfEval !== false;
-  const showAnswerKey = Boolean(cp.showAnswerKey);
+  const showGuideTicks = pick<boolean>('showGuideTicks', true) !== false;
+  const includeHints = pick<boolean>('includeHints', true) !== false;
+  const includeSelfEval = pick<boolean>('includeSelfEval', true) !== false;
+  const showAnswerKey = Boolean(pick('showAnswerKey', false));
 
   const worksheet = buildCompactWorksheet({
     title: 'Sayı Doğrusu Zıplama & Tahmin',

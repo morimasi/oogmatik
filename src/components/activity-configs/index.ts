@@ -92,6 +92,7 @@ import {
 } from './MathLogicConfigs';
 
 import { GizemliSayilarConfig } from './GizemliSayilarConfig';
+import { NumberSenseConfig } from './NumberSenseConfig';
 
 export const ActivityConfigRegistry: Record<string, unknown> = {
   [ActivityType.MATH_MEMORY_CARDS]: MathMemoryCardsConfig,
@@ -185,6 +186,7 @@ export const ActivityConfigRegistry: Record<string, unknown> = {
   [ActivityType.INFOGRAPHIC_MATH_STEPS]: InfographicMathStepConfig,
   [ActivityType.INFOGRAPHIC_NUMBER_LINE]: InfographicNumberLineConfig,
   [ActivityType.INFOGRAPHIC_MULTIPLICATION_MAP]: InfographicMultiplicationMapConfig,
+  [ActivityType.NUMBER_SENSE]: NumberSenseConfig,
   // AUTONOM_CONFIG_REGISTRY_START
   // AUTONOM_CONFIG_REGISTRY_END
 };

@@ -8,6 +8,30 @@ interface ConfigProps {
 }
 
 export const FinancialMarketConfig: React.FC<ConfigProps> = ({ options, onChange }) => {
+    const opts = options as Record<string, unknown>;
+    const cp = {
+        ...((options.customSettings || {}) as Record<string, unknown>),
+        ...((options.customParams || {}) as Record<string, unknown>),
+    };
+    const read = (key: string, fallback: unknown) => {
+        if (cp[key] !== undefined && cp[key] !== null && cp[key] !== '') return cp[key];
+        if (opts[key] !== undefined && opts[key] !== null && opts[key] !== '') return opts[key];
+        return fallback;
+    };
+    // Öncelik customParams > üst düzey olduğundan iki yere birlikte yazılır.
+    const setParam = (key: string, value: unknown) => {
+        onChange('customParams', { ...cp, [key]: value });
+        onChange(key as keyof GeneratorOptions, value);
+    };
+
+    const marketTheme = String(read('marketTheme', 'grocery'));
+    const taskCount = Number(read('taskCount', 4));
+    const currency = String(read('currency', 'TRY'));
+    const useCents = Boolean(read('useCents', false));
+    const budgetLimit = Number(read('budgetLimit', 100));
+    const enableDiscounts = Boolean(read('enableDiscounts', false));
+    const difficulty = String(read('difficulty', 'Orta'));
+
     return (
         <div className="space-y-4 animate-in fade-in duration-300">
             <div className="p-4 bg-lime-50/50 dark:bg-lime-900/10 rounded-[2rem] border border-lime-100 dark:border-lime-800/30">
@@ -19,8 +43,8 @@ export const FinancialMarketConfig: React.FC<ConfigProps> = ({ options, onChange
                     <div className="space-y-1">
                         <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">Market Konsepti</label>
                         <select
-                            value={String(options.marketTheme || 'grocery')}
-                            onChange={e => onChange('marketTheme', e.target.value)}
+                            value={marketTheme}
+                            onChange={e => setParam('marketTheme', e.target.value)}
                             className="w-full p-2 bg-[var(--bg-paper)] border border-lime-200 rounded-xl text-sm font-bold outline-none focus:border-lime-500"
                         >
                             <option value="grocery">Bereket Süpermarket</option>
@@ -33,8 +57,8 @@ export const FinancialMarketConfig: React.FC<ConfigProps> = ({ options, onChange
                     <div className="space-y-1">
                         <label className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">A4 Görev Sayısı</label>
                         <select
-                            value={Number(options.taskCount || 4)}
-                            onChange={e => onChange('taskCount', parseInt(e.target.value))}
+                            value={taskCount}
+                            onChange={e => setParam('taskCount', parseInt(e.target.value))}
                             className="w-full p-2 bg-[var(--bg-paper)] border border-lime-200 rounded-xl text-sm font-bold outline-none focus:border-lime-500"
                         >
                             <option value={2}>2 Alışveriş Fişi (Büyük)</option>
@@ -44,16 +68,31 @@ export const FinancialMarketConfig: React.FC<ConfigProps> = ({ options, onChange
                     </div>
                 </div>
 
-                <CompactToggleGroup
-                    label="Para Birimi (Sembol)"
-                    selected={options.currency || 'TRY'}
-                    onChange={(v: string) => onChange('currency', v)}
-                    options={[
-                        { value: 'TRY', label: '₺ Türk Lirası' },
-                        { value: 'USD', label: '$ Dolar' },
-                        { value: 'EUR', label: '€ Euro' }
-                    ]}
-                />
+                <div className="mt-3">
+                    <CompactToggleGroup
+                        label="Zorluk"
+                        selected={difficulty}
+                        onChange={(v: string) => setParam('difficulty', v)}
+                        options={[
+                            { value: 'Kolay', label: 'Kolay' },
+                            { value: 'Orta', label: 'Orta' },
+                            { value: 'Zor', label: 'Zor' },
+                        ]}
+                    />
+                </div>
+
+                <div className="mt-3">
+                    <CompactToggleGroup
+                        label="Para Birimi (Sembol)"
+                        selected={currency}
+                        onChange={(v: string) => setParam('currency', v)}
+                        options={[
+                            { value: 'TRY', label: '₺ Türk Lirası' },
+                            { value: 'USD', label: '$ Dolar' },
+                            { value: 'EUR', label: '€ Euro' }
+                        ]}
+                    />
+                </div>
 
                 <div className="mt-4 flex items-center justify-between p-3 bg-[var(--bg-paper)] border border-lime-200 rounded-xl">
                     <div>
@@ -61,25 +100,25 @@ export const FinancialMarketConfig: React.FC<ConfigProps> = ({ options, onChange
                         <p className="text-[9px] text-[var(--text-muted)]">Ondalıklı alışveriş fiyatları (Örn: 15.50 ₺)</p>
                     </div>
                     <button
-                        onClick={() => onChange('useCents', !options.useCents)}
-                        className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${options.useCents ? 'bg-lime-500' : 'bg-[var(--surface-elevated)]'}`}
+                        onClick={() => setParam('useCents', !useCents)}
+                        className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${useCents ? 'bg-lime-500' : 'bg-[var(--surface-elevated)]'}`}
                     >
-                        <div className={`w-4 h-4 rounded-full bg-[var(--bg-paper)] absolute top-1 transition-transform ${options.useCents ? 'left-7' : 'left-1'}`} />
+                        <div className={`w-4 h-4 rounded-full bg-[var(--bg-paper)] absolute top-1 transition-transform ${useCents ? 'left-7' : 'left-1'}`} />
                     </button>
                 </div>
             </div>
 
-            <div className="p-5 bg-[var(--bg-secondary)] bg-[var(--bg-secondary)] rounded-[2.5rem] border border-[var(--border-color)] shadow-inner space-y-4">
+            <div className="p-5 bg-[var(--bg-secondary)] rounded-[2.5rem] border border-[var(--border-color)] shadow-inner space-y-4">
                 <div>
-                    <div className="flex justify-between items-center text-[10px] font-bold text-[var(--text-muted)] text-[var(--text-primary)] uppercase">
+                    <div className="flex justify-between items-center text-[10px] font-bold text-[var(--text-muted)] uppercase">
                         <span>Maksimum Bütçe Sınırı</span>
-                        <span className="text-lime-600 font-black">{options.budgetLimit || 100} {options.currency === 'USD' ? '$' : options.currency === 'EUR' ? '€' : '₺'}</span>
+                        <span className="text-lime-600 font-black">{budgetLimit} {currency === 'USD' ? '$' : currency === 'EUR' ? '€' : '₺'}</span>
                     </div>
                     <input
                         type="range" min={50} max={1000} step={50}
-                        value={options.budgetLimit || 100}
-                        onChange={e => onChange('budgetLimit', parseInt(e.target.value))}
-                        className="w-full h-1.5 bg-[var(--surface-elevated)] bg-[var(--bg-secondary)] rounded-lg appearance-none cursor-pointer accent-lime-600 mt-2"
+                        value={budgetLimit}
+                        onChange={e => setParam('budgetLimit', parseInt(e.target.value))}
+                        className="w-full h-1.5 bg-[var(--bg-secondary)] rounded-lg appearance-none cursor-pointer accent-lime-600 mt-2"
                     />
                 </div>
 
@@ -89,10 +128,10 @@ export const FinancialMarketConfig: React.FC<ConfigProps> = ({ options, onChange
                         <span className="text-[9px] text-[var(--text-muted)]">Sepet tutarına özel indirim çıkarma becerisi</span>
                     </div>
                     <button
-                                                    onClick={() => onChange('enableDiscounts', !options.enableDiscounts)}
-                            className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${options.enableDiscounts ? 'bg-lime-500' : 'bg-[var(--surface-elevated)]'}`}
-                        >
-                            <div className={`w-4 h-4 rounded-full bg-[var(--bg-paper)] absolute top-1 transition-transform ${options.enableDiscounts ? 'left-7' : 'left-1'}`} />
+                        onClick={() => setParam('enableDiscounts', !enableDiscounts)}
+                        className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${enableDiscounts ? 'bg-lime-500' : 'bg-[var(--surface-elevated)]'}`}
+                    >
+                        <div className={`w-4 h-4 rounded-full bg-[var(--bg-paper)] absolute top-1 transition-transform ${enableDiscounts ? 'left-7' : 'left-1'}`} />
                     </button>
                 </div>
 
@@ -100,15 +139,15 @@ export const FinancialMarketConfig: React.FC<ConfigProps> = ({ options, onChange
                     icon="🔑"
                     label="Cevap Anahtarı"
                     description="Her fişin ödenecek tutar ve para üstü cevabını sayfaya ekler."
-                    checked={Boolean(options.showAnswerKey)}
-                    onChange={(v) => onChange('showAnswerKey', v)}
+                    checked={Boolean(read('showAnswerKey', false))}
+                    onChange={(v) => setParam('showAnswerKey', v)}
                 />
                 <ConfigToggleRow
                     icon="🪞"
                     label="Öz Değerlendirme"
                     description="Öğrencinin kendi çalışmasını değerlendirdiği kutuyu ekler."
-                    checked={options.includeSelfEval !== false}
-                    onChange={(v) => onChange('includeSelfEval', v)}
+                    checked={read('includeSelfEval', true) !== false}
+                    onChange={(v) => setParam('includeSelfEval', v)}
                 />
             </div>
         </div>

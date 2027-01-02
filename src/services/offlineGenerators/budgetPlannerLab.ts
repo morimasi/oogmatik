@@ -59,19 +59,32 @@ const THEME_POOLS: Record<string, { label: string; items: Array<{ name: string; 
 export const generateOfflineBudgetPlannerLab = async (
   options: GeneratorOptions
 ): Promise<SingleWorksheetData[]> => {
-  const cp = (options.customParams || {}) as Record<string, unknown>;
-  const difficulty = options.difficulty || 'Orta';
-  const budgetLimit =
-    Number(cp.budgetLimit) || (difficulty === 'Kolay' ? 50 : difficulty === 'Zor' ? 200 : 100);
-  const rawDiscount = Number(cp.discountRate);
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const nested = (opts.budgetPlannerLab && typeof opts.budgetPlannerLab === 'object' ? opts.budgetPlannerLab : {}) as Record<string, unknown>;
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
+  const difficulty = String(pick('difficulty', 'Orta'));
+  const rawBudget = Number(pick('budgetLimit', NaN));
+  const budgetLimit = Number.isFinite(rawBudget) && rawBudget > 0
+    ? rawBudget
+    : (difficulty === 'Kolay' ? 50 : difficulty === 'Zor' ? 200 : 100);
+  const rawDiscount = Number(pick('discountRate', 0));
   const discountRate = rawDiscount === 10 || rawDiscount === 25 ? rawDiscount : 0;
-  const rawTheme = String(cp.theme || 'stationery');
+  const rawTheme = String(pick('theme', 'stationery'));
   const theme = THEME_POOLS[rawTheme] ? rawTheme : 'stationery';
   const pool = THEME_POOLS[theme];
 
-  const rawCount = Number(cp.itemCount);
+  const rawCount = Number(pick('itemCount', NaN));
   const itemCount = Math.min(
-    Math.max(Number.isFinite(rawCount) && rawCount > 0 ? rawCount : difficulty === 'Kolay' ? 3 : difficulty === 'Zor' ? 5 : 4, 3),
+    Math.max(Number.isFinite(rawCount) && rawCount > 0 ? Math.round(rawCount) : difficulty === 'Kolay' ? 3 : difficulty === 'Zor' ? 5 : 4, 3),
     5
   );
   const items: BudgetItem[] = pool.items.slice(0, itemCount).map((item, index) => ({
@@ -84,10 +97,10 @@ export const generateOfflineBudgetPlannerLab = async (
   const allAfterDiscount = Math.round(allTotal * (1 - discountRate / 100));
   const allRemaining = budgetLimit - allAfterDiscount;
 
-  const includeChangeBox = cp.includeChangeBox !== false;
-  const includeReceipt = cp.includeReceipt !== false;
-  const includeSelfEval = cp.includeSelfEval !== false;
-  const showAnswerKey = Boolean(cp.showAnswerKey);
+  const includeChangeBox = pick<boolean>('includeChangeBox', true) !== false;
+  const includeReceipt = pick<boolean>('includeReceipt', true) !== false;
+  const includeSelfEval = pick<boolean>('includeSelfEval', true) !== false;
+  const showAnswerKey = Boolean(pick('showAnswerKey', false));
 
   const discountText = discountRate > 0 ? ` · İndirim: %${discountRate}` : '';
 

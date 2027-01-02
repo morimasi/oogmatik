@@ -11,13 +11,130 @@ export const generateOfflineClockReading = async (options: GeneratorOptions): Pr
 };
 
 export const generateOfflineNumberSense = async (options: GeneratorOptions): Promise<NumberSenseData[]> => {
-    const { worksheetCount, difficulty } = options as Record<string, unknown>;
-    return Array.from({ length: (worksheetCount as number) ?? 1 }, () => {
+    const opts = options as Record<string, unknown>;
+    const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+    const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+    const nested = (opts.numberSense && typeof opts.numberSense === 'object' ? opts.numberSense : {}) as Record<string, unknown>;
+    const pick = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+
+    const rawDifficulty = String(pick('difficulty', 'Orta')).toLocaleLowerCase('tr-TR');
+    const difficulty = rawDifficulty === 'başlangıç' || rawDifficulty === 'baslangic' || rawDifficulty === 'kolay'
+        ? 'Kolay'
+        : rawDifficulty === 'zor' || rawDifficulty === 'uzman'
+            ? 'Zor'
+            : 'Orta';
+
+    const rawType = String(pick('exerciseType', pick('exerciseTypes', 'mixed'))).toLocaleLowerCase('tr-TR');
+    const exerciseType = rawType.includes('missing') || rawType.includes('eksik')
+        ? 'missing'
+        : rawType.includes('compar') || rawType.includes('karşılaştır') || rawType.includes('karsilastir')
+            ? 'comparison'
+            : rawType.includes('order') || rawType.includes('sırala') || rawType.includes('sirala')
+                ? 'ordering'
+                : 'mixed';
+
+    const rawRange = String(pick('numberRange', 'auto'));
+    const rangeBounds: [number, number] =
+        rawRange === '1-20' ? [1, 20]
+            : rawRange === '1-50' ? [1, 50]
+                : rawRange === '1-100' ? [1, 100]
+                    : difficulty === 'Kolay' ? [1, 20] : difficulty === 'Zor' ? [20, 100] : [1, 50];
+    const [rangeMin, rangeMax] = rangeBounds;
+
+    const rawVisual = String(pick('visualStyle', 'ten-frame')).toLocaleLowerCase('tr-TR');
+    const visualType = rawVisual.includes('ten') || rawVisual.includes('çerçeve') || rawVisual.includes('cerceve')
+        ? 'ten-frame'
+        : 'blocks';
+
+    const rawItemCount = Number(pick('itemCount', 8));
+    const itemCount = Number.isFinite(rawItemCount) && rawItemCount > 0
+        ? Math.min(Math.max(Math.round(rawItemCount), 4), 12)
+        : 8;
+    const rawWorksheetCount = Number(pick('worksheetCount', 1));
+    const worksheetCount = Number.isFinite(rawWorksheetCount) && rawWorksheetCount > 0
+        ? Math.min(Math.round(rawWorksheetCount), 3)
+        : 1;
+    const rawStep = Number(pick('step', 1));
+    const step = Number.isFinite(rawStep) && rawStep > 0 ? Math.min(Math.max(Math.round(rawStep), 1), 5) : 1;
+    const includeSelfEval = pick<boolean>('includeSelfEval', true) !== false;
+    const showAnswerKey = Boolean(pick('showAnswerKey', false));
+
+    const generateMissing = (): NumberSenseData['exercises'][number] => {
+        const seqLength = 5;
+        const span = step * (seqLength - 1);
+        const maxStart = Math.max(rangeMin, rangeMax - span);
+        const start = getRandomInt(rangeMin, maxStart);
+        const values = Array.from({ length: seqLength }, (_, i) => start + i * step);
+        const missingIndex = getRandomInt(1, seqLength - 2);
+        return { type: 'missing', values, target: values[missingIndex], visualType, step };
+    };
+
+    const generateComparison = (): NumberSenseData['exercises'][number] => {
+        const a = getRandomInt(rangeMin, rangeMax);
+        let b = getRandomInt(rangeMin, rangeMax);
+        let guard = 0;
+        while (b === a && guard < 20) {
+            b = getRandomInt(rangeMin, rangeMax);
+            guard++;
+        }
+        if (b === a) b = a === rangeMax ? Math.max(rangeMin, a - 1) : a + 1;
+        return { type: 'comparison', values: [a, b], target: Math.max(a, b), visualType };
+    };
+
+    const generateOrdering = (): NumberSenseData['exercises'][number] => {
+        const count = 4;
+        const values: number[] = [];
+        while (values.length < count) {
+            const n = getRandomInt(rangeMin, rangeMax);
+            if (!values.includes(n)) values.push(n);
+        }
+        const sorted = [...values].sort((x, y) => x - y);
+        return { type: 'ordering', values, target: sorted[0], visualType };
+    };
+
+    const pages: NumberSenseData[] = [];
+    for (let w = 0; w < worksheetCount; w++) {
         const exercises: NumberSenseData['exercises'] = [];
-        const start = getRandomInt(0, 5);
-        exercises.push({ type: 'missing', values: [start, start + 1, start + 2, start + 3], target: start + 2, visualType: 'number-line-advanced' });
-        return { title: `Sayı Hissi (${difficulty})`, instruction: 'Eksiği bul.', exercises };
-    });
+        for (let i = 0; i < itemCount; i++) {
+            const mode = exerciseType === 'mixed'
+                ? (i % 2 === 0 ? 'missing' : 'comparison')
+                : exerciseType;
+            exercises.push(mode === 'comparison' ? generateComparison() : mode === 'ordering' ? generateOrdering() : generateMissing());
+        }
+        pages.push({
+            title: `Sayı Hissi (${difficulty})`,
+            instruction:
+                exerciseType === 'missing' ? 'Sayı doğrusunda eksik bırakılan sayıları bulup yazın.'
+                    : exerciseType === 'comparison' ? 'İki sayıyı karşılaştırın; büyük olanı işaretleyin.'
+                        : exerciseType === 'ordering' ? 'Sayıları küçükten büyüğe sıralayın.'
+                            : 'Eksik sayıları bulun ve sayıları karşılaştırın.',
+            exercises,
+            settings: {
+                difficulty,
+                itemCount,
+                worksheetCount,
+                exerciseType,
+                numberRange: rawRange,
+                visualStyle: visualType,
+                step,
+                showAnswerKey,
+                includeSelfEval,
+            },
+            pedagogicalNote:
+                'Sayı hissi çalışması; sayı doğrusu, büyüklük karşılaştırma ve eksik sayı tamamlama yoluyla sayısal büyüklük algısını güçlendirir.',
+            targetSkills: ['Sayı Hissi', 'Karşılaştırma', 'Örüntü Fark Etme'],
+            showAnswerKey,
+            includeSelfEval,
+        });
+    }
+    return pages;
 };
 
 export const generateOfflineMoneyCounting = async (options: GeneratorOptions): Promise<MoneyCountingData[]> => {

@@ -574,6 +574,7 @@ export interface NumberSenseData extends BaseActivityData {
     step?: number;
   }[];
   layout?: string;
+  settings?: Record<string, unknown>;
 }
 
 export interface BoxMathProblem {

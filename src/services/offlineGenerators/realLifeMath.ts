@@ -427,16 +427,27 @@ const orderPool = (pool: ProblemSeed[], difficulty: 'Kolay' | 'Orta' | 'Zor'): P
 export const generateOfflineRealLifeMath = async (
   options: GeneratorOptions
 ): Promise<SingleWorksheetData[]> => {
-  const legacy = (options.customSettings || {}) as Record<string, unknown>;
-  const cp = { ...legacy, ...((options.customParams || {}) as Record<string, unknown>) };
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const nested = (opts.realLifeMath && typeof opts.realLifeMath === 'object' ? opts.realLifeMath : {}) as Record<string, unknown>;
+  // Öncelik: customParams > customSettings (geriye dönük) > options (üst düzey) > nested
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [cp, legacy, opts, nested];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
 
-  const rawTopic = String(cp.topic || options.topic || 'gunluk_hayat');
+  const rawTopic = String(pick('topic', 'gunluk_hayat'));
   const topic: RealLifeTopic = TOPIC_ALIASES[rawTopic] || 'gunluk_hayat';
 
   const difficulty = normalizeDifficulty(
-    String(cp.difficulty || options.difficulty || resolveEffectiveDifficulty(options))
+    String(pick('difficulty', resolveEffectiveDifficulty(options)))
   );
-  const rawCount = Number(cp.itemCount ?? options.itemCount);
+  const rawCount = Number(pick('itemCount', NaN));
   const itemCount = Number.isFinite(rawCount) && rawCount > 0 ? Math.min(Math.max(Math.round(rawCount), 2), 8) : 5;
 
   const pool = orderPool(getPool(topic), difficulty);
@@ -452,10 +463,10 @@ export const generateOfflineRealLifeMath = async (
     };
   });
 
-  const showSteps = cp.showSteps !== false;
-  const includeHints = cp.includeHints !== false;
-  const includeSelfEval = cp.includeSelfEval !== false;
-  const showAnswerKey = Boolean(cp.showAnswerKey);
+  const showSteps = pick<boolean>('showSteps', true) !== false;
+  const includeHints = pick<boolean>('includeHints', true) !== false;
+  const includeSelfEval = pick<boolean>('includeSelfEval', true) !== false;
+  const showAnswerKey = Boolean(pick('showAnswerKey', false));
   const topicLabel = TOPIC_LABELS[topic];
 
   const title = 'Gerçek Hayat Matematik Problemleri';
