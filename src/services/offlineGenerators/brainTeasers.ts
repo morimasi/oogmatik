@@ -115,7 +115,7 @@ export const generateOfflineBrainTeasers = async (options: GeneratorOptions): Pr
 
   const worksheetCount = Math.max(1, Number(pick('worksheetCount', 1)) || 1);
   // Üst düzey itemCount, nested puzzleCount'tan önce gelir.
-  const rawPuzzleCount = customParams.puzzleCount ?? options.puzzleCount ?? customParams.itemCount ?? options.itemCount
+  const rawPuzzleCount = customParams.puzzleCount ?? customParams.itemCount ?? options.puzzleCount ?? options.itemCount
     ?? optsCustomSettings.puzzleCount ?? optsCustomSettings.itemCount ?? nested.puzzleCount ?? nested.itemCount ?? 8;
   const itemCount = Math.max(1, Math.min(12, Number(rawPuzzleCount) || 8));
   const ageGroup = String(pick('ageGroup', '8-10'));

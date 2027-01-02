@@ -24,7 +24,7 @@ export class BrainTeasersGenerator extends BaseGenerator<WorksheetData> {
     const difficulty = String(pick('difficulty', 'Orta'));
     const topic = String(pick('topic', 'Genel Mantık'));
     // Üst düzey itemCount, nested puzzleCount'tan önce gelir.
-    const rawPuzzleCount = customParams.puzzleCount ?? opts.puzzleCount ?? customParams.itemCount ?? opts.itemCount
+    const rawPuzzleCount = customParams.puzzleCount ?? customParams.itemCount ?? opts.puzzleCount ?? opts.itemCount
       ?? customSettings.puzzleCount ?? customSettings.itemCount ?? nested.puzzleCount ?? nested.itemCount ?? 8;
     const puzzleCount = Math.max(1, Math.min(12, Number(rawPuzzleCount) || 8));
     const showHints = pick<boolean>('showHints', true) !== false;

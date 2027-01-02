@@ -63,7 +63,8 @@ export const ClockReadingConfig: React.FC<ConfigProps> = ({ options, onChange })
     const value = pick(key);
     return typeof value === 'boolean' ? value : fallback;
   };
-  const itemCount = Number(read('itemCount', '12')) || 12;
+  const rawItemCount = Number(pick('itemCount'));
+  const itemCount = Number.isFinite(rawItemCount) && rawItemCount > 0 ? rawItemCount : 12;
 
   const variantRaw = read('variant', 'analog-to-digital');
   const variant: VariantKey = (Object.keys(variantMeta) as VariantKey[]).includes(variantRaw as VariantKey)
