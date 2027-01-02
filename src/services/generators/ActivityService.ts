@@ -4,6 +4,7 @@ import { GeneratorMode, IActivityGenerator } from './core/types';
 import { GenericActivityGenerator } from './core/GenericActivityGenerator';
 import { ACTIVITY_GENERATOR_REGISTRY } from './registry';
 import { applySinglePageBudget } from './singlePageBudget';
+import { agentService } from '../agentService';
 import * as aiGenerators from './index';
 import * as offlineGenerators from '../offlineGenerators/index';
 import mapDynamicIdToActivityType from '../../utils/dynamicIdMappings';
@@ -174,8 +175,44 @@ export class ActivityService {
 
         // Eğer spesifik bir mod parametresi gelmişse options'ı güncelle
         if (_mode) {
-            options.mode = _mode === GeneratorMode.AI ? 'ai' : 'fast';
+            options = {
+                ...options,
+                mode: _mode === GeneratorMode.AI ? 'ai' : 'fast',
+            };
         }
+
+        // Registry varsayılan ayarlarını (customParams dahil) kullanıcı ayarlarının altına derinlemesine birleştir
+        const regDefaults = ACTIVITY_GENERATOR_REGISTRY[activeType]?.defaultOptions;
+        if (regDefaults) {
+            const defaultCustom =
+                regDefaults.customParams && typeof regDefaults.customParams === 'object'
+                    ? (regDefaults.customParams as Record<string, unknown>)
+                    : {};
+            const userCustom =
+                options.customParams && typeof options.customParams === 'object'
+                    ? (options.customParams as Record<string, unknown>)
+                    : {};
+            options = {
+                ...regDefaults,
+                ...options,
+                mode: options.mode || regDefaults.mode || 'ai',
+                customParams: { ...defaultCustom, ...userCustom },
+            };
+        }
+
+        // studentContext mevcutsa ancak studentProfile eksikse otomatik türet
+        const rawCtx = options.studentContext as Record<string, unknown> | undefined;
+        if (rawCtx && !options.studentProfile) {
+            options = {
+                ...options,
+                studentProfile: {
+                    ageGroup: rawCtx.ageGroup,
+                    learningDisabilityProfile: rawCtx.learningDisabilityProfile || rawCtx.diagnosis,
+                    grade: rawCtx.grade,
+                },
+            } as unknown as GeneratorOptions;
+        }
+
         // Jeneratörlerin doğru activityType üretmesi için options'a enjekte et
         (options as Record<string, unknown>).activityType = activeType;
 
@@ -186,9 +223,14 @@ export class ActivityService {
             options as unknown as Record<string, unknown>
         ) as unknown as GeneratorOptions;
 
-        // [v5 BATCH PROCESSING - PARALLEL]
-        // Eğer AI modu aktifse ve itemCount > 10 ise, 5'erli paketler halinde PARALEL üret
+        // [v6 OTOMATİK AJAN AKTİVASYONU]
+        // Hem hızlı modda (fast/offline) hem AI modunda 13 Ordinaryüs ajanı aktif et ve koordine et.
         const activeMode = options.mode || 'ai';
+        agentService.activateAllAgents();
+        const agentCoordination = await agentService.coordinateAgents(
+            `${activeType} (${activeMode === 'fast' ? 'Hızlı Mod' : 'AI Mod'} · ${String(options.difficulty || 'Orta')} · ${String(options.itemCount || '')} madde)`
+        );
+
         const itemCount = options.itemCount || 10;
 
         let safeData: unknown[] = [];
@@ -201,7 +243,11 @@ export class ActivityService {
             // Create all batch promises for parallel execution
             const batchPromises = Array.from({ length: batches }, async (_, i) => {
                 const subItemCount = Math.min(BATCH_SIZE, itemCount - (i * BATCH_SIZE));
-                const subOptions = { ...options, itemCount: subItemCount };
+                const subCustomParams =
+                    options.customParams && typeof options.customParams === 'object'
+                        ? { ...(options.customParams as Record<string, unknown>), itemCount: subItemCount }
+                        : options.customParams;
+                const subOptions = { ...options, itemCount: subItemCount, customParams: subCustomParams };
 
                 logInfo(`[ActivityService] Batch ${i + 1}/${batches} starting (${subItemCount} items)...`);
                 return await generator.generate(subOptions);
@@ -218,10 +264,28 @@ export class ActivityService {
             safeData = Array.isArray(data) ? data : [data];
         }
 
+        // Her üretilen çalışma kâğıdına ajan koordinasyon izini ve eksikse pedagogicalNote'u ekle
+        safeData = safeData.map((entry) => {
+            if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+                const rec = entry as Record<string, unknown>;
+                return {
+                    ...rec,
+                    agentCoordination: {
+                        coordinated: agentCoordination.coordinated,
+                        activeAgentCount: agentCoordination.activeAgentCount,
+                        mode: activeMode,
+                        summary: agentCoordination.summary,
+                    },
+                };
+            }
+            return entry;
+        });
+
         // UI'ın beklediği ApiResponse formatında sarmala
         return {
             success: true,
             data: safeData,
+            agentCoordination,
             timestamp: new Date().toISOString()
         };
     }

@@ -138,7 +138,11 @@ export const generateOfflineKavramHaritasi = async (
   const layoutStyle = normalizeLayoutStyle(cp.layoutStyle || opts.layoutStyle);
   const workMode = normalizeWorkMode(cp.workMode);
   const depth = Number(cp.depth ?? opts.depth ?? 2);
-  const nodeLimit = Math.min(Math.max(Number(options.itemCount) || 6, 4), 8);
+  const branchCount = Number(cp.branchCount ?? opts.branchCount ?? 0);
+  const nodeLimit = Math.min(Math.max(Number(options.itemCount) || (branchCount > 0 ? branchCount + 1 : 6), 4), 8);
+  const layoutType = String(cp.layoutType || opts.layoutType || 'tree');
+  const nodeStyle = String(cp.nodeStyle || opts.nodeStyle || 'rounded');
+  const colorPalette = String(cp.colorPalette || opts.colorPalette || 'pastel');
   const includeWordBank = cp.includeWordBank !== undefined ? Boolean(cp.includeWordBank) : true;
   const includeSummaryBox = cp.includeSummaryBox !== undefined ? Boolean(cp.includeSummaryBox) : true;
   const includeSelfEval = cp.includeSelfEval !== undefined ? Boolean(cp.includeSelfEval) : true;
@@ -211,7 +215,7 @@ export const generateOfflineKavramHaritasi = async (
       targetSkills,
       printProfile: 'worksheet',
       singlePageFit: true,
-      settings: { ...options },
+      settings: { ...options, layoutType, nodeStyle, colorPalette, branchCount: branchCount || nodeLimit - 1 },
       // Kavram haritası düz düğüm/kenar biçimi (legacy + modern rota uyumu)
       nodes,
       edges,

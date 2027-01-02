@@ -181,6 +181,7 @@ export const generateOfflinePatternCompletion = async (
         patternType,
         gridSize,
         puzzleCount,
+        showNumbers: Boolean(opts.showNumbers),
         compactLayout: opts.compactLayout !== false
       },
       content: {

@@ -9,7 +9,11 @@ import { Sentence5W1HData, Sentence5W1HItem } from '../../types/verbal';
 export const generateOfflineSentenceFiveWOneH = async (
   options: GeneratorOptions
 ): Promise<Sentence5W1HData> => {
+  const opts = options as Record<string, unknown>;
   const { itemCount = 5, difficulty = 'Orta', ageGroup = '8-10' } = options;
+  const complexity = String(opts.complexity || 'medium');
+  const profile = String(opts.profile || 'dyslexia');
+  const compact = opts.compact !== false;
   const targetDifficulty = difficulty.toLowerCase();
 
   // Filtreleme (Önce zorluk ve yaş grubuna göre, bulamazsa sadece yaş grubuna göre)
@@ -47,6 +51,9 @@ export const generateOfflineSentenceFiveWOneH = async (
       difficulty: difficulty as NonNullable<Sentence5W1HData['settings']>['difficulty'],
       topic: options.topic || 'Genel',
       itemCount,
+      complexity,
+      profile,
+      compact,
       showIcons: options.useIcons !== false,
       showPredicate: options.showPredicate === true
     },

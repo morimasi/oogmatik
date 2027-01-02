@@ -70,16 +70,38 @@ const VISUAL_SCENES = [
 ];
 
 export const generateOfflineVisualInterpretation = async (options: GeneratorOptions): Promise<WorksheetData> => {
+    const opts = options as Record<string, unknown>;
+    const customParams = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
     const { worksheetCount = 1 } = options;
+    const topic = String(options.topic || customParams.topic || '').trim();
+    const ageGroup = String(options.ageGroup || customParams.ageGroup || '8-10');
+    const gradeLevel = String(opts.gradeLevel || customParams.gradeLevel || '');
+    const visualStyle = String(opts.visualStyle || customParams.visualStyle || 'illustration');
+    const visualComplexityLevel = String(opts.visualComplexityLevel || customParams.visualComplexityLevel || 'medium');
+    const visualInterpretationStyle = String(opts.visualInterpretationStyle || customParams.visualInterpretationStyle || 'true_false');
+    const requestedCount = Number(opts.itemCountVisual ?? options.itemCount ?? customParams.itemCount ?? 6);
+    const questionCount = Number.isFinite(requestedCount) && requestedCount > 0 ? Math.min(Math.round(requestedCount), 10) : 6;
 
     return Array.from({ length: worksheetCount ?? 1 }, () => {
-        const scene = VISUAL_SCENES[getRandomInt(0, VISUAL_SCENES.length - 1)];
+        const scene = topic
+            ? (VISUAL_SCENES.find((s) => s.alt.toLowerCase().includes(topic.toLowerCase())) || VISUAL_SCENES[getRandomInt(0, VISUAL_SCENES.length - 1)])
+            : VISUAL_SCENES[getRandomInt(0, VISUAL_SCENES.length - 1)];
+        const selectedQuestions = scene.questions.slice(0, questionCount);
 
         return {
             id: crypto.randomUUID(),
             activityType: "VISUAL_INTERPRETATION",
-            title: scene.title,
+            title: topic ? `${scene.title}: ${topic}` : scene.title,
             instruction: scene.instruction,
+            settings: {
+                topic,
+                ageGroup,
+                gradeLevel,
+                visualStyle,
+                visualComplexityLevel,
+                visualInterpretationStyle,
+                itemCount: questionCount,
+            },
             layoutArchitecture: {
                 blocks: [
                     {
@@ -92,12 +114,12 @@ export const generateOfflineVisualInterpretation = async (options: GeneratorOpti
                     {
                         type: "question",
                         content: {
-                            items: scene.questions
+                            items: selectedQuestions
                         }
                     }
                 ]
             },
-            pedagogicalNote: 'Görsel yorumlama; görsel-metin ilişkisi ve çıkarım becerisini güçlendirir.',
+            pedagogicalNote: `Görsel yorumlama (${ageGroup} yaş, ${visualStyle}, ${questionCount} soru); görsel-metin ilişkisi ve çıkarım becerisini güçlendirir.`,
         };
     });
 };

@@ -146,12 +146,17 @@ const PEDAGOGICAL_PROMPT = `
 
 export const generateNumberPatternFromAI = async (options: GeneratorOptions): Promise<NumberPatternData[]> => {
     // ... (unchanged)
-    const { itemCount, difficulty, worksheetCount, patternType } = options;
+    const opts = options as Record<string, unknown>;
+    const np = (opts.numberPattern && typeof opts.numberPattern === "object" ? opts.numberPattern : {}) as Record<string, unknown>;
+    const { itemCount, difficulty, worksheetCount } = options;
+    const patternType = String(np.patternKind ?? options.patternType ?? "arithmetic");
+    const showRuleClue = np.showRuleClue !== false;
+    const missingCount = Number(np.missingCount ?? 1);
     let patternRules = "Basit aritmetik artışlar (örn: +2, +5).";
     if (patternType === 'geometric' || difficulty === 'Orta') patternRules = "Artış/Azalış karışık veya çarpma/bölme içeren diziler.";
     if (patternType === 'complex' || difficulty === 'Zor') patternRules = "İki aşamalı kurallar (x2 +1) veya Fibonacci benzeri diziler.";
     if (difficulty === 'Uzman') patternRules = "Karmaşık diziler, karesel artışlar veya asal sayı dizileri.";
-    const prompt = `"${difficulty}" zorluk seviyesinde, ${itemCount} adet Sayı Örüntüsü oluştur. Kural: ${patternRules}. Her örüntü mantıksal bir dizi sayı ve sonunda '?' içermeli. Cevabı (answer) belirt. ${PEDAGOGICAL_PROMPT} ${worksheetCount} adet çalışma sayfası verisi üret.`;
+    const prompt = `"${difficulty}" zorluk seviyesinde, ${itemCount} adet Sayı Örüntüsü oluştur. Kural: ${patternRules}. Her örüntüde ${missingCount} adet '?' boşluk olmalı. Kural ipucu: ${showRuleClue ? 'Ekle' : 'Ekleme'}. Cevabı (answer) belirt. ${PEDAGOGICAL_PROMPT} ${worksheetCount} adet çalışma sayfası verisi üret.`;
     const schema = { type: 'ARRAY', items: singleSchema };
     const rawResult = await generateWithSchema(prompt, schema);
     const rawRecord = rawResult as Record<string, unknown>;
@@ -614,8 +619,12 @@ export const generateOddEvenSudokuFromAI = async (options: GeneratorOptions): Pr
 };
 
 export const generateFutoshikiFromAI = async (options: GeneratorOptions): Promise<FutoshikiData[]> => {
+    const opts = options as Record<string, unknown>;
     const { difficulty, worksheetCount } = options;
-    const prompt = `"${difficulty}" seviyesinde "Futoşhiki" bulmacası. Büyüktür/Küçüktür işaretlerine göre rakamları yerleştir. ${PEDAGOGICAL_PROMPT} ${worksheetCount} adet üret.`;
+    const gridSize = Number(opts.gridSize ?? 4);
+    const density = String(opts.density ?? "medium");
+    const hintLevel = String(opts.hintLevel ?? "low");
+    const prompt = `"${difficulty}" seviyesinde, ${gridSize}x${gridSize} boyutunda, yoğunluk: ${density}, ipucu düzeyi: ${hintLevel} olacak şekilde "Futoşhiki" bulmacası. Büyüktür/Küçüktür işaretlerine göre rakamları yerleştir. ${PEDAGOGICAL_PROMPT} ${worksheetCount} adet üret.`;
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
@@ -632,8 +641,14 @@ export const generateFutoshikiFromAI = async (options: GeneratorOptions): Promis
 };
 
 export const generateKendokuFromAI = async (options: GeneratorOptions): Promise<KendokuData[]> => {
+    const opts = options as Record<string, unknown>;
+    const kd = (opts.kendoku && typeof opts.kendoku === "object" ? opts.kendoku : {}) as Record<string, unknown>;
     const { difficulty, worksheetCount } = options;
-    const prompt = `"${difficulty}" seviyesinde "Kendoku" (Can-Can) bulmacası. ${PEDAGOGICAL_PROMPT} ${worksheetCount} adet üret.`;
+    const gridSize = Number(kd.gridSize ?? opts.gridSize ?? 4);
+    const operationSet = String(kd.operationSet ?? "add_sub");
+    const cageComplexity = String(kd.cageComplexity ?? "medium");
+    const showOperators = kd.showOperators !== false;
+    const prompt = `"${difficulty}" seviyesinde, ${gridSize}x${gridSize} boyutunda, işlem seti: ${operationSet}, kafes karmaşıklığı: ${cageComplexity}, operatör gösterimi: ${showOperators ? "Açık" : "Kapalı"} "Kendoku" (Can-Can) bulmacası. ${PEDAGOGICAL_PROMPT} ${worksheetCount} adet üret.`;
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);
@@ -650,8 +665,12 @@ export const generateKendokuFromAI = async (options: GeneratorOptions): Promise<
 };
 
 export const generateNumberPyramidFromAI = async (options: GeneratorOptions): Promise<NumberPyramidData[]> => {
+    const opts = options as Record<string, unknown>;
+    const np = (opts.numberPyramid && typeof opts.numberPyramid === "object" ? opts.numberPyramid : {}) as Record<string, unknown>;
     const { difficulty, worksheetCount } = options;
-    const prompt = `"${difficulty}" seviyesinde "Sayı Piramidi". Alt iki kutucuğun toplamı üsttekini verecek şekilde pyramid üret. ${PEDAGOGICAL_PROMPT} ${worksheetCount} adet üret.`;
+    const pyramidHeight = Number(np.pyramidHeight ?? opts.pyramidHeight ?? 4);
+    const operation = String(np.operation ?? "add");
+    const prompt = `"${difficulty}" seviyesinde, ${pyramidHeight} katlı, işlem türü: ${operation} "Sayı Piramidi". Alt iki kutucuğun ${operation === "multiply" ? "çarpımı" : "toplamı"} üsttekini verecek şekilde pyramid üret. ${PEDAGOGICAL_PROMPT} ${worksheetCount} adet üret.`;
     const schema = { type: 'ARRAY', items: singleSchema };
 
     const rawResult = await generateWithSchema(prompt, schema);

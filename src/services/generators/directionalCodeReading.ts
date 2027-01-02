@@ -11,7 +11,8 @@ export const generateDirectionalCodeReadingFromAI = async (
   const obstacleDensity = options.obstacleDensity || 20;
   const cipherType = options.cipherType || 'arrows';
   const puzzleCount = options.puzzleCount || 3;
-  const aestheticMode = (options as Record<string, unknown>).aestheticMode || 'standard';
+  const compactMode = (options as Record<string, unknown>).compactMode !== false;
+  const aestheticMode = (options as Record<string, unknown>).aestheticMode || (compactMode ? 'ultra-compact' : 'standard');
   const codeLength = options.codeLength || 15;
   const student = options.studentContext;
 

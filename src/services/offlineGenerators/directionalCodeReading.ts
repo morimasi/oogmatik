@@ -11,6 +11,7 @@ export const generateOfflineDirectionalCodeReading = async (
   const codeLength = options.codeLength || (difficulty === 'Zor' ? 18 : difficulty === 'Orta' ? 14 : 10);
   const obstacleDensity = options.obstacleDensity ?? (difficulty === 'Zor' ? 25 : difficulty === 'Orta' ? 20 : 15);
   const cipherType = options.cipherType || 'arrows';
+  const compactMode = (options as Record<string, unknown>).compactMode !== false;
 
   const themes = [
     { intro: '🚀 Uzay istasyonuna acil kargo!', name: 'Uzay Lojistiği', icon: '🚀', obstacleIcon: '☄️', color: '#8B5CF6' },
@@ -138,7 +139,8 @@ export const generateOfflineDirectionalCodeReading = async (
     instruction: 'Başlangıçtan şifreli adımları takip ederek hedefe ulaş!',
     settings: {
       difficulty, gridSize, puzzleCount, codeLength, obstacleDensity, cipherType,
-      aestheticMode: options.aestheticMode || 'ultra-compact',
+      compactMode,
+      aestheticMode: options.aestheticMode || (compactMode ? 'ultra-compact' : 'standard'),
       pageFormat: 'A4',
       margins: { top: 15, bottom: 15, left: 12, right: 12 },
       maxFontSize: 12,

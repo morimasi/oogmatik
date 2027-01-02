@@ -207,8 +207,19 @@ export const generateMathWordProblemsFromAI = async (options: GeneratorOptions):
 // 3. CLOCK_READING
 // ─────────────────────────────────────────────────────────────
 export const generateClockReadingFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
+    const opts = options as Record<string, unknown>;
+    const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
     const { difficulty = 'Orta', worksheetCount = 1, itemCount = 8 } = options;
+    const variant = String(cp.variant ?? opts.variant ?? 'analog-to-digital');
+    const subVariant = String(cp.subVariant ?? opts.subVariant ?? 'standard');
+    const precision = String(cp.precision ?? opts.precision ?? '15-min');
+    const showNumbers = (cp.showNumbers ?? opts.showNumbers) !== false;
+    const showTicks = (cp.showTicks ?? opts.showTicks) !== false;
+    const is24Hour = Boolean(cp.is24Hour ?? opts.is24Hour ?? false);
+    const showAnswerKey = Boolean(cp.showAnswerKey ?? opts.showAnswerKey ?? false);
+    const includeSelfEval = (cp.includeSelfEval ?? opts.includeSelfEval) !== false;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet saat okuma etkinliği üret.
+    Mod: ${variant} (alt mod: ${subVariant}), Hassasiyet: ${precision}, 24 saat biçimi: ${is24Hour ? 'Açık' : 'Kapalı'}, Sayılar: ${showNumbers ? 'Açık' : 'Kapalı'}, Çizgiler: ${showTicks ? 'Açık' : 'Kapalı'}.
     Kolay: tam saatler (3:00, 7:00). Orta: yarım ve çeyrek saatler (2:30, 4:15). Zor: 5'er dakika aralıkları (3:25, 8:40).
     Her saat: hour (saat), minute (dakika), label (gösterilecek metin "Saat kaç?").
     clockTimes dizisinde dön.
@@ -224,6 +235,7 @@ export const generateClockReadingFromAI = async (options: GeneratorOptions): Pro
         ...p,
         title: p.title || 'Saat Okuma',
         instruction: p.instruction || 'Saatleri oku ve doğru zamanı yaz.',
+        settings: { variant, subVariant, precision, showNumbers, showTicks, is24Hour, showAnswerKey, includeSelfEval, difficulty, itemCount },
         clockTimes: Array.isArray(p.clockTimes) ? p.clockTimes : [],
         pedagogicalNote: p.pedagogicalNote || 'Zaman kavramı, analog saat okuma ve günlük hayat becerilerini geliştirir.'
     })));
@@ -233,9 +245,16 @@ export const generateClockReadingFromAI = async (options: GeneratorOptions): Pro
 // 4. MONEY_COUNTING
 // ─────────────────────────────────────────────────────────────
 export const generateMoneyCountingFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
+    const opts = options as Record<string, unknown>;
+    const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
     const { difficulty = 'Orta', worksheetCount = 1, itemCount = 6 } = options;
+    const variant = String(cp.variant ?? opts.variant ?? 'Karışık');
+    const numberRange = String(cp.numberRange ?? opts.numberRange ?? '1-100');
+    const showAnswerKey = Boolean(cp.showAnswerKey ?? opts.showAnswerKey ?? false);
+    const includeSelfEval = (cp.includeSelfEval ?? opts.includeSelfEval) !== false;
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet para sayma etkinliği üret.
     Türk Lirası kullan (1 TL, 50 kuruş, 25 kuruş, 10 kuruş, 5 kuruş, 1 kuruş).
+    Para türü: ${variant}, Tutar aralığı: ${numberRange} TL.
     Kolay: 2-3 madeni para. Orta: 4-5 madeni para. Zor: kâğıt para + bozuk para karışık.
     moneyItems dizisinde dön. Her öğe: coins (["1 TL", "50 kuruş"]), total ("1,50 TL"), label.
     ${MATH_PEDAGOGICAL_PROMPT} ${worksheetCount} adet çalışma sayfası üret.`;
@@ -250,6 +269,7 @@ export const generateMoneyCountingFromAI = async (options: GeneratorOptions): Pr
         ...p,
         title: p.title || 'Paralarımız',
         instruction: p.instruction || 'Madeni paraları say ve toplam tutarı yaz.',
+        settings: { variant, numberRange, difficulty, itemCount, showAnswerKey, includeSelfEval },
         moneyItems: Array.isArray(p.moneyItems) ? p.moneyItems : [],
         pedagogicalNote: p.pedagogicalNote || 'Para tanıma, toplama ve günlük alışveriş becerilerini geliştirir.'
     })));
@@ -259,9 +279,11 @@ export const generateMoneyCountingFromAI = async (options: GeneratorOptions): Pr
 // 5. NUMBER_PATH_LOGIC
 // ─────────────────────────────────────────────────────────────
 export const generateNumberPathLogicFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
+    const opts = options as Record<string, unknown>;
     const { difficulty = 'Orta', worksheetCount = 1, itemCount = 6 } = options;
-    const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} zincirli "Sayı Yolu Mantığı" üret.
-    Her zincir bir başlangıç sayısı ve sembolik adımlar içersin.
+    const codeLength = Number(opts.codeLength ?? 5);
+    const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} zincirli, her biri ${codeLength} adımlı "Sayı Yolu Mantığı" üret.
+    Her zincir bir başlangıç sayısı ve ${codeLength} sembolik adım içersin.
     Legend: [{symbol: "circle", operation: "+", value: 3, color: "#4F46E5"}, {symbol: "triangle", operation: "*", value: 2, color: "#EF4444"}]
     Her chain: {startNumber: 5, steps: [{symbol: "circle", expectedValue: 8}, {symbol: "triangle", expectedValue: 16}]}
     ${MATH_PEDAGOGICAL_PROMPT} ${worksheetCount} adet çalışma sayfası üret.`;
@@ -276,6 +298,7 @@ export const generateNumberPathLogicFromAI = async (options: GeneratorOptions): 
         ...p,
         title: p.title || 'Sayı Yolu Mantığı',
         instruction: p.instruction || 'Sembolik kurallara göre sayı yolunu takip et.',
+        settings: { difficulty, itemCount, codeLength },
         legend: Array.isArray(p.legend) ? p.legend : [],
         chains: Array.isArray(p.chains) ? p.chains : [],
         pedagogicalNote: p.pedagogicalNote || 'Sembolik düşünme, işlem sıralama ve mantıksal çıkarım becerilerini geliştirir.'
@@ -339,10 +362,17 @@ export const generateNumberSenseFromAI = async (options: GeneratorOptions): Prom
 // 8. REAL_LIFE_MATH_PROBLEMS
 // ─────────────────────────────────────────────────────────────
 export const generateRealLifeMathProblemsFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
+    const opts = options as Record<string, unknown>;
+    const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
     const { difficulty = 'Orta', worksheetCount = 1, itemCount = 5 } = options;
-    const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} adet gerçek hayat matematik problemi üret.
-    Senaryolar: market alışverişi, yemek tarifi, seyahat mesafesi, spor puanları vb.
-    Her problem: question (günlük hayat senaryosu), answer (sayısal sonuç), visualHint (çözüm stratejisi).
+    const topic = String(cp.topic ?? opts.topic ?? 'gunluk_hayat');
+    const showSteps = (cp.showSteps ?? opts.showSteps) !== false;
+    const includeHints = (cp.includeHints ?? opts.includeHints) !== false;
+    const includeSelfEval = (cp.includeSelfEval ?? opts.includeSelfEval) !== false;
+    const showAnswerKey = Boolean(cp.showAnswerKey ?? opts.showAnswerKey ?? false);
+    const prompt = `"${difficulty}" zorluk seviyesinde "${topic}" temalı ${itemCount} adet gerçek hayat matematik problemi üret.
+    Senaryolar: market alışverişi, yemek tarifi, seyahat mesafesi, spor puanları vb. (Tema: ${topic}).
+    Her problem: question (günlük hayat senaryosu), answer (sayısal sonuç)${includeHints ? ', visualHint (çözüm stratejisi)' : ''}${showSteps ? ', steps (çözüm adımları)' : ''}.
     Kolay: tek işlem. Orta: iki işlem. Zor: çok adımlı ve karışık işlemler.
     ${MATH_PEDAGOGICAL_PROMPT} ${worksheetCount} adet çalışma sayfası üret.`;
 
@@ -356,6 +386,7 @@ export const generateRealLifeMathProblemsFromAI = async (options: GeneratorOptio
         ...p,
         title: p.title || 'Gerçek Hayat Problemleri',
         instruction: p.instruction || 'Günlük hayattan problemleri çöz.',
+        settings: { difficulty, itemCount, topic, showSteps, includeHints, includeSelfEval, showAnswerKey },
         problems: Array.isArray(p.problems) ? p.problems : Array.isArray(p.items) ? p.items : [],
         pedagogicalNote: p.pedagogicalNote || 'Matematiğin günlük hayattaki kullanımını anlama ve problem çözme stratejileri geliştirir.'
     })));

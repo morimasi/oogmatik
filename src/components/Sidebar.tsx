@@ -283,9 +283,20 @@ const Sidebar = ({
     setError(null);
 
     // Otomatik Öğrenci Aktifleştirme (Active Student Awareness)
+    const derivedStudentProfile = activeStudent
+      ? {
+          ...((options.studentProfile as Record<string, unknown>) || {}),
+          ageGroup: (activeStudent as unknown as Record<string, unknown>).ageGroup,
+          learningDisabilityProfile:
+            (activeStudent as unknown as Record<string, unknown>).learningDisabilityProfile ||
+            (activeStudent as unknown as Record<string, unknown>).diagnosis,
+          grade: activeStudent.grade,
+        }
+      : options.studentProfile;
     const finalOptions = {
       ...options,
-      studentContext: activeStudent || options.studentContext
+      studentContext: activeStudent || options.studentContext,
+      ...(derivedStudentProfile ? { studentProfile: derivedStudentProfile } : {}),
     };
 
     try {

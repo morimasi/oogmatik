@@ -5,9 +5,13 @@ export const generateEsAnlamliKelimelerFromAI = async (
   options: GeneratorOptions
 ): Promise<Record<string, unknown>> => {
   const opts = options as unknown as Record<string, unknown>;
-  const topic = (opts.topic as string) || 'Genel Türkçe';
+  const topic = String(opts.topic || 'Genel Türkçe');
   const difficulty = options.difficulty || 'Orta';
-  const wordCount = (opts.wordCount as number) || 6;
+  const wordCount = Number(opts.wordCount ?? opts.itemCount ?? 6);
+  const includeAntonyms = opts.includeAntonyms !== false;
+  const includeExamples = opts.includeExamples !== false;
+  const layoutType = String(opts.layoutType || 'card_grid');
+  const syllableColoring = Boolean(opts.syllableColoring);
 
   const prompt = `
 Görev: "${topic}" temalı, disleksi dostu bir "Eş Anlamlı Kelimeler" etkinliği üret.
@@ -18,10 +22,11 @@ VERİ YAPISI (JSON):
   "title": "${topic} - Anlam Yolculuğu",
   "instruction": "Her kelimenin eş anlamlılarını incele ve cümleyi tamamla.",
   "settings": {
-    "layout": "card_grid",
+    "layout": "${layoutType}",
     "wordCount": ${wordCount},
-    "includeAntonyms": true,
-    "includeExamples": true,
+    "includeAntonyms": ${includeAntonyms},
+    "includeExamples": ${includeExamples},
+    "syllableColoring": ${syllableColoring},
     "includeEtymology": false,
     "topic": "${topic}"
   },

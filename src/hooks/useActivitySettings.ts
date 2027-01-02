@@ -6,6 +6,21 @@ import { getDefaultOptionsForActivity } from '../registry';
 import { logError, logWarn } from '../utils/logger.js';
 const STORAGE_PREFIX = 'activity_settings_v1_';
 
+const isPlainObject = (val: unknown): val is Record<string, unknown> =>
+    typeof val === 'object' && val !== null && !Array.isArray(val);
+
+const mergeOptions = (defaults: GeneratorOptions, saved: Record<string, unknown>): GeneratorOptions => {
+    const merged: Record<string, unknown> = { ...defaults };
+    for (const [key, value] of Object.entries(saved)) {
+        if (isPlainObject(value) && isPlainObject(merged[key])) {
+            merged[key] = { ...(merged[key] as Record<string, unknown>), ...value };
+        } else if (value !== undefined) {
+            merged[key] = value;
+        }
+    }
+    return merged as GeneratorOptions;
+};
+
 export const useActivitySettings = (activityId: string) => {
     // 1. Başlangıç State'ini Belirle
     const [options, setOptions] = useState<GeneratorOptions>(() => {
@@ -15,9 +30,9 @@ export const useActivitySettings = (activityId: string) => {
             const defaultOptions = getDefaultOptionsForActivity(activityId);
 
             if (savedItem) {
-                // Kayıtlı ayarları varsayılanlarla birleştir (yeni eklenen alanlar bozulmasın diye)
+                // Kayıtlı ayarları varsayılanlarla derinlemesine birleştir (customParams/nested objeler kaybolmasın)
                 const parsed = JSON.parse(savedItem);
-                return { ...defaultOptions, ...parsed };
+                return isPlainObject(parsed) ? mergeOptions(defaultOptions, parsed) : defaultOptions;
             }
 
             return defaultOptions;
@@ -51,7 +66,8 @@ export const useActivitySettings = (activityId: string) => {
                 const defaultOptions = getDefaultOptionsForActivity(activityId);
                 
                 if (savedItem) {
-                    setOptions({ ...defaultOptions, ...JSON.parse(savedItem) });
+                    const parsed = JSON.parse(savedItem);
+                    setOptions(isPlainObject(parsed) ? mergeOptions(defaultOptions, parsed) : defaultOptions);
                 } else {
                     setOptions(defaultOptions);
                 }

@@ -8,10 +8,13 @@ export class BrainTeasersGenerator extends BaseGenerator<WorksheetData> {
   }
 
   protected async execute(options: GeneratorOptions): Promise<WorksheetData> {
-    const customSettings = options.customSettings || {};
+    const opts = options as Record<string, unknown>;
+    const nested = (opts.brainTeasers && typeof opts.brainTeasers === 'object' ? opts.brainTeasers : {}) as Record<string, unknown>;
+    const customParams = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+    const customSettings = { ...customParams, ...nested, ...((options.customSettings || {}) as Record<string, unknown>) };
     const difficulty = options.difficulty || 'Orta';
-    const topic = customSettings.topic || options.topic || 'Genel Mantık';
-    const puzzleCount = customSettings.puzzleCount || options.itemCount || 10;
+    const topic = String(customSettings.topic || options.topic || 'Genel Mantık');
+    const puzzleCount = Number(customSettings.puzzleCount ?? options.itemCount ?? 10);
     const showHints = customSettings.showHints !== false;
 
     const prompt = `

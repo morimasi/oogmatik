@@ -5,8 +5,15 @@ export const generateKavramHaritasiFromAI = async (
   options: GeneratorOptions
 ): Promise<Record<string, unknown>> => {
   const opts = options as unknown as Record<string, unknown>;
-  const topic = (opts.topic as string) || 'Hayat Bilgisi';
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const topic = String(cp.topic || opts.topic || 'Hayat Bilgisi');
   const difficulty = options.difficulty || 'Orta';
+  const depth = Number(cp.depth ?? opts.depth ?? 3);
+  const branchCount = Number(cp.branchCount ?? opts.branchCount ?? 3);
+  const layoutType = String(cp.layoutType ?? opts.layoutType ?? 'tree');
+  const nodeStyle = String(cp.nodeStyle ?? opts.nodeStyle ?? 'rounded');
+  const fillRatio = Number(cp.fillRatio ?? opts.fillRatio ?? 50);
+  const colorPalette = String(cp.colorPalette ?? opts.colorPalette ?? 'pastel');
 
   const prompt = `
 İsim: Kavram Haritası Master (Nöro-Pedagojik Tasarımcı)
@@ -18,7 +25,16 @@ KURAL 1: Veri Yapısı (JSON)
   "activityType": "KAVRAM_HARITASI",
   "title": "${topic} İnfografik Haritası",
   "instruction": "Kavram haritasındaki hiyerarşik boşlukları tamamla ve alt kısımdaki analizleri gerçekleştir.",
-  "settings": { "difficulty": "${difficulty}", "isAI": true },
+  "settings": {
+    "difficulty": "${difficulty}",
+    "isAI": true,
+    "depth": ${depth},
+    "branchCount": ${branchCount},
+    "layoutType": "${layoutType}",
+    "nodeStyle": "${nodeStyle}",
+    "fillRatio": ${fillRatio},
+    "colorPalette": "${colorPalette}"
+  },
   "content": {
     "topic": "${topic}",
     "nodes": [
@@ -34,9 +50,10 @@ KURAL 1: Veri Yapısı (JSON)
   }
 }
 
-KURAL 2: Pedagoji
-- Düğümlerin %50'si isMissing: true olsun.
-- Hiyerarşi en az 3 katmanlı olsun.
+KURAL 2: Pedagoji & Ayarlar
+- Ana dal sayısı: ${branchCount}.
+- Hiyerarşi derinliği: ${depth} katman.
+- Dolu düğüm oranı yaklaşık %${fillRatio}, kalan düğümler isMissing: true olsun.
 - Müfredat uygunluğunu maksimize et.
 
 ZORUNLU: Sadece JSON döndür.

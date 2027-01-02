@@ -32,7 +32,10 @@ const DefaultActivityConfig: React.FC<{ options: GeneratorOptions; onChange: (ke
       <input
         type="number"
         value={options.itemCount || 10}
-        onChange={(e) => onChange('itemCount', parseInt(e.target.value))}
+        onChange={(e) => {
+          const parsed = parseInt(e.target.value, 10);
+          if (Number.isFinite(parsed) && parsed > 0) onChange('itemCount', parsed);
+        }}
         className="w-full p-1.5 bg-[var(--bg-paper)] border border-[var(--border-color)] rounded-lg text-xs font-bold text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)]"
       />
     </div>
@@ -187,7 +190,10 @@ export const GeneratorView: React.FC<GeneratorViewProps> = ({
                   min={1}
                   max={10}
                   value={options.worksheetCount}
-                  onChange={(e) => handleChange('worksheetCount', parseInt(e.target.value))}
+                  onChange={(e) => {
+                    const parsed = parseInt(e.target.value, 10);
+                    if (Number.isFinite(parsed) && parsed >= 1) handleChange('worksheetCount', Math.min(parsed, 10));
+                  }}
                   className="w-full p-1.5 bg-[var(--bg-paper)] border border-[var(--border-color)] rounded-lg text-[11px] font-bold text-[var(--text-primary)] outline-none focus:border-[var(--accent-color)]"
                 />
               </div>

@@ -2,12 +2,18 @@ import { generateCreativeMultimodal } from '../geminiClient';
 import { GeneratorOptions, FinancialMarketData } from '../../types';
 
 export const generateFinancialMarketCalculatorFromAI = async (options: GeneratorOptions): Promise<FinancialMarketData> => {
+    const opts = options as Record<string, unknown>;
+    const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
     const difficulty = options.difficulty || 'Orta';
     const currency = options.currency || 'TRY';
     const useCents = options.useCents === true;
     const budgetLimit = options.budgetLimit || 100;
     const cartSize = options.cartSize || 2;
-    const taskCount = options.itemCount || 4; // Kaç farklı alışveriş görevi olacak
+    const taskCount = Number(opts.taskCount ?? cp.taskCount ?? options.itemCount ?? 4); // Kaç farklı alışveriş görevi olacak
+    const marketTheme = String(opts.marketTheme ?? cp.marketTheme ?? 'grocery');
+    const enableDiscounts = Boolean(opts.enableDiscounts ?? cp.enableDiscounts ?? false);
+    const showAnswerKey = Boolean(opts.showAnswerKey ?? cp.showAnswerKey ?? false);
+    const includeSelfEval = (opts.includeSelfEval ?? cp.includeSelfEval) !== false;
     const student = options.studentContext;
 
     let currencySymbol = '₺';
@@ -30,6 +36,8 @@ Görev: ${budgetLimit} ${currencySymbol} bütçe limitine ve verilen yönergeler
 
 PARAMETRELER:
 - Zorluk: ${difficulty}
+- Market Teması: ${marketTheme}
+- İndirim Görevleri: ${enableDiscounts ? 'Açık (%10-%25 indirim soruları ekle)' : 'Kapalı'}
 - Para Birimi: ${currencySymbol}
 - Bütçe Limiti (Öğrencinin Başlangıç Parası): ${budgetLimit} ${currencySymbol}
 - Görev (Task) Sayısı: Tam Olarak ${taskCount} Adet
@@ -88,7 +96,20 @@ JSON Şablonu:
     const parsedData = await generateCreativeMultimodal({
         prompt: prompt,
         temperature: 0.7,
-    });
+    }) as Record<string, unknown>;
 
-    return parsedData as unknown as FinancialMarketData;
+    return {
+        ...parsedData,
+        settings: {
+            ...((parsedData?.settings as Record<string, unknown>) || {}),
+            difficulty,
+            currency,
+            useCents,
+            budgetLimit,
+            marketTheme,
+            enableDiscounts,
+            showAnswerKey,
+            includeSelfEval,
+        },
+    } as unknown as FinancialMarketData;
 };

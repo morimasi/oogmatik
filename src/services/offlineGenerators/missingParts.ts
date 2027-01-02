@@ -8,8 +8,15 @@ export const generateOfflineMissingParts = async (
   const { difficulty = 'Orta' } = options;
   const opts = options as Record<string, unknown>;
   const mode = (opts.blankType as string) || 'word'; // word, syllable, character
-  const itemCount = (opts.blankCount as number) || (difficulty === 'Zor' ? 12 : difficulty === 'Orta' ? 9 : 7);
+  const itemCount = (opts.blankCount as number) || (options.itemCount as number) || (difficulty === 'Zor' ? 12 : difficulty === 'Orta' ? 9 : 7);
   const topic = (opts.topic as string) || 'Doğa';
+  const ageGroup = String(opts.ageGroup || '8-10');
+  const gradeLevel = String(opts.gradeLevel || '');
+  const blankSize = String(opts.blankSize || 'medium');
+  const blankStyle = String(opts.blankStyle || 'underline');
+  const fontSize = String(opts.fontSize || 'medium');
+  const lineHeight = String(opts.lineHeight || 'relaxed');
+  const columnLayout = String(opts.columnLayout || 'single');
 
   const library: Record<string, string[]> = {
     'Bilim': [
@@ -104,6 +111,13 @@ export const generateOfflineMissingParts = async (
       difficulty: difficulty,
       blankType: mode,
       blankCount: itemCount,
+      ageGroup,
+      gradeLevel,
+      blankSize,
+      blankStyle,
+      fontSize,
+      lineHeight,
+      columnLayout,
       showWordBank: opts.showWordBank !== false,
       compactLayout: true,
       topic: topic,

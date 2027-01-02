@@ -2,12 +2,15 @@ import { generateCreativeMultimodal } from '../geminiClient';
 import { GeneratorOptions, ApartmentLogicData } from '../../types';
 
 export const generateApartmentLogicPuzzleFromAI = async (options: GeneratorOptions): Promise<ApartmentLogicData> => {
+    const opts = options as Record<string, unknown>;
     const difficulty = options.difficulty || 'Orta';
     const floors = options.apartmentFloors || 2;
     const roomsPerFloor = options.apartmentRoomsPerFloor || 3;
     const totalRooms = floors * roomsPerFloor;
     const variableCount = options.variableCount || 2;
     const includeNegativeClues = options.negativeClues === true;
+    const buildingTheme = String(opts.buildingTheme || 'apartment');
+    const puzzleCount = Number(opts.puzzleCount ?? 1) || 1;
     const student = options.studentContext;
 
     let variableInstruction = 'Sadece 1 değişken (Örn: Çocukların isimleri).';
@@ -27,6 +30,8 @@ Görev: ${floors} katlı ve her katında ${roomsPerFloor} daire olan (Toplam ${t
 
 PARAMETRELER:
 - Zorluk Kategorisi: ${difficulty}
+- Tema: ${buildingTheme}
+- Bulmaca Sayısı: ${puzzleCount}
 - Değişken Sayısı: ${variableInstruction}
 - Negatif İpucu Durumu: ${negativeInstruction}
 ${studentInstruction}

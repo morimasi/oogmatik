@@ -1,14 +1,26 @@
 import { GeneratorOptions, SingleWorksheetData } from '../../types';
 
 export const resolveCompactCount = (options: GeneratorOptions, fallback = 6): number => {
-  if (options.itemCount) return Math.min(Math.max(Number(options.itemCount), 3), 10);
-  if (options.difficulty === 'Kolay') return 4;
-  if (options.difficulty === 'Zor') return 8;
+  const raw = options.itemCount ?? (options.customParams as Record<string, unknown> | undefined)?.itemCount;
+  if (raw !== undefined && raw !== null && raw !== '') {
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return Math.min(Math.max(Math.round(parsed), 1), 20);
+    }
+  }
+  const diff = String(options.difficulty || '').trim().toLowerCase();
+  if (diff === 'kolay' || diff === 'başlangıç' || diff === 'baslangic') return 4;
+  if (diff === 'zor' || diff === 'uzman') return 8;
   return fallback;
 };
 
 export const resolveEffectiveDifficulty = (options: GeneratorOptions): string => {
-  if (options.difficulty) return options.difficulty;
+  if (options.difficulty) {
+    const d = String(options.difficulty).trim();
+    if (d.toLowerCase() === 'başlangıç' || d.toLowerCase() === 'baslangic') return 'Kolay';
+    if (d.toLowerCase() === 'uzman') return 'Zor';
+    return d;
+  }
   const ageGroup = (options.studentProfile as { ageGroup?: string } | undefined)?.ageGroup;
   if (ageGroup === '5-7') return 'Kolay';
   if (ageGroup === '11-13' || ageGroup === '14+') return 'Zor';

@@ -12,6 +12,9 @@ export const generateOfflineEsAnlamliKelimeler = async (
   const itemCount = (opts.itemCount as number) || (opts.wordCount as number) || 10;
   const topic = (opts.topic as string) || '';
   const includeExamples = (opts.includeExamples as boolean) !== false;
+  const includeAntonyms = Boolean(opts.includeAntonyms);
+  const layoutType = String(opts.layoutType || 'list');
+  const syllableColoring = Boolean(opts.syllableColoring);
 
   const dictionary = [
     { w: 'Cevap', s: 'Yanıt' }, { w: 'Soru', s: 'Sual' }, { w: 'Hediye', s: 'Armağan' },
@@ -34,15 +37,29 @@ export const generateOfflineEsAnlamliKelimeler = async (
     { sentence: "En büyük ........... pilot olmaktı.", answer: "hayali" }
   ];
 
+  const antonymsPool = includeAntonyms
+    ? [
+        { word: 'Büyük', antonym: 'Küçük' },
+        { word: 'Hızlı', antonym: 'Yavaş' },
+        { word: 'Uzak', antonym: 'Yakın' },
+        { word: 'Islak', antonym: 'Kuru' },
+        { word: 'Açık', antonym: 'Kapalı' },
+        { word: 'Sıcak', antonym: 'Soğuk' },
+      ].slice(0, Math.min(6, itemCount))
+    : [];
+
   return [{
     id: `esanlamli_v2_${Date.now()}`,
     activityType: ActivityType.ES_ANLAMLI_KELIMELER,
     title: topic ? `EŞ ANLAMLI KELİMELER: ${topic.toUpperCase()}` : 'EŞ ANLAMLI KELİMELER',
-    instruction: 'Kelimeleri eşleştir ve cümlelerdeki boşlukları uygun kavramlarla tamamla.',
+    instruction: includeAntonyms
+      ? 'Eş anlamlı kelimeleri eşleştir, zıt anlamlıları ayırt et ve boşlukları tamamla.'
+      : 'Kelimeleri eşleştir ve cümlelerdeki boşlukları uygun kavramlarla tamamla.',
     pedagogicalNote: 'Eş anlamlı kelimeler etkinliği, sözcük dağarcığını ve anlamsal esnekliği geliştirerek okuma ve yazma becerilerini destekler.',
-    settings: { ...options }, // Config'den gelen her şeyi pasla
+    settings: { ...options, includeAntonyms, layoutType, syllableColoring }, // Config'den gelen her şeyi pasla
     content: {
       pairs: selectedPairs.map(p => ({ word: p.w, synonym: p.s })),
+      ...(includeAntonyms ? { antonymPairs: antonymsPool } : {}),
       fillInTheBlanks: includeExamples ? shuffle(sentences).slice(0, 4) : [],
       insight: {
           title: "BİLİYOR MUSUN?",

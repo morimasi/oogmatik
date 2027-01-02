@@ -11,6 +11,9 @@ export const generatePatternCompletionFromAI = async (
     const patternType = (opts.patternType as unknown as string) || 'geometric';
     const puzzleCount = (opts.puzzleCount as unknown as number) || 4;
     const optionCount = (opts.optionCount as unknown as number) || 4;
+    const difficultyProgression = String(opts.difficultyProgression || 'static');
+    const compactLayout = opts.compactLayout !== false;
+    const showNumbers = Boolean(opts.showNumbers);
 
     let typeInstruction = '';
     if (patternType === 'geometric') {
@@ -51,7 +54,10 @@ ZORUNLU JSON ÇIKTISI FORMATI:
         "difficulty": "${difficulty}",
         "patternType": "${patternType}",
         "gridSize": ${gridSize},
-        "puzzleCount": ${puzzleCount}
+        "puzzleCount": ${puzzleCount},
+        "difficultyProgression": "${difficultyProgression}",
+        "compactLayout": ${compactLayout},
+        "showNumbers": ${showNumbers}
     },
     "content": {
         "title": "Eksik Parçaları Bul",

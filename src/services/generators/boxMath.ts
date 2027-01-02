@@ -5,7 +5,9 @@ import { GeneratorOptions } from '../../types.js';
  * Kutularla Matematik (Ters İşlem & Yerine Koyma) AI Üretici
  */
 export const generateBoxMathFromAI = async (options: GeneratorOptions) => {
+  const opts = options as Record<string, unknown>;
   const { difficulty, itemCount = 10, variant = 'reverse' } = options;
+  const fontSizePreference = String(opts.fontSizePreference || 'medium');
 
   const variantDesc =
     variant === 'reverse'
@@ -70,5 +72,14 @@ const schema = {
     required: ['instruction', 'problems'],
   };
 
-  return await generateWithSchema(prompt, schema);
+  const res = await generateWithSchema(prompt, schema) as Record<string, unknown>;
+  return {
+    ...res,
+    settings: {
+      difficulty,
+      itemCount,
+      variant,
+      fontSizePreference,
+    },
+  };
 };

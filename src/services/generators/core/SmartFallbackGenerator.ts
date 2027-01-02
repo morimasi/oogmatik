@@ -21,6 +21,19 @@ export async function generateSmartFallbackAI(
 ): Promise<SingleWorksheetData> {
   const opts = options as Record<string, unknown>;
   const { topic, difficulty, studentAge, profile, variant, subVariant, itemCount, mixedMode, includeElapsed, includeRoutine } = opts;
+  const customParams = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const INTERNAL_KEYS = new Set(['mode', 'activityType', 'studentContext', 'studentProfile', 'customParams', 'customSettings', 'maxSvgHeightPx']);
+  const extraSettings: Record<string, unknown> = { ...customParams };
+  for (const [key, value] of Object.entries(opts)) {
+    if (!INTERNAL_KEYS.has(key) && value !== undefined && value !== null && value !== '') {
+      if (!(key in extraSettings)) {
+        extraSettings[key] = value;
+      }
+    }
+  }
+  const extraSettingsText = Object.entries(extraSettings)
+    .map(([k, v]) => `- ${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
+    .join('\n');
   const template = getPromptTemplate(type);
 
   // ── SYSTEM PROMPT ───────────────────────────────────────────── [DEPLOY: 2025_07_v6]
@@ -45,6 +58,8 @@ BAĞLAM:
 - Zorluk: ${difficulty || 'Orta'}
 - Öğrenci Profili: ${profile || 'mixed'}
 - Konu: ${topic || 'Rastgele'}
+- Öğe Sayısı: ${String(itemCount || 6)}
+${extraSettingsText ? `\nETKİNLİK ÖZEL AYARLARI (MUTLAKA UYGULA):\n${extraSettingsText}\n` : ''}
 `;
 
   let specificSuffix = template?.systemPromptSuffix || `
@@ -71,7 +86,9 @@ FORMAT: JSON olarak dön.`;
 Lütfen "${type}" aktivitesi için ${difficulty || 'Orta'} seviye,
 ${studentAge || '8-10'} yaş, ${profile || 'mixed'} profiline uygun,
 A4 sayfasını kompakt ve zengin bir şekilde dolduracak bir çalışma kağıdı verisi üret.
-Konu: ${topic || 'Rastgele'}`;
+Konu: ${topic || 'Rastgele'}
+Öğe Sayısı: ${String(itemCount || 6)}
+${extraSettingsText ? `Kullanıcı Ayarları (Birebir Uygula):\n${extraSettingsText}` : ''}`;
 
   const userSuffix = template?.userPromptSuffix || '';
   const USER_PROMPT = baseUserPrompt + '\n\n' + userSuffix;
@@ -150,5 +167,9 @@ Konu: ${topic || 'Rastgele'}`;
       (responseData.supportingDrill as unknown as Record<string, unknown>)?.type as unknown as string || 'question'
     );
 
-  return builder.addSuccessIndicator().build();
+  const built = builder.addSuccessIndicator().build() as Record<string, unknown>;
+  if (!built.pedagogicalNote) {
+    built.pedagogicalNote = `Bu ${type} etkinliği (${String(difficulty || 'Orta')} seviye, ${String(itemCount || 6)} madde); özel öğrenme desteğine ihtiyaç duyan öğrencilerde bilişsel işleme ve dikkat becerilerini destekler.`;
+  }
+  return built as SingleWorksheetData;
 }

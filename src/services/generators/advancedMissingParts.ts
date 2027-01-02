@@ -6,13 +6,23 @@ export const generateAdvancedMissingPartsFromAI = async (
   options: GeneratorOptions
 ): Promise<Record<string, unknown>> => {
   const opts = options as unknown as Record<string, unknown>;
-  const topic = (opts.topic as string) || 'Genel Kültür';
+  const topic = String(opts.topic || 'Genel Kültür');
   const difficulty = options.difficulty || 'Orta';
-  const blankType = (opts.blankType as string) || 'word';
+  const blankType = String(opts.blankType || 'word');
+  const ageGroup = String(opts.ageGroup || '8-10');
+  const gradeLevel = String(opts.gradeLevel || '');
+  const blankCount = Number(opts.blankCount ?? opts.itemCount ?? 8);
+  const blankSize = String(opts.blankSize || 'medium');
+  const blankStyle = String(opts.blankStyle || 'underline');
+  const includeDistractors = Boolean(opts.includeDistractors);
+  const distractorCount = Number(opts.distractorCount ?? 3);
+  const fontSize = String(opts.fontSize || 'medium');
+  const lineHeight = String(opts.lineHeight || 'relaxed');
+  const columnLayout = String(opts.columnLayout || 'single');
 
   const prompt = `
 Uzman: Dil Bilgisi Profesörü & Özel Eğitim Uzmanı
-Görev: "${topic}" temalı, "${difficulty}" zorluk seviyesinde bir "Eksik Parçaları Tamamla" (Cloze Test) etkinliği üret.
+Görev: "${topic}" temalı, "${difficulty}" zorluk seviyesinde, ${ageGroup} yaş grubuna uygun ${blankCount} maddelik bir "Eksik Parçaları Tamamla" (Cloze Test) etkinliği üret.
 
 KURAL 1: Veri Yapısı (JSON)
 {
@@ -32,8 +42,11 @@ KURAL 1: Veri Yapısı (JSON)
   }
 }
 
-KURAL 2: Zorluk (${difficulty})
+KURAL 2: Zorluk (${difficulty}) & Ayarlar
 - ${blankType === 'phrase' ? 'Eksik parçalar sadece kelime değil, 2-3 kelimelik öbekler olmalı.' : 'Eksik parçalar tek bir kelime olmalı.'}
+- Tam ${blankCount} adet item üret.
+- ${includeDistractors ? `wordBank içine ${distractorCount} adet çeldirici kelime ekle.` : 'wordBank içine sadece doğru cevapları ekle.'}
+- ${gradeLevel ? `Sınıf seviyesi: ${gradeLevel}.` : ''}
 - Dil bilgisi kurallarına (ekler, uyumlar) %100 uyumlu olmalı.
 
 ZORUNLU: Sadece JSON döndür.
@@ -56,10 +69,21 @@ ZORUNLU: Sadece JSON döndür.
     activityType: 'MISSING_PARTS',
     title: (data.title as string) || `${topic} - Eksik Parçaları Tamamla`,
     instruction: (data.instruction as string) || 'Cümlelerdeki boşlukları anlam bütünlüğünü bozmayacak şekilde tamamla.',
+    pedagogicalNote: `Eksik parçalar (${topic}, ${difficulty} seviye, ${blankCount} boşluk, ${ageGroup} yaş); bağlamdan anlam çıkarma ve dil bilgisi farkındalığını destekler.`,
     settings: {
       difficulty,
       blankType,
-      showWordBank: true,
+      blankCount,
+      blankSize,
+      blankStyle,
+      ageGroup,
+      gradeLevel,
+      includeDistractors,
+      distractorCount,
+      fontSize,
+      lineHeight,
+      columnLayout,
+      showWordBank: opts.showWordBank !== false,
       topic,
     },
     content: {
