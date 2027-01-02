@@ -33,10 +33,10 @@ export const printPdfBlobInIframe = async (blob: Blob): Promise<PdfBlobPrintResu
   const iframe = document.createElement('iframe');
   iframe.id = 'bdmind-pdf-blob-print-iframe';
   iframe.setAttribute('aria-hidden', 'true');
-  // Chromium/Edge yerleşik PDF görüntüleyicisi width:0/visibility:hidden iken
-  // bazı sürümlerde onload veya print() tetiklemez; 1x1 + opacity:0 güvenlidir.
+  // Tam A4 boyutunda ve tam opak ekran dışı konumlandırılır;
+  // 0x0/1x1 veya opacity:0 iken Chrome PDF görüntüleyici boş beyaz sayfa basar.
   iframe.style.cssText =
-    'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+    'position:fixed;top:-10000px;left:-10000px;width:210mm;height:297mm;border:0;background:#ffffff;pointer-events:none;z-index:-1;';
   iframe.src = objectUrl;
 
   let cleaned = false;

@@ -396,17 +396,22 @@ export const capturePage = async (
   document.write = (() => {}) as typeof document.write;
 
   try {
+    const captureWidth = Math.max(page.offsetWidth || 0, page.scrollWidth || 0, 794);
+    const captureHeight = Math.max(page.scrollHeight || 0, page.offsetHeight || 0, 1);
+
     const canvas = await html2canvas(page, {
       scale,
       useCORS: true,
       allowTaint: false,
       logging: false,
       backgroundColor: '#ffffff',
-      foreignObjectRendering: true,
-      windowWidth: page.scrollWidth,
-      windowHeight: page.scrollHeight,
-      width: page.offsetWidth,
-      height: page.offsetHeight,
+      // foreignObjectRendering: true, Chrome'da Tailwind flex/grid düzenini daraltıp
+      // kartları sol %40 sütuna sıkıştırıyordu (bdmind_Calisma_Kagidi (1).pdf hatası).
+      foreignObjectRendering: false,
+      windowWidth: captureWidth,
+      windowHeight: captureHeight,
+      width: captureWidth,
+      height: captureHeight,
       x: 0,
       y: 0,
       removeContainer: true,
@@ -414,6 +419,8 @@ export const capturePage = async (
         onCloneForCapture(_clonedDoc);
         clonedEl.style.transform = 'none';
         clonedEl.style.zoom = '1';
+        clonedEl.style.width = `${captureWidth}px`;
+        clonedEl.style.maxWidth = 'none';
       },
       ignoreElements: (el) => {
         const htmlEl = el as HTMLElement;

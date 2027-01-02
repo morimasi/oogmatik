@@ -290,9 +290,10 @@ export const printInIsolatedIframe = async (
   const iframe = document.createElement('iframe');
   iframe.id = 'bdmind-isolated-print-iframe';
   iframe.setAttribute('aria-hidden', 'true');
-  // visibility:hidden + 0x0 bazı tarayıcılarda yazdırma layout hesabını atlayabilir.
+  // Tam A4 boyutunda ve tam opak (opacity:1) ekran dışı konumlandırılır;
+  // opacity:0 veya 1x1 boyutta Chrome yazdırma motoru boş beyaz sayfa üretir.
   iframe.style.cssText =
-    'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+    'position:fixed;top:-10000px;left:-10000px;width:210mm;height:297mm;border:0;background:#ffffff;pointer-events:none;z-index:-1;';
 
   document.body.appendChild(iframe);
 
@@ -352,6 +353,10 @@ export const printInIsolatedIframe = async (
       await (iframeDoc as Document & { fonts: FontFaceSet }).fonts.ready;
     }
     await waitForOverlayImages(root);
+    // Chrome'un tam A4 boyamayı tamamlaması için iki kare bekle
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
 
     let cleaned = false;
     let cleanupTimer: ReturnType<typeof setTimeout> | null = null;

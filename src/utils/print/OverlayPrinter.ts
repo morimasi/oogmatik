@@ -423,23 +423,28 @@ export const captureAndPrint = async (
 
         await new Promise<void>((r) => requestAnimationFrame(() => r()));
 
+        const captureWidth = Math.max(page.offsetWidth || 0, page.scrollWidth || 0, 794);
+        const captureHeight = Math.max(page.scrollHeight || 0, page.offsetHeight || 0, 1);
+
         const canvas = await html2canvas(page, {
           scale: 2,
           useCORS: true,
           allowTaint: false,
           logging: false,
           backgroundColor: '#ffffff',
-          foreignObjectRendering: true,
-          windowWidth: page.scrollWidth,
-          windowHeight: page.scrollHeight,
-          width: page.offsetWidth,
-          height: page.offsetHeight,
+          foreignObjectRendering: false,
+          windowWidth: captureWidth,
+          windowHeight: captureHeight,
+          width: captureWidth,
+          height: captureHeight,
           x: 0,
           y: 0,
           onclone: (_clonedDoc: Document, clonedEl: HTMLElement) => {
             onCloneForCapture(_clonedDoc);
             clonedEl.style.transform = 'none';
             clonedEl.style.zoom = '1';
+            clonedEl.style.width = `${captureWidth}px`;
+            clonedEl.style.maxWidth = 'none';
           },
           ignoreElements: (el: Element) => {
             const htmlEl = el as HTMLElement;
