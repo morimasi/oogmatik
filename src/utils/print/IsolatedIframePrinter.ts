@@ -129,7 +129,13 @@ export const buildIsolatedPrintCSS = (
       display: block !important;
     }
 
-    /* Dış kapsayıcıların bölünmesini yasaklama; yalnızca tek tek soru kartları bölünmesin */
+    /* KRİTİK: A4PageShell içindeki flex kapsayıcıların tüm etkinliklerde
+       Başlık (sayfa 1) / İçerik (sayfa 2) / Alt Bilgi (sayfa 3) şeklinde
+       parçalanmasını kesin olarak engeller. */
+    .bdmind-iso-page .flex > *,
+    .bdmind-iso-page .flex-col > *,
+    .bdmind-iso-page .worksheet-page > *,
+    .bdmind-iso-page .worksheet-page > * > *,
     .bdmind-iso-page .print-content-area,
     .bdmind-iso-page .worksheet-page,
     .bdmind-iso-page .a4-page {

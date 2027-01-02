@@ -623,8 +623,16 @@ html[data-header-custom] .surface-header {
       max-width: 100% !important;
     }
 
-    .grid > *,
-    .flex > * {
+    /* NOT: `.flex > * { break-inside: avoid !important }` kuralı kaldırıldı!
+       A4PageShell içindeki başlık (1. sayfa) + içerik (2. sayfa) + footer (3. sayfa)
+       bölünmesine tüm etkinliklerde bu kural sebep oluyordu. */
+    .grid > .worksheet-item,
+    .grid > .activity-card,
+    .grid > .question-container,
+    .grid > .problem-card,
+    .grid > .operation-card,
+    .grid > .logic-card,
+    .grid > [data-keep-together='true'] {
       break-inside: avoid !important;
       page-break-inside: avoid !important;
     }
