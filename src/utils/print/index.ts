@@ -44,6 +44,10 @@ export {
   type PrintBlock,
   type VectorBlockPdfOptions,
 } from './VectorBlockPdfEngine';
+export {
+  extractBlocksFromPages,
+  type DomExtractionResult,
+} from './DomToBlocksAdapter';
 
 // Modülleri import et
 import type { PaperSize, PrintOptions } from './types';
@@ -52,6 +56,8 @@ import { print, captureAndPrint } from './OverlayPrinter';
 import { printInIsolatedIframe } from './IsolatedIframePrinter';
 import { printPdfBlobInIframe } from './PdfBlobPrinter';
 import { renderBlocksToVectorPdf } from './VectorBlockPdfEngine';
+import { extractBlocksFromPages } from './DomToBlocksAdapter';
+import { collectPages } from './CaptureEngine';
 import { generateRealPdf } from './PDFGenerator';
 import { paginateDomContent } from './SmartGridPaginator';
 import { buildExportPages, releaseExportStage } from './SmartLayout';
@@ -85,6 +91,41 @@ export const printService = {
    * Ortak JSON blok dizisinden saf vektör A4 PDF Blob üretir (pdf-lib)
    */
   renderVectorBlocks: renderBlocksToVectorPdf,
+
+  /**
+   * Akıllı Vektör Yazdırma:
+   *  - Metin/kart/tablo/rapor sayfalarını DOM -> PrintBlock[] -> pdf-lib saf vektör PDF
+   *    olarak üretip kilitli A4 PDF Blob şeklinde yazdırır.
+   *  - Yoğun resim/canvas/büyük SVG grafik içeren sayfalarda sıfır grafik kaybı için
+   *    otomatik olarak IsolatedIframePrinter motoruna düşer.
+   */
+  printVectorSmart: async (
+    elementSelector: string = '.worksheet-page',
+    options?: { paperSize?: PaperSize; title?: string; showPageNumbers?: boolean }
+  ): Promise<boolean> => {
+    let pages = collectPages(elementSelector);
+    if (pages.length === 0) {
+      pages = collectPages('.worksheet-page, .print-exact, .a4-page');
+    }
+
+    if (pages.length > 0) {
+      const { blocks, hasRichGraphics } = extractBlocksFromPages(pages);
+      if (!hasRichGraphics && blocks.length > 0) {
+        const blob = await renderBlocksToVectorPdf(blocks, {
+          title: options?.title || 'bdmind_Calisma_Kagidi',
+          showPageNumbers: options?.showPageNumbers ?? true,
+        });
+        const res = await printPdfBlobInIframe(blob);
+        if (res.success) return true;
+      }
+    }
+
+    return printInIsolatedIframe(elementSelector, {
+      paperSize: options?.paperSize ?? 'A4',
+      title: options?.title,
+      showPageNumbers: options?.showPageNumbers ?? false,
+    });
+  },
 
   /**
    * html2canvas tabanlı capture + print/download
