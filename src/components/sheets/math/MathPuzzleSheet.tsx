@@ -67,6 +67,10 @@ const PuzzleCard = ({ puzzle, index, compact }: { puzzle: Record<string, unknown
     const equations = (puzzle.equations as Array<Record<string, unknown>>) || [];
     const objects = (puzzle.objects as Array<Record<string, unknown>>) || [];
     const finalQuestion = puzzle.finalQuestion as string;
+    const story = puzzle.story as string | undefined;
+    const colorful = Boolean(puzzle.colorfulText);
+    const kindLabels: Record<string, string> = { visual: '🍎 Görsel', logic: '🧠 Mantık', magic_square: '🔮 Sihirli Kare' };
+    const kindLabel = kindLabels[String(puzzle.puzzleKind || '')] || '';
 
     return (
         <EditableElement
@@ -75,7 +79,7 @@ const PuzzleCard = ({ puzzle, index, compact }: { puzzle: Record<string, unknown
             {/* Başlık */}
             <div className={`bg-zinc-800 ${compact ? 'px-2 py-0.5' : 'px-3 py-1'} flex justify-between items-center text-white`}>
                 <span className={`${compact ? 'text-[7px]' : 'text-[9px]'} font-black uppercase tracking-wider opacity-70`}>
-                    #{index + 1}
+                    #{index + 1}{kindLabel ? ` · ${kindLabel}` : ''}
                 </span>
                 <div className="flex gap-0.5">
                     <div className="w-1 h-1 rounded-full bg-red-400" />
@@ -83,6 +87,13 @@ const PuzzleCard = ({ puzzle, index, compact }: { puzzle: Record<string, unknown
                     <div className="w-1 h-1 rounded-full bg-green-400" />
                 </div>
             </div>
+
+            {/* Hikaye / Senaryo */}
+            {story && (
+                <div className={`${compact ? 'px-1.5 pt-1' : 'px-2 pt-1.5'} text-zinc-600 italic ${compact ? 'text-[7px]' : 'text-[9px]'} leading-snug`}>
+                    {story}
+                </div>
+            )}
 
             {/* İpuçları Bölümü */}
             <div className={`${compact ? 'px-1.5 pt-1' : 'px-2 pt-1.5'}`}>
@@ -101,7 +112,7 @@ const PuzzleCard = ({ puzzle, index, compact }: { puzzle: Record<string, unknown
             <div className={`${compact ? 'mx-1.5 mb-1.5 p-1.5' : 'mx-2 mb-2 p-2'} bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg flex flex-col items-center gap-0.5 shadow-md`}>
                 <span className="text-[7px] font-black text-white/80 uppercase tracking-widest">➡ Gerçek Soru</span>
                 <div className="flex items-center gap-1.5">
-                    <span className={`${compact ? 'text-xs' : 'text-sm'} font-black text-white`}>{finalQuestion}</span>
+                    <span className={`${compact ? 'text-xs' : 'text-sm'} font-black ${colorful ? 'text-yellow-200' : 'text-white'}`}>{finalQuestion}</span>
                     <span className="text-white font-black text-sm">=</span>
                     <div className={`w-7 h-5 print:w-5 print:h-4 border-2 border-white/50 bg-white/20 rounded flex items-center justify-center ${compact ? 'text-xs' : 'text-sm'} font-black text-transparent`}>
                         ?
@@ -115,8 +126,9 @@ const PuzzleCard = ({ puzzle, index, compact }: { puzzle: Record<string, unknown
 export const MathPuzzleSheet: React.FC<Props> = ({ data, settings: globalSettings }) => {
     const puzzles = (data.puzzles as Array<Record<string, unknown>>) || [];
     const puzzleCount = puzzles.length;
-    const compact = (globalSettings?.compactLayout as boolean) ?? true;
-    const fastMode = (globalSettings?.fastMode as boolean) ?? false;
+    const localSettings = (data.settings as Record<string, unknown> | undefined) || {};
+    const compact = (localSettings.compactLayout as boolean) ?? (globalSettings?.compactLayout as boolean) ?? true;
+    const fastMode = (localSettings.fastMode as boolean) ?? (globalSettings?.fastMode as boolean) ?? false;
     const isLandscape = globalSettings?.orientation === 'landscape';
 
     const gridCols = puzzleCount > 8 ? (isLandscape ? 'grid-cols-4' : 'grid-cols-3') :

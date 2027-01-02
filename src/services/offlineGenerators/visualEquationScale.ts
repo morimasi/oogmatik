@@ -64,15 +64,21 @@ const BASE_TEMPLATES: BaseTemplate[] = [
 export const generateOfflineVisualEquationScale = async (
   options: GeneratorOptions
 ): Promise<SingleWorksheetData[]> => {
-  const cp = (options.customParams || {}) as Record<string, unknown>;
-  const difficulty = options.difficulty || 'Orta';
-  const count = Math.min(Math.max(resolveCompactCount(options, 6), 3), BASE_TEMPLATES.length);
+  const cp = {
+    ...(options as Record<string, unknown>),
+    ...((options.customParams || {}) as Record<string, unknown>),
+  };
+  const difficulty = String(cp.difficulty ?? options.difficulty ?? 'Orta');
   const rawMax = Number(cp.maxWeight);
   const maxWeight = rawMax === 10 || rawMax === 20 || rawMax === 50 ? rawMax : 20;
   const includeInequality = Boolean(cp.includeInequality);
   const multiplier = maxWeight >= 50 ? 3 : maxWeight >= 30 ? 2 : 1;
+  // Maksimum ağırlık sınırını aşan şablonlar kullanılmaz
+  const eligibleTemplates = BASE_TEMPLATES.filter((tpl) => tpl.totalBase * multiplier <= maxWeight);
+  const templatePool = eligibleTemplates.length >= 3 ? eligibleTemplates : BASE_TEMPLATES;
+  const count = Math.min(Math.max(resolveCompactCount(options, 6), 3), templatePool.length);
 
-  const items: VisualEquationScaleItem[] = BASE_TEMPLATES.slice(0, count).map((tpl, index) => {
+  const items: VisualEquationScaleItem[] = templatePool.slice(0, count).map((tpl, index) => {
     const scale = (value: number) => value * multiplier;
     const symbols = tpl.symbols;
     const knownValues: Partial<Record<ScaleShape, number>> = {};
@@ -103,9 +109,9 @@ export const generateOfflineVisualEquationScale = async (
 
   if (includeInequality && items.length > 0) {
     const last = items[items.length - 1];
-    const known = 2 * multiplier;
-    const threshold = 9 * multiplier;
-    const answer = 7 * multiplier + 1;
+    const known = Math.min(2 * multiplier, Math.max(1, maxWeight - 2));
+    const threshold = Math.min(9 * multiplier, maxWeight - 1);
+    const answer = Math.max(1, Math.min(maxWeight - known, threshold - known + 1));
     last.isInequality = true;
     last.unknownShape = 'circle';
     last.knownValues = {};

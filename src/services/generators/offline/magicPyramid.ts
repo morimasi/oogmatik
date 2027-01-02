@@ -4,21 +4,31 @@ export const generateOfflineMagicPyramid = async (options: GeneratorOptions): Pr
     const customParams = (options.customParams || {}) as Record<string, unknown>;
     const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
     const nested = (options.magicPyramid || customParams.magicPyramid || optsCustomSettings.magicPyramid || {}) as Record<string, unknown>;
-    const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
-    const settings = { ...nested, ...customParams, ...optsCustomSettings };
-    const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
+    const difficulty = String(customParams.difficulty ?? options.difficulty ?? 'Orta');
+    const pick = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [customParams, options as Record<string, unknown>, optsCustomSettings, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const worksheetCount = Math.max(1, Number(pick('worksheetCount', 1)) || 1);
     const activities: MagicPyramidData[] = [];
 
-    const mode: 'rhythmic' | 'addition' | 'multiplication' | 'prime' | 'even_odd' = String(settings.mode ?? 'rhythmic') as 'rhythmic' | 'addition' | 'multiplication' | 'prime' | 'even_odd';
-    const showHints = settings.showHints !== false;
-    const compactLayout = settings.compactLayout !== false;
-    const theme = String(settings.theme ?? 'classic');
+    const mode: 'rhythmic' | 'addition' | 'multiplication' | 'prime' | 'even_odd' = String(pick('mode', 'rhythmic')) as 'rhythmic' | 'addition' | 'multiplication' | 'prime' | 'even_odd';
+    const showHints = pick<boolean>('showHints', true) !== false;
+    const compactLayout = pick<boolean>('compactLayout', true) !== false;
+    const theme = String(pick('theme', 'classic'));
 
-    let layers = Number(settings.layers ?? 5);
-    if (!settings.layers) {
-        if (difficulty === 'Başlangıç') layers = 4;
-        if (difficulty === 'Zor' || difficulty === 'Uzman') layers = 6;
+    const explicitLayers = Number(pick('layers', 0));
+    let layers = [4, 5, 6, 7].includes(explicitLayers) ? explicitLayers : 0;
+    if (!layers) {
+        if (difficulty === 'Başlangıç' || difficulty === 'Kolay') layers = 4;
+        else if (difficulty === 'Zor' || difficulty === 'Uzman') layers = 6;
+        else layers = 5;
     }
+    const explicitStep = Number(pick('step', 0));
 
     // Ultra-compact A4 düzeni: Kâğıtta boşluk bırakmayacak şekilde tam sığdırma
     // 4 katmanlı için 6 piramit, 5 katmanlı için 6 piramit, 6-7 katmanlı için 4 piramit
@@ -35,7 +45,9 @@ export const generateOfflineMagicPyramid = async (options: GeneratorOptions): Pr
     };
 
     for (let c = 0; c < (worksheetCount || 1); c++) {
-        const step = Number(settings.step ?? (mode === 'rhythmic' ? Math.floor(Math.random() * 4) + 2 : 1));
+        const step = explicitStep >= 1 && explicitStep <= 10
+            ? explicitStep
+            : (mode === 'rhythmic' ? Math.floor(Math.random() * 4) + 2 : 1);
         const pagePyramids = [];
 
         for (let p = 0; p < pyramidsPerSheet; p++) {
@@ -214,7 +226,8 @@ export const generateOfflineMagicPyramid = async (options: GeneratorOptions): Pr
             mode,
             showHints,
             compactLayout,
-        });
+            settings: { mode, layers, step, theme, showHints, compactLayout, difficulty, pyramidsPerSheet },
+        } as MagicPyramidData);
     }
 
     // attach pedagogical note to each activity (extra field)

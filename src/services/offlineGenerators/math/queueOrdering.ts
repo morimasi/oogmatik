@@ -1,7 +1,6 @@
 /**
  * Offline Generator for QUEUE ORDERING (Sıralama / Sıra Alma Becerisi)
- * Ultra-premium customizable compact minimal spacing A4 worksheet generation
- * Deterministic unique answers guarantee + Clinical skill progression
+ * Ayarları eksiksiz dinler: mekân, zorluk, soru sayısı, kuyruk boyutu, tema, görsel ipuçları.
  */
 
 import { GeneratorOptions } from '../../../types.js';
@@ -51,16 +50,27 @@ export const generateOfflineQueueOrdering = async (options: GeneratorOptions): P
     const customParams = (options.customParams || {}) as Record<string, unknown>;
     const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
     const nested = (options.queueOrdering || customParams.queueOrdering || optsCustomSettings.queueOrdering || {}) as Record<string, unknown>;
-    const settings = { ...nested, ...customParams, ...optsCustomSettings };
+    const sources: Record<string, unknown>[] = [customParams, options as Record<string, unknown>, optsCustomSettings, nested];
+    const pick = <T,>(key: string, fallback: T): T => {
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
 
-    const locationType = String(options.locationType ?? settings.locationType ?? 'school');
-    const maxQueueSize = Number(options.maxQueueSize ?? settings.maxQueueSize ?? 10);
-    const minQueueSize = Number(options.minQueueSize ?? settings.minQueueSize ?? 5);
-    const problemCount = Number(options.problemCount ?? settings.problemCount ?? 6);
-    const rawDifficulty = String(options.difficulty ?? settings.difficulty ?? 'medium');
-    const difficultyLevel: 'easy' | 'medium' | 'hard' = rawDifficulty === 'easy' || rawDifficulty === 'hard' ? rawDifficulty : 'medium';
+    const locationType = String(pick('locationType', 'school'));
+    const maxQueueSize = Math.max(5, Math.min(12, Number(pick('maxQueueSize', 10)) || 10));
+    const minQueueSize = Math.max(3, Math.min(maxQueueSize, Number(pick('minQueueSize', 5)) || 5));
+    const problemCount = Math.max(1, Math.min(12, Number(pick('problemCount', pick('itemCount', 4))) || 4));
+    const rawDifficulty = String(pick('difficulty', 'medium')).toLocaleLowerCase('tr-TR');
+    const difficultyLevel: 'easy' | 'medium' | 'hard' =
+        rawDifficulty === 'easy' || rawDifficulty === 'kolay' || rawDifficulty === 'başlangıç' || rawDifficulty === 'baslangic'
+            ? 'easy'
+            : rawDifficulty === 'hard' || rawDifficulty === 'zor' || rawDifficulty === 'uzman'
+                ? 'hard'
+                : 'medium';
 
-    // Scenarios
     const locationScenarios: Record<string, { name: string; icon: string }[]> = {
         school: [
             { name: 'Okul Kantini', icon: '🥪' },
@@ -94,8 +104,6 @@ export const generateOfflineQueueOrdering = async (options: GeneratorOptions): P
     for (let i = 0; i < problemCount; i++) {
         const location = locations[i % locations.length];
         const totalPeople = Math.floor(Math.random() * (maxQueueSize - minQueueSize + 1)) + minQueueSize;
-
-        // Pick names for scenario
         const currentNames = shuffle([...namePool]).slice(0, 4);
         const p1 = currentNames[0];
         const p2 = currentNames[1];
@@ -107,60 +115,70 @@ export const generateOfflineQueueOrdering = async (options: GeneratorOptions): P
         let scenario = '';
         let questionText = '';
         let answerText = '';
+        let clueType: QueueOrderingProblem['clueType'] = 'front';
 
         if (difficultyLevel === 'easy') {
-            // Easy: Baştan sıra biliniyor, hedef kişi hemen önünde veya arkasında
-            pos1 = Math.floor(Math.random() * (totalPeople - 2)) + 2; // e.g. 2 to N-1
-            const isBehind = Math.random() > 0.5;
+            pos1 = Math.floor(Math.random() * (totalPeople - 2)) + 2; // 2 .. totalPeople-1
+            const isBehind = pos1 < totalPeople ? Math.random() > 0.5 : false;
             targetPos = isBehind ? pos1 + 1 : pos1 - 1;
 
             scenario = `${location.name}'nde ${totalPeople} kişilik bir kuyruk var. ${p1} sıranın baştan ${pos1}. kişisidir. ${targetPerson} ise ${p1}'nin hemen ${isBehind ? 'arkasındadır' : 'önündedir'}.`;
             questionText = `${targetPerson} sıranın baştan kaçıncı kişisidir?`;
             answerText = `Baştan ${targetPos}. sıra`;
+            clueType = isBehind ? 'behind' : 'front';
         } else if (difficultyLevel === 'medium') {
-            // Medium: İki kişi arasında veya sondan sıra hesabı
             const isFromEnd = Math.random() > 0.5;
             if (isFromEnd) {
-                // Sondan X. kişi = Baştan (Total - X + 1)
-                const posFromEnd = Math.floor(Math.random() * (totalPeople - 2)) + 1; // 1 to totalPeople-2
+                const posFromEnd = Math.floor(Math.random() * (totalPeople - 2)) + 1; // 1 .. totalPeople-2
                 targetPos = totalPeople - posFromEnd + 1;
 
                 scenario = `${location.name}'nde toplam ${totalPeople} kişi kuyrukta beklemektedir. ${targetPerson} sıranın sondan ${posFromEnd}. kişisidir.`;
                 questionText = `${targetPerson} sıranın baştan kaçıncı kişisidir?`;
                 answerText = `Baştan ${targetPos}. sıra`;
+                clueType = 'from_end';
             } else {
-                // Tam ortasında durma
-                pos1 = Math.floor(Math.random() * (totalPeople - 4)) + 2; // e.g. 2
-                pos2 = pos1 + 2; // e.g. 4
-                targetPos = pos1 + 1; // e.g. 3
+                pos1 = Math.floor(Math.random() * Math.max(1, totalPeople - 4)) + 2;
+                pos2 = Math.min(pos1 + 2, totalPeople);
+                targetPos = pos1 + 1;
 
                 scenario = `${location.name}'nde ${totalPeople} kişi var. ${p1} baştan ${pos1}., ${p2} ise baştan ${pos2}. sıradadır. ${targetPerson} tam bu iki kişinin ortasındadır.`;
                 questionText = `${targetPerson} sıranın baştan kaçıncı kişisidir?`;
                 answerText = `Baştan ${targetPos}. sıra`;
+                clueType = 'middle';
             }
         } else {
-            // Hard: Sondan pozisyon + Zincirleme bilgi
-            pos1 = Math.floor(Math.random() * (totalPeople - 4)) + 2; // e.g. 3
-            pos2 = pos1 + 2; // e.g. 5
-            const isAfterP2 = Math.random() > 0.5;
+            // Hard: Zincirleme ipuçları; tüm cevaplar 1..totalPeople aralığında kalır.
+            const span = Math.max(1, totalPeople - 4);
+            pos1 = Math.floor(Math.random() * span) + 2; // 2 .. totalPeople-3 (veya totalPeople-3)
+            pos2 = Math.min(pos1 + 2, totalPeople);
+            const canGoAfter = pos2 < totalPeople;
+            const isAfterP2 = canGoAfter ? Math.random() > 0.5 : false;
             targetPos = isAfterP2 ? pos2 + 1 : pos1 + 1;
 
-            scenario = `${location.name}'nde ${totalPeople} kişi sıra bekleaktadır. ${p1} baştan ${pos1}. sıradadır. ${p2}, ${p1}'in 2 kişi arkasındadır. ${targetPerson} ise ${p2}'nin hemen ${isAfterP2 ? 'arkasındadır' : 'önündedir'}.`;
+            scenario = `${location.name}'nde ${totalPeople} kişi sıra beklemektedir. ${p1} baştan ${pos1}. sıradadır. ${p2}, ${p1}'in 2 kişi arkasındadır. ${targetPerson} ise ${p2}'nin hemen ${isAfterP2 ? 'arkasındadır' : 'önündedir'}.`;
             questionText = `${targetPerson} sıranın baştan kaçıncı kişisidir?`;
             answerText = `Baştan ${targetPos}. sıra`;
+            clueType = isAfterP2 ? 'behind' : 'front';
         }
 
-        // Generating exactly 4 unique options including correct answer
-        const optionsSet = new Set<number>();
-        optionsSet.add(targetPos);
-        while (optionsSet.size < 4) {
+        // Emniyet: cevap her zaman kuyruk sınırları içinde olsun
+        if (targetPos < 1) targetPos = 1;
+        if (targetPos > totalPeople) targetPos = totalPeople;
+
+        // 4 benzersiz seçenek (doğru cevap dahil, tümü 1..totalPeople aralığında)
+        const optionsSet = new Set<number>([targetPos]);
+        let guard = 0;
+        while (optionsSet.size < 4 && guard < 200) {
+            guard++;
             const wrongOpt = Math.floor(Math.random() * totalPeople) + 1;
-            if (wrongOpt !== targetPos) {
-                optionsSet.add(wrongOpt);
-            }
+            if (wrongOpt !== targetPos) optionsSet.add(wrongOpt);
         }
-
-        const sortedOptions = Array.from(optionsSet).sort((a, b) => a - b).map(n => `${n}. sıra`);
+        let fill = 1;
+        while (optionsSet.size < 4 && fill <= totalPeople) {
+            optionsSet.add(fill);
+            fill++;
+        }
+        const sortedOptions = Array.from(optionsSet).sort((a, b) => a - b).map(n => `Baştan ${n}. sıra`);
 
         problems.push({
             id: `q-${i + 1}`,
@@ -178,7 +196,7 @@ export const generateOfflineQueueOrdering = async (options: GeneratorOptions): P
             options: sortedOptions,
             scenario,
             difficulty: difficultyLevel,
-            clueType: 'front'
+            clueType
         });
     }
 
@@ -187,16 +205,16 @@ export const generateOfflineQueueOrdering = async (options: GeneratorOptions): P
         instruction: 'Sorulardaki yön ipuçlarını (önce, sonra, baştan, sondan) takip ederek doğru sırayı bulun.',
         locationType,
         difficulty: difficultyLevel,
-        problemCount,
+        problemCount: problems.length,
         maxQueueSize,
         minQueueSize,
         settings: {
-            showScenario: settings.showScenario !== false,
-            showVisualClues: settings.showVisualClues !== false,
-            showPositionNumbers: settings.showPositionNumbers !== false,
-            theme: String(settings.theme ?? 'indigo')
+            showScenario: pick<boolean>('showScenario', true) !== false,
+            showVisualClues: pick<boolean>('showVisualClues', true) !== false,
+            showPositionNumbers: pick<boolean>('showPositionNumbers', true) !== false,
+            theme: String(pick('theme', 'indigo')),
         },
         problems,
-        pedagogicalNote: 'Sıra alma; yön ve konum ipuçlarını izleyerek mantıksal sıralama becerisini güçlendirir.'
+        pedagogicalNote: 'Sıra alma; yön ve konum ipuçlarını izleyerek mantıksal sıralama becerisini güçlendirir.',
     };
 };

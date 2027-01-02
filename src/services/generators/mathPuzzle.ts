@@ -9,19 +9,27 @@ import { ActivityType } from '../../types/activity.js';
  */
 export const generateMathPuzzleFromAI = async (options: GeneratorOptions) => {
   const opts = options as Record<string, unknown>;
-  const {
-    difficulty = 'Orta',
-    itemCount = 6,
-    ageGroup = '8-10',
-  } = opts;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const nested = (opts.mathPuzzle && typeof opts.mathPuzzle === 'object' ? opts.mathPuzzle : {}) as Record<string, unknown>;
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [cp, opts, nested];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
+  const ageGroup = String(pick('ageGroup', '8-10'));
+  const difficulty = String(pick('difficulty', 'Orta'));
+  const itemCount = Math.max(1, Math.min(12, Number(pick('itemCount', 6)) || 6));
 
-  const puzzleType = (opts.puzzleType as string) || 'visual';
-  const operationType = (opts.operationType as string) || 'mixed';
-  const numberRange = (opts.numberRange as string) || '1-20';
-  const storyMode = (opts.storyMode as boolean) ?? true;
-  const colorfulText = (opts.colorfulText as boolean) ?? false;
-  const compactLayout = (opts.compactLayout as boolean) ?? true;
-  const fastMode = (opts.fastMode as boolean) ?? false;
+  const puzzleType = String(pick('puzzleType', 'visual'));
+  const operationType = String(pick('operationType', 'mixed'));
+  const numberRange = String(pick('numberRange', '1-20'));
+  const storyMode = pick<boolean>('storyMode', true) !== false;
+  const colorfulText = Boolean(pick('colorfulText', false));
+  const compactLayout = pick<boolean>('compactLayout', true) !== false;
+  const fastMode = Boolean(pick('fastMode', false));
 
   const storyInstruction = storyMode
     ? 'Her bulmacayı kısa bir hikaye/kurgu içine yerleştir (örn: "Elmanın bahçede kayıp değeri...").'

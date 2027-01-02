@@ -315,10 +315,88 @@ const SCENARIOS: AlgorithmData[] = [
 
 // ─── Yardımcı Fonksiyonlar ───────────────────────────────────────────────────
 
+type AlgoType = 'lineer' | 'dallanmalı' | 'döngüsel' | 'paralel';
+const ALGO_TYPES: AlgoType[] = ['lineer', 'dallanmalı', 'döngüsel', 'paralel'];
+
+const normalizeAlgorithmType = (raw: string): AlgoType => {
+    const v = raw.trim().toLocaleLowerCase('tr-TR');
+    if (v === 'sequence' || v === 'sıralı' || v === 'linear') return 'lineer';
+    if (v === 'dallanmali' || v === 'dallanmalı' || v === 'branch') return 'dallanmalı';
+    if (v === 'dongusel' || v === 'döngüsel' || v === 'loop') return 'döngüsel';
+    if (v === 'paralel' || v === 'parallel') return 'paralel';
+    return (ALGO_TYPES as string[]).includes(raw) ? (raw as AlgoType) : 'lineer';
+};
+
 function getScenariosByCategory(category?: string): AlgorithmData[] {
     if (!category) return SCENARIOS;
     return SCENARIOS.filter(s => s.category === category);
 }
+
+/** Adımları seçilen algoritma tipine uyarlar (start/end korunur). */
+const adaptStepsToType = (rawSteps: AlgorithmStep[], target: AlgoType): AlgorithmStep[] => {
+    const steps: AlgorithmStep[] = rawSteps.map(s => ({ ...s }));
+    if (steps.length < 3) return steps;
+
+    const decisionIdx = steps.findIndex(s => s.type === 'decision');
+    const loopIdx = steps.findIndex(s => s.type === 'loop');
+    const parallelIdx = steps.findIndex(s => s.type === 'parallel');
+    const midIdx = Math.min(2, steps.length - 2);
+
+    if (target === 'lineer') {
+        let seenDecision = false;
+        for (let i = 1; i < steps.length - 1; i++) {
+            if (steps[i].type === 'decision') {
+                if (seenDecision) {
+                    steps[i] = { ...steps[i], type: 'process', yesPath: undefined, noPath: undefined };
+                }
+                seenDecision = true;
+            }
+        }
+    } else if (target === 'dallanmalı') {
+        if (decisionIdx === -1) {
+            steps[midIdx] = {
+                ...steps[midIdx],
+                type: 'decision',
+                text: `Karar ver: ${steps[midIdx].text}`,
+                yesPath: 'Evet, devam et',
+                noPath: 'Hayır, kontrol et',
+            };
+        }
+    } else if (target === 'döngüsel') {
+        if (loopIdx === -1) {
+            steps[midIdx] = {
+                ...steps[midIdx],
+                type: 'loop',
+                text: `DÖNGÜ: ${steps[midIdx].text} — tamamlanana kadar tekrarla.`,
+            };
+        }
+    } else if (target === 'paralel') {
+        if (parallelIdx === -1) {
+            steps[midIdx] = {
+                ...steps[midIdx],
+                type: 'parallel',
+                text: `EŞ ZAMANLI: ${steps[midIdx].text}`,
+                subSteps: steps[midIdx].subSteps && steps[midIdx].subSteps!.length >= 2
+                    ? steps[midIdx].subSteps
+                    : ['1. işlem kolunu uygula', '2. işlem kolunu uygula'],
+            };
+        }
+    }
+
+    // İlk adım her zaman start, son adım her zaman end olsun
+    steps[0] = { ...steps[0], type: 'start' };
+    steps[steps.length - 1] = { ...steps[steps.length - 1], type: 'end' };
+    return steps;
+};
+
+/** Adım sayısını kırparken ilk (start) ve son (end) adımı korur. */
+const limitSteps = (steps: AlgorithmStep[], stepCount: number): AlgorithmStep[] => {
+    const desired = Math.max(3, Math.min(12, Math.round(stepCount) || 6));
+    if (steps.length <= desired) return steps;
+    const interior = steps.slice(1, -1).slice(0, desired - 2);
+    const limited = [steps[0], ...interior, steps[steps.length - 1]];
+    return limited.map((s, i) => ({ ...s, id: i + 1 }));
+};
 
 // ─── Ana Offline Generator ───────────────────────────────────────────────────
 
@@ -326,40 +404,68 @@ export const generateOfflineAlgorithmGenerator = async (options: GeneratorOption
     const customParams = (options.customParams || {}) as Record<string, unknown>;
     const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
     const nested = (options.algorithm || customParams.algorithm || optsCustomSettings.algorithm || {}) as Record<string, unknown>;
-    const settings = { ...nested, ...customParams, ...optsCustomSettings };
+    const sources: Record<string, unknown>[] = [customParams, options as Record<string, unknown>, optsCustomSettings, nested];
+    const pick = <T,>(key: string, fallback: T): T => {
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
 
-    const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
-    const category = String(options.category ?? settings.category ?? '');
-    const algorithmType = String(options.algorithmType ?? settings.algorithmType ?? '');
-    const colorTheme = String(options.colorTheme ?? settings.colorTheme ?? 'varsayılan') as AlgorithmData['colorTheme'];
-    const showHints = (options.showHints ?? settings.showHints) !== false;
-    const showTime = Boolean(options.showTime ?? settings.showTime ?? false);
-    const showSubSteps = Boolean(options.showSubSteps ?? settings.showSubSteps ?? false);
-    const stepCount = Number(options.stepCount ?? settings.stepCount ?? 6);
-    const topic = String(options.topic ?? settings.topic ?? '');
-    const _ageGroup = String(options.ageGroup ?? settings.ageGroup ?? '8-10');
+    const worksheetCount = Math.max(1, Number(pick('worksheetCount', 1)) || 1);
+    const category = String(pick('category', ''));
+    const algorithmType = normalizeAlgorithmType(String(pick('algorithmType', 'lineer')));
+    const colorTheme = String(pick('colorTheme', 'varsayılan')) as AlgorithmData['colorTheme'];
+    const showHints = pick<boolean>('showHints', true) !== false;
+    const showTime = Boolean(pick('showTime', false));
+    const showSubSteps = Boolean(pick('showSubSteps', false));
+    const stepCount = Number(pick('stepCount', 6));
+    const topic = String(pick('topic', ''));
+    const ageGroup = String(pick('ageGroup', '8-10'));
 
-    const pool = getScenariosByCategory(category || undefined);
-    const source = pool.length > 0 ? pool : SCENARIOS;
+    const categoryPool = getScenariosByCategory(category || undefined);
+    const basePool = categoryPool.length > 0 ? categoryPool : SCENARIOS;
+    // Aynı algoritma tipinden senaryoyu önce dene, yoksa kategori havuzundan uyarla.
+    const typedPool = basePool.filter(s => s.algorithmType === algorithmType);
+    const source = typedPool.length > 0 ? typedPool : basePool;
 
     return Array.from({ length: worksheetCount }, (_, i) => {
         const base = source[i % source.length];
+        const adapted = adaptStepsToType(base.steps, algorithmType);
+        const limited = limitSteps(adapted, stepCount);
 
-        const scenario: AlgorithmData = {
+        const steps: AlgorithmStep[] = limited.map((step, idx) => ({
+            ...step,
+            hint: showHints ? step.hint : undefined,
+            timeEstimate: showTime ? (step.timeEstimate ?? [2, 3, 1, 4][idx % 4]) : undefined,
+            subSteps: showSubSteps ? step.subSteps : undefined,
+        }));
+
+        const totalEstimatedTime = showTime
+            ? steps.reduce((sum, s) => sum + (s.timeEstimate || 0), 0)
+            : 0;
+
+        const checkpoints = Array.from(new Set([
+            String(Math.max(2, Math.round(steps.length / 3))),
+            String(Math.max(2, Math.round((steps.length * 2) / 3))),
+            String(Math.max(2, steps.length - 1)),
+        ]));
+
+        return {
             ...base,
             title: topic ? `${topic} — ${base.title}` : base.title,
+            instruction: topic
+                ? `${base.instruction} (Senaryo: ${topic})`
+                : base.instruction,
             challenge: topic ? `${topic} senaryosu: ${base.challenge}` : base.challenge,
             colorTheme,
-            algorithmType: (algorithmType as AlgorithmData['algorithmType']) || base.algorithmType,
-            steps: base.steps.slice(0, Math.max(2, stepCount)).map(step => ({
-                ...step,
-                hint: showHints ? step.hint : undefined,
-                timeEstimate: showTime ? step.timeEstimate : undefined,
-                subSteps: showSubSteps ? step.subSteps : undefined,
-            })),
-            pedagogicalNote: 'Algoritma tasarımı; ardışık düşünme ve adım planlama becerisini güçlendirir.',
+            category: (category || base.category) as AlgorithmData['category'],
+            algorithmType,
+            totalEstimatedTime,
+            progressCheckpoints: checkpoints,
+            steps,
+            pedagogicalNote: `Algoritma tasarımı; ardışık düşünme ve adım planlama becerisini güçlendirir. (${algorithmType} yapı · ${ageGroup} yaş · ${steps.length} adım)`,
         };
-
-        return scenario;
     });
 };

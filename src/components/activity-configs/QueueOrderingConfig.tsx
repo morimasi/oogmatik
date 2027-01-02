@@ -16,6 +16,10 @@ export const QueueOrderingConfig = ({ options, onChange }: ConfigProps) => {
 
     const problemCount = Number(o.problemCount ?? options.problemCount ?? 6);
     const showVisualClues = o.showVisualClues !== false;
+    const showScenario = o.showScenario !== false;
+    const showPositionNumbers = o.showPositionNumbers !== false;
+    const maxQueueSize = Number(o.maxQueueSize ?? options.maxQueueSize ?? 10);
+    const theme = String(o.theme ?? options.theme ?? 'indigo');
     const locationType = String(o.locationType ?? options.locationType ?? 'school');
 
     return (
@@ -76,12 +80,46 @@ export const QueueOrderingConfig = ({ options, onChange }: ConfigProps) => {
                         className="w-full accent-[var(--accent-color)] h-1.5 bg-[var(--surface-elevated)] rounded-lg cursor-pointer"
                     />
                 </div>
+
+                <div className="grid grid-cols-2 gap-3 mt-4">
+                    <div>
+                        <label className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1">
+                            Maksimum Kuyruk Kişi Sayısı
+                        </label>
+                        <select
+                            value={maxQueueSize}
+                            onChange={(e) => update('maxQueueSize', Number(e.target.value))}
+                            className="w-full bg-[var(--bg-paper)] border border-[var(--border-color)] rounded-xl p-2 text-xs font-bold text-[var(--text-primary)] focus:ring-2 focus:ring-[var(--accent-color)]"
+                        >
+                            <option value={6}>6 Kişi</option>
+                            <option value={8}>8 Kişi</option>
+                            <option value={10}>10 Kişi</option>
+                            <option value={12}>12 Kişi</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1">
+                            Kart Teması
+                        </label>
+                        <select
+                            value={theme}
+                            onChange={(e) => update('theme', e.target.value)}
+                            className="w-full bg-[var(--bg-paper)] border border-[var(--border-color)] rounded-xl p-2 text-xs font-bold text-[var(--text-primary)] focus:ring-2 focus:ring-[var(--accent-color)]"
+                        >
+                            <option value="indigo">İndigo</option>
+                            <option value="blue">Mavi</option>
+                            <option value="emerald">Zümrüt</option>
+                            <option value="amber">Amber</option>
+                            <option value="rose">Gül</option>
+                        </select>
+                    </div>
+                </div>
             </div>
 
             {/* İpuçları & Görsel Karakter Ayarları */}
             <div className="space-y-2">
                 <div
-                    className="flex items-center justify-between p-3 bg-[var(--bg-secondary)] bg-[var(--bg-secondary)] rounded-xl border border-[var(--border-color)] cursor-pointer"
+                    className="flex items-center justify-between p-3 bg-[var(--bg-secondary)] rounded-xl border border-[var(--border-color)] cursor-pointer"
                     onClick={() => update('showVisualClues', !showVisualClues)}
                 >
                     <div className="flex flex-col">
@@ -90,6 +128,32 @@ export const QueueOrderingConfig = ({ options, onChange }: ConfigProps) => {
                     </div>
                     <div className={`w-10 h-5 rounded-full relative transition-colors ${showVisualClues ? 'bg-[var(--accent-color)]' : 'bg-[var(--surface-elevated)]'}`}>
                         <div className={`w-3.5 h-3.5 bg-[var(--bg-paper)] rounded-full absolute top-0.75 transition-transform ${showVisualClues ? 'left-5.5' : 'left-0.75'}`} />
+                    </div>
+                </div>
+
+                <div
+                    className="flex items-center justify-between p-3 bg-[var(--bg-secondary)] rounded-xl border border-[var(--border-color)] cursor-pointer"
+                    onClick={() => update('showPositionNumbers', !showPositionNumbers)}
+                >
+                    <div className="flex flex-col">
+                        <span className="text-xs font-bold text-[var(--text-primary)]">Sıra Numaralarını Göster</span>
+                        <span className="text-[9px] text-[var(--text-muted)]">Kuyruk şemasında 1, 2, 3… numaralarını ekle</span>
+                    </div>
+                    <div className={`w-10 h-5 rounded-full relative transition-colors ${showPositionNumbers ? 'bg-[var(--accent-color)]' : 'bg-[var(--surface-elevated)]'}`}>
+                        <div className={`w-3.5 h-3.5 bg-[var(--bg-paper)] rounded-full absolute top-0.75 transition-transform ${showPositionNumbers ? 'left-5.5' : 'left-0.75'}`} />
+                    </div>
+                </div>
+
+                <div
+                    className="flex items-center justify-between p-3 bg-[var(--bg-secondary)] rounded-xl border border-[var(--border-color)] cursor-pointer"
+                    onClick={() => update('showScenario', !showScenario)}
+                >
+                    <div className="flex flex-col">
+                        <span className="text-xs font-bold text-[var(--text-primary)]">Senaryo Hikayesini Göster</span>
+                        <span className="text-[9px] text-[var(--text-muted)]">Soru metninin üstünde kısa hikaye paragrafı göster</span>
+                    </div>
+                    <div className={`w-10 h-5 rounded-full relative transition-colors ${showScenario ? 'bg-[var(--accent-color)]' : 'bg-[var(--surface-elevated)]'}`}>
+                        <div className={`w-3.5 h-3.5 bg-[var(--bg-paper)] rounded-full absolute top-0.75 transition-transform ${showScenario ? 'left-5.5' : 'left-0.75'}`} />
                     </div>
                 </div>
             </div>

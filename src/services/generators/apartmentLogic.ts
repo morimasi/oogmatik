@@ -3,14 +3,24 @@ import { GeneratorOptions, ApartmentLogicData } from '../../types';
 
 export const generateApartmentLogicPuzzleFromAI = async (options: GeneratorOptions): Promise<ApartmentLogicData> => {
     const opts = options as Record<string, unknown>;
-    const difficulty = options.difficulty || 'Orta';
-    const floors = options.apartmentFloors || 2;
-    const roomsPerFloor = options.apartmentRoomsPerFloor || 3;
+    const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+    const nested = (opts.apartmentLogic && typeof opts.apartmentLogic === 'object' ? opts.apartmentLogic : {}) as Record<string, unknown>;
+    const pick = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pick('difficulty', 'Orta'));
+    const floors = Number(pick('apartmentFloors', 2)) || 2;
+    const roomsPerFloor = Number(pick('apartmentRoomsPerFloor', 3)) || 3;
     const totalRooms = floors * roomsPerFloor;
-    const variableCount = options.variableCount || 2;
-    const includeNegativeClues = options.negativeClues === true;
-    const buildingTheme = String(opts.buildingTheme || 'apartment');
-    const puzzleCount = Number(opts.puzzleCount ?? 1) || 1;
+    const variableCount = Number(pick('variableCount', 2)) || 2;
+    const includeNegativeClues = pick<boolean>('negativeClues', true) !== false;
+    const buildingTheme = String(pick('buildingTheme', 'modern'));
+    const puzzleCount = Number(pick('puzzleCount', 1)) || 1;
     const student = options.studentContext;
 
     let variableInstruction = 'Sadece 1 değişken (Örn: Çocukların isimleri).';
@@ -97,5 +107,20 @@ Aşağıdaki JSON formatında döndür (Başka açıklama veya text yazma):
         temperature: 0.8, // Mantık üretiminde yaratıcılık ile kurallılık dengesi
     });
 
-    return parsedData as unknown as ApartmentLogicData;
+    const raw = (parsedData || {}) as Record<string, unknown>;
+    const settings = {
+        difficulty: difficulty.toLocaleLowerCase('tr-TR') as 'çok kolay' | 'kolay' | 'orta' | 'zor',
+        apartmentFloors: floors,
+        apartmentRoomsPerFloor: roomsPerFloor,
+        variableCount,
+        negativeClues: includeNegativeClues,
+        buildingTheme: buildingTheme as 'modern' | 'classic' | 'colorful' | 'vintage',
+        puzzleCount
+    };
+    return {
+        ...raw,
+        activityType: 'APARTMENT_LOGIC_PUZZLE',
+        settings,
+        content: (raw.content as ApartmentLogicData['content']) || { title: String(raw.title || 'Apartman Bulmacası'), variableTypes: [], residents: [], clues: [] },
+    } as unknown as ApartmentLogicData;
 }

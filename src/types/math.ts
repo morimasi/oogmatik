@@ -33,6 +33,8 @@ export interface NumberLogicRiddleData extends BaseActivityData {
 }
 
 export interface MathPuzzleData extends BaseActivityData {
+  settings?: Record<string, unknown>;
+  activityType?: string;
   puzzles: {
     id: string;
     equations: {
@@ -159,7 +161,11 @@ export interface MathMemoryCardsData extends BaseActivityData {
     variant: string;
     showNumbers?: boolean;
     fastMode?: boolean;
+    selectedOperations?: string[];
+    visualStyle?: string;
+    itemCount?: number;
   };
+  activityType?: string;
 }
 
 export interface VisualArithmeticData extends BaseActivityData {
@@ -583,6 +589,12 @@ export interface BoxMathData extends BaseActivityData {
   mode: 'reverse' | 'substitution' | 'simplification';
   problems: BoxMathProblem[];
   fontSizePreference?: 'small' | 'medium' | 'large';
+  settings?: {
+    difficulty?: string;
+    itemCount?: number;
+    variant?: string;
+    fontSizePreference?: string;
+  };
 }
 
 // ─── Sıra Alma Becerisi - QUEUE ORDERING ─────────────────────────────

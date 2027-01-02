@@ -42,6 +42,17 @@ export const GizemliSayilarConfig: React.FC<GizemliSayilarConfigProps> = ({
     <div className="space-y-4 font-lexend">
       <ConfigSection icon="fa-user-secret" label="Dedektif İpuçları & Sayı Aralığı" accent>
         <ConfigSelect
+          label="Zorluk Seviyesi"
+          icon="fa-gauge-high"
+          value={String(opts.difficulty || 'Orta')}
+          onChange={(v) => onChange('difficulty', v)}
+          options={[
+            { value: 'Başlangıç', label: 'Başlangıç (Kolay İpuçları)' },
+            { value: 'Orta', label: 'Orta (Dengeli)' },
+            { value: 'Zor', label: 'Zor (Uzman Dedektif)' },
+          ]}
+        />
+        <ConfigSelect
           label="Sayı Aralığı"
           icon="fa-arrows-left-right"
           value={rangeMode}

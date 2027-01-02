@@ -3,7 +3,7 @@ import { getRandomInt, shuffle } from './helpers';
 
 export interface BrainTeaserPuzzle {
   id: string;
-  type: 'riddle' | 'lateral_thinking' | 'visual_math' | 'sequence_find' | 'matchstick' | 'crypto_code';
+  type: 'riddle' | 'lateral_thinking' | 'visual_math' | 'sequence_find' | 'matchstick' | 'crypto_code' | 'visual_logic';
   category: 'Dil' | 'Mantık' | 'Sayı' | 'Görsel' | 'Şifre' | 'Kibrit';
   difficulty_stars: number;
   q: string;
@@ -23,10 +23,15 @@ export interface BrainTeasersData {
   profile: string;
   puzzles: BrainTeaserPuzzle[];
   pedagogicalNote?: string;
+  targetSkills?: string[];
   settings?: {
     layoutCols?: 2 | 3;
     showHints?: boolean;
     cardStyle?: 'modern' | 'compact' | 'playful';
+    difficulty?: string;
+    hintLevel?: string;
+    puzzleCount?: number;
+    selectedCategories?: string[];
   };
 }
 
@@ -62,7 +67,7 @@ const visualMath = [
 const matchstickPuzzles = [
   { q: "VI + IV = IX (Kibrit denklemi yanlış). Sadece 1 kibritin yerini değiştirerek eşitliği sağla!", a: "VI + IV = X yap veya VI + V = XI", hint: "Romen rakamlarını hatırla" },
   { q: "3 kibrit çöpüyle 6 sayısını nasıl elde edersin?", a: "Kibritlerle 'VI' Romen rakamı yazarak", hint: "Sembolik düşün" },
-  { q: "4 kibrik çöpüyle 2 kare oluşturabilir misin?", a: "Bir karenin içine çapraz dizerek", hint: "Geometrik çakışma" },
+  { q: "4 kibrit çöpüyle 2 kare oluşturabilir misin?", a: "Bir karenin içine çapraz dizerek", hint: "Geometrik çakışma" },
   { q: "9 - 5 = 8 denkleminde 1 kibrit hareket ettirerek doğru denklemi kur.", a: "9 - 3 = 6 veya 8 - 2 = 6 yap", hint: "Rakamların çizgileri" }
 ];
 
@@ -72,48 +77,89 @@ const cryptoCodes = [
   { q: "Ters Kod: 'A-K-I-L' kelimesi 'L-I-K-A' ise 'Z-E-K-A' nasıl yazılır?", a: "A-K-E-Z", hint: "Ayna yansıması" }
 ];
 
+const visualLogic = [
+  { q: "Örüntüyü tamamla: 🍎 🍌 🍎 🍌 🍎 ?", a: "🍌", hint: "Sırayla iki meyve tekrar ediyor." },
+  { q: "Örüntüyü tamamla: 🔺 🔵 🔺 🔵 🔺 ?", a: "🔵", hint: "Şekiller sırayla değişiyor." },
+  { q: "Örüntüyü tamamla: ⭐ ⭐ 🌙 ⭐ ⭐ ?", a: "🌙", hint: "İki yıldız, bir ay." },
+  { q: "Örüntüyü tamamla: 🔴 🔴 🔴 🔵 🔴 🔴 🔴 ?", a: "🔵", hint: "Üç kırmızıdan sonra mavi gelir." },
+  { q: "Hangisi gruba uymaz? 🚗 🚌 🚲 🍎", a: "🍎 (taşıt değil)", hint: "Ulaşım araçlarını düşün." },
+  { q: "Örüntüyü tamamla: ⬛ ⬜ ⬛ ⬜ ⬛ ?", a: "⬜", hint: "Siyah-beyaz sırayla." }
+];
+
+const CATEGORY_POOLS: Record<string, Array<Omit<BrainTeaserPuzzle, 'id' | 'difficulty_stars'>>> = {
+  Dil: riddles.map(q => ({ ...q, type: 'riddle', category: 'Dil', visual: '🔍' })),
+  Mantık: [...visualMath.slice(0, 3).map(q => ({ ...q, type: 'visual_math' as const, category: 'Mantık' as const, visual: '🧠' })), ...lateralThinking.map(q => ({ ...q, type: 'lateral_thinking' as const, category: 'Mantık' as const, visual: '🧠' }))],
+  Sayı: visualMath.map(q => ({ ...q, type: 'visual_math', category: 'Sayı', visual: '🔢' })),
+  Görsel: visualLogic.map(q => ({ ...q, type: 'visual_logic', category: 'Görsel', visual: '👀' })),
+  Kibrit: matchstickPuzzles.map(q => ({ ...q, type: 'matchstick', category: 'Kibrit', visual: '🥢' })),
+  Şifre: cryptoCodes.map(q => ({ ...q, type: 'crypto_code', category: 'Şifre', visual: '🔐' })),
+};
+
+const HARD_TYPES: BrainTeaserPuzzle['type'][] = ['lateral_thinking', 'matchstick'];
+const EASY_TYPES: BrainTeaserPuzzle['type'][] = ['riddle', 'visual_logic'];
+
 export const generateOfflineBrainTeasers = async (options: GeneratorOptions): Promise<WorksheetData[]> => {
   const customParams = (options.customParams || {}) as Record<string, unknown>;
   const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
   const nested = (options.brainTeasers || customParams.brainTeasers || optsCustomSettings.brainTeasers || {}) as Record<string, unknown>;
-  const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
-  const settings = { ...nested, ...customParams, ...optsCustomSettings };
+  const difficulty = String(customParams.difficulty ?? options.difficulty ?? optsCustomSettings.difficulty ?? 'Orta');
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [nested, customParams, options as Record<string, unknown>, optsCustomSettings];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
 
-  const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
-  const itemCount = Number(options.itemCount ?? settings.puzzleCount ?? 8);
-  const ageGroup = String(options.ageGroup ?? settings.ageGroup ?? '8-10');
-  const selectedCategories = Array.isArray(settings.selectedCategories) ? (settings.selectedCategories as string[]) : (Array.isArray(options.selectedCategories) ? (options.selectedCategories as string[]) : ['Dil', 'Mantık', 'Sayı', 'Görsel', 'Şifre', 'Kibrit']);
-  const layoutCols = Number(settings.layoutCols ?? options.layoutCols ?? 2);
-  const showHints = (settings.showHints ?? options.showHints) !== false;
-  const cardStyle = String(settings.cardStyle ?? options.cardStyle ?? 'modern');
+  const worksheetCount = Math.max(1, Number(pick('worksheetCount', 1)) || 1);
+  const itemCount = Math.max(1, Math.min(12, Number(pick('puzzleCount', pick('itemCount', 8))) || 8));
+  const ageGroup = String(pick('ageGroup', '8-10'));
+  const selectedCategories = Array.isArray(nested.selectedCategories)
+    ? (nested.selectedCategories as string[])
+    : Array.isArray(customParams.selectedCategories)
+      ? (customParams.selectedCategories as string[])
+      : Array.isArray(options.selectedCategories)
+        ? (options.selectedCategories as string[])
+        : ['Dil', 'Mantık', 'Sayı', 'Görsel', 'Şifre', 'Kibrit'];
+  const layoutCols = Number(pick('layoutCols', 2)) === 3 ? 3 : 2;
+  const showHints = pick<boolean>('showHints', true) !== false;
+  const cardStyle = String(pick('cardStyle', 'modern'));
+  const hintLevel = String(pick('hintLevel', 'medium'));
+
+  const difficultyKey = difficulty.toLocaleLowerCase('tr-TR');
+  const isEasy = difficultyKey === 'başlangıç' || difficultyKey === 'kolay' || difficultyKey === 'easy';
 
   const pages: BrainTeasersData[] = [];
 
   for (let p = 0; p < worksheetCount; p++) {
     const puzzlePool: Array<Omit<BrainTeaserPuzzle, 'id' | 'difficulty_stars'>> = [];
 
-    if (selectedCategories.includes('Dil')) {
-      puzzlePool.push(...riddles.map(q => ({ ...q, type: 'riddle' as const, category: 'Dil' as const, visual: '🔍' })));
-    }
-    if (selectedCategories.includes('Mantık')) {
-      puzzlePool.push(...lateralThinking.map(q => ({ ...q, type: 'lateral_thinking' as const, category: 'Mantık' as const, visual: '🧠' })));
-    }
-    if (selectedCategories.includes('Sayı')) {
-      puzzlePool.push(...visualMath.map(q => ({ ...q, type: 'visual_math' as const, category: 'Sayı' as const, visual: '🔢' })));
-    }
-    if (selectedCategories.includes('Kibrit')) {
-      puzzlePool.push(...matchstickPuzzles.map(q => ({ ...q, type: 'matchstick' as const, category: 'Kibrit' as const, visual: '🥢' })));
-    }
-    if (selectedCategories.includes('Şifre')) {
-      puzzlePool.push(...cryptoCodes.map(q => ({ ...q, type: 'crypto_code' as const, category: 'Şifre' as const, visual: '🔐' })));
+    for (const cat of selectedCategories) {
+      const pool = CATEGORY_POOLS[cat];
+      if (pool) puzzlePool.push(...pool);
     }
 
     if (puzzlePool.length === 0) {
-      puzzlePool.push(...riddles.map(q => ({ ...q, type: 'riddle' as const, category: 'Dil' as const, visual: '🔍' })));
+      puzzlePool.push(...CATEGORY_POOLS['Dil'], ...CATEGORY_POOLS['Sayı']);
     }
 
-    const shuffled = shuffle([...puzzlePool]);
+    // Kolay seviyede ağır zeka tiplerini eleme; havuz boşalırsa tamamına dön.
+    let filteredPool = puzzlePool;
+    if (isEasy) {
+      const easyOnly = puzzlePool.filter(pz => !HARD_TYPES.includes(pz.type));
+      if (easyOnly.length > 0) filteredPool = easyOnly;
+    }
+
+    const shuffled = shuffle([...filteredPool]);
     const selected = shuffled.slice(0, itemCount);
+
+    const determineStars = (type: BrainTeaserPuzzle['type']): number => {
+      const base = HARD_TYPES.includes(type) ? 3 : EASY_TYPES.includes(type) ? 1 : 2;
+      if (isEasy) return Math.max(1, base - 1);
+      if (difficultyKey === 'zor' || difficultyKey === 'uzman' || difficultyKey === 'hard') return Math.min(3, base + 1);
+      return base;
+    };
 
     pages.push({
       id: `brain-teasers-${p}-${Date.now()}`,
@@ -122,19 +168,24 @@ export const generateOfflineBrainTeasers = async (options: GeneratorOptions): Pr
       instruction: 'Zekanı konuştur! Bilmeceleri çöz, şifreleri kır ve mantık bulmacalarını aydınlat.',
       difficultyLevel: difficulty,
       ageGroup,
-      profile: String(options.profile ?? settings.profile ?? 'general'),
+      profile: String(pick('profile', 'general')),
       puzzles: selected.map((puzzle, i) => ({
         ...puzzle,
         id: `p${i + 1}`,
-        difficulty_stars: getRandomInt(1, 3),
+        difficulty_stars: determineStars(puzzle.type),
         hint: showHints ? puzzle.hint : ''
       })),
       settings: {
         layoutCols: (layoutCols === 3 ? 3 : 2) as 2 | 3,
         showHints,
-        cardStyle: cardStyle as 'modern' | 'compact' | 'playful'
+        cardStyle: cardStyle as 'modern' | 'compact' | 'playful',
+        difficulty,
+        hintLevel,
+        puzzleCount: selected.length,
+        selectedCategories
       },
-      pedagogicalNote: 'Zeka atölyesi; mantıksal çıkarım ve problem çözme becerisini güçlendirir.'
+      pedagogicalNote: 'Zeka atölyesi; mantıksal çıkarım, yanal düşünme ve problem çözme becerisini güçlendirir. İpuçları öğrencinin kendi düşünme yolunu bulmasına destek olur.',
+      targetSkills: ['Mantıksal Çıkarım', 'Yanal Düşünme', 'Problem Çözme']
     });
   }
 

@@ -70,6 +70,18 @@ export const AbcConnectConfig = ({ options, onChange }: { options: GeneratorOpti
                 />
 
                 <CompactToggleGroup
+                    label="EŞLEŞTİRME ÇİFTİ SAYISI"
+                    selected={options.pairCount ?? Number(o.pairCount) ?? 4}
+                    onChange={(v: unknown) => update('pairCount', v as number)}
+                    options={[
+                        { value: 3, label: '3 Çift' },
+                        { value: 4, label: '4 Çift' },
+                        { value: 6, label: '6 Çift' },
+                        { value: 8, label: '8 Çift' }
+                    ]}
+                />
+
+                <CompactToggleGroup
                     label="YOL KARMAŞIKLIĞI"
                     selected={options.density || o.density || 'medium'}
                     onChange={(v: unknown) => update('density', v as string)}

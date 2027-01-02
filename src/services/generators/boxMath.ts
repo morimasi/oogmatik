@@ -6,8 +6,13 @@ import { GeneratorOptions } from '../../types.js';
  */
 export const generateBoxMathFromAI = async (options: GeneratorOptions) => {
   const opts = options as Record<string, unknown>;
-  const { difficulty, itemCount = 10, variant = 'reverse' } = options;
-  const fontSizePreference = String(opts.fontSizePreference || 'medium');
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const nested = (opts.boxMath && typeof opts.boxMath === 'object' ? opts.boxMath : {}) as Record<string, unknown>;
+  const difficulty = String(cp.difficulty ?? opts.difficulty ?? 'Orta');
+  const rawItemCount = Number(cp.itemCount ?? opts.itemCount ?? nested.itemCount ?? 12);
+  const itemCount = Math.max(4, Math.min(30, Number.isFinite(rawItemCount) ? rawItemCount : 12));
+  const variant = String(cp.variant ?? opts.variant ?? nested.variant ?? 'reverse');
+  const fontSizePreference = String(cp.fontSizePreference ?? opts.fontSizePreference ?? nested.fontSizePreference ?? 'medium');
 
   const variantDesc =
     variant === 'reverse'
@@ -32,16 +37,18 @@ export const generateBoxMathFromAI = async (options: GeneratorOptions) => {
        - Başlangıç: Tek işlem, katsayılar 1-3, sonuçlar 1-20.
        - Orta: 2-3 işlem, katsayılar 1-5, sonuçlar 1-50.
        - Zor: 4+ işlem, katsayılar 1-10, sonuçlar 1-100.
+    7. 'simplification' modunda: kutu terimleri pozitif katsayılı ve sabit toplamı sıfır veya pozitif olsun. 'givenValue' kutu yerine konan sayıdır, 'result' ifadenin sayısal sonucudur; 'answer' ise sadeleştirilmiş ifadedir (örn: "5x□ + 7").
     
     ÇIKTI FORMATI (JSON):
     {
       "instruction": "Kısa, net bir Türkçe yönerge",
       "problems": [
         {
-          "expression": "4x□ + 2 - 2x□",
+          "expression": "4x□ + 2 + 2x□",
           "targetValue": 10, // Sadece reverse modunda
-          "givenValue": 3,   // Sadece substitution modunda
-          "answer": 2        // Reverse ise kutunun değeri, substitution ise ifadenin sonucu
+          "givenValue": 3,   // substitution ve simplification modlarında
+          "result": 20,      // simplification modunda sayısal sonuç
+          "answer": 2        // Reverse ise kutunun değeri, substitution ise sayısal sonuç, simplification ise sadeleşmiş ifade
         }
       ]
     }
@@ -63,9 +70,10 @@ const schema = {
             expression: { type: 'STRING', description: 'Kutulu denklem ifadesi' },
             targetValue: { type: 'NUMBER', description: 'Denklemin hedef değeri' },
             givenValue: { type: 'NUMBER', description: 'Verilen kutu değeri' },
-            answer: { type: 'NUMBER', description: 'Doğru cevap' },
+            result: { type: 'NUMBER', description: 'İfadenin sayısal sonucu (simplification)' },
+            answer: { type: 'STRING', description: 'Doğru cevap (metin veya sayı)' },
           },
-          required: ['pedagogicalNote', 'expression', 'answer'],
+          required: ['expression', 'answer'],
         },
       },
     },

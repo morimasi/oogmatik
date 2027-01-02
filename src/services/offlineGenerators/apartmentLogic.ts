@@ -1,4 +1,3 @@
-
 import { GeneratorOptions, ApartmentLogicData, ApartmentResident, ApartmentLogicPuzzleItem } from '../../types';
 import { shuffle } from './helpers';
 
@@ -18,16 +17,29 @@ export const generateOfflineApartmentLogicPuzzle = async (options: GeneratorOpti
     const customParams = (options.customParams || {}) as Record<string, unknown>;
     const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
     const nested = (options.apartmentLogic || customParams.apartmentLogic || optsCustomSettings.apartmentLogic || {}) as Record<string, unknown>;
-    const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
-    const settings = { ...nested, ...customParams, ...optsCustomSettings };
-    const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
+    const difficulty = String(customParams.difficulty ?? options.difficulty ?? 'Orta');
+    const pick = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [customParams, options as Record<string, unknown>, optsCustomSettings, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
 
-    const floors = Number(settings.apartmentFloors ?? options.apartmentFloors ?? (difficulty === 'Kolay' ? 2 : difficulty === 'Zor' ? 3 : 2));
-    const roomsPerFloor = Number(settings.apartmentRoomsPerFloor ?? options.apartmentRoomsPerFloor ?? (difficulty === 'Kolay' ? 2 : 3));
-    const varCount = Number(settings.variableCount ?? options.variableCount ?? (difficulty === 'Kolay' ? 1 : 2));
-    const negativeClues = (settings.negativeClues ?? options.negativeClues ?? true) !== false;
-    const buildingTheme = String(settings.buildingTheme ?? options.buildingTheme ?? 'modern') as 'modern' | 'classic' | 'colorful' | 'vintage';
-    const puzzleCount = Number(settings.puzzleCount ?? options.puzzleCount ?? (floors * roomsPerFloor <= 4 ? 2 : 1));
+    const worksheetCount = Math.max(1, Number(pick('worksheetCount', 1)) || 1);
+    const rawFloors = Number(pick('apartmentFloors', 0));
+    const rawRooms = Number(pick('apartmentRoomsPerFloor', 0));
+    const rawVarCount = Number(pick('variableCount', 0));
+    const floors = Math.max(1, Math.min(6, rawFloors || (difficulty === 'Kolay' ? 2 : difficulty === 'Zor' ? 3 : 2)));
+    const roomsPerFloor = Math.max(1, Math.min(4, rawRooms || (difficulty === 'Kolay' ? 2 : 3)));
+    const varCount = Math.max(1, Math.min(4, rawVarCount || (difficulty === 'Kolay' ? 1 : difficulty === 'Zor' ? 3 : 2)));
+    const negativeClues = pick<boolean>('negativeClues', true) !== false;
+    const buildingTheme = String(pick('buildingTheme', 'modern')) as 'modern' | 'classic' | 'colorful' | 'vintage';
+    const defaultPuzzleCount = floors * roomsPerFloor <= 4 ? 2 : 1;
+    const puzzleCount = Math.max(1, Math.min(6, Number(pick('puzzleCount', defaultPuzzleCount)) || defaultPuzzleCount));
+    const difficultyKey = difficulty.toLocaleLowerCase('tr-TR');
+    const normalizedDifficulty = (['çok kolay', 'kolay', 'orta', 'zor'].includes(difficultyKey) ? difficultyKey : 'orta') as 'çok kolay' | 'kolay' | 'orta' | 'zor';
 
     const activities: ApartmentLogicData[] = [];
 
@@ -71,48 +83,51 @@ export const generateOfflineApartmentLogicPuzzle = async (options: GeneratorOpti
                 }
             }
 
-            // Mantıksal İpuçları Üretici (Clue Generator)
             const clues: string[] = [];
+            const addClue = (text: string): void => {
+                if (!clues.includes(text) && clues.length < 8) clues.push(text);
+            };
 
-            // 1. Kat bazlı kesin konum ipucu
             const r1 = residents[Math.floor(Math.random() * residents.length)];
-            clues.push(`${r1.variables['İsim']}, ${r1.floor}. katta oturmaktadır.`);
+            addClue(`${r1.variables['İsim']}, ${r1.floor}. katta oturmaktadır.`);
 
-            // 2. Daire bazlı ipucu
             if (roomsPerFloor > 1) {
                 const r2 = residents.find(r => r.id !== r1.id) || residents[0];
-                clues.push(`${r2.variables['İsim']}, ${r2.room}. numaralı dairede oturmaktadır.`);
+                addClue(`${r2.variables['İsim']}, ${r2.room}. numaralı dairede oturmaktadır.`);
             }
 
-            // 3. Komşuluk veya üst/alt kat ipucu
-            const topFloorResident = residents.find(r => r.floor === floors);
-            if (topFloorResident && topFloorResident.id !== r1.id) {
-                clues.push(`${topFloorResident.variables['İsim']} en üst katta oturmaktadır.`);
+            // Üst/alt kat ipuçları yalnızca anlamlıysa (çok katlı bina) eklenir.
+            if (floors > 1) {
+                const topFloorResident = residents.find(r => r.floor === floors);
+                if (topFloorResident && topFloorResident.id !== r1.id) {
+                    addClue(`${topFloorResident.variables['İsim']} en üst katta oturmaktadır.`);
+                }
+                if (floors > 2) {
+                    const bottomFloorResident = residents.find(r => r.floor === 1);
+                    if (bottomFloorResident && bottomFloorResident.id !== r1.id && bottomFloorResident.id !== topFloorResident?.id) {
+                        addClue(`${bottomFloorResident.variables['İsim']} giriş katında (1. Kat) oturmaktadır.`);
+                    }
+                }
             }
 
-            const bottomFloorResident = residents.find(r => r.floor === 1);
-            if (bottomFloorResident && bottomFloorResident.id !== r1.id && bottomFloorResident.id !== topFloorResident?.id) {
-                clues.push(`${bottomFloorResident.variables['İsim']} giriş katında (1. Kat) oturmaktadır.`);
-            }
-
-            // 4. Özellik bağlama ipuçları (Meslek / Hayvan / Renk)
             residents.forEach(res => {
-                if (res.variables['Evcil Hayvan'] && Math.random() > 0.4 && clues.length < 7) {
-                    clues.push(`${res.variables['İsim']} adlı sakinin evcil hayvanı ${res.variables['Evcil Hayvan']}'dır.`);
+                if (res.variables['Evcil Hayvan'] && Math.random() > 0.4) {
+                    addClue(`${res.variables['İsim']} adlı sakinin evcil hayvanı ${res.variables['Evcil Hayvan']}'dır.`);
                 }
-                if (res.variables['Meslek'] && Math.random() > 0.5 && clues.length < 7) {
-                    clues.push(`${res.variables['Meslek']} olan kişi ${res.floor}. katta oturmaktadır.`);
+                if (res.variables['Meslek'] && Math.random() > 0.5) {
+                    addClue(`${res.variables['Meslek']} olan kişi ${res.floor}. katta oturmaktadır.`);
                 }
-                if (res.variables['Kapı Rengi'] && Math.random() > 0.5 && clues.length < 7) {
-                    clues.push(`Kapısı ${res.variables['Kapı Rengi']} olan daire ${res.room}. numaralı dairedir.`);
+                if (res.variables['Kapı Rengi'] && Math.random() > 0.5) {
+                    addClue(`Kapısı ${res.variables['Kapı Rengi']} olan daire ${res.room}. numaralı dairedir.`);
                 }
             });
 
-            // 5. Olumsuz ipucu (Negative Clue)
-            if (negativeClues && residents.length > 2) {
+            if (negativeClues && residents.length > 2 && floors > 1) {
                 const negRes = residents[Math.floor(Math.random() * residents.length)];
                 const otherFloor = negRes.floor === 1 ? 2 : 1;
-                clues.push(`${negRes.variables['İsim']}, ${otherFloor}. katta OTURMAMAKTADIR.`);
+                if (otherFloor <= floors) {
+                    addClue(`${negRes.variables['İsim']}, ${otherFloor}. katta OTURMAMAKTADIR.`);
+                }
             }
 
             puzzles.push({
@@ -142,7 +157,7 @@ export const generateOfflineApartmentLogicPuzzle = async (options: GeneratorOpti
             },
             puzzles,
             settings: {
-                difficulty: difficulty || 'orta',
+                difficulty: normalizedDifficulty,
                 apartmentFloors: floors,
                 apartmentRoomsPerFloor: roomsPerFloor,
                 variableCount: varCount,

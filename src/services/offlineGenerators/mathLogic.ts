@@ -180,13 +180,15 @@ export const generateOfflineMathPuzzle = async (options: GeneratorOptions): Prom
 
 export const generateOfflineNumberPathLogic = async (options: GeneratorOptions): Promise<NumberPathLogicData[]> => {
     const customParams = (options.customParams || {}) as Record<string, unknown>;
-    const nested = (options.numberPathLogic || customParams.numberPathLogic || {}) as Record<string, unknown>;
-    const merged = { ...nested, ...customParams, ...options };
+    const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
+    const nested = (options.numberPathLogic || customParams.numberPathLogic || optsCustomSettings.numberPathLogic || {}) as Record<string, unknown>;
+    // Öncelik: customParams > options (üst düzey) > customSettings > nested
+    const merged = { ...nested, ...optsCustomSettings, ...options, ...customParams };
 
-    const difficulty = String(merged.difficulty ?? options.difficulty ?? 'Orta');
-    const codeLength = Math.max(2, Math.min(6, Number(merged.codeLength ?? options.codeLength ?? 4)));
-    const itemCount = Number(merged.itemCount ?? options.itemCount ?? 8);
-    const worksheetCount = Number(merged.worksheetCount ?? options.worksheetCount ?? 1);
+    const difficulty = String(customParams.difficulty ?? options.difficulty ?? optsCustomSettings.difficulty ?? 'Orta');
+    const codeLength = Math.max(2, Math.min(6, Number(merged.codeLength ?? options.codeLength ?? 4) || 4));
+    const itemCount = Math.max(1, Math.min(12, Number(merged.itemCount ?? options.itemCount ?? 8) || 8));
+    const worksheetCount = Math.max(1, Number(merged.worksheetCount ?? options.worksheetCount ?? 1) || 1);
 
     const isExpert = difficulty === 'Uzman';
     const isHard = difficulty === 'Zor' || isExpert;
@@ -234,8 +236,9 @@ export const generateOfflineNumberPathLogic = async (options: GeneratorOptions):
             instruction: "Sembollerin kurallarını keşfet ve işlem zincirlerini adım adım çözerek sonuca ulaş.",
             legend,
             chains,
+            settings: { difficulty, codeLength, itemCount, worksheetCount },
             pedagogicalNote: 'Sembolik zincir; işlem örüntüsü farkındalığı ve ardışık işlem takibi becerisini güçlendirir.'
-        });
+        } as unknown as NumberPathLogicData);
     }
     return pages;
 };

@@ -16,7 +16,7 @@ export const BoxMathConfig: React.FC<Props> = ({ options, onChange }) => {
           <label className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">
             Çalışma Türü
           </label>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {[
               {
                 id: 'reverse',
@@ -29,6 +29,12 @@ export const BoxMathConfig: React.FC<Props> = ({ options, onChange }) => {
                 label: 'Yerine Koyma',
                 icon: 'fa-box-open',
                 desc: 'Sayıyı yerine koy',
+              },
+              {
+                id: 'simplification',
+                label: 'Kutu Birleştirme',
+                icon: 'fa-layer-group',
+                desc: 'İfadeyi sadeleştir',
               },
             ].map((v) => (
               <button

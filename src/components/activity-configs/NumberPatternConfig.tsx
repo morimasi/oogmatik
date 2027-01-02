@@ -77,6 +77,28 @@ export const NumberPatternConfig = ({ options, onChange }: ConfigProps) => {
             className="w-full accent-[var(--accent-color)] h-1.5 bg-[var(--surface-elevated)] rounded-lg cursor-pointer"
           />
         </div>
+
+        {/* Boşluk Sayısı */}
+        <div className="mt-4 flex items-center justify-between">
+          <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">
+            Dizi Başına Boşluk Sayısı
+          </span>
+          <div className="flex gap-2">
+            {[1, 2].map((n) => (
+              <button
+                key={n}
+                onClick={() => update('missingCount', n)}
+                className={`px-3 py-1.5 rounded-lg text-[10px] font-black border transition-all ${
+                  Number(o.missingCount ?? 1) === n
+                    ? 'bg-[var(--accent-color)] text-[var(--text-primary)] border-[var(--accent-color)]'
+                    : 'bg-[var(--bg-paper)] text-[var(--text-muted)] border-[var(--border-color)]'
+                }`}
+              >
+                {n} Boşluk
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* İpucu Gösterim Seçenekleri */}

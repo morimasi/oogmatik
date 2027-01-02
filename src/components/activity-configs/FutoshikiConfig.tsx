@@ -38,6 +38,17 @@ export const FutoshikiConfig = ({ options, onChange }: { options: GeneratorOptio
 
             <div className="p-5 bg-[var(--bg-secondary)] bg-[var(--bg-secondary)] rounded-[2.5rem] border border-[var(--border-color)] space-y-5 shadow-inner">
                 <CompactToggleGroup
+                    label="A4 Bulmaca Sayısı"
+                    selected={options.puzzleCount ?? (((options.gridSize as number) || 4) >= 7 ? 1 : ((options.gridSize as number) || 4) >= 5 ? 2 : 4)}
+                    onChange={(v: unknown) => onChange('puzzleCount', v as number)}
+                    options={[
+                        { value: 1, label: '1' },
+                        { value: 2, label: '2' },
+                        { value: 4, label: '4' }
+                    ]}
+                />
+
+                <CompactToggleGroup
                     label="İşaret Yoğunluğu"
                     selected={options.density || 'medium'}
                     onChange={(v: unknown) => onChange('density', v as string)}

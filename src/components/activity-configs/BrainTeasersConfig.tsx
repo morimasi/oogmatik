@@ -81,9 +81,44 @@ export const BrainTeasersConfig: React.FC<BrainTeasersConfigProps> = ({ options,
             max={12}
             step={2}
             value={puzzleCount}
-            onChange={(e) => update({ puzzleCount: parseInt(e.target.value) })}
+            onChange={(e) => {
+              const val = parseInt(e.target.value);
+              update({ puzzleCount: val });
+              onChange('itemCount', val);
+            }}
             className="w-full accent-[var(--accent-color)] h-1.5 bg-[var(--surface-elevated)] rounded-lg cursor-pointer"
           />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 mt-4">
+          <div>
+            <label className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1">
+              Kart Stili
+            </label>
+            <select
+              value={String(o.cardStyle ?? 'modern')}
+              onChange={(e) => update({ cardStyle: e.target.value })}
+              className="w-full bg-[var(--bg-paper)] border border-[var(--border-color)] rounded-xl p-2 text-xs font-bold focus:ring-2 focus:ring-[var(--accent-color)]"
+            >
+              <option value="modern">Modern</option>
+              <option value="compact">Kompakt</option>
+              <option value="playful">Eğlenceli</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mb-1">
+              İpucu Düzeyi
+            </label>
+            <select
+              value={String(o.hintLevel ?? 'medium')}
+              onChange={(e) => update({ hintLevel: e.target.value })}
+              className="w-full bg-[var(--bg-paper)] border border-[var(--border-color)] rounded-xl p-2 text-xs font-bold focus:ring-2 focus:ring-[var(--accent-color)]"
+            >
+              <option value="low">Az İpucu</option>
+              <option value="medium">Dengeli</option>
+              <option value="high">Belirgin İpucu</option>
+            </select>
+          </div>
         </div>
       </div>
 

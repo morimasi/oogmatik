@@ -766,6 +766,9 @@ export interface Sentence5W1HData extends SingleWorksheetData {
     itemCount: number;
     showIcons: boolean;
     showPredicate?: boolean;
+    complexity?: string;
+    profile?: string;
+    compact?: boolean;
   };
   items: Sentence5W1HItem[];
 }

@@ -271,7 +271,7 @@ export interface GeneratorOptions {
   lineColor?: 'standard' | 'light' | 'dark' | 'blue' | 'green' | 'red';
   marginSize?: 'narrow' | 'normal' | 'wide';
   showBorders?: boolean;
-  colorTheme?: 'classic' | 'blue' | 'green' | 'purple' | 'amber';
+  colorTheme?: 'classic' | 'blue' | 'green' | 'purple' | 'amber' | 'varsayılan' | 'okyanus' | 'orman' | 'şeker';
 
   // Ek aktivite config özellikleri
   selectedCategories?: string[];

@@ -4,23 +4,27 @@ export const generateOfflineCapsuleGame = async (options: GeneratorOptions): Pro
   const customParams = (options.customParams || {}) as Record<string, unknown>;
   const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
   const nested = (options.capsuleGame || customParams.capsuleGame || optsCustomSettings.capsuleGame || {}) as Record<string, unknown>;
-  const difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
-  const settings = { ...nested, ...customParams, ...optsCustomSettings };
-  const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
+  const difficulty = String(customParams.difficulty ?? options.difficulty ?? optsCustomSettings.difficulty ?? 'Orta');
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [customParams, options as Record<string, unknown>, optsCustomSettings, nested];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
+  };
+  const worksheetCount = Math.max(1, Number(pick('worksheetCount', 1)) || 1);
 
-  let size = Number(settings.gridSize ?? 4);
-  if (!settings.gridSize) {
-    if (difficulty === 'Kolay' || difficulty === 'Başlangıç') size = 3;
-    if (difficulty === 'Orta') size = 4;
-    if (difficulty === 'Zor' || difficulty === 'Uzman') size = 5;
+  let size = Number(pick('gridSize', 0));
+  if (![3, 4, 5].includes(size)) {
+    size = difficulty === 'Kolay' || difficulty === 'Başlangıç' ? 3 : (difficulty === 'Zor' || difficulty === 'Uzman') ? 5 : 4;
   }
 
-  // A4 Kâğıdı Tam Dolgu: Matris boyutuna göre sayfa başına bulmaca sayısı
-  // 3x3 veya 4x4 matrislerde 2 ila 4 bulmaca sığar; 5x5 veya daha büyüklerinde 2 bulmaca sığar.
-  const puzzleCount = Number(settings.puzzleCount ?? (size <= 4 ? 4 : 2));
-  const operation = String(settings.operation ?? 'addition');
-  const aestheticMode = String(settings.aestheticMode ?? 'crystal');
-  const numberSet = String(settings.numberSet ?? 'mixed');
+  const defaultPuzzleCount = size <= 4 ? 4 : 2;
+  const puzzleCount = Math.max(1, Math.min(6, Number(pick('puzzleCount', defaultPuzzleCount)) || defaultPuzzleCount));
+  const operation = String(pick('operation', 'addition'));
+  const aestheticMode = String(pick('aestheticMode', 'crystal'));
+  const numberSet = String(pick('numberSet', 'mixed'));
 
   const activities: NumberCapsuleData[] = [];
 
@@ -38,30 +42,25 @@ export const generateOfflineCapsuleGame = async (options: GeneratorOptions): Pro
     division: 'BÖLEREK'
   };
 
+  const buildBaseNumbers = (): number[] => {
+    if (numberSet === 'odd') return [1, 3, 5, 7, 9, 11, 13];
+    if (numberSet === 'even') return [2, 4, 6, 8, 10, 12, 14];
+    if (numberSet === 'prime') return [2, 3, 5, 7, 11, 13, 17, 19];
+    return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  };
+
   for (let c = 0; c < worksheetCount; c++) {
-    const pagePuzzles: unknown[] = [];
+    const pagePuzzles: NonNullable<NumberCapsuleData['puzzles']> = [];
 
     for (let p = 0; p < puzzleCount; p++) {
-      let useOdds = Math.random() > 0.5;
-      if (numberSet === 'even') useOdds = false;
-      if (numberSet === 'odd') useOdds = true;
+      const baseNumbers = buildBaseNumbers();
+      const solutionGrid: number[][] = Array.from({ length: size }, () =>
+        Array.from({ length: size }, () => baseNumbers[Math.floor(Math.random() * baseNumbers.length)])
+      );
 
-      const puzzleGrid: (number | null)[][] = Array(size).fill(null).map(() => Array(size).fill(null));
-      const solutionGrid: number[][] = Array(size).fill(0).map(() => Array(size).fill(0));
-
-      let baseNumbers = useOdds ? [1, 3, 5, 7, 9] : [2, 4, 6, 8, 10];
-      if (numberSet === 'prime') baseNumbers = [2, 3, 5, 7, 11, 13, 17].slice(0, 5);
-      if (numberSet === 'mixed') baseNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-
-      for (let i = 0; i < size; i++) {
-        for (let j = 0; j < size; j++) {
-          solutionGrid[i][j] = baseNumbers[Math.floor(Math.random() * baseNumbers.length)];
-        }
-      }
-
-      const capsules: { id: string; target: number; cells: { x: number; y: number }[] }[] = [];
+      // Kapsül bölgeleri (en fazla 3 hücre; bölmede hücre sayısı 2 ile sınırlı)
+      const capsuleCells: Array<{ id: string; cells: { x: number; y: number }[] }> = [];
       const usedCells = new Set<string>();
-      let capsId = 1;
 
       for (let i = 0; i < size; i++) {
         for (let j = 0; j < size; j++) {
@@ -75,43 +74,60 @@ export const generateOfflineCapsuleGame = async (options: GeneratorOptions): Pro
           if (goRight && j + 1 < size && !usedCells.has(`${i},${j + 1}`)) {
             cellsInCapsule.push({ x: j + 1, y: i });
             usedCells.add(`${i},${j + 1}`);
-            if (Math.random() > 0.7 && j + 2 < size && !usedCells.has(`${i},${j + 2}`)) {
+            if (operation !== 'division' && Math.random() > 0.7 && j + 2 < size && !usedCells.has(`${i},${j + 2}`)) {
               cellsInCapsule.push({ x: j + 2, y: i });
               usedCells.add(`${i},${j + 2}`);
             }
           } else if (!goRight && i + 1 < size && !usedCells.has(`${i + 1},${j}`)) {
             cellsInCapsule.push({ x: j, y: i + 1 });
             usedCells.add(`${i + 1},${j}`);
-            if (Math.random() > 0.7 && i + 2 < size && !usedCells.has(`${i + 2},${j}`)) {
+            if (operation !== 'division' && Math.random() > 0.7 && i + 2 < size && !usedCells.has(`${i + 2},${j}`)) {
               cellsInCapsule.push({ x: j, y: i + 2 });
               usedCells.add(`${i + 2},${j}`);
             }
           }
 
-          capsules.push({
-            id: `capsule_${capsId++}`,
-            target: 0,
-            cells: cellsInCapsule,
-          });
+          capsuleCells.push({ id: `capsule_${capsuleCells.length + 1}`, cells: cellsInCapsule });
         }
       }
 
-      // Recalculate capsule targets based on operation
-      capsules.forEach(cap => {
+      // Bölme kapsüllerinde tam bölünebilirliği garanti et (çözüm ızgarasını düzelt)
+      if (operation === 'division') {
+        capsuleCells.forEach(cap => {
+          if (cap.cells.length !== 2) return;
+          const [a, b] = cap.cells;
+          const maxVal = solutionGrid[a.y][a.x];
+          const minVal = solutionGrid[b.y][b.x];
+          if (minVal === 0 || maxVal % minVal !== 0) {
+            const divisor = Math.max(1, Math.min(9, minVal));
+            solutionGrid[a.y][a.x] = divisor * (Math.ceil(maxVal / divisor));
+            solutionGrid[b.y][b.x] = divisor;
+          }
+        });
+      }
+
+      const capsules = capsuleCells.map(cap => {
+        const vals = cap.cells.map(cell => solutionGrid[cell.y][cell.x]);
+        let target = 0;
         if (operation === 'multiplication') {
-          cap.target = cap.cells.reduce((acc, cell) => acc * solutionGrid[cell.y][cell.x], 1);
+          target = vals.reduce((acc, v) => acc * v, 1);
         } else if (operation === 'subtraction') {
-          const vals = cap.cells.map(cell => solutionGrid[cell.y][cell.x]).sort((a, b) => b - a);
-          cap.target = vals.reduce((acc, val, idx) => idx === 0 ? val : acc - val);
+          const sorted = [...vals].sort((a, b) => b - a);
+          target = sorted.reduce((acc, val, idx) => (idx === 0 ? val : acc - val), 0);
         } else if (operation === 'division') {
-          const vals = cap.cells.map(cell => solutionGrid[cell.y][cell.x]).sort((a, b) => b - a);
-          cap.target = vals.reduce((acc, val, idx) => idx === 0 ? val : (val !== 0 ? Math.floor(acc / val) : acc));
+          const sorted = [...vals].sort((a, b) => b - a);
+          target = sorted.length >= 2 ? Math.floor(sorted[0] / Math.max(1, sorted[1])) : sorted[0];
         } else {
-          cap.target = cap.cells.reduce((acc, cell) => acc + solutionGrid[cell.y][cell.x], 0);
+          target = vals.reduce((acc, v) => acc + v, 0);
         }
-        cap.id = `${cap.target}${opSymbols[operation] || ''}`;
+        return {
+          id: `${target}${opSymbols[operation] || ''}`,
+          target,
+          cells: cap.cells,
+        };
       });
 
+      const puzzleGrid: (number | null)[][] = Array.from({ length: size }, () => Array<number | null>(size).fill(null));
       const rowTargets: number[] = [];
       const colTargets: number[] = [];
 
@@ -135,18 +151,23 @@ export const generateOfflineCapsuleGame = async (options: GeneratorOptions): Pro
       });
     }
 
-    activities.push({
+    const activity = {
       title: `Kapsül Matris Oyunu (${size}x${size}) - ${opInstruction[operation] || 'TOPLAMA'}`,
       instruction: `Boşlukları uygun sayılarla doldurun. Kapsül içi sayılar ${opInstruction[operation] || 'TOPLANDIĞINDA'} kapsül hedef sayıya ulaşmalı. Satır ve sütun toplamları kenardaki hedeflere eşit olmalıdır.`,
-      puzzles: pagePuzzles as NumberCapsuleData['puzzles'],
+      activityType: 'CAPSULE_GAME',
+      puzzles: pagePuzzles,
       settings: {
         difficulty,
         gridSize: size,
+        puzzleCount,
+        numberSet,
         operation: operation as 'addition' | 'subtraction' | 'multiplication' | 'division',
         aestheticMode: aestheticMode as 'standard' | 'space' | 'premium' | 'hazine' | 'ultra-compact' | 'crystal' | 'galaxy' | 'antique',
       },
-      pedagogicalNote: 'Kapsül matris; dört işlem ve hedef sayı mantığını güçlendirir.'
-    });
+      pedagogicalNote: 'Kapsül matris; dört işlem, hedef sayı mantığı ve alan paylaşımı becerisini güçlendirir.',
+      targetSkills: ['Dört İşlem', 'Mantıksal Çıkarım', 'Sayı Yerleştirme'],
+    } as unknown as NumberCapsuleData;
+    activities.push(activity);
   }
 
   return activities;
@@ -154,4 +175,4 @@ export const generateOfflineCapsuleGame = async (options: GeneratorOptions): Pro
 
 // Aliases for compatibility
 export const generateCapsuleGameActivity = (difficulty: string, count: number) =>
-  generateOfflineCapsuleGame({ difficulty, worksheetCount: count } as Record<string, unknown>);
+    generateOfflineCapsuleGame({ difficulty, worksheetCount: count } as Record<string, unknown>);

@@ -8,13 +8,22 @@ export const generateOfflineAbcConnect = async (options: GeneratorOptions): Prom
     const customParams = (options.customParams || {}) as Record<string, unknown>;
     const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
     const nested = (options.abcConnect || customParams.abcConnect || optsCustomSettings.abcConnect || {}) as Record<string, unknown>;
-    const settings = { ...nested, ...customParams, ...optsCustomSettings };
+    const sources: Record<string, unknown>[] = [customParams, options as Record<string, unknown>, optsCustomSettings, nested];
+    const pick = <T,>(key: string, fallback: T): T => {
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
 
-    const _difficulty = String(options.difficulty ?? customParams.difficulty ?? 'Orta');
-    const worksheetCount = Number(options.worksheetCount ?? settings.worksheetCount ?? 1);
-    const gridSize = Number(options.gridSize ?? settings.gridSize ?? 5);
-    const variant = String(options.variant ?? settings.variant ?? 'roman') as 'roman' | 'case' | 'dots' | 'math';
-    const density = String(options.density ?? settings.density ?? 'medium');
+    const difficulty = String(pick('difficulty', 'Orta'));
+    const worksheetCount = Math.max(1, Number(pick('worksheetCount', 1)) || 1);
+    const rawGrid = Number(pick('gridSize', 5));
+    const gridSize = Number.isFinite(rawGrid) ? Math.min(Math.max(Math.round(rawGrid), 4), 8) : 5;
+    const variant = String(pick('variant', 'roman')) as 'roman' | 'case' | 'dots' | 'math';
+    const density = String(pick('density', 'medium'));
+    const pairCountRaw = Number(pick('pairCount', NaN));
 
     const romanMap: Record<number, string> = {
         1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII', 8: 'VIII', 9: 'IX', 10: 'X',
@@ -25,12 +34,20 @@ export const generateOfflineAbcConnect = async (options: GeneratorOptions): Prom
 
     for (let c = 0; c < worksheetCount; c++) {
         const dim = gridSize;
-        const pairCount = Math.floor(dim * (density === 'high' ? 2 : (density === 'low' ? 1.2 : 1.5)));
+        const maxPairs = Math.floor((dim * dim) / 2);
+        const difficultyBias = difficulty === 'Kolay' || difficulty === 'Başlangıç' ? -1 : (difficulty === 'Zor' || difficulty === 'Uzman' ? 1 : 0);
+        const densityFactor = density === 'high' ? 2 : (density === 'low' ? 1.2 : 1.5);
+        const autoPairs = Math.max(2, Math.floor(dim * densityFactor) + difficultyBias);
+        const pairCount = Number.isFinite(pairCountRaw) && pairCountRaw > 0
+            ? Math.min(Math.max(Math.round(pairCountRaw), 2), maxPairs)
+            : Math.min(Math.max(autoPairs, 2), maxPairs);
         const paths: AbcConnectData['paths'] = [];
         const usedCells = new Set<string>();
 
         const getRandomEmptyCell = () => {
-            let x, y, key;
+            let x = 0;
+            let y = 0;
+            let key = '';
             let attempts = 0;
             do {
                 x = Math.floor(Math.random() * dim);
@@ -73,17 +90,30 @@ export const generateOfflineAbcConnect = async (options: GeneratorOptions): Prom
             });
         }
 
-        activities.push({
+        const andMatch =
+            variant === 'roman' ? 'Romen rakamı'
+                : variant === 'case' ? 'büyük/küçük harf eşi'
+                    : variant === 'dots' ? 'nokta sayısı'
+                        : 'toplama sonucu';
+
+        const activity = {
             title: `ABC Bağlama (${dim}x${dim})`,
-            instruction: 'Sayıları karşılık gelen değerleriyle, çizgiler birbirini kesmeden birleştir.',
+            instruction: `Sayıları karşılık gelen ${andMatch} ile, çizgiler birbirini kesmeden birleştir.`,
+            activityType: 'ABC_CONNECT',
             gridDim: dim,
             variant,
-            paths
-        });
+            density,
+            difficulty,
+            pairCount,
+            settings: { gridSize: dim, variant, density, difficulty, pairCount, showAnswerKey: false, includeSelfEval: true },
+            paths,
+            pedagogicalNote: 'ABC bağlama; eşleştirme, görsel-mantıksal ilişki ve ince motor planlama becerisini güçlendirir.',
+            targetSkills: ['Görsel Eşleştirme', 'Mantıksal İlişki', 'İnce Motor Planlama'],
+        } as unknown as AbcConnectData;
+
+        activities.push(activity);
     }
 
-    // pedagogical note
-    for (const a of activities) (a as unknown as Record<string, unknown>).pedagogicalNote = 'ABC bağlama; eşleştirme ve görsel-mantıksal ilişki becerisini güçlendirir.';
     return activities;
 };
 

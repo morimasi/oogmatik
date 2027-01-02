@@ -71,9 +71,12 @@ export async function generateOfflineGizemliSayilar(
   );
   const showIcons = customSettings.showIcons !== false;
   const rangeMode = String(customSettings.numberRangeMode || 'auto');
+  const difficultyKey = difficulty.toLocaleLowerCase('tr-TR');
+  const isEasyDifficulty = difficultyKey === 'başlangıç' || difficultyKey === 'baslangic' || difficultyKey === 'kolay' || difficultyKey === 'çok kolay';
+  const isHardDifficulty = difficultyKey === 'zor' || difficultyKey === 'uzman';
 
-  let minRange = 10;
-  let maxRange = 50;
+  let minRange = 20;
+  let maxRange = 99;
   if (Array.isArray(opts.numberRange) && opts.numberRange.length === 2) {
     minRange = opts.numberRange[0];
     maxRange = opts.numberRange[1];
@@ -86,15 +89,15 @@ export async function generateOfflineGizemliSayilar(
   } else if (rangeMode === '100-500') {
     minRange = 100;
     maxRange = 500;
-  } else if (difficulty === 'Kolay') {
+  } else if (isEasyDifficulty) {
     minRange = 10;
     maxRange = 40;
-  } else if (difficulty === 'Orta') {
-    minRange = 20;
-    maxRange = 99;
-  } else {
+  } else if (isHardDifficulty) {
     minRange = 100;
     maxRange = 500;
+  } else {
+    minRange = 20;
+    maxRange = 99;
   }
 
   const safePuzzleCount = Math.min(Math.max(puzzleCount || 6, 1), 12);
@@ -117,7 +120,7 @@ export async function generateOfflineGizemliSayilar(
 
       const clues: Array<{ id: string; icon: string; text: string; category: string }> = [];
 
-      const rangeSpan = difficulty === 'Zor' ? 25 : 15;
+      const rangeSpan = isHardDifficulty ? 25 : isEasyDifficulty ? 10 : 15;
       const lower = Math.max(minRange, target - getRandomInt(5, rangeSpan));
       const upper = Math.min(maxRange, target + getRandomInt(5, rangeSpan));
       clues.push({

@@ -13,12 +13,14 @@ export const generateQueueOrderingFromAI = async (options: GeneratorOptions): Pr
     const generationSeed = Date.now() + Math.random();
     
     // Premium settings - type-safe access
-    const settings = ((options as Record<string, unknown>).queueOrdering || customSettings) as Record<string, unknown> || {};
-    const locationType = options.locationType || settings.locationType || 'school';
+    const cp = ((options as Record<string, unknown>).customParams || {}) as Record<string, unknown>;
+    const nested = ((options as Record<string, unknown>).queueOrdering || {}) as Record<string, unknown>;
+    const settings = { ...((customSettings || {}) as Record<string, unknown>), ...nested, ...cp };
+    const locationType = cp.locationType || options.locationType || settings.locationType || 'school';
     const customLocations = (settings.customLocations || []) as unknown[];
-    const maxQueueSize = options.maxQueueSize || settings.maxQueueSize || 10;
-    const minQueueSize = options.minQueueSize || settings.minQueueSize || 5;
-    const problemCount = options.problemCount || settings.problemCount || 4;
+    const maxQueueSize = cp.maxQueueSize || options.maxQueueSize || settings.maxQueueSize || 10;
+    const minQueueSize = cp.minQueueSize || options.minQueueSize || settings.minQueueSize || 5;
+    const problemCount = cp.problemCount || options.problemCount || settings.problemCount || 4;
     
     // Ultra-premium theme and style options
     const theme = options.theme || settings.theme || 'indigo';

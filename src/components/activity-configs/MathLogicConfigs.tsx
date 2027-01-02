@@ -11,6 +11,7 @@ export const OddEvenSudokuConfig: React.FC<Props> = ({ options, onChange }) => {
 
   const update = (updates: Record<string, unknown>) => {
     onChange('oddEvenSudoku', { ...o, ...updates });
+    Object.entries(updates).forEach(([key, val]) => onChange(key as keyof GeneratorOptions, val));
   };
 
   return (
@@ -46,6 +47,33 @@ export const OddEvenSudokuConfig: React.FC<Props> = ({ options, onChange }) => {
             <option value="high-contrast">Yüksek Kontrast</option>
           </select>
         </div>
+
+        <div>
+          <label className="block text-[10px] font-black text-[var(--text-muted)] uppercase mb-2">Boşluk Yoğunluğu</label>
+          <select
+            value={(o.density as string) || 'medium'}
+            onChange={(e) => update({ density: e.target.value })}
+            className="w-full bg-[var(--bg-secondary)] border-2 border-[var(--border-color)] rounded-xl p-2.5 text-sm font-bold focus:border-[var(--accent-color)] transition-colors"
+          >
+            <option value="low">Az Boşluk (Kolay)</option>
+            <option value="medium">Dengeli (Standart)</option>
+            <option value="high">Çok Boşluk (Zor)</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-[10px] font-black text-[var(--text-muted)] uppercase mb-2">A4 Bulmaca Sayısı</label>
+          <select
+            value={Number(o.puzzleCount ?? (((o.gridSize as number) || 4) === 9 ? 1 : ((o.gridSize as number) || 4) === 6 ? 4 : 6))}
+            onChange={(e) => update({ puzzleCount: Number(e.target.value) })}
+            className="w-full bg-[var(--bg-secondary)] border-2 border-[var(--border-color)] rounded-xl p-2.5 text-sm font-bold focus:border-[var(--accent-color)] transition-colors"
+          >
+            <option value={1}>1 Bulmaca (Tek Büyük)</option>
+            <option value={2}>2 Bulmaca</option>
+            <option value={4}>4 Bulmaca</option>
+            <option value={6}>6 Bulmaca</option>
+          </select>
+        </div>
       </div>
 
       <div className="space-y-3 pt-2">
@@ -71,6 +99,7 @@ export const CapsuleGameConfig: React.FC<Props> = ({ options, onChange }) => {
 
   const update = (updates: Record<string, unknown>) => {
     onChange('capsuleGame', { ...o, ...updates });
+    Object.entries(updates).forEach(([key, val]) => onChange(key as keyof GeneratorOptions, val));
   };
 
   return (
@@ -176,6 +205,7 @@ export const MagicPyramidConfig: React.FC<Props> = ({ options, onChange }) => {
 
   const update = (updates: Record<string, unknown>) => {
     onChange('magicPyramid', { ...o, ...updates });
+    Object.entries(updates).forEach(([key, val]) => onChange(key as keyof GeneratorOptions, val));
   };
 
   return (

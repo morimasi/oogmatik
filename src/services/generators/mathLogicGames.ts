@@ -4,10 +4,12 @@ import { GeneratorOptions, NumberLogicRiddleData } from '../../types.js';
 import { getMathPrompt } from './prompts.js';
 
 export const generateNumberLogicRiddlesFromAI = async (options: GeneratorOptions): Promise<NumberLogicRiddleData[]> => {
-    const customSettings = options.customSettings || {};
-    const difficulty = options.difficulty || 'Orta';
-    const itemCount = customSettings.itemCount || options.itemCount || 6;
-    const gridSize = customSettings.gridSize || options.gridSize || 3;
+    const opts = options as Record<string, unknown>;
+    const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+    const customSettings = { ...(options.customSettings || {}), ...cp } as Record<string, unknown>;
+    const difficulty = String(customSettings.difficulty ?? options.difficulty ?? 'Orta');
+    const itemCount = Number(customSettings.itemCount ?? options.itemCount ?? 6) || 6;
+    const gridSize = Number(customSettings.clueCount ?? customSettings.gridSize ?? options.gridSize ?? 3) || 3;
     const studentContext = options.studentContext;
 
     const rule = `
