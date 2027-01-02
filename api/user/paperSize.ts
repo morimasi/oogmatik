@@ -29,11 +29,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // Identify user (doğrulanmış token veya istemci IP'si)
     let userId = 'anonymous';
-    let tier: 'free' | 'pro' | 'enterprise' = 'free';
+    let tier: Awaited<ReturnType<typeof permissionService.resolveRateLimitIdentity>>['tier'] | undefined;
     try {
       const identity = await permissionService.resolveRateLimitIdentity(req);
       userId = identity.userId || 'anonymous';
-      tier = identity.tier || 'free';
+      tier = identity.tier;
     } catch {
       const forwarded = req.headers?.['x-forwarded-for'];
       userId =

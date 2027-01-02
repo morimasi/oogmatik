@@ -290,8 +290,9 @@ export const printInIsolatedIframe = async (
   const iframe = document.createElement('iframe');
   iframe.id = 'bdmind-isolated-print-iframe';
   iframe.setAttribute('aria-hidden', 'true');
+  // visibility:hidden + 0x0 bazı tarayıcılarda yazdırma layout hesabını atlayabilir.
   iframe.style.cssText =
-    'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;pointer-events:none;';
+    'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
 
   document.body.appendChild(iframe);
 

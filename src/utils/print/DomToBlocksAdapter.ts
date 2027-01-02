@@ -48,7 +48,9 @@ const extractTableBlock = (table: HTMLTableElement): PrintBlock | null => {
     .map((th) => cleanText(th.textContent))
     .filter(Boolean);
 
-  const rowEls = Array.from(table.querySelectorAll('tbody tr'));
+  const rowEls = Array.from(table.querySelectorAll('tbody tr, :scope > tr')).filter(
+    (tr) => !tr.closest('thead')
+  );
   const rows = rowEls
     .map((tr) =>
       Array.from(tr.querySelectorAll('td, th')).map((cell) => cleanText(cell.textContent))
@@ -66,6 +68,7 @@ const extractTableBlock = (table: HTMLTableElement): PrintBlock | null => {
 
 const extractCardBlock = (el: Element): PrintBlock | null => {
   const lines = Array.from(el.querySelectorAll('p, li, span'))
+    .filter((node) => !isHiddenOrNoPrint(node) && !node.closest('.no-print, [aria-hidden="true"]'))
     .map((node) => cleanText(node.textContent))
     .filter(Boolean);
 
@@ -80,7 +83,9 @@ const extractCardBlock = (el: Element): PrintBlock | null => {
 
   const headingEl = el.querySelector('h1, h2, h3, h4, h5, h6, strong');
   const title = cleanText(headingEl?.textContent) || unique[0] || fullText;
-  const bodyLines = unique.filter((l) => l !== title).slice(0, 12);
+  const bodyLines = unique
+    .filter((l) => l !== title && !title.includes(l))
+    .slice(0, 12);
 
   return {
     type: 'card',

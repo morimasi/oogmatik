@@ -33,8 +33,10 @@ export const printPdfBlobInIframe = async (blob: Blob): Promise<PdfBlobPrintResu
   const iframe = document.createElement('iframe');
   iframe.id = 'bdmind-pdf-blob-print-iframe';
   iframe.setAttribute('aria-hidden', 'true');
+  // Chromium/Edge yerleşik PDF görüntüleyicisi width:0/visibility:hidden iken
+  // bazı sürümlerde onload veya print() tetiklemez; 1x1 + opacity:0 güvenlidir.
   iframe.style.cssText =
-    'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;pointer-events:none;';
+    'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
   iframe.src = objectUrl;
 
   let cleaned = false;
