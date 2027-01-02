@@ -197,10 +197,12 @@ const clonePageSafely = (source: HTMLElement, pageIndex: number): HTMLElement =>
 
 /**
  * Ana sayfadaki güvenli stilleri iframe <head> bölümüne aktarır.
- * Çakışan eski print style etiketlerini dışlar.
+ * Çakışan eski print style etiketlerini dışlar ve klonlanan <link>
+ * stillerinin gerçekten yüklenmesini beklemek için listeyi döndürür.
  */
-const copyStylesToIframe = (iframeDoc: Document): void => {
+const copyStylesToIframe = (iframeDoc: Document): HTMLLinkElement[] => {
   const head = iframeDoc.head;
+  const links: HTMLLinkElement[] = [];
   const nodes = Array.from(
     document.querySelectorAll('link[rel="stylesheet"], style')
   ) as Array<HTMLLinkElement | HTMLStyleElement>;
@@ -208,8 +210,40 @@ const copyStylesToIframe = (iframeDoc: Document): void => {
   nodes.forEach((node) => {
     if (node.id && EXCLUDED_STYLE_IDS.has(node.id)) return;
     const cloned = node.cloneNode(true) as HTMLElement;
+    if (cloned.tagName === 'LINK') {
+      links.push(cloned as HTMLLinkElement);
+    }
     head.appendChild(cloned);
   });
+
+  return links;
+};
+
+/**
+ * Harici stylesheet (<link>) etiketlerinin iframe içinde parse edilmesini bekler.
+ * Yavaş ağ/soğuk önbellekte stilsiz (ham HTML) yazdırmayı önler.
+ */
+const waitForStylesheets = async (links: HTMLLinkElement[], timeoutMs = 3000): Promise<void> => {
+  const pending = links.filter((link) => !link.sheet);
+  if (pending.length === 0) return;
+
+  await Promise.race([
+    Promise.all(
+      pending.map(
+        (link) =>
+          new Promise<void>((resolve) => {
+            const done = () => {
+              link.removeEventListener('load', done);
+              link.removeEventListener('error', done);
+              resolve();
+            };
+            link.addEventListener('load', done, { once: true });
+            link.addEventListener('error', done, { once: true });
+          })
+      )
+    ),
+    new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+  ]);
 };
 
 /**
@@ -273,11 +307,16 @@ export const printInIsolatedIframe = async (
     '_'
   );
 
+  const baseHref = typeof document !== 'undefined' ? document.baseURI : '';
   iframeDoc.open();
-  iframeDoc.write(`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8" /><title>${safeTitle}</title></head><body></body></html>`);
+  iframeDoc.write(
+    `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8" />${
+      baseHref ? `<base href="${baseHref}" />` : ''
+    }<title>${safeTitle}</title></head><body></body></html>`
+  );
   iframeDoc.close();
 
-  copyStylesToIframe(iframeDoc);
+  const clonedLinks = copyStylesToIframe(iframeDoc);
 
   const isolatedStyle = iframeDoc.createElement('style');
   isolatedStyle.id = 'bdmind-isolated-print-css';
@@ -307,6 +346,7 @@ export const printInIsolatedIframe = async (
   iframeDoc.body.appendChild(root);
 
   try {
+    await waitForStylesheets(clonedLinks);
     if ('fonts' in iframeDoc) {
       await (iframeDoc as Document & { fonts: FontFaceSet }).fonts.ready;
     }

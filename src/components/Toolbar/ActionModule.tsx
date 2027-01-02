@@ -237,11 +237,14 @@ export const ActionModule: React.FC<ActionModuleProps> = ({
       if (method === 'print') {
         const { forceRenderAllPages } = await import('../../utils/print/CSSInjector');
         await forceRenderAllPages();
-        await printService.printIsolated(targetSelector, {
+        const ok = await printService.printIsolated(targetSelector, {
           paperSize,
           title: settings.title || 'bdmind_Calisma_Kagidi',
           showPageNumbers: false,
         });
+        if (!ok) {
+          toast.error('Yazdırılacak sayfa bulunamadı. Lütfen sayfa yüklendikten sonra tekrar deneyin.');
+        }
         return;
       }
 
