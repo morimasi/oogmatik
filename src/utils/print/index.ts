@@ -31,12 +31,27 @@ export {
   buildIsolatedPrintCSS,
   type IsolatedPrintOptions,
 } from './IsolatedIframePrinter';
+export {
+  printPdfBlobInIframe,
+  type PdfBlobPrintResult,
+} from './PdfBlobPrinter';
+export {
+  renderBlocksToVectorPdf,
+  normalizeForStandardFont,
+  wrapTextToLines,
+  A4_WIDTH_PT,
+  A4_HEIGHT_PT,
+  type PrintBlock,
+  type VectorBlockPdfOptions,
+} from './VectorBlockPdfEngine';
 
 // Modülleri import et
 import type { PaperSize, PrintOptions } from './types';
 import { executeUnifiedPrint } from './UnifiedPrintEngine';
 import { print, captureAndPrint } from './OverlayPrinter';
 import { printInIsolatedIframe } from './IsolatedIframePrinter';
+import { printPdfBlobInIframe } from './PdfBlobPrinter';
+import { renderBlocksToVectorPdf } from './VectorBlockPdfEngine';
 import { generateRealPdf } from './PDFGenerator';
 import { paginateDomContent } from './SmartGridPaginator';
 import { buildExportPages, releaseExportStage } from './SmartLayout';
@@ -60,6 +75,16 @@ export const printService = {
    * İzole iframe yazdırma motoru (sıfır CSS çakışması, önizleme = baskı birebir)
    */
   printIsolated: printInIsolatedIframe,
+
+  /**
+   * Kilitli A4 PDF Blob -> gizli iframe.print() (Fasikül modülü için)
+   */
+  printPdfBlob: printPdfBlobInIframe,
+
+  /**
+   * Ortak JSON blok dizisinden saf vektör A4 PDF Blob üretir (pdf-lib)
+   */
+  renderVectorBlocks: renderBlocksToVectorPdf,
 
   /**
    * html2canvas tabanlı capture + print/download

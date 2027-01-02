@@ -62,12 +62,33 @@ export const FascicleStudio: React.FC<FascicleStudioProps> = ({ onBack: _onBack 
   const handlePrint = async () => {
     try {
       setIsPrinting(true);
-      toast.loading('Yazdırma modülü hazırlanıyor...', { id: 'print-toast' });
+      toast.loading('Fasikül kilitli A4 PDF olarak hazırlanıyor...', { id: 'print-toast' });
+      const blob = await printService.generateRealPdf(
+        '#fascicle-print-container .worksheet-page',
+        'bdmind_Fasikul',
+        {
+          paperSize: 'A4',
+          quality: 'high',
+          onProgress: (percent, message) => {
+            toast.loading(`Baskı hazırlanıyor: %${percent} — ${message}`, { id: 'print-toast' });
+          },
+        }
+      );
+
+      if (blob && blob.size > 0) {
+        const result = await printService.printPdfBlob(blob);
+        if (result.success) {
+          toast.success('Fasikül yazdırma penceresi açıldı!', { id: 'print-toast' });
+          return;
+        }
+      }
+
+      // Güvenli fallback: PDF Blob oluşturulamazsa izole iframe ile yazdır
       await printService.printIsolated('#fascicle-print-container .worksheet-page', {
         paperSize: 'A4',
         title: 'bdmind_Fasikul',
       });
-      toast.success('Yazdırma sırasına eklendi!', { id: 'print-toast' });
+      toast.success('Yazdırma penceresi açıldı!', { id: 'print-toast' });
     } catch (error) {
       logError(error as Error, { context: 'Fasikül yazdırılamadı' });
       toast.error('Yazdırma işlemi başlatılamadı. Lütfen tekrar deneyin.', { id: 'print-toast' });
