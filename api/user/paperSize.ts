@@ -9,7 +9,16 @@ import { createServerRateLimiter } from '../../src/server/apiRateLimiter.js';
 import { RateLimitError } from '../../src/utils/AppError.js';
 import { corsMiddleware } from '../../src/utils/cors.js';
 
-const rateLimiter = createServerRateLimiter();
+let cachedRateLimiter: ReturnType<typeof createServerRateLimiter> | null = null;
+const getRateLimiter = () => {
+  if (cachedRateLimiter) return cachedRateLimiter;
+  try {
+    cachedRateLimiter = createServerRateLimiter();
+  } catch {
+    cachedRateLimiter = null;
+  }
+  return cachedRateLimiter;
+};
 const VALID_PAPER_SIZES = ['A4', 'Letter', 'Legal', 'Extreme_Yatay', 'Extreme_Dikey'] as const;
 type PaperSize = (typeof VALID_PAPER_SIZES)[number];
 
@@ -44,7 +53,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // Rate Limiting - with fallback to avoid 500 errors
     try {
-      await rateLimiter.enforceLimit(userId, tier, 'apiQuery');
+      const limiter = getRateLimiter();
+      if (limiter) {
+        await limiter.enforceLimit(userId, tier, 'apiQuery');
+      }
     } catch (error) {
       // RateLimitError -> 429, herhangi hata -> fallback to localStorage
       if (error instanceof RateLimitError) {
