@@ -56,6 +56,53 @@ export type PrintBlock =
   | {
       type: 'spacer';
       heightPt: number;
+    }
+  | {
+      type: 'divider';
+      dashed?: boolean;
+      colorHex?: string;
+    }
+  | {
+      type: 'sectionTitle';
+      title: string;
+      number?: string;
+      accentHex?: string;
+    }
+  | {
+      type: 'studentMeta';
+      fields: Array<{ label: string; value?: string }>;
+    }
+  | {
+      type: 'checklist';
+      title?: string;
+      items: string[];
+      columns?: 1 | 2;
+    }
+  | {
+      type: 'multipleChoice';
+      question: string;
+      options: string[];
+      columns?: 1 | 2;
+      number?: string;
+    }
+  | {
+      type: 'writingLines';
+      prompt?: string;
+      lines: number;
+      lineSpacingPt?: number;
+    }
+  | {
+      type: 'twoColumn';
+      left: { title?: string; lines: string[] };
+      right: { title?: string; lines: string[] };
+      accentHex?: string;
+    }
+  | {
+      type: 'kvGrid';
+      items: Array<{ label: string; value: string; accentHex?: string }>;
+    }
+  | {
+      type: 'pageBreak';
     };
 
 export interface VectorBlockPdfOptions {
@@ -411,6 +458,329 @@ export const renderBlocksToVectorPdf = async (
       }
 
       cursorY -= 8;
+      continue;
+    }
+
+    if (block.type === 'pageBreak') {
+      newPage();
+      continue;
+    }
+
+    if (block.type === 'divider') {
+      ensureSpace(12);
+      const color = hexToRgb(block.colorHex ?? '#cbd5e1');
+      page.drawLine({
+        start: { x: margin, y: cursorY - 4 },
+        end: { x: A4_WIDTH_PT - margin, y: cursorY - 4 },
+        thickness: 0.75,
+        color,
+        dashArray: block.dashed ? [4, 3] : undefined,
+      });
+      cursorY -= 12;
+      continue;
+    }
+
+    if (block.type === 'sectionTitle') {
+      ensureSpace(24);
+      const accent = hexToRgb(block.accentHex ?? '#4f46e5');
+      page.drawRectangle({
+        x: margin,
+        y: cursorY - 16,
+        width: 3.5,
+        height: 15,
+        color: accent,
+      });
+      const label = block.number ? `${t(block.number)}  ${t(block.title)}` : t(block.title);
+      page.drawText(label, {
+        x: margin + 10,
+        y: cursorY - 13,
+        size: 11,
+        font: boldFont,
+        color: rgb(0.09, 0.09, 0.11),
+      });
+      cursorY -= 24;
+      continue;
+    }
+
+    if (block.type === 'studentMeta') {
+      const count = Math.max(1, block.fields.length);
+      const colW = contentWidth / count;
+      const boxH = 34;
+      ensureSpace(boxH + 8);
+
+      page.drawRectangle({
+        x: margin,
+        y: cursorY - boxH,
+        width: contentWidth,
+        height: boxH,
+        color: rgb(0.98, 0.98, 0.99),
+        borderColor: rgb(0.85, 0.87, 0.9),
+        borderWidth: 0.75,
+      });
+
+      block.fields.forEach((field, idx) => {
+        const fx = margin + idx * colW + 8;
+        page.drawText(t(field.label).toUpperCase(), {
+          x: fx,
+          y: cursorY - 11,
+          size: 6.5,
+          font: boldFont,
+          color: rgb(0.45, 0.5, 0.58),
+        });
+        if (field.value) {
+          page.drawText(t(field.value), {
+            x: fx,
+            y: cursorY - 25,
+            size: 9,
+            font: boldFont,
+            color: rgb(0.09, 0.09, 0.11),
+          });
+        } else {
+          page.drawLine({
+            start: { x: fx, y: cursorY - 27 },
+            end: { x: margin + (idx + 1) * colW - 10, y: cursorY - 27 },
+            thickness: 0.6,
+            color: rgb(0.65, 0.7, 0.78),
+            dashArray: [2, 2],
+          });
+        }
+      });
+
+      cursorY -= boxH + 10;
+      continue;
+    }
+
+    if (block.type === 'kvGrid') {
+      const cols = Math.min(4, Math.max(1, block.items.length));
+      const gap = 8;
+      const cellW = (contentWidth - gap * (cols - 1)) / cols;
+      const cellH = 38;
+      const rows = Math.ceil(block.items.length / cols);
+
+      for (let r = 0; r < rows; r += 1) {
+        ensureSpace(cellH + 8);
+        const slice = block.items.slice(r * cols, (r + 1) * cols);
+        slice.forEach((item, idx) => {
+          const x = margin + idx * (cellW + gap);
+          const accent = hexToRgb(item.accentHex ?? '#4f46e5');
+          page.drawRectangle({
+            x,
+            y: cursorY - cellH,
+            width: cellW,
+            height: cellH,
+            color: rgb(0.98, 0.98, 1),
+            borderColor: rgb(0.85, 0.87, 0.92),
+            borderWidth: 0.75,
+          });
+          page.drawText(t(item.label).toUpperCase(), {
+            x: x + 8,
+            y: cursorY - 13,
+            size: 6.5,
+            font: boldFont,
+            color: rgb(0.45, 0.5, 0.58),
+          });
+          page.drawText(t(item.value), {
+            x: x + 8,
+            y: cursorY - 28,
+            size: 11,
+            font: boldFont,
+            color: accent,
+          });
+        });
+        cursorY -= cellH + 8;
+      }
+      continue;
+    }
+
+    if (block.type === 'checklist') {
+      const cols = block.columns ?? 1;
+      const colW = contentWidth / cols;
+      const rowH = 16;
+      const titleH = block.title ? 16 : 0;
+      const rows = Math.ceil(block.items.length / cols);
+      ensureSpace(titleH + rows * rowH + 8);
+
+      if (block.title) {
+        page.drawText(t(block.title), {
+          x: margin,
+          y: cursorY - 11,
+          size: 9.5,
+          font: boldFont,
+          color: rgb(0.09, 0.09, 0.11),
+        });
+        cursorY -= titleH;
+      }
+
+      for (let r = 0; r < rows; r += 1) {
+        if (cursorY - rowH < bottomLimit) newPage();
+        for (let c = 0; c < cols; c += 1) {
+          const item = block.items[r * cols + c];
+          if (!item) continue;
+          const x = margin + c * colW;
+          page.drawRectangle({
+            x,
+            y: cursorY - 11,
+            width: 9,
+            height: 9,
+            color: rgb(1, 1, 1),
+            borderColor: rgb(0.39, 0.45, 0.55),
+            borderWidth: 0.75,
+          });
+          page.drawText(t(item), {
+            x: x + 14,
+            y: cursorY - 10,
+            size: 9,
+            font: regularFont,
+            color: rgb(0.15, 0.2, 0.28),
+          });
+        }
+        cursorY -= rowH;
+      }
+      cursorY -= 6;
+      continue;
+    }
+
+    if (block.type === 'multipleChoice') {
+      const cols = block.columns ?? 1;
+      const qPrefix = block.number ? `${t(block.number)} ` : '';
+      const qLines = wrapTextToLines(`${qPrefix}${t(block.question)}`, boldFont, 9.5, contentWidth - 18);
+      const optRows = Math.ceil(block.options.length / cols);
+      const boxH = 10 + qLines.length * 13 + optRows * 15 + 8;
+      ensureSpace(boxH + 8);
+
+      page.drawRectangle({
+        x: margin,
+        y: cursorY - boxH,
+        width: contentWidth,
+        height: boxH,
+        color: rgb(1, 1, 1),
+        borderColor: rgb(0.85, 0.87, 0.9),
+        borderWidth: 0.75,
+      });
+
+      let y = cursorY - 13;
+      for (const line of qLines) {
+        page.drawText(line, {
+          x: margin + 10,
+          y,
+          size: 9.5,
+          font: boldFont,
+          color: rgb(0.09, 0.09, 0.11),
+        });
+        y -= 13;
+      }
+
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+      const optColW = (contentWidth - 20) / cols;
+      for (let r = 0; r < optRows; r += 1) {
+        for (let c = 0; c < cols; c += 1) {
+          const idx = r * cols + c;
+          const opt = block.options[idx];
+          if (!opt) continue;
+          const label = `${letters[idx] ?? idx + 1}) ${t(opt)}`;
+          page.drawText(label, {
+            x: margin + 10 + c * optColW,
+            y,
+            size: 9,
+            font: regularFont,
+            color: rgb(0.2, 0.25, 0.33),
+          });
+        }
+        y -= 15;
+      }
+
+      cursorY -= boxH + 8;
+      continue;
+    }
+
+    if (block.type === 'writingLines') {
+      const spacing = block.lineSpacingPt ?? 22;
+      const promptH = block.prompt ? 16 : 0;
+      const totalH = promptH + Math.max(1, block.lines) * spacing + 4;
+      ensureSpace(totalH);
+
+      if (block.prompt) {
+        page.drawText(t(block.prompt), {
+          x: margin,
+          y: cursorY - 11,
+          size: 9,
+          font: boldFont,
+          color: rgb(0.2, 0.25, 0.33),
+        });
+        cursorY -= promptH;
+      }
+
+      for (let i = 0; i < Math.max(1, block.lines); i += 1) {
+        cursorY -= spacing;
+        page.drawLine({
+          start: { x: margin, y: cursorY },
+          end: { x: A4_WIDTH_PT - margin, y: cursorY },
+          thickness: 0.6,
+          color: rgb(0.75, 0.8, 0.86),
+        });
+      }
+      cursorY -= 8;
+      continue;
+    }
+
+    if (block.type === 'twoColumn') {
+      const gap = 10;
+      const colW = (contentWidth - gap) / 2;
+      const leftLines = block.left.lines.flatMap((l) =>
+        wrapTextToLines(t(l), regularFont, 9, colW - 18)
+      );
+      const rightLines = block.right.lines.flatMap((l) =>
+        wrapTextToLines(t(l), regularFont, 9, colW - 18)
+      );
+      const maxLineCount = Math.max(leftLines.length, rightLines.length);
+      const titleH = block.left.title || block.right.title ? 16 : 0;
+      const boxH = 12 + titleH + maxLineCount * 13 + 6;
+      ensureSpace(boxH + 8);
+
+      const accent = hexToRgb(block.accentHex ?? '#4f46e5');
+      const drawCol = (x: number, col: { title?: string }, lines: string[]) => {
+        page.drawRectangle({
+          x,
+          y: cursorY - boxH,
+          width: colW,
+          height: boxH,
+          color: rgb(1, 1, 1),
+          borderColor: rgb(0.85, 0.87, 0.9),
+          borderWidth: 0.75,
+        });
+        page.drawRectangle({
+          x,
+          y: cursorY - boxH,
+          width: 2.5,
+          height: boxH,
+          color: accent,
+        });
+        let cy = cursorY - 14;
+        if (col.title) {
+          page.drawText(t(col.title), {
+            x: x + 10,
+            y: cy,
+            size: 9.5,
+            font: boldFont,
+            color: rgb(0.09, 0.09, 0.11),
+          });
+          cy -= 15;
+        }
+        lines.forEach((line) => {
+          page.drawText(line, {
+            x: x + 10,
+            y: cy,
+            size: 9,
+            font: regularFont,
+            color: rgb(0.28, 0.33, 0.41),
+          });
+          cy -= 13;
+        });
+      };
+
+      drawCol(margin, block.left, leftLines);
+      drawCol(margin + colW + gap, block.right, rightLines);
+      cursorY -= boxH + 8;
     }
   }
 

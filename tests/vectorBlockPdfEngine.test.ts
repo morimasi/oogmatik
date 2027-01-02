@@ -77,4 +77,53 @@ describe('VectorBlockPdfEngine', () => {
     const parsed = await PDFDocument.load(new Uint8Array(await blob.arrayBuffer()));
     expect(parsed.getPageCount()).toBeGreaterThanOrEqual(2);
   });
+
+  it('tüm yeni blok tiplerini (studentMeta, sectionTitle, kvGrid, checklist, multipleChoice, writingLines, twoColumn, divider, pageBreak) render eder', async () => {
+    const blocks: PrintBlock[] = [
+      {
+        type: 'studentMeta',
+        fields: [
+          { label: 'Öğrenci Adı Soyadı' },
+          { label: 'Sınıf', value: '5/A' },
+          { label: 'Tarih', value: '02.01.2027' },
+        ],
+      },
+      { type: 'sectionTitle', number: '1.', title: 'Özet Göstergeler' },
+      {
+        type: 'kvGrid',
+        items: [
+          { label: 'Skor', value: '%82', accentHex: '#059669' },
+          { label: 'Seviye', value: 'İyi', accentHex: '#4f46e5' },
+          { label: 'Süre', value: '12 dk', accentHex: '#d97706' },
+        ],
+      },
+      { type: 'divider', dashed: true },
+      {
+        type: 'checklist',
+        title: '5N1K Kontrol Listesi',
+        items: ['Kim?', 'Ne?', 'Nerede?', 'Ne zaman?'],
+        columns: 2,
+      },
+      {
+        type: 'multipleChoice',
+        number: '1)',
+        question: 'Aşağıdakilerden hangisi temel bir yönergedir?',
+        options: ['Okuma', 'Yazma', 'Dinleme', 'Hepsi'],
+        columns: 2,
+      },
+      { type: 'writingLines', prompt: 'Cevabınızı yazınız:', lines: 3 },
+      {
+        type: 'twoColumn',
+        left: { title: 'Sol Sütun', lines: ['Öğe A', 'Öğe B'] },
+        right: { title: 'Sağ Sütun', lines: ['Eşleşme 1', 'Eşleşme 2'] },
+      },
+      { type: 'pageBreak' },
+      { type: 'sectionTitle', number: '2.', title: 'İkinci Sayfa' },
+      { type: 'paragraph', text: 'Bu içerik zorunlu sayfa kırılması sonrası 2. sayfada yer alır.' },
+    ];
+
+    const blob = await renderBlocksToVectorPdf(blocks, { title: 'Tam Blok Testi' });
+    const parsed = await PDFDocument.load(new Uint8Array(await blob.arrayBuffer()));
+    expect(parsed.getPageCount()).toBe(2);
+  });
 });
