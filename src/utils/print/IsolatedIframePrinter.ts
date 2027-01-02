@@ -67,9 +67,9 @@ export const buildIsolatedPrintCSS = (
     }
 
     html, body {
-      margin: 0;
-      padding: 0;
-      background: #ffffff;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
       color: #18181b;
       font-family: 'Lexend', 'Inter', system-ui, sans-serif;
       -webkit-print-color-adjust: exact;
@@ -98,6 +98,7 @@ export const buildIsolatedPrintCSS = (
 
     .bdmind-iso-page {
       position: relative;
+      display: block;
       width: 100%;
       max-width: ${landscape ? dims.height : dims.width};
       margin: 0 auto;
@@ -113,10 +114,29 @@ export const buildIsolatedPrintCSS = (
       break-after: auto;
     }
 
+    /* Chrome flexbox sayfalama hatasını (başlık 1. sayfada, içerik 2'de, footer 3'te) önler */
     .bdmind-iso-page > * {
+      display: block !important;
       box-shadow: none !important;
       transform: none !important;
       max-width: 100% !important;
+      min-height: 0 !important;
+      height: auto !important;
+      margin: 0 auto !important;
+    }
+
+    .bdmind-iso-page .flex-col.flex-1 {
+      display: block !important;
+    }
+
+    /* Dış kapsayıcıların bölünmesini yasaklama; yalnızca tek tek soru kartları bölünmesin */
+    .bdmind-iso-page .print-content-area,
+    .bdmind-iso-page .worksheet-page,
+    .bdmind-iso-page .a4-page {
+      break-inside: auto !important;
+      page-break-inside: auto !important;
+      min-height: 0 !important;
+      height: auto !important;
     }
 
     .bdmind-iso-page-footer {
@@ -288,7 +308,9 @@ export const printInIsolatedIframe = async (
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
 
   const paperSize = options.paperSize ?? 'A4';
-  const marginMm = options.marginMm ?? 8;
+  // A4PageShell zaten kendi 5mm iç boşluğuna sahip; çift kenar boşluğu (8mm + 5mm = 13mm)
+  // içeriği sayfa dışına itiyordu. Varsayılan margin 0mm bırakılır.
+  const marginMm = options.marginMm ?? 0;
   const grayscale = Boolean(options.grayscale);
   const showPageNumbers = options.showPageNumbers ?? false;
 
@@ -405,6 +427,28 @@ export const printInIsolatedIframe = async (
     // Chrome'un tam A4 boyamayı tamamlaması için iki kare bekle
     await new Promise<void>((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
+
+    // Hafif taşan tek sayfa etkinlikleri (ör. Harita Dedektifi 102%–145%)
+    // başlık 1 / içerik 2 / footer 3 şeklinde parçalanmasın diye otomatik sığdır.
+    const dims = PAPER_DIMENSIONS[paperSize] ?? PAPER_DIMENSIONS.A4;
+    const rawH = isLandscape ? parseFloat(dims.width) : parseFloat(dims.height);
+    const printableHeightMm = Math.max(100, (Number.isFinite(rawH) ? rawH : 297) - marginMm * 2 - 2);
+    const printableHeightPx = printableHeightMm * (96 / 25.4);
+
+    const pageShells = Array.from(root.querySelectorAll('.bdmind-iso-page')) as HTMLElement[];
+    pageShells.forEach((shell) => {
+      const inner = shell.firstElementChild as HTMLElement | null;
+      if (!inner) return;
+      const measuredH = inner.scrollHeight || inner.getBoundingClientRect().height || 0;
+      if (measuredH > printableHeightPx && measuredH <= printableHeightPx * 1.45) {
+        const scale = Math.max(0.68, (printableHeightPx / measuredH) * 0.985);
+        inner.style.setProperty('zoom', scale.toFixed(4));
+      }
+    });
+
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => resolve());
     });
 
     let cleaned = false;

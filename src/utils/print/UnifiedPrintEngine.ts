@@ -201,7 +201,8 @@ export async function executeUnifiedPrint(
         paperSize: profile.paperSize,
         title,
         grayscale: Boolean(profile.grayscale),
-        marginMm: profile.marginMm,
+        // A4PageShell zaten kendi 5mm iç boşluğuna sahip; çift marj (8+5=13mm) önlenir.
+        marginMm: 0,
         selectedPages: request.selectedPages,
         showPageNumbers: profile.showPageNumbers,
       });
