@@ -226,7 +226,7 @@ export const ActionModule: React.FC<ActionModuleProps> = ({
     toast.success('Fasiküle başarıyla eklendi!');
   };
 
-  const handleUnifiedPrint = async (method: 'pdf' | 'print' | 'v2') => {
+  const handleUnifiedPrint = async (method: 'pdf' | 'print') => {
     try {
       setExportProgress({ open: true, percent: 0, message: 'Sayfa hazırlanıyor...' });
 
@@ -234,22 +234,26 @@ export const ActionModule: React.FC<ActionModuleProps> = ({
         ? '#print-container'
         : '.worksheet-page';
 
-      if (method === 'v2') {
-        const { forceRenderAllPages, ensurePrintStyle } = await import('../../utils/print/CSSInjector');
-        forceRenderAllPages();
-        ensurePrintStyle(paperSize);
-        await new Promise((resolve) => setTimeout(resolve, 500));
+      if (method === 'print') {
+        const { forceRenderAllPages } = await import('../../utils/print/CSSInjector');
+        await forceRenderAllPages();
+        await printService.printIsolated(targetSelector, {
+          paperSize,
+          title: settings.title || 'bdmind_Calisma_Kagidi',
+          showPageNumbers: false,
+        });
+        return;
       }
 
       await printService.generatePdf(targetSelector, settings.title || 'bdmind_Calisma_Kagidi', {
-        action: method === 'pdf' ? 'download' : 'print',
+        action: 'download',
         paperSize: paperSize,
         onProgress: (percent, message) => {
           setExportProgress({ open: true, percent, message });
         },
       });
 
-      if (method === 'pdf') toast.success('PDF Başarıyla İndirildi!');
+      toast.success('PDF Başarıyla İndirildi!');
     } catch (e) {
       logError(e as Error);
       toast.error('İşlem sırasında bir hata oluştu.');
@@ -368,24 +372,13 @@ export const ActionModule: React.FC<ActionModuleProps> = ({
 
         <button
           type="button"
-          title="Sistem Yazdır"
+          title="Yazdır (İzole A4 Baskı Motoru)"
           onClick={() => handleUnifiedPrint('print')}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-black transition-all duration-200
-            bg-[var(--surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:scale-[1.03] active:scale-95 uppercase tracking-wider"
-        >
-          <i className="fa-solid fa-print text-xs"></i>
-          <span className="hidden lg:inline">YAZDIR</span>
-        </button>
-
-        <button
-          type="button"
-          title="Profesyonel Yazdır (V2) — tüm sayfaları zorla render eder"
-          onClick={() => handleUnifiedPrint('v2')}
           className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-black transition-all duration-200
             bg-[var(--accent-color)] text-[var(--bg-primary)] shadow-sm hover:scale-[1.03] active:scale-95 uppercase tracking-wider"
         >
-          <i className="fa-solid fa-wand-magic-sparkles text-xs"></i>
-          <span className="hidden lg:inline">YAZDIR V2</span>
+          <i className="fa-solid fa-print text-xs"></i>
+          <span className="hidden lg:inline">YAZDIR</span>
         </button>
 
         <div className="relative" ref={snapshotMenuRef}>
