@@ -28,22 +28,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Content-Type', 'application/json');
 
     // Identify user (doğrulanmış token veya istemci IP'si)
-    const identity = await permissionService.resolveRateLimitIdentity(req);
-    const userId = identity.userId;
+    let userId = 'anonymous';
+    let tier: 'free' | 'pro' | 'enterprise' = 'free';
+    try {
+      const identity = await permissionService.resolveRateLimitIdentity(req);
+      userId = identity.userId || 'anonymous';
+      tier = identity.tier || 'free';
+    } catch {
+      const forwarded = req.headers?.['x-forwarded-for'];
+      userId =
+        typeof forwarded === 'string'
+          ? forwarded.split(',')[0].trim() || 'anonymous'
+          : 'anonymous';
+    }
 
     // Rate Limiting - with fallback to avoid 500 errors
     try {
-      await rateLimiter.enforceLimit(userId, identity.tier, 'apiQuery');
+      await rateLimiter.enforceLimit(userId, tier, 'apiQuery');
     } catch (error) {
-      // RateLimitError -> 429, herhangi hata -> 400 (bad request) instead of 500
+      // RateLimitError -> 429, herhangi hata -> fallback to localStorage
       if (error instanceof RateLimitError) {
         return res.status(429).json({
           success: false,
           error: { message: error.userMessage, code: error.code },
         });
       }
-      // Other errors: return 400 instead of 500 to avoid breaking UI
-      console.warn('[PaperSize API] Rate limit error, fallback to localStorage:', error instanceof Error ? error.message : String(error));
       // Continue without server validation - use localStorage fallback
     }
 
