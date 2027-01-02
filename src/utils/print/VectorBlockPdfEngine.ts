@@ -128,11 +128,31 @@ export const normalizeForStandardFont = (input: string): string =>
     .replace(/Ş/g, 'S')
     .replace(/ı/g, 'i')
     .replace(/İ/g, 'I')
+    .replace(/→/g, '->')
+    .replace(/←/g, '<-')
     .replace(/•/g, '-')
+    .replace(/·/g, '-')
     .replace(/—/g, '-')
     .replace(/–/g, '-')
     .replace(/[“”]/g, '"')
-    .replace(/[‘’]/g, "'");
+    .replace(/[‘’]/g, "'")
+    // WinAnsi (ISO-8859-1 / cp1252) dışındaki emoji/sembolleri temizle;
+    // aksi halde pdf-lib "WinAnsi cannot encode" hatasıyla yazdırmayı çökertir.
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+
+const truncateToWidth = (
+  text: string,
+  font: PDFFont,
+  fontSize: number,
+  maxWidth: number
+): string => {
+  if (font.widthOfTextAtSize(text, fontSize) <= maxWidth) return text;
+  let result = text;
+  while (result.length > 1 && font.widthOfTextAtSize(`${result}...`, fontSize) > maxWidth) {
+    result = result.slice(0, -1);
+  }
+  return result.length < text.length ? `${result}...` : result;
+};
 
 const hexToRgb = (hex?: string) => {
   const clean = (hex || '#4f46e5').replace('#', '');
@@ -260,16 +280,14 @@ export const renderBlocksToVectorPdf = async (
       }
 
       if (block.badges && block.badges.length > 0) {
-        let bx = margin;
         const badgeText = block.badges.map((b) => t(b)).join('  |  ');
         page.drawText(badgeText, {
-          x: bx,
+          x: margin,
           y: cursorY - 8,
           size: 8,
           font: boldFont,
           color: rgb(0.31, 0.27, 0.9),
         });
-        bx += 10;
         cursorY -= 14;
       }
 
@@ -417,7 +435,7 @@ export const renderBlocksToVectorPdf = async (
           borderWidth: 0.6,
         });
         block.headers.forEach((header, idx) => {
-          page.drawText(t(header), {
+          page.drawText(truncateToWidth(t(header), boldFont, 8.5, colWidth - 10), {
             x: margin + idx * colWidth + 6,
             y: cursorY - 13,
             size: 8.5,
@@ -446,7 +464,7 @@ export const renderBlocksToVectorPdf = async (
           borderWidth: 0.5,
         });
         row.slice(0, colCount).forEach((cell, idx) => {
-          page.drawText(t(cell), {
+          page.drawText(truncateToWidth(t(cell), regularFont, 8.5, colWidth - 10), {
             x: margin + idx * colWidth + 6,
             y: cursorY - 13,
             size: 8.5,

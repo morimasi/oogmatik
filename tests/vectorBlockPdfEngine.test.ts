@@ -126,4 +126,18 @@ describe('VectorBlockPdfEngine', () => {
     const parsed = await PDFDocument.load(new Uint8Array(await blob.arrayBuffer()));
     expect(parsed.getPageCount()).toBe(2);
   });
+
+  it('emoji ve WinAnsi dışı karakterleri güvenle temizler ve çökmeden PDF üretir', async () => {
+    const blocks: PrintBlock[] = [
+      { type: 'header', title: '💡 Cümlede 5N1K · Test ⭐', badges: ['14+ Yaş → Uzman'] },
+      { type: 'instruction', text: '✅ Soruları dikkatlice okuyunuz! 📌' },
+      {
+        type: 'table',
+        headers: ['Çok Uzun Bir Sütun Başlığı Metni', 'Skor'],
+        rows: [['Çok ama çok uzun bir tablo hücre açıklaması taşmamalı', '%95']],
+      },
+    ];
+    const blob = await renderBlocksToVectorPdf(blocks);
+    expect(blob.size).toBeGreaterThan(500);
+  });
 });

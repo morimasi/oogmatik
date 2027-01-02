@@ -109,14 +109,20 @@ export const printService = {
     }
 
     if (pages.length > 0) {
-      const { blocks, hasRichGraphics } = extractBlocksFromPages(pages);
-      if (!hasRichGraphics && blocks.length > 0) {
-        const blob = await renderBlocksToVectorPdf(blocks, {
-          title: options?.title || 'bdmind_Calisma_Kagidi',
-          showPageNumbers: options?.showPageNumbers ?? true,
+      try {
+        const { blocks, hasRichGraphics } = extractBlocksFromPages(pages);
+        if (!hasRichGraphics && blocks.length > 0) {
+          const blob = await renderBlocksToVectorPdf(blocks, {
+            title: options?.title || 'bdmind_Calisma_Kagidi',
+            showPageNumbers: options?.showPageNumbers ?? true,
+          });
+          const res = await printPdfBlobInIframe(blob);
+          if (res.success) return true;
+        }
+      } catch (vectorErr) {
+        logError('[printService] Vektör PDF hatası, izole iframe motoruna düşülüyor', {
+          message: vectorErr instanceof Error ? vectorErr.message : String(vectorErr),
         });
-        const res = await printPdfBlobInIframe(blob);
-        if (res.success) return true;
       }
     }
 

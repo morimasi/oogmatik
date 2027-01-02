@@ -206,14 +206,20 @@ export async function executeUnifiedPrint(
           pages = pages.filter((_, idx) => allowed.has(idx + 1));
         }
         if (pages.length > 0) {
-          const { blocks, hasRichGraphics } = extractBlocksFromPages(pages);
-          if (!hasRichGraphics && blocks.length > 0) {
-            const blob = await renderBlocksToVectorPdf(blocks, {
-              title,
-              showPageNumbers: profile.showPageNumbers ?? true,
+          try {
+            const { blocks, hasRichGraphics } = extractBlocksFromPages(pages);
+            if (!hasRichGraphics && blocks.length > 0) {
+              const blob = await renderBlocksToVectorPdf(blocks, {
+                title,
+                showPageNumbers: profile.showPageNumbers ?? true,
+              });
+              const res = await printPdfBlobInIframe(blob);
+              printedAsVector = res.success;
+            }
+          } catch (vectorErr) {
+            logError('[UnifiedPrintEngine] Vektör PDF yedeği (isolated-iframe) devreye alındı', {
+              message: vectorErr instanceof Error ? vectorErr.message : String(vectorErr),
             });
-            const res = await printPdfBlobInIframe(blob);
-            printedAsVector = res.success;
           }
         }
       }
