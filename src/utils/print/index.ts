@@ -26,11 +26,17 @@ export {
 
 export { mergePdfBlobs, type MergePdfOptions } from './PdfMergeEngine';
 export { capturePageAsPngWithHtmlToImage } from './CaptureEngine';
+export {
+  printInIsolatedIframe,
+  buildIsolatedPrintCSS,
+  type IsolatedPrintOptions,
+} from './IsolatedIframePrinter';
 
 // Modülleri import et
 import type { PaperSize, PrintOptions } from './types';
 import { executeUnifiedPrint } from './UnifiedPrintEngine';
 import { print, captureAndPrint } from './OverlayPrinter';
+import { printInIsolatedIframe } from './IsolatedIframePrinter';
 import { generateRealPdf } from './PDFGenerator';
 import { paginateDomContent } from './SmartGridPaginator';
 import { buildExportPages, releaseExportStage } from './SmartLayout';
@@ -49,6 +55,11 @@ export const printService = {
    * DOM klon + overlay + window.print()
    */
   print,
+
+  /**
+   * İzole iframe yazdırma motoru (sıfır CSS çakışması, önizleme = baskı birebir)
+   */
+  printIsolated: printInIsolatedIframe,
 
   /**
    * html2canvas tabanlı capture + print/download

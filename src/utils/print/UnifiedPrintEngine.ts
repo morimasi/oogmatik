@@ -7,6 +7,7 @@
 
 import type { PrintProfile, PrintRequest } from './types';
 import { print } from './OverlayPrinter';
+import { printInIsolatedIframe } from './IsolatedIframePrinter';
 import { generateRealPdf } from './PDFGenerator';
 import { logError } from '../../utils/logger.js';
 import { AppError } from '../../utils/AppError';
@@ -188,6 +189,15 @@ export async function executeUnifiedPrint(
         footerNote: profile.footerNote,
         bookmarks: profile.bookmarks,
         onProgress: profile.onProgress,
+      });
+    } else if (profile.engine === 'isolated-iframe') {
+      await printInIsolatedIframe(request.selector, {
+        paperSize: profile.paperSize,
+        title,
+        grayscale: Boolean(profile.grayscale),
+        marginMm: profile.marginMm,
+        selectedPages: request.selectedPages,
+        showPageNumbers: profile.showPageNumbers,
       });
     } else {
       const originalTitle = typeof document !== 'undefined' ? document.title : '';

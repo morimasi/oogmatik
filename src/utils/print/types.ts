@@ -50,7 +50,7 @@ export interface PaperDimensions {
 }
 
 /** Merkezi yazdırma motoru çalışma modu */
-export type PrintEngineMode = 'auto' | 'native-print' | 'raster-pdf' | 'vector-pdf';
+export type PrintEngineMode = 'auto' | 'native-print' | 'isolated-iframe' | 'raster-pdf' | 'vector-pdf';
 
 /** Modüle göre özelleştirilebilir yazdırma profili */
 export interface PrintProfile {
