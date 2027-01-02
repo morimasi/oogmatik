@@ -116,6 +116,16 @@ export const buildIsolatedPrintCSS = (
       margin-top: 2mm;
     }
 
+    /* A4 fiziksel genişliği (<768px) nedeniyle Tailwind md/lg grid kırılmalarını kilitle */
+    .md\\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .md\\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .md\\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+    .lg\\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .lg\\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .lg\\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+    .md\\:flex-row { flex-direction: row !important; }
+    .lg\\:flex-row { flex-direction: row !important; }
+
     /* Öğe bütünlüğünü koru */
     h1, h2, h3, h4, h5, h6 {
       break-after: avoid-page;
@@ -317,6 +327,24 @@ export const printInIsolatedIframe = async (
     }<title>${safeTitle}</title></head><body></body></html>`
   );
   iframeDoc.close();
+
+  // Ana sayfanın tema sınıflarını, data-* özniteliklerini ve CSS değişkenlerini kopyala;
+  // aksi hâlde var(--bg-paper), var(--accent-color) vb. iframe içinde tanımsız kalır.
+  const copyAttrs = (src: Element, dest: Element, excludeClasses: Set<string>) => {
+    Array.from(src.attributes).forEach((attr) => {
+      if (attr.name === 'class') {
+        const filtered = attr.value
+          .split(/\s+/)
+          .filter((c) => c && !excludeClasses.has(c))
+          .join(' ');
+        if (filtered) dest.setAttribute('class', filtered);
+      } else if (attr.name === 'style' || attr.name.startsWith('data-')) {
+        dest.setAttribute(attr.name, attr.value);
+      }
+    });
+  };
+  copyAttrs(document.documentElement, iframeDoc.documentElement, new Set());
+  copyAttrs(document.body, iframeDoc.body, new Set(['printing-mode', 'print-ink-saver']));
 
   const clonedLinks = copyStylesToIframe(iframeDoc);
 

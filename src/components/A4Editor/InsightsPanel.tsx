@@ -249,9 +249,9 @@ export const InsightsPanel = ({
       const targetSelector = document.getElementById('print-container')
         ? '#print-container'
         : '.worksheet-page';
-      await printService.printVectorSmart(targetSelector, {
+      await printService.printIsolated(targetSelector, {
         paperSize: usePaperSizeStore.getState().paperSize,
-        showPageNumbers: true,
+        showPageNumbers: false,
       });
     } catch {
       toast.error('Vektörel yazdırma başlatılamadı.');

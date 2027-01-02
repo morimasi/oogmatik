@@ -103,29 +103,8 @@ export const printService = {
     elementSelector: string = '.worksheet-page',
     options?: { paperSize?: PaperSize; title?: string; showPageNumbers?: boolean }
   ): Promise<boolean> => {
-    let pages = collectPages(elementSelector);
-    if (pages.length === 0) {
-      pages = collectPages('.worksheet-page, .print-exact, .a4-page');
-    }
-
-    if (pages.length > 0) {
-      try {
-        const { blocks, hasRichGraphics } = extractBlocksFromPages(pages);
-        if (!hasRichGraphics && blocks.length > 0) {
-          const blob = await renderBlocksToVectorPdf(blocks, {
-            title: options?.title || 'bdmind_Calisma_Kagidi',
-            showPageNumbers: options?.showPageNumbers ?? true,
-          });
-          const res = await printPdfBlobInIframe(blob);
-          if (res.success) return true;
-        }
-      } catch (vectorErr) {
-        logError('[printService] Vektör PDF hatası, izole iframe motoruna düşülüyor', {
-          message: vectorErr instanceof Error ? vectorErr.message : String(vectorErr),
-        });
-      }
-    }
-
+    // Birebir WYSIWYG: Kayıplı DOM kazıma yerine tüm etkinlikler/stüdyolar
+    // doğrudan tam CSS izolasyonlu IsolatedIframePrinter ile yazdırılır.
     return printInIsolatedIframe(elementSelector, {
       paperSize: options?.paperSize ?? 'A4',
       title: options?.title,

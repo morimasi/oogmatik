@@ -195,45 +195,16 @@ export async function executeUnifiedPrint(
         onProgress: profile.onProgress,
       });
     } else if (profile.engine === 'isolated-iframe' || profile.engine === 'auto') {
-      let printedAsVector = false;
-      if (typeof document !== 'undefined' && profile.engine === 'auto') {
-        let pages = collectPages(request.selector);
-        if (pages.length === 0) {
-          pages = collectPages('.worksheet-page, .print-exact, .a4-page');
-        }
-        if (request.selectedPages && request.selectedPages.length > 0) {
-          const allowed = new Set(request.selectedPages);
-          pages = pages.filter((_, idx) => allowed.has(idx + 1));
-        }
-        if (pages.length > 0) {
-          try {
-            const { blocks, hasRichGraphics } = extractBlocksFromPages(pages);
-            if (!hasRichGraphics && blocks.length > 0) {
-              const blob = await renderBlocksToVectorPdf(blocks, {
-                title,
-                showPageNumbers: profile.showPageNumbers ?? true,
-              });
-              const res = await printPdfBlobInIframe(blob);
-              printedAsVector = res.success;
-            }
-          } catch (vectorErr) {
-            logError('[UnifiedPrintEngine] Vektör PDF yedeği (isolated-iframe) devreye alındı', {
-              message: vectorErr instanceof Error ? vectorErr.message : String(vectorErr),
-            });
-          }
-        }
-      }
-
-      if (!printedAsVector) {
-        await printInIsolatedIframe(request.selector, {
-          paperSize: profile.paperSize,
-          title,
-          grayscale: Boolean(profile.grayscale),
-          marginMm: profile.marginMm,
-          selectedPages: request.selectedPages,
-          showPageNumbers: profile.showPageNumbers,
-        });
-      }
+      // Birebir WYSIWYG: Kayıplı DomToBlocksAdapter yerine doğrudan
+      // tam CSS izolasyonlu IsolatedIframePrinter kullanılır.
+      await printInIsolatedIframe(request.selector, {
+        paperSize: profile.paperSize,
+        title,
+        grayscale: Boolean(profile.grayscale),
+        marginMm: profile.marginMm,
+        selectedPages: request.selectedPages,
+        showPageNumbers: profile.showPageNumbers,
+      });
     } else {
       const originalTitle = typeof document !== 'undefined' ? document.title : '';
       if (typeof document !== 'undefined' && title) {

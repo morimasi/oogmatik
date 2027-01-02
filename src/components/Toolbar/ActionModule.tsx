@@ -237,10 +237,10 @@ export const ActionModule: React.FC<ActionModuleProps> = ({
       if (method === 'print') {
         const { forceRenderAllPages } = await import('../../utils/print/CSSInjector');
         await forceRenderAllPages();
-        const ok = await printService.printVectorSmart(targetSelector, {
+        const ok = await printService.printIsolated(targetSelector, {
           paperSize,
           title: settings.title || 'bdmind_Calisma_Kagidi',
-          showPageNumbers: true,
+          showPageNumbers: false,
         });
         if (!ok) {
           toast.error('Yazdırılacak sayfa bulunamadı. Lütfen sayfa yüklendikten sonra tekrar deneyin.');
@@ -304,10 +304,10 @@ export const ActionModule: React.FC<ActionModuleProps> = ({
       const targetSelector = document.getElementById('print-container')
         ? '#print-container'
         : '.worksheet-page';
-      await printService.printVectorSmart(targetSelector, {
+      await printService.printIsolated(targetSelector, {
         paperSize,
         title: settings.title || 'bdmind_Calisma_Kagidi',
-        showPageNumbers: true,
+        showPageNumbers: false,
       });
     } catch (error) {
       logError(error as Error);
