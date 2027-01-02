@@ -664,6 +664,64 @@ describe('Matematik & Mantık özelleştirme denetimi', () => {
     expect(settings.difficulty).toBe('Zor');
   });
 
+  it('Kafayı Çalıştır: customParams yokken üst düzey ayarlar nested ayarları geçersiz kılar', async () => {
+    const pages = await generateOfflineBrainTeasers({
+      itemCount: 4,
+      difficulty: 'Zor',
+      brainTeasers: { puzzleCount: 10, selectedCategories: ['Sayı'], cardStyle: 'compact', hintLevel: 'high', showHints: false },
+    } as never);
+    const page = rec(pages[0]);
+    const puzzles = arr(page.puzzles);
+    expect(puzzles).toHaveLength(4);
+    puzzles.forEach(p => {
+      expect(p.category).toBe('Sayı');
+      expect(p.hint).toBe('');
+    });
+    const settings = rec(page.settings);
+    expect(settings.difficulty).toBe('Zor');
+    expect(settings.cardStyle).toBe('compact');
+    expect(settings.hintLevel).toBe('high');
+  });
+
+  it('Gizemli Sayılar: customParams.itemCount üst düzey itemCount ve itemsPerPage değerlerini ezer; üst düzey itemCount itemsPerPage önündedir', async () => {
+    const cpSheets = await generateOfflineGizemliSayilar({
+      itemCount: 8,
+      itemsPerPage: 7,
+      customParams: { itemCount: 3 },
+    } as never);
+    expect(cpSheets[0].puzzles).toHaveLength(3);
+
+    const topSheets = await generateOfflineGizemliSayilar({
+      itemCount: 5,
+      itemsPerPage: 7,
+    } as never);
+    expect(topSheets[0].puzzles).toHaveLength(5);
+  });
+
+  it('Görsel Terazi: customParams.itemCount üst düzey itemCount değerini geçersiz kılar', async () => {
+    const pages = await generateOfflineVisualEquationScale({
+      itemCount: 8,
+      customParams: { itemCount: 5, maxWeight: 20 },
+    } as never);
+    const payload = rec(rec(pages[0]).visualEquationScaleData);
+    expect(arr(payload.items)).toHaveLength(5);
+  });
+
+  it('Sayı Dedektifi / Sayı Hissi: sıralama alıştırmalarında dört benzersiz sayı ve en küçük hedef üretilir', async () => {
+    const sheets = await generateOfflineNumberSense({
+      customParams: { exerciseType: 'ordering', itemCount: 5, numberRange: '1-50' },
+    } as never);
+    const exercises = sheets[0].exercises as Array<Record<string, unknown>>;
+    expect(exercises).toHaveLength(5);
+    exercises.forEach(ex => {
+      expect(ex.type).toBe('ordering');
+      const values = ex.values as number[];
+      expect(values).toHaveLength(4);
+      expect(new Set(values).size).toBe(4);
+      expect(ex.target).toBe(Math.min(...values));
+    });
+  });
+
   it('Sayı Dedektifi (riddle) üreticisi: customParams aralık, ipucu ve sayfa sayısını uygular', async () => {
     const pages = await generateOfflineSayiDedektifi({
       difficulty: 'Zor',

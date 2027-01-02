@@ -52,6 +52,24 @@ const DensitySelector = ({ value, onChange }: { value: number; onChange: (v: num
 
 export const MathPuzzleConfig: React.FC<MathPuzzleConfigProps> = ({ options, onChange, aiMode = false, onAiModeToggle }) => {
     const opts = options as Record<string, unknown>;
+    const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+    const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+    const nested = (opts.mathPuzzle && typeof opts.mathPuzzle === 'object' ? opts.mathPuzzle : {}) as Record<string, unknown>;
+    // Öncelik: customParams > options (üst düzey) > customSettings > nested (mathPuzzle)
+    const read = <T,>(key: string, fallback: T): T => {
+        for (const source of [cp, opts, legacy, nested]) {
+            const value = source[key];
+            if (value !== undefined && value !== null && value !== '') return value as T;
+        }
+        return fallback;
+    };
+    const setParam = (key: string, value: unknown) => {
+        onChange('customParams', { ...cp, [key]: value });
+        onChange(key, value);
+    };
+    const itemCount = Number(read('itemCount', 6));
+    const puzzleType = String(read('puzzleType', 'visual'));
+    const operationType = String(read('operationType', 'mixed'));
 
     return (
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -82,8 +100,8 @@ export const MathPuzzleConfig: React.FC<MathPuzzleConfigProps> = ({ options, onC
             <div className="grid grid-cols-2 gap-2 p-3 bg-[var(--bg-secondary)]/50 bg-[var(--bg-secondary)] rounded-2xl border border-[var(--border-color)]">
                 <MiniSelect
                     label="Bulmaca Türü"
-                    value={(opts.puzzleType as string) || 'visual'}
-                    onChange={(v) => onChange('puzzleType', v)}
+                    value={puzzleType}
+                    onChange={(v) => setParam('puzzleType', v)}
                     options={[
                         { value: 'visual', label: '🍎 Görsel Denklem' },
                         { value: 'logic', label: '🧠 Mantık Bilmecesi' },
@@ -93,8 +111,8 @@ export const MathPuzzleConfig: React.FC<MathPuzzleConfigProps> = ({ options, onC
                 />
                 <MiniSelect
                     label="İşlem Kurgusu"
-                    value={(opts.operationType as string) || 'mixed'}
-                    onChange={(v) => onChange('operationType', v)}
+                    value={operationType}
+                    onChange={(v) => setParam('operationType', v)}
                     options={[
                         { value: 'add', label: '➕ Toplama' },
                         { value: 'mixed', label: '➕➖ Top/Çık' },
@@ -104,8 +122,8 @@ export const MathPuzzleConfig: React.FC<MathPuzzleConfigProps> = ({ options, onC
                 />
                 <MiniSelect
                     label="Sayı Aralığı"
-                    value={(opts.numberRange as string) || '1-20'}
-                    onChange={(v) => onChange('numberRange', v)}
+                    value={String(read('numberRange', '1-20'))}
+                    onChange={(v) => setParam('numberRange', v)}
                     options={[
                         { value: '1-10', label: '1 – 10' },
                         { value: '1-20', label: '1 – 20' },
@@ -115,8 +133,8 @@ export const MathPuzzleConfig: React.FC<MathPuzzleConfigProps> = ({ options, onC
                 />
                 <MiniSelect
                     label="Zorluk"
-                    value={(opts.difficulty as string) || 'Orta'}
-                    onChange={(v) => onChange('difficulty', v)}
+                    value={String(read('difficulty', 'Orta'))}
+                    onChange={(v) => setParam('difficulty', v)}
                     options={[
                         { value: 'Kolay', label: '🟢 Kolay' },
                         { value: 'Orta', label: '🟡 Orta' },
@@ -128,8 +146,8 @@ export const MathPuzzleConfig: React.FC<MathPuzzleConfigProps> = ({ options, onC
 
             {/* Sayfa Doluluk */}
             <DensitySelector
-                value={(opts.itemCount as number) || 6}
-                onChange={(v) => onChange('itemCount', v)}
+                value={itemCount}
+                onChange={(v) => setParam('itemCount', v)}
             />
 
             {/* Premium Modifikatörler */}
@@ -138,26 +156,26 @@ export const MathPuzzleConfig: React.FC<MathPuzzleConfigProps> = ({ options, onC
                 <div className="grid grid-cols-2 gap-1.5">
                     <MiniToggle
                         label="Hikaye Modu"
-                        value={(opts.storyMode as boolean) ?? true}
-                        onChange={(v) => onChange('storyMode', v)}
+                        value={read<boolean>('storyMode', true)}
+                        onChange={(v) => setParam('storyMode', v)}
                         icon="📖"
                     />
                     <MiniToggle
                         label="Renkli Metin"
-                        value={(opts.colorfulText as boolean) ?? false}
-                        onChange={(v) => onChange('colorfulText', v)}
+                        value={read<boolean>('colorfulText', false)}
+                        onChange={(v) => setParam('colorfulText', v)}
                         icon="🎨"
                     />
                     <MiniToggle
                         label="Kompakt A4"
-                        value={(opts.compactLayout as boolean) ?? true}
-                        onChange={(v) => onChange('compactLayout', v)}
+                        value={read<boolean>('compactLayout', true)}
+                        onChange={(v) => setParam('compactLayout', v)}
                         icon="📐"
                     />
                     <MiniToggle
                         label="Hızlı Mod"
-                        value={(opts.fastMode as boolean) ?? false}
-                        onChange={(v) => onChange('fastMode', v)}
+                        value={read<boolean>('fastMode', false)}
+                        onChange={(v) => setParam('fastMode', v)}
                         icon="⚡"
                     />
                 </div>
@@ -166,7 +184,7 @@ export const MathPuzzleConfig: React.FC<MathPuzzleConfigProps> = ({ options, onC
             {/* Bilgi */}
             <div className="p-2.5 bg-[var(--accent-color)]/5 dark:bg-[var(--accent-color)] rounded-xl border border-[var(--border-color)] dark:border-[var(--accent-color)] text-center">
                 <p className="text-[9px] text-[var(--text-muted)] italic">
-                    {(opts.itemCount as number) || 6} bulmaca · {(opts.puzzleType as string) === 'mixed' ? 'Karma' : (opts.puzzleType as string) || 'Görsel'} · {(opts.operationType as string) || 'mixed'}
+                    {itemCount} bulmaca · {puzzleType === 'mixed' ? 'Karma' : puzzleType || 'Görsel'} · {operationType}
                 </p>
             </div>
         </div>

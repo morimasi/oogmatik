@@ -10,9 +10,10 @@ import { ActivityType } from '../../types/activity.js';
 export const generateMathPuzzleFromAI = async (options: GeneratorOptions) => {
   const opts = options as Record<string, unknown>;
   const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
   const nested = (opts.mathPuzzle && typeof opts.mathPuzzle === 'object' ? opts.mathPuzzle : {}) as Record<string, unknown>;
   const pick = <T,>(key: string, fallback: T): T => {
-    const sources: Record<string, unknown>[] = [cp, opts, nested];
+    const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
     for (const src of sources) {
       const val = src[key];
       if (val !== undefined && val !== null && val !== '') return val as T;

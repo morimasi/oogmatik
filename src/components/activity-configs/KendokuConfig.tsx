@@ -7,19 +7,31 @@ interface ConfigProps {
 }
 
 export const KendokuConfig = ({ options, onChange }: ConfigProps) => {
-  const o = (options.kendoku as Record<string, unknown> | undefined) || {};
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const o = (opts.kendoku && typeof opts.kendoku === 'object' ? opts.kendoku : {}) as Record<string, unknown>;
+  // Öncelik: customParams > options (üst düzey) > customSettings > nested (kendoku)
+  const pick = <T,>(key: string, fallback: T): T => {
+    for (const source of [cp, opts, legacy, o]) {
+      const value = source[key];
+      if (value !== undefined && value !== null && value !== '') return value as T;
+    }
+    return fallback;
+  };
 
   const update = (key: string, val: unknown) => {
     onChange('kendoku', { ...o, [key]: val });
-    onChange(key, val);
+    onChange('customParams', { ...cp, [key]: val });
+    onChange(key as keyof GeneratorOptions, val);
   };
 
-  const gridSize = Number(o.gridSize ?? options.gridSize ?? 4);
-  const puzzleCount = Number(o.puzzleCount ?? options.puzzleCount ?? (gridSize >= 5 ? 2 : 4));
-  const operationSet = String(o.operationSet ?? 'add_sub'); // 'add_only' | 'add_sub' | 'all_ops'
-  const cageComplexity = String(o.cageComplexity ?? 'medium'); // 'simple' | 'medium' | 'complex'
-  const hintRatio = o.hintRatio !== undefined ? Number(o.hintRatio) : 15; // 0, 15, 30 percentage of pre-filled cells
-  const showOperators = o.showOperators !== false;
+  const gridSize = Number(pick('gridSize', 4));
+  const puzzleCount = Number(pick('puzzleCount', gridSize >= 5 ? 2 : 4));
+  const operationSet = String(pick('operationSet', 'add_sub')); // 'add_only' | 'add_sub' | 'all_ops'
+  const cageComplexity = String(pick('cageComplexity', 'medium')); // 'simple' | 'medium' | 'complex'
+  const hintRatio = Number(pick('hintRatio', 15)); // 0, 15, 30 percentage of pre-filled cells
+  const showOperators = pick<boolean>('showOperators', true) !== false;
 
   return (
     <div className="space-y-4 animate-in fade-in duration-300">

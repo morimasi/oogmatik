@@ -309,10 +309,20 @@ export const generateMoneyCountingFromAI = async (options: GeneratorOptions): Pr
 export const generateNumberPathLogicFromAI = async (options: GeneratorOptions): Promise<unknown[]> => {
     const opts = options as Record<string, unknown>;
     const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
-    const difficulty = String(cp.difficulty ?? options.difficulty ?? 'Orta');
-    const worksheetCount = options.worksheetCount ?? 1;
-    const itemCount = Math.max(1, Number(cp.itemCount ?? opts.itemCount ?? 6) || 6);
-    const codeLength = Math.max(2, Math.min(6, Number(cp.codeLength ?? opts.codeLength ?? 4) || 4));
+    const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+    const nested = (opts.numberPathLogic && typeof opts.numberPathLogic === 'object' ? opts.numberPathLogic : {}) as Record<string, unknown>;
+    const pick = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pick('difficulty', 'Orta'));
+    const worksheetCount = Number(pick('worksheetCount', 1)) || 1;
+    const itemCount = Math.max(1, Number(pick('itemCount', 6)) || 6);
+    const codeLength = Math.max(2, Math.min(6, Number(pick('codeLength', 4)) || 4));
     const prompt = `"${difficulty}" zorluk seviyesinde ${itemCount} zincirli, her biri ${codeLength} adımlı "Sayı Yolu Mantığı" üret.
     Her zincir bir başlangıç sayısı ve ${codeLength} sembolik adım içersin.
     Legend: [{symbol: "circle", operation: "+", value: 3, color: "#4F46E5"}, {symbol: "triangle", operation: "*", value: 2, color: "#EF4444"}]

@@ -230,9 +230,11 @@ export async function generateOfflinePremiumMathPuzzle(
       storyMode,
       colorfulText,
       compactLayout,
-      fastMode
+      fastMode,
+      showAnswerKey,
+      includeSelfEval
     },
-    data: { puzzles, puzzleType, operationType, numberRange, storyMode, colorfulText, compactLayout, fastMode },
+    data: { puzzles, puzzleType, operationType, numberRange, storyMode, colorfulText, compactLayout, fastMode, showAnswerKey, includeSelfEval },
     pedagogicalNote: 'Matematik bulmacası; görsel denklem ve mantıksal çıkarım becerisini güçlendirir.'
   } as SingleWorksheetData;
 }

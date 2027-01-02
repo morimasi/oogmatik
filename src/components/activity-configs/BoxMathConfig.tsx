@@ -8,6 +8,26 @@ interface Props {
 }
 
 export const BoxMathConfig: React.FC<Props> = ({ options, onChange }) => {
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const nested = (opts.boxMath && typeof opts.boxMath === 'object' ? opts.boxMath : {}) as Record<string, unknown>;
+  const read = <T,>(key: string, fallback: T): T => {
+    for (const source of [cp, opts, legacy, nested]) {
+      const value = source[key];
+      if (value !== undefined && value !== null && value !== '') return value as T;
+    }
+    return fallback;
+  };
+  const setParam = (key: keyof GeneratorOptions, value: unknown) => {
+    onChange('customParams', { ...cp, [key]: value });
+    onChange(key, value);
+  };
+  const variant = String(read('variant', 'reverse'));
+  const itemCount = Number(read('itemCount', 12));
+  const difficulty = String(read('difficulty', 'Orta'));
+  const fontSizePreference = String(read('fontSizePreference', 'medium'));
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -39,8 +59,8 @@ export const BoxMathConfig: React.FC<Props> = ({ options, onChange }) => {
             ].map((v) => (
               <button
                 key={v.id}
-                onClick={() => onChange('variant', v.id)}
-                className={`flex flex-col items-center gap-2 p-3 rounded-2xl border-2 transition-all ${options.variant === v.id ? 'border-[var(--accent-color)] bg-[var(--accent-muted)] text-[var(--accent-color)] shadow-sm' : 'border-[var(--border-color)] bg-[var(--bg-paper)] text-[var(--text-muted)] hover:border-[var(--border-color)]'}`}
+                onClick={() => setParam('variant', v.id)}
+                className={`flex flex-col items-center gap-2 p-3 rounded-2xl border-2 transition-all ${variant === v.id ? 'border-[var(--accent-color)] bg-[var(--accent-muted)] text-[var(--accent-color)] shadow-sm' : 'border-[var(--border-color)] bg-[var(--bg-paper)] text-[var(--text-muted)] hover:border-[var(--border-color)]'}`}
               >
                 <i className={`fa-solid ${v.icon} text-lg`}></i>
                 <div className="text-center">
@@ -63,14 +83,14 @@ export const BoxMathConfig: React.FC<Props> = ({ options, onChange }) => {
               min="6"
               max="24"
               step="2"
-              value={options.itemCount}
-              onChange={(e) => onChange('itemCount', parseInt(e.target.value))}
+              value={itemCount}
+              onChange={(e) => setParam('itemCount', parseInt(e.target.value))}
               className="w-full h-2 bg-[var(--surface-elevated)] rounded-lg appearance-none cursor-pointer accent-[var(--accent-color)]"
             />
             <div className="flex justify-between mt-2">
               <span className="text-[10px] font-black text-[var(--text-secondary)]">6</span>
               <span className="text-xs font-black text-[var(--accent-color)] bg-[var(--accent-muted)] px-2 py-0.5 rounded-lg">
-                {options.itemCount}
+                {itemCount}
               </span>
               <span className="text-[10px] font-black text-[var(--text-secondary)]">24</span>
             </div>
@@ -96,8 +116,8 @@ export const BoxMathConfig: React.FC<Props> = ({ options, onChange }) => {
           {['Başlangıç', 'Orta', 'Zor', 'Uzman'].map((d) => (
             <button
               key={d}
-              onClick={() => onChange('difficulty', d as unknown)}
-              className={`py-2 rounded-xl text-[9px] font-black uppercase tracking-widest border-2 transition-all ${options.difficulty === d ? 'border-[var(--border-color)] bg-[var(--bg-inset)] text-[var(--text-primary)] shadow-md' : 'border-white bg-[var(--bg-paper)] text-[var(--text-muted)] hover:border-[var(--border-color)]'}`}
+              onClick={() => setParam('difficulty', d)}
+              className={`py-2 rounded-xl text-[9px] font-black uppercase tracking-widest border-2 transition-all ${difficulty === d ? 'border-[var(--border-color)] bg-[var(--bg-inset)] text-[var(--text-primary)] shadow-md' : 'border-white bg-[var(--bg-paper)] text-[var(--text-muted)] hover:border-[var(--border-color)]'}`}
             >
               {d}
             </button>
@@ -127,8 +147,8 @@ export const BoxMathConfig: React.FC<Props> = ({ options, onChange }) => {
           ].map((v) => (
             <button
               key={v.id}
-              onClick={() => onChange('fontSizePreference', v.id as unknown)}
-              className={`flex flex-col items-center gap-1.5 p-3 rounded-2xl border-2 transition-all ${(options.fontSizePreference ?? 'medium') === v.id ? 'border-violet-500 bg-violet-50 text-violet-600 shadow-sm' : 'border-[var(--border-color)] bg-[var(--bg-paper)] text-[var(--text-muted)] hover:border-[var(--border-color)]'}`}
+              onClick={() => setParam('fontSizePreference', v.id)}
+              className={`flex flex-col items-center gap-1.5 p-3 rounded-2xl border-2 transition-all ${fontSizePreference === v.id ? 'border-violet-500 bg-violet-50 text-violet-600 shadow-sm' : 'border-[var(--border-color)] bg-[var(--bg-paper)] text-[var(--text-muted)] hover:border-[var(--border-color)]'}`}
             >
               <i className={`fa-solid ${v.icon} ${v.id === 'small' ? 'text-sm' : v.id === 'large' ? 'text-xl' : 'text-base'}`}></i>
               <div className="text-center">

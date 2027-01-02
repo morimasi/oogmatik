@@ -101,10 +101,11 @@ const EASY_TYPES: BrainTeaserPuzzle['type'][] = ['riddle', 'visual_logic'];
 export const generateOfflineBrainTeasers = async (options: GeneratorOptions): Promise<WorksheetData[]> => {
   const customParams = (options.customParams || {}) as Record<string, unknown>;
   const optsCustomSettings = (options.customSettings || {}) as Record<string, unknown>;
-  const nested = (options.brainTeasers || customParams.brainTeasers || optsCustomSettings.brainTeasers || {}) as Record<string, unknown>;
+  const nested = (customParams.brainTeasers || options.brainTeasers || optsCustomSettings.brainTeasers || {}) as Record<string, unknown>;
   const difficulty = String(customParams.difficulty ?? options.difficulty ?? optsCustomSettings.difficulty ?? 'Orta');
+  // Öncelik: customParams > options (üst düzey) > customSettings > nested (brainTeasers)
   const pick = <T,>(key: string, fallback: T): T => {
-    const sources: Record<string, unknown>[] = [nested, customParams, options as Record<string, unknown>, optsCustomSettings];
+    const sources: Record<string, unknown>[] = [customParams, options as Record<string, unknown>, optsCustomSettings, nested];
     for (const src of sources) {
       const val = src[key];
       if (val !== undefined && val !== null && val !== '') return val as T;
@@ -113,15 +114,20 @@ export const generateOfflineBrainTeasers = async (options: GeneratorOptions): Pr
   };
 
   const worksheetCount = Math.max(1, Number(pick('worksheetCount', 1)) || 1);
-  const itemCount = Math.max(1, Math.min(12, Number(pick('puzzleCount', pick('itemCount', 8))) || 8));
+  // Üst düzey itemCount, nested puzzleCount'tan önce gelir.
+  const rawPuzzleCount = customParams.puzzleCount ?? options.puzzleCount ?? customParams.itemCount ?? options.itemCount
+    ?? optsCustomSettings.puzzleCount ?? optsCustomSettings.itemCount ?? nested.puzzleCount ?? nested.itemCount ?? 8;
+  const itemCount = Math.max(1, Math.min(12, Number(rawPuzzleCount) || 8));
   const ageGroup = String(pick('ageGroup', '8-10'));
-  const selectedCategories = Array.isArray(nested.selectedCategories)
-    ? (nested.selectedCategories as string[])
-    : Array.isArray(customParams.selectedCategories)
-      ? (customParams.selectedCategories as string[])
-      : Array.isArray(options.selectedCategories)
-        ? (options.selectedCategories as string[])
-        : ['Dil', 'Mantık', 'Sayı', 'Görsel', 'Şifre', 'Kibrit'];
+  const categorySource = [
+    customParams.selectedCategories,
+    (options as Record<string, unknown>).selectedCategories,
+    optsCustomSettings.selectedCategories,
+    nested.selectedCategories,
+  ].find((value) => Array.isArray(value) && (value as unknown[]).length > 0);
+  const selectedCategories = Array.isArray(categorySource)
+    ? (categorySource as string[])
+    : ['Dil', 'Mantık', 'Sayı', 'Görsel', 'Şifre', 'Kibrit'];
   const layoutCols = Number(pick('layoutCols', 2)) === 3 ? 3 : 2;
   const showHints = pick<boolean>('showHints', true) !== false;
   const cardStyle = String(pick('cardStyle', 'modern'));

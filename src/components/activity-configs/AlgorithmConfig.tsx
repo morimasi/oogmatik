@@ -70,14 +70,32 @@ export const AlgorithmConfig = ({
     options: GeneratorOptions;
     onChange: (k: string, v: unknown) => void;
 }) => {
-    const stepCount: number     = (options.stepCount as number)     ?? 6;
-    const showHints: boolean    = (options.showHints as boolean)    ?? true;
-    const showTime: boolean     = (options.showTime as boolean)     ?? false;
-    const showSubSteps: boolean = (options.showSubSteps as boolean) ?? false;
-    const colorTheme: string    = (options.colorTheme as string)    ?? 'varsayılan';
-    const ageGroup: string      = (options.ageGroup as string)      ?? '8-10';
-    const category: string      = (options.category as string)      ?? 'günlük_yaşam';
-    const algorithmType: string = (options.algorithmType as string) ?? 'lineer';
+    const opts = options as Record<string, unknown>;
+    const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+    const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+    const nested = (opts.algorithm && typeof opts.algorithm === 'object' ? opts.algorithm : {}) as Record<string, unknown>;
+    // Öncelik: customParams > options (üst düzey) > customSettings > nested (algorithm)
+    const read = <T,>(key: string, fallback: T): T => {
+        for (const source of [cp, opts, legacy, nested]) {
+            const value = source[key];
+            if (value !== undefined && value !== null && value !== '') return value as T;
+        }
+        return fallback;
+    };
+    const setParam = (key: string, value: unknown) => {
+        onChange('customParams', { ...cp, [key]: value });
+        onChange(key, value);
+    };
+    const topic: string          = String(read('topic', ''));
+    const difficulty: string     = String(read('difficulty', 'Orta'));
+    const stepCount: number      = Number(read('stepCount', 6));
+    const showHints: boolean     = read<boolean>('showHints', true);
+    const showTime: boolean      = read<boolean>('showTime', false);
+    const showSubSteps: boolean  = read<boolean>('showSubSteps', false);
+    const colorTheme: string     = String(read('colorTheme', 'varsayılan'));
+    const ageGroup: string       = String(read('ageGroup', '8-10'));
+    const category: string       = String(read('category', 'günlük_yaşam'));
+    const algorithmType: string  = String(read('algorithmType', 'lineer'));
 
     return (
         <div className="space-y-4 animate-in fade-in duration-300 font-lexend">
@@ -85,8 +103,8 @@ export const AlgorithmConfig = ({
             {/* ── Sistem Senaryosu ── */}
             <ConfigSection icon="fa-pen-nib" label="Sistem Senaryosu" accent>
                 <ConfigInput
-                    value={options.topic || ''}
-                    onChange={(v) => onChange('topic', v)}
+                    value={topic}
+                    onChange={(v) => setParam('topic', v)}
                     placeholder="Örn: Kek Yapımı, Robot Kontrol..."
                 />
             </ConfigSection>
@@ -98,7 +116,7 @@ export const AlgorithmConfig = ({
                         <ConfigGridButton
                             key={cat.id}
                             isActive={category === cat.id}
-                            onClick={() => onChange('category', cat.id)}
+                            onClick={() => setParam('category', cat.id)}
                             icon={cat.icon}
                             label={cat.label}
                         />
@@ -113,7 +131,7 @@ export const AlgorithmConfig = ({
                         <ConfigRadioCard
                             key={at.id}
                             isActive={algorithmType === at.id}
-                            onClick={() => onChange('algorithmType', at.id)}
+                            onClick={() => setParam('algorithmType', at.id)}
                             icon={at.icon}
                             label={at.label}
                             description={at.desc}
@@ -130,7 +148,7 @@ export const AlgorithmConfig = ({
                     min={4}
                     max={12}
                     value={stepCount}
-                    onChange={(v) => onChange('stepCount', v)}
+                    onChange={(v) => setParam('stepCount', v)}
                 />
                 <div className="flex justify-between text-[8px] text-[var(--text-muted)] font-black mt-1 px-0.5">
                     <span>4 (Kolay)</span>
@@ -143,8 +161,8 @@ export const AlgorithmConfig = ({
             <ConfigSection icon="fa-brain" label="Mantıksal Derinlik">
                 <CompactToggleGroup
                     label=""
-                    selected={(options.difficulty as string) || 'Başlangıç'}
-                    onChange={(v) => onChange('difficulty', v)}
+                    selected={difficulty}
+                    onChange={(v) => setParam('difficulty', v)}
                     options={[
                         { value: 'Başlangıç', label: 'Lineer' },
                         { value: 'Orta', label: 'Karar Destekli' },
@@ -160,7 +178,7 @@ export const AlgorithmConfig = ({
                         <button
                             key={ag}
                             type="button"
-                            onClick={() => onChange('ageGroup', ag)}
+                            onClick={() => setParam('ageGroup', ag)}
                             className={`flex-1 py-2 rounded-xl text-[10px] font-black transition-all duration-200 ${
                                 ageGroup === ag
                                     ? 'bg-[var(--accent-color)] text-[var(--text-primary)] shadow-lg'
@@ -180,7 +198,7 @@ export const AlgorithmConfig = ({
                         <ConfigColorDot
                             key={theme.id}
                             isActive={colorTheme === theme.id}
-                            onClick={() => onChange('colorTheme', theme.id)}
+                            onClick={() => setParam('colorTheme', theme.id)}
                             label={theme.label}
                             dotColor={theme.dot}
                         />
@@ -195,21 +213,21 @@ export const AlgorithmConfig = ({
                     label="İpucu Balonları"
                     description="Disleksi dostu adım ipuçları"
                     checked={showHints}
-                    onChange={(v) => onChange('showHints', v)}
+                    onChange={(v) => setParam('showHints', v)}
                 />
                 <ConfigToggleRow
                     icon="⏱️"
                     label="Zaman Tahmini"
                     description="Her adımda dakika rozeti (DEHB desteği)"
                     checked={showTime}
-                    onChange={(v) => onChange('showTime', v)}
+                    onChange={(v) => setParam('showTime', v)}
                 />
                 <ConfigToggleRow
                     icon="📋"
                     label="Alt Adımlar"
                     description="Süreç adımlarında detaylı liste"
                     checked={showSubSteps}
-                    onChange={(v) => onChange('showSubSteps', v)}
+                    onChange={(v) => setParam('showSubSteps', v)}
                 />
             </ConfigSection>
 

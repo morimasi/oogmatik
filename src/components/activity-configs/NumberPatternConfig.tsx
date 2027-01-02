@@ -7,16 +7,30 @@ interface ConfigProps {
 }
 
 export const NumberPatternConfig = ({ options, onChange }: ConfigProps) => {
-  const o = (options.numberPattern as Record<string, unknown> | undefined) || {};
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const o = (opts.numberPattern && typeof opts.numberPattern === 'object' ? opts.numberPattern : {}) as Record<string, unknown>;
+  // Öncelik: customParams > options (üst düzey) > customSettings > nested (numberPattern)
+  const pick = <T,>(key: string, fallback: T): T => {
+    for (const source of [cp, opts, legacy, o]) {
+      const value = source[key];
+      if (value !== undefined && value !== null && value !== '') return value as T;
+    }
+    return fallback;
+  };
 
   const update = (key: string, val: unknown) => {
     onChange('numberPattern', { ...o, [key]: val });
-    onChange(key, val);
+    onChange('customParams', { ...cp, [key]: val });
+    onChange(key as keyof GeneratorOptions, val);
   };
 
-  const problemCount = Number(o.problemCount ?? options.problemCount ?? 8);
-  const patternKind = String(o.patternKind ?? options.patternKind ?? 'mixed');
-  const showRuleClue = o.showRuleClue !== false;
+  const problemCount = Number(pick('problemCount', pick('itemCount', 8)));
+  const patternKind = String(pick('patternKind', pick('patternType', 'mixed')));
+  const showRuleClue = pick<boolean>('showRuleClue', true) !== false;
+  const difficulty = String(pick('difficulty', 'Orta'));
+  const missingCount = Number(pick('missingCount', 1));
 
   return (
     <div className="space-y-4 animate-in fade-in duration-300">
@@ -50,8 +64,8 @@ export const NumberPatternConfig = ({ options, onChange }: ConfigProps) => {
               Zorluk Derecesi
             </label>
             <select
-              value={options.difficulty || 'Orta'}
-              onChange={(e) => onChange('difficulty', e.target.value)}
+              value={difficulty}
+              onChange={(e) => update('difficulty', e.target.value)}
               className="w-full bg-[var(--bg-paper)] bg-[var(--bg-secondary)] border border-[var(--accent-color)] border-[var(--border-color)] rounded-xl p-2 text-xs font-bold text-[var(--text-muted)] text-[var(--text-primary)] focus:ring-2 focus:ring-[var(--accent-color)]"
             >
               <option value="Kolay">Kolay (Küçük Adımlar)</option>
@@ -89,7 +103,7 @@ export const NumberPatternConfig = ({ options, onChange }: ConfigProps) => {
                 key={n}
                 onClick={() => update('missingCount', n)}
                 className={`px-3 py-1.5 rounded-lg text-[10px] font-black border transition-all ${
-                  Number(o.missingCount ?? 1) === n
+                  missingCount === n
                     ? 'bg-[var(--accent-color)] text-[var(--text-primary)] border-[var(--accent-color)]'
                     : 'bg-[var(--bg-paper)] text-[var(--text-muted)] border-[var(--border-color)]'
                 }`}

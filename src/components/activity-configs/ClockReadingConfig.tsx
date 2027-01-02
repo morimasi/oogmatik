@@ -43,22 +43,27 @@ const variantMeta = {
 type VariantKey = keyof typeof variantMeta;
 
 export const ClockReadingConfig: React.FC<ConfigProps> = ({ options, onChange }) => {
-  const cp = {
-    ...((options.customSettings || {}) as Record<string, unknown>),
-    ...((options.customParams || {}) as Record<string, unknown>),
-  };
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
 
+  // Öncelik: customParams > options (üst düzey) > customSettings
+  const pick = (key: string): unknown => {
+    for (const source of [cp, opts, legacy]) {
+      const value = source[key];
+      if (value !== undefined && value !== null && value !== '') return value;
+    }
+    return undefined;
+  };
   const read = (key: string, fallback: string): string => {
-    const cpValue = cp[key];
-    if (typeof cpValue === 'string' && cpValue.length > 0) return cpValue;
-    const optionValue = options[key];
-    return typeof optionValue === 'string' && optionValue.length > 0 ? optionValue : fallback;
+    const value = pick(key);
+    return typeof value === 'string' && value.length > 0 ? value : fallback;
   };
   const readBool = (key: string, fallback: boolean): boolean => {
-    if (typeof cp[key] === 'boolean') return cp[key] as boolean;
-    if (typeof options[key] === 'boolean') return options[key] as boolean;
-    return fallback;
+    const value = pick(key);
+    return typeof value === 'boolean' ? value : fallback;
   };
+  const itemCount = Number(read('itemCount', '12')) || 12;
 
   const variantRaw = read('variant', 'analog-to-digital');
   const variant: VariantKey = (Object.keys(variantMeta) as VariantKey[]).includes(variantRaw as VariantKey)
@@ -72,7 +77,13 @@ export const ClockReadingConfig: React.FC<ConfigProps> = ({ options, onChange })
 
   const setParam = (key: string, value: unknown) => {
     onChange('customParams', { ...cp, [key]: value });
-    onChange(key, value);
+    onChange(key as keyof GeneratorOptions, value);
+  };
+  const setVariant = (key: VariantKey, subVariantValue: string) => {
+    // Tek customParams yazımı: iki ayrı setParam çağrısı ilk güncellemeyi eziyordu.
+    onChange('customParams', { ...cp, variant: key, subVariant: subVariantValue });
+    onChange('variant', key);
+    onChange('subVariant', subVariantValue);
   };
 
   return (
@@ -95,10 +106,7 @@ export const ClockReadingConfig: React.FC<ConfigProps> = ({ options, onChange })
               <button
                 key={key}
                 type="button"
-                onClick={() => {
-                  setParam('variant', key);
-                  setParam('subVariant', meta.subs[0].v);
-                }}
+                onClick={() => setVariant(key, meta.subs[0].v)}
                 className={`relative flex flex-col items-center gap-1.5 p-3 rounded-xl text-xs font-bold border-2 transition-all ${
                   isActive
                     ? 'border-amber-500 bg-amber-100/80 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 shadow-md'
@@ -202,9 +210,9 @@ export const ClockReadingConfig: React.FC<ConfigProps> = ({ options, onChange })
             <button
               key={count}
               type="button"
-              onClick={() => onChange('itemCount', count)}
+              onClick={() => setParam('itemCount', count)}
               className={`flex-1 py-2 rounded-xl text-xs font-black border transition-all ${
-                (options.itemCount || 12) === count
+                itemCount === count
                   ? 'bg-emerald-500 text-white border-emerald-500 shadow-sm'
                   : 'bg-[var(--bg-paper)] text-[var(--text-muted)] border-[var(--border-color)]'
               }`}

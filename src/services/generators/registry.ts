@@ -1168,9 +1168,9 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     defaultOptions: {
       difficulty: 'Orta',
       worksheetCount: 1,
-      itemCount: 4,
+      itemCount: 8,
       topic: 'mixed',
-      hintLevel: 'low',
+      hintLevel: 'medium',
     },
   },
 

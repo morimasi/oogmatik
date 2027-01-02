@@ -7,35 +7,47 @@ import { generateWithSchema } from '../../geminiClient.js';
 import { GeneratorOptions } from '../../../types.js';
 
 export const generateQueueOrderingFromAI = async (options: GeneratorOptions): Promise<Record<string, unknown>[]> => {
-    const { topic, difficulty, worksheetCount, ageGroup, customSettings } = options as Record<string, unknown>;
+    const opts = options as Record<string, unknown>;
+    const cp = ((opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>);
+    const customSettings = ((opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>);
+    const nested = ((opts.queueOrdering && typeof opts.queueOrdering === 'object' ? opts.queueOrdering : {}) as Record<string, unknown>);
+    // Öncelik: customParams > options (üst düzey) > customSettings > nested (queueOrdering)
+    const pick = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, customSettings, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const topic = String(pick('topic', ''));
+    const difficulty = String(pick('difficulty', 'medium'));
+    const worksheetCount = Number(pick('worksheetCount', 1)) || 1;
+    const ageGroup = String(pick('ageGroup', '8-10'));
     
     // UNIQUE CONTENT GENERATION
     const generationSeed = Date.now() + Math.random();
     
-    // Premium settings - type-safe access
-    const cp = ((options as Record<string, unknown>).customParams || {}) as Record<string, unknown>;
-    const nested = ((options as Record<string, unknown>).queueOrdering || {}) as Record<string, unknown>;
-    const settings = { ...((customSettings || {}) as Record<string, unknown>), ...nested, ...cp };
-    const locationType = cp.locationType || options.locationType || settings.locationType || 'school';
-    const customLocations = (settings.customLocations || []) as unknown[];
-    const maxQueueSize = cp.maxQueueSize || options.maxQueueSize || settings.maxQueueSize || 10;
-    const minQueueSize = cp.minQueueSize || options.minQueueSize || settings.minQueueSize || 5;
-    const problemCount = cp.problemCount || options.problemCount || settings.problemCount || 4;
+    const locationType = String(pick('locationType', 'school'));
+    const rawLocations = pick('customLocations', [] as unknown);
+    const customLocations = Array.isArray(rawLocations) ? rawLocations : [];
+    const maxQueueSize = Number(pick('maxQueueSize', 10));
+    const minQueueSize = Number(pick('minQueueSize', 5));
+    const problemCount = Number(pick('problemCount', 4));
     
     // Ultra-premium theme and style options
-    const theme = options.theme || settings.theme || 'indigo';
-    const iconStyle = options.iconStyle || settings.iconStyle || 'emoji';
-    const layout = options.layout || settings.layout || 'grid';
-    const visualDensity = options.visualDensity || settings.visualDensity || 'comfortable';
-    const fontSize = options.fontSize || settings.fontSize || 'medium';
-    const cardStyle = options.cardStyle || settings.cardStyle || 'elevated';
-    const headerStyle = options.headerStyle || settings.headerStyle || 'gradient';
-    const highlightKeywords = (options.highlightKeywords !== undefined ? options.highlightKeywords : settings.highlightKeywords) !== false;
-    const showScenario = (options.showScenario !== undefined ? options.showScenario : settings.showScenario) !== false;
-    const showVisualClues = (options.showVisualClues !== undefined ? options.showVisualClues : settings.showVisualClues) !== false;
-    const showPositionNumbers = (options.showPositionNumbers !== undefined ? options.showPositionNumbers : settings.showPositionNumbers) !== false;
-    const _showAnswers = options.showAnswers || settings.showAnswers || false;
-    const customInstruction = settings.customInstruction || '';
+    const theme = String(pick('theme', 'indigo'));
+    const iconStyle = String(pick('iconStyle', 'emoji'));
+    const layout = String(pick('layout', 'grid'));
+    const visualDensity = String(pick('visualDensity', 'comfortable'));
+    const fontSize = String(pick('fontSize', 'medium'));
+    const cardStyle = String(pick('cardStyle', 'elevated'));
+    const headerStyle = String(pick('headerStyle', 'gradient'));
+    const highlightKeywords = pick<boolean>('highlightKeywords', true) !== false;
+    const showScenario = pick<boolean>('showScenario', true) !== false;
+    const showVisualClues = pick<boolean>('showVisualClues', true) !== false;
+    const showPositionNumbers = pick<boolean>('showPositionNumbers', true) !== false;
+    const customInstruction = String(pick('customInstruction', ''));
     
     const prompt = `
     "${difficulty}" zorluk seviyesinde, "${topic || locationType}" temalı SIRA ALMA BECERİSİ (QUEUE ORDERING) problemi üret.

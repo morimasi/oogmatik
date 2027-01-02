@@ -7,10 +7,23 @@ interface Props {
 }
 
 export const OddEvenSudokuConfig: React.FC<Props> = ({ options, onChange }) => {
-  const o = (options.oddEvenSudoku as Record<string, unknown> | undefined) || {};
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const o = (opts.oddEvenSudoku && typeof opts.oddEvenSudoku === 'object' ? opts.oddEvenSudoku : {}) as Record<string, unknown>;
+  const pick = <T,>(key: string, fallback: T): T => {
+    for (const source of [cp, opts, legacy, o]) {
+      const value = source[key];
+      if (value !== undefined && value !== null && value !== '') return value as T;
+    }
+    return fallback;
+  };
+  const gridSize = Number(pick('gridSize', 4));
+  const puzzleCount = Number(pick('puzzleCount', gridSize === 9 ? 1 : gridSize === 6 ? 4 : 6));
 
   const update = (updates: Record<string, unknown>) => {
     onChange('oddEvenSudoku', { ...o, ...updates });
+    onChange('customParams', { ...cp, ...updates });
     Object.entries(updates).forEach(([key, val]) => onChange(key as keyof GeneratorOptions, val));
   };
 
@@ -25,7 +38,7 @@ export const OddEvenSudokuConfig: React.FC<Props> = ({ options, onChange }) => {
         <div>
           <label className="block text-[10px] font-black text-[var(--text-muted)] uppercase mb-2">Izgara Boyutu</label>
           <select
-            value={(o.gridSize as number) || 4}
+            value={Number(pick('gridSize', 4))}
             onChange={(e) => update({ gridSize: Number(e.target.value) })}
             className="w-full bg-[var(--bg-secondary)] border-2 border-[var(--border-color)] rounded-xl p-2.5 text-sm font-bold focus:border-[var(--accent-color)] transition-colors"
           >
@@ -38,7 +51,7 @@ export const OddEvenSudokuConfig: React.FC<Props> = ({ options, onChange }) => {
         <div>
           <label className="block text-[10px] font-black text-[var(--text-muted)] uppercase mb-2">Görsel Stil</label>
           <select
-            value={(o.aestheticMode as string) || 'premium'}
+            value={String(pick('aestheticMode', 'premium'))}
             onChange={(e) => update({ aestheticMode: e.target.value })}
             className="w-full bg-[var(--bg-secondary)] border-2 border-[var(--border-color)] rounded-xl p-2.5 text-sm font-bold focus:border-[var(--accent-color)] transition-colors"
           >
@@ -51,7 +64,7 @@ export const OddEvenSudokuConfig: React.FC<Props> = ({ options, onChange }) => {
         <div>
           <label className="block text-[10px] font-black text-[var(--text-muted)] uppercase mb-2">Boşluk Yoğunluğu</label>
           <select
-            value={(o.density as string) || 'medium'}
+            value={String(pick('density', 'medium'))}
             onChange={(e) => update({ density: e.target.value })}
             className="w-full bg-[var(--bg-secondary)] border-2 border-[var(--border-color)] rounded-xl p-2.5 text-sm font-bold focus:border-[var(--accent-color)] transition-colors"
           >
@@ -64,7 +77,7 @@ export const OddEvenSudokuConfig: React.FC<Props> = ({ options, onChange }) => {
         <div>
           <label className="block text-[10px] font-black text-[var(--text-muted)] uppercase mb-2">A4 Bulmaca Sayısı</label>
           <select
-            value={Number(o.puzzleCount ?? (((o.gridSize as number) || 4) === 9 ? 1 : ((o.gridSize as number) || 4) === 6 ? 4 : 6))}
+            value={puzzleCount}
             onChange={(e) => update({ puzzleCount: Number(e.target.value) })}
             className="w-full bg-[var(--bg-secondary)] border-2 border-[var(--border-color)] rounded-xl p-2.5 text-sm font-bold focus:border-[var(--accent-color)] transition-colors"
           >
@@ -80,7 +93,7 @@ export const OddEvenSudokuConfig: React.FC<Props> = ({ options, onChange }) => {
         <label className="flex items-center gap-3 p-3 bg-[var(--accent-muted)] rounded-xl cursor-pointer border border-[var(--border-color)]/50 hover:bg-[var(--accent-muted)] transition-colors">
           <input
             type="checkbox"
-            checked={Boolean(o.showPositionNumbers ?? true)}
+            checked={pick<boolean>('showPositionNumbers', true)}
             onChange={(e) => update({ showPositionNumbers: e.target.checked })}
             className="w-5 h-5 rounded text-[var(--accent-color)] focus:ring-[var(--accent-color)] border-[var(--border-color)]"
           />
@@ -95,10 +108,22 @@ export const OddEvenSudokuConfig: React.FC<Props> = ({ options, onChange }) => {
 };
 
 export const CapsuleGameConfig: React.FC<Props> = ({ options, onChange }) => {
-  const o = (options.capsuleGame as Record<string, unknown> | undefined) || {};
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const o = (opts.capsuleGame && typeof opts.capsuleGame === 'object' ? opts.capsuleGame : {}) as Record<string, unknown>;
+  const pick = <T,>(key: string, fallback: T): T => {
+    for (const source of [cp, opts, legacy, o]) {
+      const value = source[key];
+      if (value !== undefined && value !== null && value !== '') return value as T;
+    }
+    return fallback;
+  };
+  const aestheticMode = String(pick('aestheticMode', 'crystal'));
 
   const update = (updates: Record<string, unknown>) => {
     onChange('capsuleGame', { ...o, ...updates });
+    onChange('customParams', { ...cp, ...updates });
     Object.entries(updates).forEach(([key, val]) => onChange(key as keyof GeneratorOptions, val));
   };
 
@@ -115,7 +140,7 @@ export const CapsuleGameConfig: React.FC<Props> = ({ options, onChange }) => {
         <div>
           <label className="block text-[10px] font-black text-[var(--text-muted)] uppercase mb-2">Matris Boyutu</label>
           <select
-            value={(o.gridSize as number) || 4}
+            value={Number(pick('gridSize', 4))}
             onChange={(e) => update({ gridSize: Number(e.target.value) })}
             className="w-full bg-[var(--bg-secondary)] border-2 border-[var(--border-color)] rounded-xl p-2.5 text-sm font-bold focus:border-emerald-500 transition-colors"
           >
@@ -128,7 +153,7 @@ export const CapsuleGameConfig: React.FC<Props> = ({ options, onChange }) => {
         <div>
           <label className="block text-[10px] font-black text-[var(--text-muted)] uppercase mb-2">A4 Bulmaca Sayısı</label>
           <select
-            value={(o.puzzleCount as number) || 2}
+            value={Number(pick('puzzleCount', 2))}
             onChange={(e) => update({ puzzleCount: Number(e.target.value) })}
             className="w-full bg-[var(--bg-secondary)] border-2 border-[var(--border-color)] rounded-xl p-2.5 text-sm font-bold focus:border-emerald-500 transition-colors"
           >
@@ -143,7 +168,7 @@ export const CapsuleGameConfig: React.FC<Props> = ({ options, onChange }) => {
         <div>
           <label className="block text-[10px] font-black text-[var(--text-muted)] uppercase mb-2">Sayı Seti</label>
           <select
-            value={(o.numberSet as string) || 'mixed'}
+            value={String(pick('numberSet', 'mixed'))}
             onChange={(e) => update({ numberSet: e.target.value })}
             className="w-full bg-[var(--bg-secondary)] border-2 border-[var(--border-color)] rounded-xl p-2.5 text-sm font-bold focus:border-emerald-500 transition-colors"
           >
@@ -157,7 +182,7 @@ export const CapsuleGameConfig: React.FC<Props> = ({ options, onChange }) => {
         <div>
           <label className="block text-[10px] font-black text-[var(--text-muted)] uppercase mb-2">İşlem Türü</label>
           <select
-            value={(o.operation as string) || 'addition'}
+            value={String(pick('operation', 'addition'))}
             onChange={(e) => update({ operation: e.target.value })}
             className="w-full bg-[var(--bg-secondary)] border-2 border-[var(--border-color)] rounded-xl p-2.5 text-sm font-bold focus:border-emerald-500 transition-colors"
           >
@@ -185,7 +210,7 @@ export const CapsuleGameConfig: React.FC<Props> = ({ options, onChange }) => {
             <button
               key={theme.id}
               onClick={() => update({ aestheticMode: theme.id })}
-              className={`py-2 px-2 rounded-xl text-[10px] font-black uppercase border-2 flex items-center justify-center gap-1.5 transition-all ${(o.aestheticMode || 'crystal') === theme.id
+              className={`py-2 px-2 rounded-xl text-[10px] font-black uppercase border-2 flex items-center justify-center gap-1.5 transition-all ${aestheticMode === theme.id
                 ? `${theme.color} border-transparent text-[var(--text-primary)] shadow-md scale-105`
                 : 'bg-[var(--bg-paper)] border-[var(--border-color)] text-[var(--text-muted)] hover:border-emerald-300'
                 }`}
@@ -201,10 +226,23 @@ export const CapsuleGameConfig: React.FC<Props> = ({ options, onChange }) => {
 };
 
 export const MagicPyramidConfig: React.FC<Props> = ({ options, onChange }) => {
-  const o = (options.magicPyramid as Record<string, unknown> | undefined) || {};
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const o = (opts.magicPyramid && typeof opts.magicPyramid === 'object' ? opts.magicPyramid : {}) as Record<string, unknown>;
+  const pick = <T,>(key: string, fallback: T): T => {
+    for (const source of [cp, opts, legacy, o]) {
+      const value = source[key];
+      if (value !== undefined && value !== null && value !== '') return value as T;
+    }
+    return fallback;
+  };
+  const activeMode = String(pick('mode', 'rhythmic'));
+  const theme = String(pick('theme', 'classic'));
 
   const update = (updates: Record<string, unknown>) => {
     onChange('magicPyramid', { ...o, ...updates });
+    onChange('customParams', { ...cp, ...updates });
     Object.entries(updates).forEach(([key, val]) => onChange(key as keyof GeneratorOptions, val));
   };
 
@@ -227,17 +265,17 @@ export const MagicPyramidConfig: React.FC<Props> = ({ options, onChange }) => {
             { id: 'multiplication', label: 'Çarpma / Kat', icon: 'xmark' },
             { id: 'prime', label: 'Asal Sayı Yolu', icon: 'shield-halved' },
             { id: 'even_odd', label: 'Çift Sayı Yolu', icon: 'hashtag' },
-          ].map((mode) => (
+          ].map((item) => (
             <button
-              key={mode.id}
-              onClick={() => update({ mode: mode.id })}
-              className={`p-2.5 rounded-xl border-2 font-bold text-xs flex items-center gap-2 transition-all ${(o.mode || 'rhythmic') === mode.id
+              key={item.id}
+              onClick={() => update({ mode: item.id })}
+              className={`p-2.5 rounded-xl border-2 font-bold text-xs flex items-center gap-2 transition-all ${activeMode === item.id
                 ? 'bg-amber-500 border-amber-500 text-[var(--text-primary)] shadow-md shadow-amber-200'
                 : 'bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-muted)] hover:border-amber-200'
                 }`}
             >
-              <i className={`fa-solid fa-${mode.icon} text-sm`}></i>
-              <span>{mode.label}</span>
+              <i className={`fa-solid fa-${item.icon} text-sm`}></i>
+              <span>{item.label}</span>
             </button>
           ))}
         </div>
@@ -247,7 +285,7 @@ export const MagicPyramidConfig: React.FC<Props> = ({ options, onChange }) => {
         <div>
           <label className="block text-[10px] font-black text-[var(--text-muted)] uppercase mb-2">Katman Sayısı</label>
           <select
-            value={(o.layers as number) || 5}
+            value={Number(pick('layers', 5))}
             onChange={(e) => update({ layers: Number(e.target.value) })}
             className="w-full bg-[var(--bg-secondary)] border-2 border-[var(--border-color)] rounded-xl p-2.5 text-sm font-bold focus:border-amber-500 transition-colors"
           >
@@ -258,11 +296,11 @@ export const MagicPyramidConfig: React.FC<Props> = ({ options, onChange }) => {
           </select>
         </div>
 
-        {(o.mode || 'rhythmic') === 'rhythmic' && (
+        {activeMode === 'rhythmic' && (
           <div>
             <label className="block text-[10px] font-black text-[var(--text-muted)] uppercase mb-2">Sayma Adımı</label>
             <select
-              value={(o.step as number) || 2}
+              value={Number(pick('step', 2))}
               onChange={(e) => update({ step: Number(e.target.value) })}
               className="w-full bg-[var(--bg-secondary)] border-2 border-[var(--border-color)] rounded-xl p-2.5 text-sm font-bold focus:border-amber-500 transition-colors"
             >
@@ -286,7 +324,7 @@ export const MagicPyramidConfig: React.FC<Props> = ({ options, onChange }) => {
         <label className="flex items-center gap-3 p-3 bg-amber-50/50 rounded-xl cursor-pointer border border-amber-100/50 hover:bg-amber-50 transition-colors">
           <input
             type="checkbox"
-            checked={Boolean(o.showHints ?? true)}
+            checked={pick<boolean>('showHints', true)}
             onChange={(e) => update({ showHints: e.target.checked })}
             className="w-5 h-5 rounded text-amber-600 focus:ring-amber-500 border-[var(--border-color)]"
           />
@@ -299,7 +337,7 @@ export const MagicPyramidConfig: React.FC<Props> = ({ options, onChange }) => {
         <label className="flex items-center gap-3 p-3 bg-amber-50/50 rounded-xl cursor-pointer border border-amber-100/50 hover:bg-amber-50 transition-colors">
           <input
             type="checkbox"
-            checked={Boolean(o.compactLayout ?? true)}
+            checked={pick<boolean>('compactLayout', true)}
             onChange={(e) => update({ compactLayout: e.target.checked })}
             className="w-5 h-5 rounded text-amber-600 focus:ring-amber-500 border-[var(--border-color)]"
           />
@@ -317,7 +355,7 @@ export const MagicPyramidConfig: React.FC<Props> = ({ options, onChange }) => {
             <button
               key={t}
               onClick={() => update({ theme: t })}
-              className={`flex-1 py-3 rounded-xl border-2 font-black text-[10px] uppercase transition-all ${(o.theme || 'classic') === t
+              className={`flex-1 py-3 rounded-xl border-2 font-black text-[10px] uppercase transition-all ${theme === t
                 ? 'bg-amber-500 border-amber-500 text-[var(--text-primary)] shadow-lg'
                 : 'bg-[var(--bg-secondary)] border-[var(--border-color)] text-[var(--text-muted)]'
                 }`}

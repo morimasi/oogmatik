@@ -14,15 +14,28 @@ interface ConfigProps {
 }
 
 export const InfographicMathStepConfig: React.FC<ConfigProps> = ({ options, onChange }) => {
-  const cp = (options.customParams || {}) as Record<string, unknown>;
-  const setParam = (k: string, v: unknown) => onChange('customParams', { ...cp, [k]: v });
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  // Öncelik: customParams > options (üst düzey) > customSettings
+  const read = (key: string, fallback: unknown) => {
+    for (const source of [cp, opts, legacy]) {
+      const value = source[key];
+      if (value !== undefined && value !== null && value !== '') return value;
+    }
+    return fallback;
+  };
+  const setParam = (k: string, v: unknown) => {
+    onChange('customParams', { ...cp, [k]: v });
+    onChange(k as keyof GeneratorOptions, v);
+  };
 
   return (
     <div className="space-y-4 font-lexend">
       <ConfigSection icon="fa-diagram-project" label="Matematik Adım İnfografiği" accent>
         <CompactToggleGroup
           label="Problem Türü"
-          selected={String(cp.problemType || 'problem')}
+          selected={String(read('problemType', 'problem'))}
           onChange={(v) => setParam('problemType', v)}
           options={[
             { value: 'toplama-cikarma', label: 'Topla-Çıkar' },
@@ -33,15 +46,15 @@ export const InfographicMathStepConfig: React.FC<ConfigProps> = ({ options, onCh
         />
         <CompactCounter
           label="Problem Sayısı"
-          value={Number(options.itemCount || 4)}
-          onChange={(v) => onChange('itemCount', v)}
+          value={Number(read('itemCount', 4))}
+          onChange={(v) => setParam('itemCount', v)}
           min={2}
           max={6}
           icon="fa-list-ol"
         />
         <CompactToggleGroup
           label="Görsel Stil"
-          selected={String(cp.layoutStyle || 'dyslexic-high-contrast')}
+          selected={String(read('layoutStyle', 'dyslexic-high-contrast'))}
           onChange={(v) => setParam('layoutStyle', v)}
           options={[
             { value: 'dyslexic-high-contrast', label: 'Kontrast' },
@@ -55,25 +68,25 @@ export const InfographicMathStepConfig: React.FC<ConfigProps> = ({ options, onCh
           icon="fa-chalkboard-user"
           label="Çözümlü Örnek"
           description="İlk problemi adım adım çözülmüş örnek olarak gösterir"
-          checked={cp.workedExample !== false}
+          checked={read('workedExample', true) !== false}
           onChange={(v) => setParam('workedExample', v)}
         />
         <ConfigToggleRow
           icon="fa-align-left"
           label="Ana Fikir / Özet Kutusu"
-          checked={cp.includeSummaryBox !== false}
+          checked={read('includeSummaryBox', true) !== false}
           onChange={(v) => setParam('includeSummaryBox', v)}
         />
         <ConfigToggleRow
           icon="fa-face-smile"
           label="Öz Değerlendirme"
-          checked={cp.includeSelfEval !== false}
+          checked={read('includeSelfEval', true) !== false}
           onChange={(v) => setParam('includeSelfEval', v)}
         />
         <ConfigToggleRow
           icon="fa-key"
           label="Cevap Anahtarı"
-          checked={Boolean(cp.showAnswerKey)}
+          checked={Boolean(read('showAnswerKey', false))}
           onChange={(v) => setParam('showAnswerKey', v)}
         />
       </ConfigSection>

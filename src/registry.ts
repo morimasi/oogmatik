@@ -158,10 +158,10 @@ const getStaticDefaultOptionsForActivity = (
       return {
         ...base,
         mode: 'ai',
-        itemCount: 3,
+        itemCount: 8,
         difficulty: 'Orta',
         topic: 'mixed',
-        hintLevel: 'low',
+        hintLevel: 'medium',
       };
     case ActivityType.BOX_MATH:
       return { ...base, itemCount: 12, variant: 'reverse' };

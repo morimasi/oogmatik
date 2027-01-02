@@ -11,20 +11,37 @@ export class BrainTeasersGenerator extends BaseGenerator<WorksheetData> {
     const opts = options as Record<string, unknown>;
     const nested = (opts.brainTeasers && typeof opts.brainTeasers === 'object' ? opts.brainTeasers : {}) as Record<string, unknown>;
     const customParams = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
-    const customSettings = { ...((options.customSettings || {}) as Record<string, unknown>), ...nested, ...customParams };
-    const difficulty = String(customParams.difficulty ?? options.difficulty ?? 'Orta');
-    const topic = String(nested.topic ?? customParams.topic ?? options.topic ?? 'Genel Mantık');
-    const puzzleCount = Math.max(1, Math.min(12, Number(nested.puzzleCount ?? customParams.puzzleCount ?? options.itemCount ?? 8) || 8));
-    const showHints = (nested.showHints ?? customParams.showHints ?? true) !== false;
-    const layoutCols = Number(nested.layoutCols ?? customParams.layoutCols ?? 2) === 3 ? 3 : 2;
-    const cardStyle = String(nested.cardStyle ?? customParams.cardStyle ?? 'modern');
-    const hintLevel = String(nested.hintLevel ?? customParams.hintLevel ?? 'medium');
+    const customSettings = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+    // Öncelik: customParams > options (üst düzey) > customSettings > nested (brainTeasers)
+    const pick = <T,>(key: string, fallback: T): T => {
+      const sources: Record<string, unknown>[] = [customParams, opts, customSettings, nested];
+      for (const src of sources) {
+        const val = src[key];
+        if (val !== undefined && val !== null && val !== '') return val as T;
+      }
+      return fallback;
+    };
+    const difficulty = String(pick('difficulty', 'Orta'));
+    const topic = String(pick('topic', 'Genel Mantık'));
+    // Üst düzey itemCount, nested puzzleCount'tan önce gelir.
+    const rawPuzzleCount = customParams.puzzleCount ?? opts.puzzleCount ?? customParams.itemCount ?? opts.itemCount
+      ?? customSettings.puzzleCount ?? customSettings.itemCount ?? nested.puzzleCount ?? nested.itemCount ?? 8;
+    const puzzleCount = Math.max(1, Math.min(12, Number(rawPuzzleCount) || 8));
+    const showHints = pick<boolean>('showHints', true) !== false;
+    const layoutCols = Number(pick('layoutCols', 2)) === 3 ? 3 : 2;
+    const cardStyle = String(pick('cardStyle', 'modern'));
+    const hintLevel = String(pick('hintLevel', 'medium'));
     const allCategories = ['Dil', 'Mantık', 'Sayı', 'Görsel', 'Kibrit', 'Şifre'];
-    const rawCats = nested.selectedCategories ?? customParams.selectedCategories ?? options.selectedCategories;
-    const selectedCategories: string[] = Array.isArray(rawCats) && (rawCats as string[]).length > 0
-      ? (rawCats as string[])
+    const categorySource = [
+      customParams.selectedCategories,
+      opts.selectedCategories,
+      customSettings.selectedCategories,
+      nested.selectedCategories,
+    ].find((value) => Array.isArray(value) && (value as unknown[]).length > 0);
+    const selectedCategories: string[] = Array.isArray(categorySource)
+      ? (categorySource as string[])
       : allCategories;
-    const ageGroup = String(options.ageGroup || '8-10');
+    const ageGroup = String(pick('ageGroup', '8-10'));
 
     const prompt = `
 Sen "Zeka ve Mantık Oyunları" alanında uzman bir eğitmensin.

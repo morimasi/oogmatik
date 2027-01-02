@@ -23,10 +23,31 @@ const CheckboxTile = ({ label, checked, onChange, icon }: { label: string; check
 );
 
 export const MathMemoryCardsConfig = ({ options, onChange }: { options: GeneratorOptions; onChange: (k: string, v: unknown) => void }) => {
+    const opts = options as Record<string, unknown>;
+    const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+    const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+    const nested = (opts.mathMemoryCards && typeof opts.mathMemoryCards === 'object' ? opts.mathMemoryCards : {}) as Record<string, unknown>;
+    // Öncelik: customParams > options (üst düzey) > customSettings > nested
+    const read = <T,>(key: string, fallback: T): T => {
+        for (const source of [cp, opts, legacy, nested]) {
+            const value = source[key];
+            if (value !== undefined && value !== null && value !== '') return value as T;
+        }
+        return fallback;
+    };
+    const setParam = (k: string, v: unknown) => {
+        onChange('customParams', { ...cp, [k]: v });
+        onChange(k, v);
+    };
+    const selectedOperations = read<string[]>('selectedOperations', []);
+    const variant = String(read('variant', 'op-res'));
+    const visualStyle = String(read('visualStyle', 'ten-frame'));
+    const itemCount = Number(read('itemCount', 16));
+    const showNumbers = read<boolean>('showNumbers', true);
+    const fastMode = read<boolean>('fastMode', false);
     const toggleOp = (op: string) => {
-        const current = options.selectedOperations || [];
-        const next = current.includes(op) ? current.filter((o: string) => o !== op) : [...current, op];
-        onChange('selectedOperations', next.length > 0 ? next : ['add']);
+        const next = selectedOperations.includes(op) ? selectedOperations.filter((o: string) => o !== op) : [...selectedOperations, op];
+        setParam('selectedOperations', next.length > 0 ? next : ['add']);
     };
 
     return (
@@ -42,8 +63,8 @@ export const MathMemoryCardsConfig = ({ options, onChange }: { options: Generato
                     ].map(t => (
                         <button
                             key={t.v}
-                            onClick={() => onChange('variant', t.v)}
-                            className={`flex items-center gap-3 p-3 rounded-xl text-[11px] font-black border transition-all ${options.variant === t.v ? 'bg-[var(--accent-color)] text-[var(--text-primary)] border-[var(--accent-color)] shadow-md' : 'bg-[var(--bg-paper)] bg-[var(--bg-secondary)] text-[var(--text-muted)] border-[var(--border-color)]'}`}
+                            onClick={() => setParam('variant', t.v)}
+                            className={`flex items-center gap-3 p-3 rounded-xl text-[11px] font-black border transition-all ${variant === t.v ? 'bg-[var(--accent-color)] text-[var(--text-primary)] border-[var(--accent-color)] shadow-md' : 'bg-[var(--bg-paper)] bg-[var(--bg-secondary)] text-[var(--text-muted)] border-[var(--border-color)]'}`}
                         >
                             <i className={`fa-solid ${t.icon}`}></i>
                             {t.l}
@@ -56,10 +77,10 @@ export const MathMemoryCardsConfig = ({ options, onChange }: { options: Generato
             <div className="space-y-3">
                 <label className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest ml-1">İşlem Havuzu</label>
                 <div className="grid grid-cols-4 gap-2">
-                    <CheckboxTile label="Topla" icon="fa-plus" checked={(options.selectedOperations || []).includes('add')} onChange={() => toggleOp('add')} />
-                    <CheckboxTile label="Çıkar" icon="fa-minus" checked={(options.selectedOperations || []).includes('sub')} onChange={() => toggleOp('sub')} />
-                    <CheckboxTile label="Çarp" icon="fa-xmark" checked={(options.selectedOperations || []).includes('mult')} onChange={() => toggleOp('mult')} />
-                    <CheckboxTile label="Böl" icon="fa-divide" checked={(options.selectedOperations || []).includes('div')} onChange={() => toggleOp('div')} />
+                    <CheckboxTile label="Topla" icon="fa-plus" checked={selectedOperations.includes('add')} onChange={() => toggleOp('add')} />
+                    <CheckboxTile label="Çıkar" icon="fa-minus" checked={selectedOperations.includes('sub')} onChange={() => toggleOp('sub')} />
+                    <CheckboxTile label="Çarp" icon="fa-xmark" checked={selectedOperations.includes('mult')} onChange={() => toggleOp('mult')} />
+                    <CheckboxTile label="Böl" icon="fa-divide" checked={selectedOperations.includes('div')} onChange={() => toggleOp('div')} />
                 </div>
             </div>
 
@@ -67,8 +88,8 @@ export const MathMemoryCardsConfig = ({ options, onChange }: { options: Generato
             <div className="p-5 bg-[var(--bg-secondary)] bg-[var(--bg-secondary)] rounded-[2.5rem] border border-[var(--border-color)] space-y-5 shadow-inner">
                 <CompactSlider
                     label="Kart Sayısı"
-                    value={options.itemCount || 16}
-                    onChange={(v: number) => onChange('itemCount', v)}
+                    value={itemCount}
+                    onChange={(v: number) => setParam('itemCount', v)}
                     min={8} max={32} icon="fa-clone" unit=" Kart"
                 />
 
@@ -78,8 +99,8 @@ export const MathMemoryCardsConfig = ({ options, onChange }: { options: Generato
                         {['ten-frame', 'dice', 'blocks'].map(style => (
                             <button
                                 key={style}
-                                onClick={() => onChange('visualStyle', style)}
-                                className={`py-2 rounded-lg text-[9px] font-black border transition-all ${options.visualStyle === style ? 'bg-[var(--bg-inset)] text-[var(--text-primary)] border-[var(--border-color)]' : 'bg-[var(--bg-paper)] bg-[var(--bg-secondary)] text-[var(--text-muted)] border-[var(--border-color)]'}`}
+                                onClick={() => setParam('visualStyle', style)}
+                                className={`py-2 rounded-lg text-[9px] font-black border transition-all ${visualStyle === style ? 'bg-[var(--bg-inset)] text-[var(--text-primary)] border-[var(--border-color)]' : 'bg-[var(--bg-paper)] bg-[var(--bg-secondary)] text-[var(--text-muted)] border-[var(--border-color)]'}`}
                             >
                                 {style.toUpperCase()}
                             </button>
@@ -89,18 +110,18 @@ export const MathMemoryCardsConfig = ({ options, onChange }: { options: Generato
 
                 <div className="flex items-center justify-between p-1">
                     <span className="text-[10px] font-black text-[var(--text-muted)] uppercase">Kontrol Kodlarını Göster</span>
-                    <div className={`w-8 h-4 rounded-full relative cursor-pointer transition-colors ${options.showNumbers !== false ? 'bg-[var(--accent-color)]' : 'bg-[var(--surface-elevated)]'}`} onClick={() => onChange('showNumbers', options.showNumbers === false)}>
-                        <div className={`absolute top-0.5 w-3 h-3 bg-[var(--bg-paper)] rounded-full transition-all ${options.showNumbers !== false ? 'left-4.5' : 'left-0.5'}`}></div>
+                    <div className={`w-8 h-4 rounded-full relative cursor-pointer transition-colors ${showNumbers ? 'bg-[var(--accent-color)]' : 'bg-[var(--surface-elevated)]'}`} onClick={() => setParam('showNumbers', !showNumbers)}>
+                        <div className={`absolute top-0.5 w-3 h-3 bg-[var(--bg-paper)] rounded-full transition-all ${showNumbers ? 'left-4.5' : 'left-0.5'}`}></div>
                     </div>
                 </div>
 
                 <div className="flex items-center justify-between p-1">
                     <span className="text-[10px] font-black text-[var(--text-muted)] uppercase flex items-center gap-1">⚡ Hızlı Mod</span>
                     <div
-                        className={`w-8 h-4 rounded-full relative cursor-pointer transition-colors ${(options.fastMode as boolean) ? 'bg-emerald-500' : 'bg-[var(--surface-elevated)]'}`}
-                        onClick={() => onChange('fastMode', !(options.fastMode as boolean))}
+                        className={`w-8 h-4 rounded-full relative cursor-pointer transition-colors ${fastMode ? 'bg-emerald-500' : 'bg-[var(--surface-elevated)]'}`}
+                        onClick={() => setParam('fastMode', !fastMode)}
                     >
-                        <div className={`absolute top-0.5 w-3 h-3 bg-[var(--bg-paper)] rounded-full transition-all ${(options.fastMode as boolean) ? 'left-4.5' : 'left-0.5'}`}></div>
+                        <div className={`absolute top-0.5 w-3 h-3 bg-[var(--bg-paper)] rounded-full transition-all ${fastMode ? 'left-4.5' : 'left-0.5'}`}></div>
                     </div>
                 </div>
             </div>

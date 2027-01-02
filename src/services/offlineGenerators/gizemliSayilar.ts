@@ -75,16 +75,18 @@ export async function generateOfflineGizemliSayilar(
     : 1;
   const difficulty = String(pick('difficulty', 'Orta'));
   const fallbackCount = difficulty === 'Zor' ? 4 : 6;
-  const cpCount = Number(cp.itemCount);
-  const itemsPerPageCount = Number(optsRecord.itemsPerPage);
-  const optionCount = Number(pick('itemCount', NaN));
-  const puzzleCount = Number.isFinite(cpCount) && cpCount > 0
-    ? cpCount
-    : Number.isFinite(itemsPerPageCount) && itemsPerPageCount > 0
-      ? itemsPerPageCount
-      : Number.isFinite(optionCount) && optionCount > 0
-        ? optionCount
-        : fallbackCount;
+  const positive = (raw: unknown): number | null => {
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  // Öncelik: customParams.itemCount > üst düzey itemCount > üst düzey itemsPerPage > customSettings / nested
+  const puzzleCount =
+    positive(cp.itemCount) ??
+    positive(optsRecord.itemCount) ??
+    positive(optsRecord.itemsPerPage) ??
+    positive(legacy.itemCount) ??
+    positive(legacy.itemsPerPage) ??
+    fallbackCount;
   const clueCount = Number(pick('clueCount', difficulty === 'Zor' ? 4 : 3));
   const showIcons = pick<boolean>('showIcons', true) !== false;
   const rangeMode = String(pick('numberRangeMode', 'auto'));

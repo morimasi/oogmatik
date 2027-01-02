@@ -10,14 +10,29 @@ const CATEGORIES = ['Dil', 'Mantık', 'Sayı', 'Görsel', 'Kibrit', 'Şifre'] as
 type CategoryName = (typeof CATEGORIES)[number];
 
 export const BrainTeasersConfig: React.FC<BrainTeasersConfigProps> = ({ options, onChange }) => {
-  const o = (options.brainTeasers as Record<string, unknown> | undefined) || {};
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const o = (opts.brainTeasers && typeof opts.brainTeasers === 'object' ? opts.brainTeasers : {}) as Record<string, unknown>;
 
-  const update = (updates: Record<string, unknown>) => {
-    onChange('brainTeasers', { ...o, ...updates });
+  // Öncelik: customParams > options (üst düzey) > customSettings > nested (brainTeasers)
+  const pick = <T,>(key: string, fallback: T): T => {
+    for (const source of [cp, opts, legacy, o]) {
+      const value = source[key];
+      if (value !== undefined && value !== null && value !== '') return value as T;
+    }
+    return fallback;
   };
 
-  const selectedCategories: CategoryName[] = Array.isArray(o.selectedCategories)
-    ? (o.selectedCategories as CategoryName[])
+  const update = (updates: Record<string, unknown>) => {
+    onChange('customParams', { ...cp, ...updates });
+    onChange('brainTeasers', { ...o, ...updates });
+    Object.entries(updates).forEach(([key, value]) => onChange(key as keyof GeneratorOptions, value));
+  };
+
+  const rawCategories = pick<unknown>('selectedCategories', undefined);
+  const selectedCategories: CategoryName[] = Array.isArray(rawCategories) && rawCategories.length > 0
+    ? (rawCategories as CategoryName[])
     : [...CATEGORIES];
 
   const toggleCategory = (cat: CategoryName) => {
@@ -27,7 +42,12 @@ export const BrainTeasersConfig: React.FC<BrainTeasersConfigProps> = ({ options,
     if (next.length > 0) update({ selectedCategories: next });
   };
 
-  const puzzleCount = typeof o.puzzleCount === 'number' ? o.puzzleCount : 8;
+  const puzzleCount = Number(pick('puzzleCount', pick('itemCount', 8))) || 8;
+  const difficulty = String(pick('difficulty', 'Orta'));
+  const layoutCols = Number(pick('layoutCols', 2)) === 3 ? 3 : 2;
+  const cardStyle = String(pick('cardStyle', 'modern'));
+  const hintLevel = String(pick('hintLevel', 'medium'));
+  const showHints = pick<boolean>('showHints', true) !== false;
 
   return (
     <div className="space-y-5 animate-in fade-in duration-300">
@@ -43,7 +63,7 @@ export const BrainTeasersConfig: React.FC<BrainTeasersConfigProps> = ({ options,
               A4 Kart Düzeni
             </label>
             <select
-              value={Number(o.layoutCols ?? 2)}
+              value={layoutCols}
               onChange={(e) => update({ layoutCols: parseInt(e.target.value) })}
               className="w-full bg-[var(--bg-paper)] bg-[var(--bg-secondary)] border border-[var(--accent-color)] border-[var(--border-color)] rounded-xl p-2 text-xs font-bold focus:ring-2 focus:ring-[var(--accent-color)]"
             >
@@ -58,8 +78,8 @@ export const BrainTeasersConfig: React.FC<BrainTeasersConfigProps> = ({ options,
               Zorluk Derecesi
             </label>
             <select
-              value={options.difficulty || 'Orta'}
-              onChange={(e) => onChange('difficulty', e.target.value)}
+              value={difficulty}
+              onChange={(e) => update({ difficulty: e.target.value })}
               className="w-full bg-[var(--bg-paper)] bg-[var(--bg-secondary)] border border-[var(--accent-color)] border-[var(--border-color)] rounded-xl p-2 text-xs font-bold focus:ring-2 focus:ring-[var(--accent-color)]"
             >
               <option value="Başlangıç">Başlangıç (Kolay)</option>
@@ -83,8 +103,7 @@ export const BrainTeasersConfig: React.FC<BrainTeasersConfigProps> = ({ options,
             value={puzzleCount}
             onChange={(e) => {
               const val = parseInt(e.target.value);
-              update({ puzzleCount: val });
-              onChange('itemCount', val);
+              update({ puzzleCount: val, itemCount: val });
             }}
             className="w-full accent-[var(--accent-color)] h-1.5 bg-[var(--surface-elevated)] rounded-lg cursor-pointer"
           />
@@ -96,7 +115,7 @@ export const BrainTeasersConfig: React.FC<BrainTeasersConfigProps> = ({ options,
               Kart Stili
             </label>
             <select
-              value={String(o.cardStyle ?? 'modern')}
+              value={cardStyle}
               onChange={(e) => update({ cardStyle: e.target.value })}
               className="w-full bg-[var(--bg-paper)] border border-[var(--border-color)] rounded-xl p-2 text-xs font-bold focus:ring-2 focus:ring-[var(--accent-color)]"
             >
@@ -110,7 +129,7 @@ export const BrainTeasersConfig: React.FC<BrainTeasersConfigProps> = ({ options,
               İpucu Düzeyi
             </label>
             <select
-              value={String(o.hintLevel ?? 'medium')}
+              value={hintLevel}
               onChange={(e) => update({ hintLevel: e.target.value })}
               className="w-full bg-[var(--bg-paper)] border border-[var(--border-color)] rounded-xl p-2 text-xs font-bold focus:ring-2 focus:ring-[var(--accent-color)]"
             >
@@ -155,10 +174,9 @@ export const BrainTeasersConfig: React.FC<BrainTeasersConfigProps> = ({ options,
           <span className="text-[9px] text-[var(--text-muted)]">Çözüme rehberlik eden ipucu satırı</span>
         </div>
         <button
-          onClick={() => update({ showHints: !o.showHints })}
-          className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${o.showHints !== false ? 'bg-[var(--accent-color)]' : 'bg-[var(--surface-elevated)]'}`}
-        >
-          <div className={`w-4 h-4 rounded-full bg-[var(--bg-paper)] absolute top-1 transition-transform ${o.showHints !== false ? 'left-7' : 'left-1'}`} />
+          onClick={() => update({ showHints: !showHints })}
+          className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${showHints ? 'bg-[var(--accent-color)]' : 'bg-[var(--surface-elevated)]'}`}>
+          <div className={`w-4 h-4 rounded-full bg-[var(--bg-paper)] absolute top-1 transition-transform ${showHints ? 'left-7' : 'left-1'}`} />
         </button>
       </div>
     </div>

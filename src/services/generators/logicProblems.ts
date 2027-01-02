@@ -148,14 +148,23 @@ export const generateNumberPatternFromAI = async (options: GeneratorOptions): Pr
     // ... (unchanged)
     const opts = options as Record<string, unknown>;
     const cp = (opts.customParams && typeof opts.customParams === "object" ? opts.customParams : {}) as Record<string, unknown>;
+    const legacy = (opts.customSettings && typeof opts.customSettings === "object" ? opts.customSettings : {}) as Record<string, unknown>;
     const np = (opts.numberPattern && typeof opts.numberPattern === "object" ? opts.numberPattern : {}) as Record<string, unknown>;
-    const difficulty = String(cp.difficulty ?? options.difficulty ?? 'Orta');
-    const worksheetCount = options.worksheetCount ?? 1;
-    const problemCount = Math.max(1, Math.min(20, Number(cp.problemCount ?? opts.problemCount ?? options.itemCount ?? 8) || 8));
-    const rawKind = String(cp.patternKind ?? np.patternKind ?? opts.patternKind ?? opts.patternType ?? "mixed").toLocaleLowerCase('tr-TR');
+    const pickNP = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, legacy, np];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pickNP('difficulty', 'Orta'));
+    const worksheetCount = Number(pickNP('worksheetCount', 1)) || 1;
+    const problemCount = Math.max(1, Math.min(20, Number(pickNP('problemCount', pickNP('itemCount', 8))) || 8));
+    const rawKind = String(pickNP('patternKind', pickNP('patternType', 'mixed'))).toLocaleLowerCase('tr-TR');
     const patternType = rawKind === 'add' || rawKind === 'arithmetic' ? 'add' : rawKind === 'subtract' || rawKind === 'sub' ? 'subtract' : rawKind === 'multiply' || rawKind === 'geometric' ? 'multiply' : rawKind === 'fibonacci' ? 'fibonacci' : 'mixed';
-    const showRuleClue = (cp.showRuleClue ?? np.showRuleClue ?? true) !== false;
-    const missingCount = Math.max(1, Math.min(2, Number(cp.missingCount ?? np.missingCount ?? 1) || 1));
+    const showRuleClue = pickNP<boolean>('showRuleClue', true) !== false;
+    const missingCount = Math.max(1, Math.min(2, Number(pickNP('missingCount', 1)) || 1));
     const kindDesc: Record<string, string> = {
         add: 'Sadece artan aritmetik diziler (+N adımlar).',
         subtract: 'Sadece azalan aritmetik diziler (-N adımlar).',
@@ -471,13 +480,22 @@ export const generateLogicGridPuzzleFromAI = async (options: GeneratorOptions): 
 export const generateAbcConnectFromAI = async (options: GeneratorOptions): Promise<AbcConnectData[]> => {
     const opts = options as Record<string, unknown>;
     const cp = (opts.customParams && typeof opts.customParams === "object" ? opts.customParams : {}) as Record<string, unknown>;
+    const legacy = (opts.customSettings && typeof opts.customSettings === "object" ? opts.customSettings : {}) as Record<string, unknown>;
     const nested = (opts.abcConnect && typeof opts.abcConnect === "object" ? opts.abcConnect : {}) as Record<string, unknown>;
-    const difficulty = String(cp.difficulty ?? options.difficulty ?? 'Orta');
-    const worksheetCount = options.worksheetCount ?? 1;
-    const size = Number(cp.gridSize ?? opts.gridSize ?? nested.gridSize ?? 5);
-    const variant = String(cp.variant ?? opts.variant ?? nested.variant ?? 'roman');
-    const density = String(cp.density ?? opts.density ?? nested.density ?? 'medium');
-    const pairCount = Math.max(2, Math.min(12, Number(cp.pairCount ?? opts.pairCount ?? nested.pairCount ?? 4) || 4));
+    const pickAbc = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pickAbc('difficulty', 'Orta'));
+    const worksheetCount = Number(pickAbc('worksheetCount', 1)) || 1;
+    const size = Number(pickAbc('gridSize', 5));
+    const variant = String(pickAbc('variant', 'roman'));
+    const density = String(pickAbc('density', 'medium'));
+    const pairCount = Math.max(2, Math.min(12, Number(pickAbc('pairCount', 4)) || 4));
 
     const variantDesc = variant === 'roman' ? 'Romen rakamları ile eşleştirme' :
         variant === 'case' ? 'Büyük/küçük harf eşleştirme' :
@@ -512,15 +530,24 @@ export const generateAbcConnectFromAI = async (options: GeneratorOptions): Promi
 export const generateMagicPyramidFromAI = async (options: GeneratorOptions): Promise<MagicPyramidData[]> => {
     const opts = options as Record<string, unknown>;
     const cp = (opts.customParams && typeof opts.customParams === "object" ? opts.customParams : {}) as Record<string, unknown>;
+    const legacy = (opts.customSettings && typeof opts.customSettings === "object" ? opts.customSettings : {}) as Record<string, unknown>;
     const customSettings = (opts.magicPyramid && typeof opts.magicPyramid === "object" ? opts.magicPyramid : {}) as Record<string, unknown>;
-    const difficulty = String(cp.difficulty ?? options.difficulty ?? 'Orta');
-    const worksheetCount = options.worksheetCount ?? 1;
-    const layers = Number(cp.layers ?? opts.layers ?? customSettings.layers ?? 5);
-    const step = Number(cp.step ?? opts.step ?? customSettings.step ?? 2);
-    const mode = String(cp.mode ?? opts.mode ?? customSettings.mode ?? 'rhythmic');
-    const theme = String(cp.theme ?? opts.theme ?? customSettings.theme ?? 'classic');
-    const showHints = (cp.showHints ?? opts.showHints ?? customSettings.showHints ?? true) !== false;
-    const compactLayout = (cp.compactLayout ?? opts.compactLayout ?? customSettings.compactLayout ?? true) !== false;
+    const pickMagic = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, legacy, customSettings];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pickMagic('difficulty', 'Orta'));
+    const worksheetCount = Number(pickMagic('worksheetCount', 1)) || 1;
+    const layers = Number(pickMagic('layers', 5));
+    const step = Number(pickMagic('step', 2));
+    const mode = String(pickMagic('mode', 'rhythmic'));
+    const theme = String(pickMagic('theme', 'classic'));
+    const showHints = pickMagic<boolean>('showHints', true) !== false;
+    const compactLayout = pickMagic<boolean>('compactLayout', true) !== false;
     const modeDesc: Record<string, string> = {
         rhythmic: `${step}'er ritmik sayarak ilerlenen bir yol (correctPath) olmalı`,
         addition: 'Her üst hücre, altındaki iki komşu hücrenin toplamı olmalı',
@@ -559,14 +586,23 @@ export const generateMagicPyramidFromAI = async (options: GeneratorOptions): Pro
 export const generateNumberCapsuleFromAI = async (options: GeneratorOptions): Promise<NumberCapsuleData[]> => {
     const opts = options as Record<string, unknown>;
     const cp = (opts.customParams && typeof opts.customParams === "object" ? opts.customParams : {}) as Record<string, unknown>;
+    const legacy = (opts.customSettings && typeof opts.customSettings === "object" ? opts.customSettings : {}) as Record<string, unknown>;
     const customSettings = (opts.capsuleGame && typeof opts.capsuleGame === "object" ? opts.capsuleGame : {}) as Record<string, unknown>;
-    const difficulty = String(cp.difficulty ?? options.difficulty ?? 'Orta');
-    const worksheetCount = options.worksheetCount ?? 1;
-    const size = Number(cp.gridSize ?? opts.gridSize ?? customSettings.gridSize ?? 4);
-    const operation = String(cp.operation ?? opts.operation ?? customSettings.operation ?? 'addition');
-    const numberSet = String(cp.numberSet ?? opts.numberSet ?? customSettings.numberSet ?? 'mixed');
-    const aestheticMode = String(cp.aestheticMode ?? opts.aestheticMode ?? customSettings.aestheticMode ?? 'crystal');
-    const puzzleCount = Math.max(1, Number(cp.puzzleCount ?? opts.puzzleCount ?? customSettings.puzzleCount ?? 2) || 2);
+    const pickCapsule = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, legacy, customSettings];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pickCapsule('difficulty', 'Orta'));
+    const worksheetCount = Number(pickCapsule('worksheetCount', 1)) || 1;
+    const size = Number(pickCapsule('gridSize', 4));
+    const operation = String(pickCapsule('operation', 'addition'));
+    const numberSet = String(pickCapsule('numberSet', 'mixed'));
+    const aestheticMode = String(pickCapsule('aestheticMode', 'crystal'));
+    const puzzleCount = Math.max(1, Number(pickCapsule('puzzleCount', 2)) || 2);
 
     const opText = operation === 'multiplication' ? 'çarpma' : operation === 'subtraction' ? 'çıkarma' : operation === 'division' ? 'bölme' : 'toplama';
     const setCondition = numberSet === 'even' ? 'sadece çift sayılar' : numberSet === 'odd' ? 'sadece tek sayılar' : numberSet === 'prime' ? 'sadece asal sayılar' : 'karışık sayılar';
@@ -638,18 +674,28 @@ export const generateNumberCapsuleFromAI = async (options: GeneratorOptions): Pr
 export const generateOddEvenSudokuFromAI = async (options: GeneratorOptions): Promise<OddEvenSudokuData[]> => {
     const opts = options as Record<string, unknown>;
     const cp = (opts.customParams && typeof opts.customParams === "object" ? opts.customParams : {}) as Record<string, unknown>;
+    const legacy = (opts.customSettings && typeof opts.customSettings === "object" ? opts.customSettings : {}) as Record<string, unknown>;
     const customSettings = (opts.oddEvenSudoku && typeof opts.oddEvenSudoku === "object" ? opts.oddEvenSudoku : {}) as Record<string, unknown>;
-    const difficulty = String(cp.difficulty ?? options.difficulty ?? 'Orta');
-    const worksheetCount = options.worksheetCount ?? 1;
-    const size = Number(cp.gridSize ?? opts.gridSize ?? customSettings.gridSize ?? 4);
-    const density = String(cp.density ?? opts.density ?? customSettings.density ?? 'medium');
-    const aestheticMode = String(cp.aestheticMode ?? opts.aestheticMode ?? customSettings.aestheticMode ?? 'premium');
-    const showPositionNumbers = (cp.showPositionNumbers ?? opts.showPositionNumbers ?? customSettings.showPositionNumbers ?? true) !== false;
+    const pickOddEven = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, legacy, customSettings];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pickOddEven('difficulty', 'Orta'));
+    const worksheetCount = Number(pickOddEven('worksheetCount', 1)) || 1;
+    const size = Number(pickOddEven('gridSize', 4));
+    const density = String(pickOddEven('density', 'medium'));
+    const aestheticMode = String(pickOddEven('aestheticMode', 'premium'));
+    const showPositionNumbers = pickOddEven<boolean>('showPositionNumbers', true) !== false;
+    const puzzleCount = Math.max(1, Number(pickOddEven('puzzleCount', 1)) || 1);
 
     const prompt = `"${difficulty}" seviyesinde ${size}x${size} boyutunda "Tek ve Çift Sudoku" üret. 
     Kural 1: Standart Sudoku kuralları geçerlidir (satır ve sütunda rakam tekrarı yok).
     Kural 2: oddEvenMask dizisindeki 'odd' değerleri için sadece TEK, 'even' değerleri için sadece ÇİFT sayılar gelmelidir.
-    Yoğunluk: ${density}. Görsel stil: ${aestheticMode}.
+    Yoğunluk: ${density}. Görsel stil: ${aestheticMode}. Her sayfada ${puzzleCount} bulmaca olsun.
     ${PEDAGOGICAL_PROMPT} ${worksheetCount} adet üret.`;
 
     const schema = { type: 'ARRAY', items: singleSchema };
@@ -677,13 +723,22 @@ export const generateOddEvenSudokuFromAI = async (options: GeneratorOptions): Pr
 export const generateFutoshikiFromAI = async (options: GeneratorOptions): Promise<FutoshikiData[]> => {
     const opts = options as Record<string, unknown>;
     const cp = (opts.customParams && typeof opts.customParams === "object" ? opts.customParams : {}) as Record<string, unknown>;
+    const legacy = (opts.customSettings && typeof opts.customSettings === "object" ? opts.customSettings : {}) as Record<string, unknown>;
     const nested = (opts.futoshiki && typeof opts.futoshiki === "object" ? opts.futoshiki : {}) as Record<string, unknown>;
-    const difficulty = String(cp.difficulty ?? options.difficulty ?? 'Orta');
-    const worksheetCount = options.worksheetCount ?? 1;
-    const gridSize = Number(cp.gridSize ?? opts.gridSize ?? nested.gridSize ?? 4);
-    const density = String(cp.density ?? opts.density ?? nested.density ?? "medium");
-    const hintLevel = String(cp.hintLevel ?? opts.hintLevel ?? nested.hintLevel ?? "medium");
-    const puzzleCount = Math.max(1, Number(cp.puzzleCount ?? opts.puzzleCount ?? nested.puzzleCount ?? (gridSize >= 7 ? 1 : gridSize >= 5 ? 2 : 4)) || 1);
+    const pickFutoshiki = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pickFutoshiki('difficulty', 'Orta'));
+    const worksheetCount = Number(pickFutoshiki('worksheetCount', 1)) || 1;
+    const gridSize = Number(pickFutoshiki('gridSize', 4));
+    const density = String(pickFutoshiki('density', 'medium'));
+    const hintLevel = String(pickFutoshiki('hintLevel', 'medium'));
+    const puzzleCount = Math.max(1, Number(pickFutoshiki('puzzleCount', gridSize >= 7 ? 1 : gridSize >= 5 ? 2 : 4)) || 1);
     const prompt = `"${difficulty}" seviyesinde, ${gridSize}x${gridSize} boyutunda, yoğunluk: ${density}, ipucu düzeyi: ${hintLevel} olacak şekilde "Futoşhiki" bulmacası. Her sayfada ${puzzleCount} bulmaca olsun. Büyüktür/Küçüktür işaretlerine göre rakamları yerleştir. ${PEDAGOGICAL_PROMPT} ${worksheetCount} adet üret.`;
     const schema = { type: 'ARRAY', items: singleSchema };
 
@@ -704,15 +759,24 @@ export const generateFutoshikiFromAI = async (options: GeneratorOptions): Promis
 export const generateKendokuFromAI = async (options: GeneratorOptions): Promise<KendokuData[]> => {
     const opts = options as Record<string, unknown>;
     const cp = (opts.customParams && typeof opts.customParams === "object" ? opts.customParams : {}) as Record<string, unknown>;
+    const legacy = (opts.customSettings && typeof opts.customSettings === "object" ? opts.customSettings : {}) as Record<string, unknown>;
     const kd = (opts.kendoku && typeof opts.kendoku === "object" ? opts.kendoku : {}) as Record<string, unknown>;
-    const difficulty = String(cp.difficulty ?? options.difficulty ?? 'Orta');
-    const worksheetCount = options.worksheetCount ?? 1;
-    const gridSize = Number(cp.gridSize ?? kd.gridSize ?? opts.gridSize ?? 4);
-    const operationSet = String(cp.operationSet ?? kd.operationSet ?? "add_sub");
-    const cageComplexity = String(cp.cageComplexity ?? kd.cageComplexity ?? "medium");
-    const showOperators = (cp.showOperators ?? kd.showOperators) !== false;
-    const hintRatio = Number(cp.hintRatio ?? kd.hintRatio ?? 15);
-    const puzzleCount = Math.max(1, Number(cp.puzzleCount ?? kd.puzzleCount ?? opts.puzzleCount ?? (gridSize >= 5 ? 2 : 4)) || 4);
+    const pickKendoku = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, legacy, kd];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pickKendoku('difficulty', 'Orta'));
+    const worksheetCount = Number(pickKendoku('worksheetCount', 1)) || 1;
+    const gridSize = Number(pickKendoku('gridSize', 4));
+    const operationSet = String(pickKendoku('operationSet', 'add_sub'));
+    const cageComplexity = String(pickKendoku('cageComplexity', 'medium'));
+    const showOperators = pickKendoku<boolean>('showOperators', true) !== false;
+    const hintRatio = Number(pickKendoku('hintRatio', 15));
+    const puzzleCount = Math.max(1, Number(pickKendoku('puzzleCount', gridSize >= 5 ? 2 : 4)) || 4);
     const prompt = `"${difficulty}" seviyesinde, ${gridSize}x${gridSize} boyutunda, işlem seti: ${operationSet}, kafes karmaşıklığı: ${cageComplexity}, operatör gösterimi: ${showOperators ? "Açık" : "Kapalı"}, önceden dolu hücre oranı: %${hintRatio}, sayfada ${puzzleCount} bulmaca olacak şekilde "Kendoku" (Can-Can) bulmacası. ${PEDAGOGICAL_PROMPT} ${worksheetCount} adet üret.`;
     const schema = { type: 'ARRAY', items: singleSchema };
 
@@ -733,13 +797,22 @@ export const generateKendokuFromAI = async (options: GeneratorOptions): Promise<
 export const generateNumberPyramidFromAI = async (options: GeneratorOptions): Promise<NumberPyramidData[]> => {
     const opts = options as Record<string, unknown>;
     const cp = (opts.customParams && typeof opts.customParams === "object" ? opts.customParams : {}) as Record<string, unknown>;
+    const legacy = (opts.customSettings && typeof opts.customSettings === "object" ? opts.customSettings : {}) as Record<string, unknown>;
     const np = (opts.numberPyramid && typeof opts.numberPyramid === "object" ? opts.numberPyramid : {}) as Record<string, unknown>;
-    const difficulty = String(cp.difficulty ?? options.difficulty ?? 'Orta');
-    const worksheetCount = options.worksheetCount ?? 1;
-    const pyramidHeight = Number(cp.pyramidHeight ?? np.pyramidHeight ?? opts.pyramidHeight ?? 4);
-    const rawOp = String(cp.operation ?? np.operation ?? opts.operation ?? 'addition').toLocaleLowerCase('tr-TR');
+    const pickPyramid = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [cp, opts, legacy, np];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const difficulty = String(pickPyramid('difficulty', 'Orta'));
+    const worksheetCount = Number(pickPyramid('worksheetCount', 1)) || 1;
+    const pyramidHeight = Number(pickPyramid('pyramidHeight', 4));
+    const rawOp = String(pickPyramid('operation', 'addition')).toLocaleLowerCase('tr-TR');
     const operation = rawOp.includes('sub') || rawOp.includes('çıkar') ? 'subtraction' : rawOp.includes('mult') || rawOp.includes('çarp') ? 'multiplication' : 'addition';
-    const puzzleCount = Math.max(1, Number(cp.puzzleCount ?? np.puzzleCount ?? opts.puzzleCount ?? (pyramidHeight >= 5 ? 2 : 4)) || 4);
+    const puzzleCount = Math.max(1, Number(pickPyramid('puzzleCount', pyramidHeight >= 5 ? 2 : 4)) || 4);
     const opDesc = operation === 'subtraction' ? 'farkı (büyük sayıdan küçük sayı çıkarılarak)' : operation === 'multiplication' ? 'çarpımı' : 'toplamı';
     const prompt = `"${difficulty}" seviyesinde, ${pyramidHeight} katlı, işlem türü: ${operation} "Sayı Piramidi". Alt iki kutucuğun ${opDesc} üsttekini verecek şekilde ${puzzleCount} piramit üret. ${PEDAGOGICAL_PROMPT} ${worksheetCount} adet üret.`;
     const schema = { type: 'ARRAY', items: singleSchema };

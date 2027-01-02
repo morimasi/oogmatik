@@ -19,19 +19,30 @@ const ALGO_TYPE_RULES: Record<string, string> = {
 };
 
 export const generateAlgorithmGeneratorFromAI = async (options: GeneratorOptions): Promise<AlgorithmData[]> => {
-    const {
-        topic,
-        difficulty,
-        category = 'günlük_yaşam',
-        algorithmType = 'lineer',
-        stepCount = 6,
-        showHints = true,
-        showTime = false,
-        showSubSteps = false,
-        ageGroup = '8-10',
-        worksheetCount = 1,
-        colorTheme = 'varsayılan',
-    } = options as Record<string, unknown>;
+    const opts = options as Record<string, unknown>;
+    const customParams = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+    const customSettings = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+    const nested = (opts.algorithm && typeof opts.algorithm === 'object' ? opts.algorithm : {}) as Record<string, unknown>;
+    // Öncelik: customParams > options (üst düzey) > customSettings > nested (algorithm)
+    const pick = <T,>(key: string, fallback: T): T => {
+        const sources: Record<string, unknown>[] = [customParams, opts, customSettings, nested];
+        for (const src of sources) {
+            const val = src[key];
+            if (val !== undefined && val !== null && val !== '') return val as T;
+        }
+        return fallback;
+    };
+    const topic = String(pick('topic', ''));
+    const difficulty = String(pick('difficulty', 'Orta'));
+    const category = String(pick('category', 'günlük_yaşam'));
+    const algorithmType = String(pick('algorithmType', 'lineer'));
+    const stepCount = Number(pick('stepCount', 6)) || 6;
+    const showHints = pick<boolean>('showHints', true) !== false;
+    const showTime = pick<boolean>('showTime', false) === true;
+    const showSubSteps = pick<boolean>('showSubSteps', false) === true;
+    const ageGroup = String(pick('ageGroup', '8-10'));
+    const worksheetCount = Math.max(1, Number(pick('worksheetCount', 1)) || 1);
+    const colorTheme = String(pick('colorTheme', 'varsayılan'));
 
     const catHint = CATEGORY_HINTS[(category as string)] || '';
     const typeRule = ALGO_TYPE_RULES[(algorithmType as string)] || '';

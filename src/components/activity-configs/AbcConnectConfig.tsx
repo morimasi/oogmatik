@@ -32,11 +32,22 @@ const CompactToggleGroup = ({ label, selected, onChange, options }: ToggleGroupP
 );
 
 export const AbcConnectConfig = ({ options, onChange }: { options: GeneratorOptions; onChange: (k: keyof GeneratorOptions, v: unknown) => void }) => {
-    const o = (options.abcConnect as Record<string, unknown> | undefined) || {};
-    
+    const opts = options as Record<string, unknown>;
+    const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+    const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+    const o = (opts.abcConnect && typeof opts.abcConnect === 'object' ? opts.abcConnect : {}) as Record<string, unknown>;
+    // Öncelik: customParams > options (üst düzey) > customSettings > nested (abcConnect)
+    const pick = <T,>(key: string, fallback: T): T => {
+        for (const source of [cp, opts, legacy, o]) {
+            const value = source[key];
+            if (value !== undefined && value !== null && value !== '') return value as T;
+        }
+        return fallback;
+    };
     const update = (key: keyof GeneratorOptions, val: unknown) => {
-        // Hem nested objeyi hem de top-level options'ı güncelle ki jeneratörler her iki yerden de okuyabilsin
+        // Ortak ayar okuma sırasına uygun olarak üç katmana da yazılır.
         onChange('abcConnect', { ...o, [key]: val });
+        onChange('customParams', { ...cp, [key]: val });
         onChange(key, val);
     };
 
@@ -45,7 +56,7 @@ export const AbcConnectConfig = ({ options, onChange }: { options: GeneratorOpti
             <div className="p-5 bg-cyan-50/30 dark:bg-cyan-900/10 rounded-[2.5rem] border border-cyan-100 dark:border-cyan-800/30 shadow-sm">
                 <CompactToggleGroup
                     label="EŞLEŞTİRME TÜRÜ (VARYANT)"
-                    selected={options.variant || o.variant || 'roman'}
+                    selected={pick('variant', 'roman')}
                     onChange={(v: unknown) => update('variant', v as string)}
                     options={[
                         { value: 'roman', label: 'Romen' },
@@ -59,7 +70,7 @@ export const AbcConnectConfig = ({ options, onChange }: { options: GeneratorOpti
             <div className="p-5 bg-[var(--bg-secondary)] bg-[var(--bg-secondary)] rounded-[2.5rem] border border-[var(--border-color)] space-y-5 shadow-inner">
                 <CompactToggleGroup
                     label="IZGARA BOYUTU"
-                    selected={options.gridSize || o.gridSize || 5}
+                    selected={pick('gridSize', 5)}
                     onChange={(v: unknown) => update('gridSize', v as number)}
                     options={[
                         { value: 4, label: '4x4' },
@@ -71,7 +82,7 @@ export const AbcConnectConfig = ({ options, onChange }: { options: GeneratorOpti
 
                 <CompactToggleGroup
                     label="EŞLEŞTİRME ÇİFTİ SAYISI"
-                    selected={options.pairCount ?? Number(o.pairCount) ?? 4}
+                    selected={pick('pairCount', 4)}
                     onChange={(v: unknown) => update('pairCount', v as number)}
                     options={[
                         { value: 3, label: '3 Çift' },
@@ -83,7 +94,7 @@ export const AbcConnectConfig = ({ options, onChange }: { options: GeneratorOpti
 
                 <CompactToggleGroup
                     label="YOL KARMAŞIKLIĞI"
-                    selected={options.density || o.density || 'medium'}
+                    selected={pick('density', 'medium')}
                     onChange={(v: unknown) => update('density', v as string)}
                     options={[
                         { value: 'low', label: 'Seyrek' },

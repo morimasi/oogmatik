@@ -14,15 +14,28 @@ interface ConfigProps {
 }
 
 export const InfographicMultiplicationMapConfig: React.FC<ConfigProps> = ({ options, onChange }) => {
-  const cp = (options.customParams || {}) as Record<string, unknown>;
-  const setParam = (k: string, v: unknown) => onChange('customParams', { ...cp, [k]: v });
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  // Öncelik: customParams > options (üst düzey) > customSettings
+  const read = (key: string, fallback: unknown) => {
+    for (const source of [cp, opts, legacy]) {
+      const value = source[key];
+      if (value !== undefined && value !== null && value !== '') return value;
+    }
+    return fallback;
+  };
+  const setParam = (k: string, v: unknown) => {
+    onChange('customParams', { ...cp, [k]: v });
+    onChange(k as keyof GeneratorOptions, v);
+  };
 
   return (
     <div className="space-y-4 font-lexend">
       <ConfigSection icon="fa-table-cells-large" label="Çarpım Tablosu Haritası" accent>
         <CompactToggleGroup
           label="Tablo Büyüklüğü"
-          selected={String(cp.tableSize || '10x10')}
+          selected={String(read('tableSize', '10x10'))}
           onChange={(v) => setParam('tableSize', v)}
           options={[
             { value: '5x5', label: '5 × 5' },
@@ -32,7 +45,7 @@ export const InfographicMultiplicationMapConfig: React.FC<ConfigProps> = ({ opti
         />
         <CompactToggleGroup
           label="Tablo Modu"
-          selected={String(cp.tableMode || 'filled')}
+          selected={String(read('tableMode', 'filled'))}
           onChange={(v) => setParam('tableMode', v)}
           options={[
             { value: 'filled', label: 'Dolu Tablo' },
@@ -41,7 +54,7 @@ export const InfographicMultiplicationMapConfig: React.FC<ConfigProps> = ({ opti
         />
         <CompactToggleGroup
           label="Renk Vurgusu"
-          selected={String(cp.highlightMode || 'row')}
+          selected={String(read('highlightMode', 'row'))}
           onChange={(v) => setParam('highlightMode', v)}
           options={[
             { value: 'row', label: 'Satır' },
@@ -51,15 +64,15 @@ export const InfographicMultiplicationMapConfig: React.FC<ConfigProps> = ({ opti
         />
         <CompactCounter
           label="Ritmik Sayma Şeridi"
-          value={Number(options.itemCount || 3)}
-          onChange={(v) => onChange('itemCount', v)}
+          value={Number(read('itemCount', 3))}
+          onChange={(v) => setParam('itemCount', v)}
           min={2}
           max={4}
           icon="fa-forward-fast"
         />
         <CompactToggleGroup
           label="Görsel Stil"
-          selected={String(cp.layoutStyle || 'dyslexic-high-contrast')}
+          selected={String(read('layoutStyle', 'dyslexic-high-contrast'))}
           onChange={(v) => setParam('layoutStyle', v)}
           options={[
             { value: 'dyslexic-high-contrast', label: 'Kontrast' },
@@ -73,26 +86,26 @@ export const InfographicMultiplicationMapConfig: React.FC<ConfigProps> = ({ opti
           icon="fa-forward-fast"
           label="Ritmik Sayma Örüntüsü"
           description="2'şer, 3'er ... sayma şeritlerini ekler"
-          checked={cp.includeRhythmPattern !== false}
+          checked={read('includeRhythmPattern', true) !== false}
           onChange={(v) => setParam('includeRhythmPattern', v)}
         />
         <ConfigToggleRow
           icon="fa-align-left"
           label="Ana Fikir / Özet Kutusu"
-          checked={cp.includeSummaryBox !== false}
+          checked={read('includeSummaryBox', true) !== false}
           onChange={(v) => setParam('includeSummaryBox', v)}
         />
         <ConfigToggleRow
           icon="fa-face-smile"
           label="Öz Değerlendirme"
-          checked={cp.includeSelfEval !== false}
+          checked={read('includeSelfEval', true) !== false}
           onChange={(v) => setParam('includeSelfEval', v)}
         />
         <ConfigToggleRow
           icon="fa-key"
           label="Cevap Anahtarı"
           description="Boş hücrelerin ve ritmik saymanın cevabını gösterir"
-          checked={Boolean(cp.showAnswerKey)}
+          checked={Boolean(read('showAnswerKey', false))}
           onChange={(v) => setParam('showAnswerKey', v)}
         />
       </ConfigSection>

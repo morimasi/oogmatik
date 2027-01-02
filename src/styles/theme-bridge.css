@@ -2264,47 +2264,50 @@
 [class~="border-zinc-300"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="border-zinc-400"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="border-zinc-50"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
-[class~="border-zinc-600"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
-[class~="border-zinc-700"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+[class~="border-zinc-500"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
+[class~="border-zinc-600"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
   border-color: var(--border-color);
 }
+[class~="border-zinc-700"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="border-zinc-800"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="border-zinc-900"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="border-zinc-950"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:border-gray-700"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
-.dark [class~="dark:border-slate-600"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
-.dark [class~="dark:border-slate-700"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+.dark [class~="dark:border-slate-600"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
   border-color: var(--border-color);
 }
+.dark [class~="dark:border-slate-700"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:border-slate-800"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:border-zinc-300"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:border-zinc-400"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:border-zinc-500"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
-.dark [class~="dark:border-zinc-600"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
-.dark [class~="dark:border-zinc-700"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+.dark [class~="dark:border-zinc-600"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
   border-color: var(--border-color);
 }
+.dark [class~="dark:border-zinc-700"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:border-zinc-800"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:border-zinc-900"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:divide-zinc-800"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 .dark [class~="dark:hover:border-slate-600"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
-.dark [class~="dark:hover:border-zinc-500"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
-.dark [class~="dark:hover:border-zinc-600"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+.dark [class~="dark:hover:border-zinc-500"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
   border-color: var(--border-color);
 }
+.dark [class~="dark:hover:border-zinc-600"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="divide-gray-200"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="divide-slate-200"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="divide-zinc-100"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="divide-zinc-200"]:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
-[class~="hover:border-slate-300"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
-[class~="hover:border-slate-500"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+[class~="hover:border-slate-300"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
   border-color: var(--border-color);
 }
+[class~="hover:border-slate-500"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:border-slate-600"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:border-zinc-300"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:border-zinc-400"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
 [class~="hover:border-zinc-500"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
-[class~="hover:border-zinc-600"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *),
+[class~="hover:border-zinc-600"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
+  border-color: var(--border-color);
+}
 [class~="hover:border-zinc-700"]:hover:not(.worksheet-page, .worksheet-page *, .preview-surface, .preview-surface *) {
   border-color: var(--border-color);
 }

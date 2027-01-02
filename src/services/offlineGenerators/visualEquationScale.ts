@@ -64,19 +64,32 @@ const BASE_TEMPLATES: BaseTemplate[] = [
 export const generateOfflineVisualEquationScale = async (
   options: GeneratorOptions
 ): Promise<SingleWorksheetData[]> => {
-  const cp = {
-    ...(options as Record<string, unknown>),
-    ...((options.customParams || {}) as Record<string, unknown>),
+  const opts = options as Record<string, unknown>;
+  const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
+  const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
+  const nested = (opts.visualEquationScale && typeof opts.visualEquationScale === 'object' ? opts.visualEquationScale : {}) as Record<string, unknown>;
+  // Öncelik: customParams > options (üst düzey) > customSettings > nested
+  const pick = <T,>(key: string, fallback: T): T => {
+    const sources: Record<string, unknown>[] = [cp, opts, legacy, nested];
+    for (const src of sources) {
+      const val = src[key];
+      if (val !== undefined && val !== null && val !== '') return val as T;
+    }
+    return fallback;
   };
-  const difficulty = String(cp.difficulty ?? options.difficulty ?? 'Orta');
-  const rawMax = Number(cp.maxWeight);
+  const difficulty = String(pick('difficulty', 'Orta'));
+  const rawMax = Number(pick('maxWeight', NaN));
   const maxWeight = rawMax === 10 || rawMax === 20 || rawMax === 50 ? rawMax : 20;
-  const includeInequality = Boolean(cp.includeInequality);
+  const includeInequality = pick<boolean>('includeInequality', false) === true;
   const multiplier = maxWeight >= 50 ? 3 : maxWeight >= 30 ? 2 : 1;
   // Maksimum ağırlık sınırını aşan şablonlar kullanılmaz
   const eligibleTemplates = BASE_TEMPLATES.filter((tpl) => tpl.totalBase * multiplier <= maxWeight);
   const templatePool = eligibleTemplates.length >= 3 ? eligibleTemplates : BASE_TEMPLATES;
-  const count = Math.min(Math.max(resolveCompactCount(options, 6), 3), templatePool.length);
+  const rawItemCount = Number(pick('itemCount', NaN));
+  const requestedCount = Number.isFinite(rawItemCount) && rawItemCount > 0
+    ? Math.round(rawItemCount)
+    : resolveCompactCount(options, 6);
+  const count = Math.min(Math.max(requestedCount, 3), templatePool.length);
 
   const items: VisualEquationScaleItem[] = templatePool.slice(0, count).map((tpl, index) => {
     const scale = (value: number) => value * multiplier;
@@ -147,10 +160,10 @@ export const generateOfflineVisualEquationScale = async (
   const payload: VisualEquationScalePayload = {
     maxWeight,
     includeInequality,
-    includeBalanceVisuals: cp.includeBalanceVisuals !== false,
-    showStepHints: cp.showStepHints !== false,
-    includeSelfEval: cp.includeSelfEval !== false,
-    showAnswerKey: Boolean(cp.showAnswerKey),
+    includeBalanceVisuals: pick<boolean>('includeBalanceVisuals', true) !== false,
+    showStepHints: pick<boolean>('showStepHints', true) !== false,
+    includeSelfEval: pick<boolean>('includeSelfEval', true) !== false,
+    showAnswerKey: pick<boolean>('showAnswerKey', false) === true,
     items,
     difficulty,
   };

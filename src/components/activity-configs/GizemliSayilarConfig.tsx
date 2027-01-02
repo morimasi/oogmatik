@@ -27,14 +27,23 @@ export const GizemliSayilarConfig: React.FC<GizemliSayilarConfigProps> = ({
   const opts = options || settings || ({} as GeneratorOptions);
   const cp = (opts.customParams || {}) as Record<string, unknown>;
   const legacy = (opts.customSettings || {}) as Record<string, unknown>;
-  const read = (key: string, fallback: unknown) =>
-    cp[key] !== undefined ? cp[key] : legacy[key] !== undefined ? legacy[key] : fallback;
+  // Öncelik: customParams > options (üst düzey) > customSettings
+  const read = (key: string, fallback: unknown) => {
+    for (const source of [cp, opts as Record<string, unknown>, legacy]) {
+      const value = source[key];
+      if (value !== undefined && value !== null && value !== '') return value;
+    }
+    return fallback;
+  };
 
-  const setParam = (key: string, value: unknown) =>
+  const setParam = (key: string, value: unknown) => {
     onChange('customParams', { ...cp, [key]: value });
+    onChange(key as keyof GeneratorOptions, value);
+  };
 
-  const itemCount = Number(opts.itemCount ?? read('itemCount', opts.difficulty === 'Zor' ? 4 : 6));
-  const clueCount = String(read('clueCount', opts.difficulty === 'Zor' ? 4 : 3));
+  const difficultyValue = String(read('difficulty', 'Orta'));
+  const itemCount = Number(read('itemCount', difficultyValue === 'Zor' ? 4 : 6));
+  const clueCount = String(read('clueCount', difficultyValue === 'Zor' ? 4 : 3));
   const showIcons = read('showIcons', true) !== false;
   const rangeMode = String(read('numberRangeMode', 'auto'));
 
@@ -44,8 +53,8 @@ export const GizemliSayilarConfig: React.FC<GizemliSayilarConfigProps> = ({
         <ConfigSelect
           label="Zorluk Seviyesi"
           icon="fa-gauge-high"
-          value={String(opts.difficulty || 'Orta')}
-          onChange={(v) => onChange('difficulty', v)}
+          value={difficultyValue}
+          onChange={(v) => setParam('difficulty', v)}
           options={[
             { value: 'Başlangıç', label: 'Başlangıç (Kolay İpuçları)' },
             { value: 'Orta', label: 'Orta (Dengeli)' },
@@ -67,7 +76,7 @@ export const GizemliSayilarConfig: React.FC<GizemliSayilarConfigProps> = ({
         <CompactCounter
           label="Soru (Bulmaca) Sayısı"
           value={itemCount}
-          onChange={(v) => onChange('itemCount', v)}
+          onChange={(v) => setParam('itemCount', v)}
           min={2}
           max={8}
           icon="fa-list-ol"

@@ -22,10 +22,12 @@ export const NumberSenseConfig: React.FC<ConfigProps> = ({ options, settings, on
   const cp = (opts.customParams && typeof opts.customParams === 'object' ? opts.customParams : {}) as Record<string, unknown>;
   const legacy = (opts.customSettings && typeof opts.customSettings === 'object' ? opts.customSettings : {}) as Record<string, unknown>;
 
+  // Öncelik: customParams > options (üst düzey) > customSettings
   const read = (key: string, fallback: unknown) => {
-    if (cp[key] !== undefined && cp[key] !== null && cp[key] !== '') return cp[key];
-    if (legacy[key] !== undefined && legacy[key] !== null && legacy[key] !== '') return legacy[key];
-    if (opts[key] !== undefined && opts[key] !== null && opts[key] !== '') return opts[key];
+    for (const source of [cp, opts, legacy]) {
+      const value = source[key];
+      if (value !== undefined && value !== null && value !== '') return value;
+    }
     return fallback;
   };
 
@@ -40,6 +42,7 @@ export const NumberSenseConfig: React.FC<ConfigProps> = ({ options, settings, on
   const numberRange = String(read('numberRange', 'auto'));
   const visualStyle = String(read('visualStyle', 'ten-frame'));
   const step = Number(read('step', 1));
+  const worksheetCount = Number(read('worksheetCount', 1));
 
   return (
     <div className="space-y-4 font-lexend">
@@ -83,6 +86,16 @@ export const NumberSenseConfig: React.FC<ConfigProps> = ({ options, settings, on
           min={4}
           max={12}
           icon="fa-list-ol"
+        />
+        <CompactToggleGroup
+          label="Sayfa Sayısı"
+          selected={String(worksheetCount)}
+          onChange={(v) => setParam('worksheetCount', Number(v))}
+          options={[
+            { value: '1', label: '1 Sayfa' },
+            { value: '2', label: '2 Sayfa' },
+            { value: '3', label: '3 Sayfa' },
+          ]}
         />
       </ConfigSection>
       <ConfigSection icon="fa-sliders" label="Görsel Destek ve Değerlendirme">
