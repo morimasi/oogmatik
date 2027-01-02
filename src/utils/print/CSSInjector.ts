@@ -216,18 +216,16 @@ export const ensurePrintStyle = (paperSize: PaperSize): void => {
         break-inside: avoid !important;
       }
 
-      /* Typography Optimization */
+      /* Typography Optimization (Preserve Preview Sizing) */
       h1, h2, h3, h4 {
         font-family: 'Lexend', 'Inter', sans-serif !important;
         page-break-after: avoid !important;
         page-break-inside: avoid !important;
-        margin: 0.2em 0 0.3em !important;
       }
-      h1 { font-size: 18pt !important; }
-      h2 { font-size: 14pt !important; }
-      h3 { font-size: 12pt !important; }
-      h4 { font-size: 11pt !important; }
-      p, span, li { font-size: 10pt !important; line-height: 1.3 !important; }
+      p, span, li {
+        orphans: 2;
+        widows: 2;
+      }
     }
   `;
 
@@ -412,12 +410,11 @@ export const injectPrintLockCSS = (paperSize: PaperSize, isLandscape: boolean): 
         min-height: 0 !important;
       }
 
-      /* Sayfa başı zorunlu boşluk kalkanı (Minimal 0.5cm ayarı için azaltıldı) */
+      /* Sayfa başı sahte boşluk kaldırıldı: her sayfada 1mm taşma/boş sayfa üretiyordu */
       .print-page::before, .worksheet-page::before, .a4-page::before, .print-exact::before {
-        content: "" !important;
-        display: block !important;
-        height: 1mm !important;
-        width: 100% !important;
+        content: none !important;
+        display: none !important;
+        height: 0 !important;
       }
 
       .print-page img {
@@ -456,21 +453,15 @@ export const injectPrintLockCSS = (paperSize: PaperSize, isLandscape: boolean): 
         background: white !important;
       }
 
-      /* === Premium Compact Typography === */
+      /* === Compact Typography (Preserve Preview Hierarchy) === */
       h1, h2, h3, h4 {
         font-family: 'Lexend', 'Inter', sans-serif !important;
         page-break-after: avoid !important;
         page-break-inside: avoid !important;
-        margin: 0.2em 0 0.3em !important;
       }
-      h1 { font-size: 18pt !important; }
-      h2 { font-size: 14pt !important; }
-      h3 { font-size: 12pt !important; }
-      h4 { font-size: 11pt !important; }
       p, li {
-        font-size: 10pt !important;
-        line-height: 1.35 !important;
-        margin: 0.2em 0 !important;
+        orphans: 2;
+        widows: 2;
       }
 
       /* === Table & Grid Special Rules === */

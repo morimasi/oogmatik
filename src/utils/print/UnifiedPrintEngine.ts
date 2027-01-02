@@ -98,12 +98,19 @@ export function maskKvkkSensitiveElements(selector: string): () => void {
 export function applySinglePageFit(selector: string, enabled?: boolean): () => void {
   if (!enabled || typeof document === 'undefined') return () => {};
   const roots = Array.from(document.querySelectorAll(selector)) as HTMLElement[];
-  const targets = new Set<HTMLElement>(roots);
+  const pages = new Set<HTMLElement>();
   roots.forEach((root) => {
-    root.querySelectorAll('.worksheet-page, .print-page').forEach((child) => {
-      targets.add(child as HTMLElement);
-    });
+    const childPages = root.querySelectorAll('.worksheet-page, .print-page');
+    if (childPages.length > 0) {
+      childPages.forEach((child) => pages.add(child as HTMLElement));
+    } else {
+      pages.add(root);
+    }
   });
+  // Çoklu sayfa çıktısında single-page-fit uygulanmaz; aksi halde
+  // max-height: 279mm ve overflow: hidden sayfaları kırpar ve boş sayfa üretir.
+  if (pages.size !== 1) return () => {};
+  const targets = new Set<HTMLElement>([...roots, ...pages]);
   targets.forEach((el) => el.classList.add('bdmind-single-page-fit'));
   return () => {
     targets.forEach((el) => el.classList.remove('bdmind-single-page-fit'));
