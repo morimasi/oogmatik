@@ -8,6 +8,10 @@
 import type { PrintProfile, PrintRequest } from './types';
 import { print } from './OverlayPrinter';
 import { printInIsolatedIframe } from './IsolatedIframePrinter';
+import { printPdfBlobInIframe } from './PdfBlobPrinter';
+import { renderBlocksToVectorPdf } from './VectorBlockPdfEngine';
+import { extractBlocksFromPages } from './DomToBlocksAdapter';
+import { collectPages } from './CaptureEngine';
 import { generateRealPdf } from './PDFGenerator';
 import { logError } from '../../utils/logger.js';
 import { AppError } from '../../utils/AppError';
@@ -191,14 +195,39 @@ export async function executeUnifiedPrint(
         onProgress: profile.onProgress,
       });
     } else if (profile.engine === 'isolated-iframe' || profile.engine === 'auto') {
-      await printInIsolatedIframe(request.selector, {
-        paperSize: profile.paperSize,
-        title,
-        grayscale: Boolean(profile.grayscale),
-        marginMm: profile.marginMm,
-        selectedPages: request.selectedPages,
-        showPageNumbers: profile.showPageNumbers,
-      });
+      let printedAsVector = false;
+      if (typeof document !== 'undefined' && profile.engine === 'auto') {
+        let pages = collectPages(request.selector);
+        if (pages.length === 0) {
+          pages = collectPages('.worksheet-page, .print-exact, .a4-page');
+        }
+        if (request.selectedPages && request.selectedPages.length > 0) {
+          const allowed = new Set(request.selectedPages);
+          pages = pages.filter((_, idx) => allowed.has(idx + 1));
+        }
+        if (pages.length > 0) {
+          const { blocks, hasRichGraphics } = extractBlocksFromPages(pages);
+          if (!hasRichGraphics && blocks.length > 0) {
+            const blob = await renderBlocksToVectorPdf(blocks, {
+              title,
+              showPageNumbers: profile.showPageNumbers ?? true,
+            });
+            const res = await printPdfBlobInIframe(blob);
+            printedAsVector = res.success;
+          }
+        }
+      }
+
+      if (!printedAsVector) {
+        await printInIsolatedIframe(request.selector, {
+          paperSize: profile.paperSize,
+          title,
+          grayscale: Boolean(profile.grayscale),
+          marginMm: profile.marginMm,
+          selectedPages: request.selectedPages,
+          showPageNumbers: profile.showPageNumbers,
+        });
+      }
     } else {
       const originalTitle = typeof document !== 'undefined' ? document.title : '';
       if (typeof document !== 'undefined' && title) {

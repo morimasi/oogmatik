@@ -304,9 +304,10 @@ export const ActionModule: React.FC<ActionModuleProps> = ({
       const targetSelector = document.getElementById('print-container')
         ? '#print-container'
         : '.worksheet-page';
-      await printService.printIsolated(targetSelector, {
+      await printService.printVectorSmart(targetSelector, {
         paperSize,
         title: settings.title || 'bdmind_Calisma_Kagidi',
+        showPageNumbers: true,
       });
     } catch (error) {
       logError(error as Error);
