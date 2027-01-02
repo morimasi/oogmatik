@@ -256,7 +256,10 @@ export function useScreeningAssessment() {
       toast.info('Baskı hazırlanıyor...');
       await new Promise((resolve) => setTimeout(resolve, 200));
 
-      await printService.print('#printable-report', 'A4');
+      await printService.printIsolated('#printable-report', {
+        paperSize: 'A4',
+        title: 'Bilissel_Tarama_Raporu',
+      });
     } catch  {
       window.print();
     }

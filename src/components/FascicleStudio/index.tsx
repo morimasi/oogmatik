@@ -63,7 +63,10 @@ export const FascicleStudio: React.FC<FascicleStudioProps> = ({ onBack: _onBack 
     try {
       setIsPrinting(true);
       toast.loading('Yazdırma modülü hazırlanıyor...', { id: 'print-toast' });
-      await printService.print('#fascicle-print-container .worksheet-page', 'A4');
+      await printService.printIsolated('#fascicle-print-container .worksheet-page', {
+        paperSize: 'A4',
+        title: 'bdmind_Fasikul',
+      });
       toast.success('Yazdırma sırasına eklendi!', { id: 'print-toast' });
     } catch (error) {
       logError(error as Error, { context: 'Fasikül yazdırılamadı' });

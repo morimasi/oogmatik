@@ -190,7 +190,7 @@ export async function executeUnifiedPrint(
         bookmarks: profile.bookmarks,
         onProgress: profile.onProgress,
       });
-    } else if (profile.engine === 'isolated-iframe') {
+    } else if (profile.engine === 'isolated-iframe' || profile.engine === 'auto') {
       await printInIsolatedIframe(request.selector, {
         paperSize: profile.paperSize,
         title,

@@ -119,16 +119,17 @@ export const CommandPalette = ({
 
     const vectorPrint = async () => {
       try {
-        document.body.classList.add('a4-vector-print');
-        const { forceRenderAllPages, ensurePrintStyle } = await import('../../utils/print/CSSInjector');
-        forceRenderAllPages();
-        ensurePrintStyle(usePaperSizeStore.getState().paperSize);
-        await new Promise((resolve) => window.setTimeout(resolve, 350));
-        window.print();
+        const { forceRenderAllPages } = await import('../../utils/print/CSSInjector');
+        const { printService } = await import('../../utils/printService');
+        await forceRenderAllPages();
+        const targetSelector = document.getElementById('print-container')
+          ? '#print-container'
+          : '.worksheet-page';
+        await printService.printIsolated(targetSelector, {
+          paperSize: usePaperSizeStore.getState().paperSize,
+        });
       } catch {
         toast.error('Vektörel yazdırma başlatılamadı.');
-      } finally {
-        window.setTimeout(() => document.body.classList.remove('a4-vector-print'), 800);
       }
     };
 

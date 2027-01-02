@@ -296,17 +296,18 @@ export const ActionModule: React.FC<ActionModuleProps> = ({
 
   const handleVectorPrint = async () => {
     try {
-      document.body.classList.add('a4-vector-print');
-      const { forceRenderAllPages, ensurePrintStyle } = await import('../../utils/print/CSSInjector');
-      forceRenderAllPages();
-      ensurePrintStyle(paperSize);
-      await new Promise((resolve) => setTimeout(resolve, 450));
-      window.print();
+      const { forceRenderAllPages } = await import('../../utils/print/CSSInjector');
+      await forceRenderAllPages();
+      const targetSelector = document.getElementById('print-container')
+        ? '#print-container'
+        : '.worksheet-page';
+      await printService.printIsolated(targetSelector, {
+        paperSize,
+        title: settings.title || 'bdmind_Calisma_Kagidi',
+      });
     } catch (error) {
       logError(error as Error);
       toast.error('Vektörel yazdırma başlatılamadı.');
-    } finally {
-      setTimeout(() => document.body.classList.remove('a4-vector-print'), 900);
     }
   };
 

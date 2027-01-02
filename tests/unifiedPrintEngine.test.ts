@@ -18,10 +18,15 @@ vi.mock('html-to-image', () => ({
 }));
 
 const mockPrint = vi.fn().mockResolvedValue(undefined);
+const mockPrintIsolated = vi.fn().mockResolvedValue(true);
 const mockGenerateRealPdf = vi.fn().mockResolvedValue(new Blob(['pdf'], { type: 'application/pdf' }));
 
 vi.mock('../src/utils/print/OverlayPrinter', () => ({
   print: (...args: unknown[]) => mockPrint(...args),
+}));
+
+vi.mock('../src/utils/print/IsolatedIframePrinter', () => ({
+  printInIsolatedIframe: (...args: unknown[]) => mockPrintIsolated(...args),
 }));
 
 vi.mock('../src/utils/print/PDFGenerator', () => ({
@@ -55,13 +60,14 @@ describe('UnifiedPrintEngine', () => {
     expect(blob).toBeInstanceOf(Blob);
   });
 
-  it('action="print" iken OverlayPrinter.print çağırmalı', async () => {
+  it('action="print" iken varsayılan olarak IsolatedIframePrinter çağırmalı', async () => {
     const result = await executeUnifiedPrint(
       { selector: '.worksheet-page', title: 'Yazdir_Test', action: 'print' },
       WORKSHEET_PRINT_PROFILE
     );
 
-    expect(mockPrint).toHaveBeenCalledTimes(1);
+    expect(mockPrintIsolated).toHaveBeenCalledTimes(1);
+    expect(mockPrint).toHaveBeenCalledTimes(0);
     expect(result).toBeNull();
   });
 
