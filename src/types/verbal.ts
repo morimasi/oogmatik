@@ -259,6 +259,9 @@ export interface FamilyRelationsData extends BaseActivityData {
   momRelatives: string[];
   dadRelatives: string[];
   difficulty: string;
+  variant?: 'categorize' | 'matching' | 'writing';
+  showImage?: boolean;
+  settings?: Record<string, unknown>;
 }
 
 export interface FamilyLogicStatement {

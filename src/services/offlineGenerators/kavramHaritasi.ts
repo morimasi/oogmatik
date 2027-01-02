@@ -149,8 +149,13 @@ export const generateOfflineKavramHaritasi = async (
   const showAnswerKey = Boolean(cp.showAnswerKey);
 
   const database = CONCEPT_DB[topic];
-  const depthFiltered = database.filter((n) => (depth <= 1 ? !n.parentId || n.parentId === '1' : true));
-  const limited = [depthFiltered[0], ...depthFiltered.slice(1, Math.max(nodeLimit, 1))];
+  const maxDepth = Number.isFinite(depth) && depth > 0 ? Math.min(Math.round(depth), 4) : 2;
+  const depthFiltered = database.filter((n) => resolveLevel(n, database) <= maxDepth);
+  const branchLimited = Number.isFinite(branchCount) && branchCount > 0
+    ? [depthFiltered[0], ...depthFiltered.slice(1).filter((n) => n.parentId === '1').slice(0, Math.round(branchCount)), ...depthFiltered.filter((n) => n.parentId && n.parentId !== '1')]
+    : depthFiltered;
+  const branchUnique = Array.from(new Map(branchLimited.filter(Boolean).map((n) => [n.id, n])).values());
+  const limited = [branchUnique[0], ...branchUnique.slice(1, Math.max(nodeLimit, 1))];
 
   const nonRoot = limited.filter((n) => n.type !== 'root');
   let hideCount = 0;

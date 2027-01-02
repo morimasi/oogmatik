@@ -34,6 +34,7 @@ export const generateOfflineSyllableMasterLab = async (options: GeneratorOptions
         }
 
         const selection = getRandomItems([...new Set(finalPool)], count);
+        const completeMode = variant === 'combine' || variant === 'complete';
         const items = selection.map(word => {
             const syllables = syllabifyWord(word);
             const processedWord = letterCase === 'upper' ? word.toLocaleUpperCase('tr') : word.toLocaleLowerCase('tr');
@@ -42,17 +43,30 @@ export const generateOfflineSyllableMasterLab = async (options: GeneratorOptions
             return {
                 word: processedWord,
                 syllables: processedSyllables,
-                missingIndex: variant === 'complete' ? getRandomInt(0, processedSyllables.length - 1) : undefined,
+                missingIndex: completeMode ? getRandomInt(0, processedSyllables.length - 1) : undefined,
                 scrambledIndices: variant === 'scrambled' ? shuffle(Array.from({ length: processedSyllables.length }, (_, i) => i)) : undefined,
                 syllableCount: syllables.length
             };
         });
 
+        const title = variant === 'scrambled'
+          ? "Hece Ustası • Karışık Hece"
+          : variant === 'rainbow'
+          ? "Hece Ustası • Gökkuşağı"
+          : completeMode
+          ? "Hece Ustası • Hece Tamamlama"
+          : "Hece Ustası";
+        const instruction = variant === 'scrambled'
+          ? "Karışık heceleri doğru sırayla yerine yerleştirin ve kelimeyi oluşturun."
+          : variant === 'rainbow'
+          ? "Kelimeleri renkli hecelerine ayırarak satır satır okuyun ve yazın."
+          : completeMode
+          ? "Eksik heceyi bulup boşluğa yazarak kelimeyi tamamlayın."
+          : "Kelimeleri hecelerine ayırarak okuyun ve yazın.";
+
         return {
-            title: variant === 'scrambled' ? "Hece Ustası • Karışık Hece" : "Hece Ustası",
-            instruction: variant === 'scrambled' 
-              ? "Karışık heceleri doğru sırayla yerine yerleştirin ve kelimeyi oluşturun." 
-              : "Hece çalışmasını yönergeye göre tamamlayın.",
+            title,
+            instruction,
             pedagogicalNote: 'Hece ustası; hece bölme, birleştirme ve sesbilgisel farkındalık becerisini güçlendirir.',
             mode: variant as SyllableMasterLabData['mode'],
             items,
@@ -61,7 +75,12 @@ export const generateOfflineSyllableMasterLab = async (options: GeneratorOptions
                 pageFormat: 'A4',
                 margins: { top: 10, bottom: 10, left: 8, right: 8 },
                 gridCols,
-                difficulty: difficulty
+                difficulty: difficulty,
+                variant,
+                syllableRange,
+                topic: topic || 'karma',
+                letterCase: letterCase || 'lower',
+                itemCount: count,
             }
         };
     });
@@ -69,9 +88,20 @@ export const generateOfflineSyllableMasterLab = async (options: GeneratorOptions
 
 // HARF-GÖRSEL EŞLEME (Premium)
 export const generateOfflineLetterVisualMatching = async (options: GeneratorOptions): Promise<LetterVisualMatchingData[]> => {
-    const { worksheetCount = 1, itemCount, case: letterCase, fontFamily, difficulty = 'Orta', imageStyle: _imageStyle, columnLayout, showTracing } = options;
+    const cp = (options.customParams || {}) as Record<string, unknown>;
+    const leg = (options.customSettings || {}) as Record<string, unknown>;
+    const read = <T,>(key: string, fallback: T): T =>
+        (cp[key] !== undefined ? cp[key] : (leg[key] !== undefined ? leg[key] : ((options as Record<string, unknown>)[key] !== undefined ? (options as Record<string, unknown>)[key] : fallback))) as T;
+    const worksheetCount = Number(read('worksheetCount', options.worksheetCount ?? 1)) || 1;
+    const itemCount = Number(read('itemCount', 0)) || undefined;
+    const letterCase = String(read('case', 'upper'));
+    const fontFamily = String(read('fontFamily', 'Lexend'));
+    const difficulty = String(read('difficulty', 'Orta'));
+    const imageStyle = String(read('imageStyle', 'colorful'));
+    const columnLayout = String(read('columnLayout', '3-col'));
+    const showTracing = read<boolean>('showTracing', true);
     const count = itemCount || (difficulty === 'Zor' ? 16 : 12);
-    const topic = options.topic || 'default';
+    const topic = String(read('topic', 'default'));
 
     const defaultLetterMap: Record<string, string> = {
         'A': 'Araba', 'B': 'Balık', 'C': 'Civciv', 'Ç': 'Çilek', 'D': 'Dondurma',
@@ -97,10 +127,11 @@ export const generateOfflineLetterVisualMatching = async (options: GeneratorOpti
         const alphabet = Object.keys(letterMap).filter(l => l !== 'Ğ');
         const selectedLetters = getRandomItems(alphabet, count);
 
+        const styleSuffix = imageStyle === 'bw' ? 'black and white line art' : imageStyle === 'outline' ? 'simple outline coloring page' : 'colorful';
         const pairs = selectedLetters.map(letter => ({
             letter: letterCase === 'lower' ? letter.toLocaleLowerCase('tr') : letter,
             word: letterMap[letter],
-            imagePrompt: `${letterMap[letter]} simple educational vector icon, solid background`
+            imagePrompt: `${letterMap[letter]} simple educational vector icon, ${styleSuffix}, solid background`
         }));
 
         return {
@@ -110,9 +141,12 @@ export const generateOfflineLetterVisualMatching = async (options: GeneratorOpti
             pairs,
             settings: {
                 fontFamily: fontFamily || 'Lexend',
-                letterCase: letterCase || 'upper',
+                letterCase: (letterCase === 'lower' ? 'lower' : 'upper') as 'upper' | 'lower',
                 showTracing: showTracing !== false,
                 gridCols,
+                imageStyle,
+                columnLayout,
+                itemCount: pairs.length,
             }
         } as LetterVisualMatchingData;
     });
@@ -186,7 +220,18 @@ export const generateOfflineLetterDiscrimination = async (options: GeneratorOpti
 
 // MORPHOLOGY MATRIX (Morfolojik Kelime İnşaatı)
 export const generateOfflineMorphologyMatrix = async (options: GeneratorOptions): Promise<MorphologyMatrixData[]> => {
-    const { worksheetCount, difficulty, itemCount } = options;
+    const cp = (options.customParams || {}) as Record<string, unknown>;
+    const leg = (options.customSettings || {}) as Record<string, unknown>;
+    const read = <T,>(key: string, fallback: T): T =>
+        (cp[key] !== undefined ? cp[key] : (leg[key] !== undefined ? leg[key] : ((options as Record<string, unknown>)[key] !== undefined ? (options as Record<string, unknown>)[key] : fallback))) as T;
+    const worksheetCount = Number(read('worksheetCount', options.worksheetCount ?? 1)) || 1;
+    const difficulty = String(read('difficulty', options.difficulty || 'Orta'));
+    const itemCount = Number(read('itemCount', 0)) || 0;
+    const topic = String(read('topic', 'isimler'));
+    const showSuffixBuilding = read<boolean>('showSuffixBuilding', true) !== false;
+    const layout = String(read('layout', 'grid_2x1'));
+    const rawAffixTypes = read<unknown>('selectedAffixTypes', ['çekim']);
+    const selectedAffixTypes = Array.isArray(rawAffixTypes) ? rawAffixTypes.map(String) : ['çekim'];
     const count = itemCount || (difficulty === 'Zor' ? 12 : difficulty === 'Orta' ? 10 : 8);
 
     // Seviyeye Göre Veri Setleri
@@ -234,7 +279,17 @@ export const generateOfflineMorphologyMatrix = async (options: GeneratorOptions)
     };
 
     return Array.from({ length: worksheetCount || 1 }, () => {
-        const selectedPool = (DATA_SETS as Record<string, unknown[]>)[difficulty || 'Orta'] || (DATA_SETS as Record<string, unknown[]>)['Orta'];
+        // Ek türü seçimi: çekim -> Orta, yapım -> Zor, ses_olayları -> Uzman
+        const typeToSet: Record<string, string> = { 'çekim': 'Orta', 'yapım': 'Zor', 'ses_olayları': 'Uzman' };
+        const requestedSets = selectedAffixTypes.map(t => typeToSet[t]).filter(Boolean);
+        const fallbackKey = difficulty || 'Orta';
+        const datasetKeys = requestedSets.length > 0 ? requestedSets : [fallbackKey];
+        const combined: unknown[] = [];
+        datasetKeys.forEach(key => {
+            const ds = (DATA_SETS as Record<string, unknown[]>)[key] || (DATA_SETS as Record<string, unknown[]>)['Orta'];
+            combined.push(...(ds || []));
+        });
+        const selectedPool = combined.length > 0 ? combined : ((DATA_SETS as Record<string, unknown[]>)[fallbackKey] || (DATA_SETS as Record<string, unknown[]>)['Orta']);
 
         // Eğer havuz yetersizse (kullanıcı çok istemişse), tekrarlı doldur
         const items: MorphologyMatrixData['items'] = [];
@@ -242,12 +297,17 @@ export const generateOfflineMorphologyMatrix = async (options: GeneratorOptions)
             const base = selectedPool[i % selectedPool.length] as { root: string; suffixes: string[]; hint?: string } & Record<string, unknown>;
             // Suffixleri karıştır
             const shuffledSuffixes = shuffle([...base.suffixes]);
-            items.push({ ...base, suffixes: shuffledSuffixes });
+            items.push({
+                ...base,
+                suffixes: showSuffixBuilding ? shuffledSuffixes : [],
+            });
         }
 
         return {
             title: "Morfolojik Kelime İnşaatı (Premium)",
-            instruction: "Kök kelimeyi uygun ekle birleştir ve yeni kelimeyi yaz.",
+            instruction: showSuffixBuilding
+              ? "Kök kelimeyi uygun ekle birleştir ve yeni kelimeyi yaz."
+              : "Kök kelimeden türeyen yeni kelimeyi kendin bulup yaz.",
             pedagogicalNote: 'Morfolojik matris; kök-ek ilişkisi ve sözcük türetme becerisini güçlendirir.',
             items: shuffle(items),
             difficulty,
@@ -255,11 +315,14 @@ export const generateOfflineMorphologyMatrix = async (options: GeneratorOptions)
                 aestheticMode: 'ultra-compact',
                 pageFormat: 'A4',
                 margins: { top: 10, bottom: 10, left: 8, right: 8 },
-                layout: (options.layout === 'grid_2x1' ? 'grid_2x1' : 'single') as 'single' | 'grid_2x1',
+                layout: (layout === 'grid_2x1' ? 'grid_2x1' : 'single') as 'single' | 'grid_2x1',
                 difficulty: difficulty === 'Başlangıç' ? 'beginner' : difficulty === 'Orta' ? 'intermediate' : difficulty === 'Zor' ? 'expert' : 'clinical',
                 fontScale: 1,
                 isProfessionalMode: true,
-                showClinicalNotes: false
+                showClinicalNotes: false,
+                selectedAffixTypes,
+                topic,
+                showSuffixBuilding,
             }
         };
     });

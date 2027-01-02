@@ -77,13 +77,23 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     ai: aiGenerators.generateColorfulSyllableReadingFromAI,
     offline: offlineGenerators.generateOfflineColorfulSyllableReading,
   
-    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1, topic: '', textLength: 'kısa', wpmTarget: 60, colorPalette: 'red_blue', highlightType: 'syllables' }
   },
   [ActivityType.FIND_LETTER_PAIR]: {
     ai: withAI(ActivityType.FIND_LETTER_PAIR),
     offline: offlineGenerators.generateOfflineFindLetterPair,
   
-    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      targetPair: '',
+      case: 'lower',
+      gridRows: 10,
+      gridCols: 10,
+      itemCount: 1,
+      targetFrequency: 'medium',
+      distractorStrategy: 'similar',
+    }
   },
   [ActivityType.READING_SUDOKU]: {
     ai: aiGenerators.generateReadingSudokuFromAI,
@@ -95,7 +105,16 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     ai: aiGenerators.generateSyllableMasterLabFromAI,
     offline: offlineGenerators.generateOfflineSyllableMasterLab,
   
-    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      variant: 'split',
+      syllableRange: '2-3',
+      case: 'lower',
+      topic: 'karma',
+      gridCols: 5,
+      itemCount: 32,
+    }
   },
   [ActivityType.READING_STROOP]: {
     ai: aiGenerators.generateReadingStroopFromAI,
@@ -113,7 +132,16 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     ai: aiGenerators.generateLetterVisualMatchingFromAI,
     offline: offlineGenerators.generateOfflineLetterVisualMatching,
   
-    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 12,
+      case: 'upper',
+      imageStyle: 'colorful',
+      columnLayout: '3-col',
+      showTracing: true,
+      fontFamily: 'Lexend',
+    }
   },
   [ActivityType.SYLLABLE_WORD_BUILDER]: {
     ai: withAI(ActivityType.SYLLABLE_WORD_BUILDER),
@@ -125,7 +153,7 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     ai: withAI(ActivityType.FAMILY_RELATIONS),
     offline: offlineGenerators.generateOfflineFamilyRelations,
   
-    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
+    defaultOptions: { difficulty: 'Orta', worksheetCount: 1, itemCount: 8, variant: 'categorize', showImage: true }
   },
   [ActivityType.FAMILY_LOGIC_TEST]: {
     ai: withAI(ActivityType.FAMILY_LOGIC_TEST),
@@ -137,7 +165,15 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     ai: offlineGenerators.generateOfflineReadingPyramid,
     offline: offlineGenerators.generateOfflineReadingPyramid,
   
-    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      pyramidHeight: 5,
+      topic: '',
+      colorPalette: 'indigo',
+      fontSize: 'medium',
+      layoutDensity: 'normal',
+    }
   },
   [ActivityType.READING_FLOW]: {
     ai: offlineGenerators.generateOfflineReadingFlow,
@@ -213,7 +249,15 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     ai: offlineGenerators.generateOfflineMorphologyMatrix,
     offline: offlineGenerators.generateOfflineMorphologyMatrix,
   
-    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      itemCount: 10,
+      selectedAffixTypes: ['çekim'],
+      topic: 'isimler',
+      showSuffixBuilding: true,
+      layout: 'grid_2x1',
+    }
   },
   [ActivityType.MISSING_PARTS]: {
     ai: aiGenerators.generateAdvancedMissingPartsFromAI,
@@ -576,9 +620,11 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
       difficulty: 'Orta',
       worksheetCount: 1,
       itemCount: 8,
+      topic: '',
       includeAntonyms: false,
       includeExamples: true,
       syllableColoring: false,
+      layoutType: 'match_columns',
     },
   },
   [ActivityType.DIRECTIONAL_CODE_READING]: {
@@ -1167,7 +1213,13 @@ export const ACTIVITY_GENERATOR_REGISTRY: Partial<Record<ActivityType, Generator
     ai: aiGenerators.generateFamilyTreeMatrixFromAI,
     offline: offlineGenerators.generateOfflineFamilyTreeMatrix,
   
-    defaultOptions: { difficulty: 'Orta', worksheetCount: 1 }
+    defaultOptions: {
+      difficulty: 'Orta',
+      worksheetCount: 1,
+      familySize: 'nuclear',
+      clueComplexity: 'direct',
+      emptyNodesCount: 2,
+    }
   },
 
   // 5. BOŞ / TANIMSIZ AKTİVİTELER (Placeholder)

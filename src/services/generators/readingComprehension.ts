@@ -69,18 +69,33 @@ export const generateReadingSudokuFromAI = async (options: GeneratorOptions): Pr
     let result: unknown[] = Array.isArray(rawResult) ? rawResult : (((rawResult as Record<string, unknown>)?.items as unknown[]) || ((rawResult as Record<string, unknown>)?.data as unknown[]) || [rawResult]);
     if (!Array.isArray(result)) result = [result];
 
+    const cp = (options.customParams || {}) as Record<string, unknown>;
+    const leg = (options.customSettings || {}) as Record<string, unknown>;
+    const showAnswerKey = Boolean(options.showAnswerKey ?? cp.showAnswerKey ?? leg.showAnswerKey);
+    const fontFamily = String(options.fontFamily ?? cp.fontFamily ?? leg.fontFamily ?? 'OpenDyslexic');
+    const resolvedVariant = String(cp.variant ?? leg.variant ?? variant);
+    const resolvedGridSize = Number(cp.gridSize ?? leg.gridSize ?? gridSize) || 4;
+
     return result.filter(p => p && typeof p === 'object').map((p: unknown) => ({
         ...(p as Record<string, unknown>),
+        showAnswerKey,
         settings: {
-            size: gridSize,
-            variant: variant as string,
-            fontFamily: options.fontFamily || 'OpenDyslexic'
+            size: resolvedGridSize,
+            variant: resolvedVariant,
+            fontFamily,
+            showAnswerKey,
         }
-    })) as ReadingSudokuData[];
+    })) as unknown as ReadingSudokuData[];
 };
 
 export const generateSynonymAntonymMatchFromAI = async (options: GeneratorOptions): Promise<SynonymAntonymMatchData[]> => {
     const { difficulty, _worksheetCount, variant = 'mixed', itemCount = 6 } = options as Record<string, unknown>;
+    const cp = (options.customParams || {}) as Record<string, unknown>;
+    const leg = (options.customSettings || {}) as Record<string, unknown>;
+    const includeSentences = options.includeSentences !== false && cp.includeSentences !== false && leg.includeSentences !== false;
+    const showAnswerKey = Boolean(options.showAnswerKey ?? cp.showAnswerKey ?? leg.showAnswerKey);
+    const resolvedVariant = String(cp.variant ?? leg.variant ?? variant);
+    const resolvedCount = Number(cp.itemCount ?? leg.itemCount ?? itemCount) || 6;
 
     const modeDesc = variant === 'synonym' ? 'Sadece Eş Anlamlılar' : variant === 'antonym' ? 'Sadece Zıt Anlamlılar' : 'Eş ve Zıt Anlamlı Karışık';
 
@@ -88,13 +103,14 @@ export const generateSynonymAntonymMatchFromAI = async (options: GeneratorOption
     [ROL: UZMAN EĞİTİM MATERYALİ TASARIMCISI]
     GÖREV: "${difficulty}" seviyesinde, disleksi dostu bir "Eş ve Zıt Anlamlı Kelime Bulmacası" oluştur.
     MOD: ${modeDesc}
-    ADET: ${(itemCount as number) || 0} çift kelime ve ${Math.min(4, (itemCount as number) || 0)} adet bağlamsal cümle.
+    ADET: ${resolvedCount} çift kelime ve ${includeSentences ? Math.min(4, resolvedCount) : 0} adet bağlamsal cümle.
 
     KURALLAR:
     1. Kelimeler somut ve disleksik bireylerin kelime dağarcığını geliştirecek nitelikte seçilmeli.
     2. "pairs" listesi: Bir kaynak kelime ve onun hedef (eş veya zıt) anlamlısını içermeli.
     3. GÖRSEL KULLANMA: Bu etkinlik sadece metin tabanlıdır, kesinlikle görsel/imagePrompt üretme.
-    4. "sentences" listesi: Kelimenin cümle içindeki kullanımını ve parantez içinde bizden ne istendiğini belirt (örn: "(Zıt Anlamlısını Yaz)").
+    4. "sentences" listesi: ${includeSentences ? 'Kelimenin cümle içindeki kullanımını ve parantez içinde bizden ne istendiğini belirt.' : 'Boş dizi ([]) döndür; bağlam cümlesi üretme.'}
+    5. Cevap anahtarı: ${showAnswerKey ? '"answerKey" alanına çiftlerin doğru cevaplarını ekle.' : 'Cevap anahtarı üretme.'}
 
     ÇIKTI: JSON.
     `;
@@ -140,7 +156,17 @@ export const generateSynonymAntonymMatchFromAI = async (options: GeneratorOption
         }
     };
 
-    return await generateWithSchema(prompt, schema) as unknown as Promise<SynonymAntonymMatchData[]>;
+    const rawResult = await generateWithSchema(prompt, schema);
+    const pages = (Array.isArray(rawResult) ? rawResult : [rawResult]).filter(
+      (p): p is Record<string, unknown> => Boolean(p) && typeof p === 'object'
+    );
+    return pages.map((p) => ({
+      ...p,
+      mode: String(p.mode ?? resolvedVariant),
+      sentences: includeSentences ? (Array.isArray(p.sentences) ? p.sentences : []) : [],
+      showAnswerKey,
+      settings: { difficulty: String(difficulty ?? 'Orta'), itemCount: resolvedCount, variant: resolvedVariant, includeSentences },
+    })) as unknown as SynonymAntonymMatchData[];
 };
 
 export const generateReadingStroopFromAI = async (options: GeneratorOptions): Promise<ReadingStroopData[]> => {
@@ -201,15 +227,24 @@ export const generateReadingStroopFromAI = async (options: GeneratorOptions): Pr
     let result: unknown[] = Array.isArray(rawResult) ? rawResult : (((rawResult as Record<string, unknown>)?.items as unknown[]) || ((rawResult as Record<string, unknown>)?.data as unknown[]) || [rawResult]);
     if (!Array.isArray(result)) result = [result];
 
+    const cp = (options.customParams || {}) as Record<string, unknown>;
+    const leg = (options.customSettings || {}) as Record<string, unknown>;
+    const showAnswerKey = Boolean(options.showAnswerKey ?? cp.showAnswerKey ?? leg.showAnswerKey);
+    const resolvedVariant = String(cp.variant ?? leg.variant ?? variant ?? options.variant ?? 'colors');
+    const resolvedItemCount = Number(cp.itemCount ?? leg.itemCount ?? itemCount) || 40;
+
     return result.filter(p => p && typeof p === 'object').map((p: unknown) => ({
         ...(p as Record<string, unknown>),
+        showAnswerKey,
         settings: {
             cols: options.gridSize || 4,
             fontSize: difficulty === 'Başlangıç' ? 28 : (difficulty === 'Orta' ? 22 : 18),
-            wordType: options.variant || 'colors'
+            wordType: resolvedVariant,
+            itemCount: resolvedItemCount,
+            showAnswerKey,
         },
         evaluationBox: true
-    })) as ReadingStroopData[];
+    })) as unknown as ReadingStroopData[];
 };
 
 export const generateStoryComprehensionFromAI = async (options: GeneratorOptions): Promise<StoryData[]> => {

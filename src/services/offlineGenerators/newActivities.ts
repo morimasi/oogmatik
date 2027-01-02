@@ -21,16 +21,23 @@ const FAMILY_POOL_EXTENDED = [
 ];
 
 export const generateOfflineFindLetterPair = async (options: GeneratorOptions): Promise<FindLetterPairData[]> => {
-    const { 
-        worksheetCount = 1, 
-        difficulty = 'Orta', 
-        itemCount = 1, 
-        targetPair 
-    } = options;
+    const cp = (options.customParams || {}) as Record<string, unknown>;
+    const leg = (options.customSettings || {}) as Record<string, unknown>;
+    const read = <T,>(key: string, fallback: T): T =>
+        (cp[key] !== undefined ? cp[key] : (leg[key] !== undefined ? leg[key] : ((options as Record<string, unknown>)[key] !== undefined ? (options as Record<string, unknown>)[key] : fallback))) as T;
+    const worksheetCount = Number(read('worksheetCount', options.worksheetCount ?? 1)) || 1;
+    const difficulty = String(read('difficulty', options.difficulty || 'Orta'));
+    const itemCount = Number(read('itemCount', 1)) || 1;
+    const targetPair = read<string | undefined>('targetPair', undefined);
+    const letterCase = String(read('case', 'lower'));
+    const targetFrequency = String(read('targetFrequency', 'medium'));
+    const distractorStrategy = String(read('distractorStrategy', 'similar'));
     
     // Premium Dolu Dolu A4 için Izgara Boyutu
-    const rows = options.gridRows || (difficulty === 'Zor' ? 16 : 14);
-    const cols = options.gridCols || (difficulty === 'Zor' ? 14 : 12);
+    const rows = Number(read('gridRows', 0)) || (difficulty === 'Zor' ? 16 : 14);
+    const cols = Number(read('gridCols', 0)) || (difficulty === 'Zor' ? 14 : 12);
+    const densityMap: Record<string, number> = { low: 0.08, medium: 0.15, high: 0.25 };
+    const targetDensity = densityMap[targetFrequency] ?? 0.15;
 
     const pages: FindLetterPairData[] = [];
 
@@ -39,6 +46,14 @@ export const generateOfflineFindLetterPair = async (options: GeneratorOptions): 
         const pool = VISUALLY_SIMILAR_CHARS.filter(c => c !== char);
         return pool.length > 5 ? pool : [...pool, ...['b','d','p','q','o','a','u','n','m','w']];
     };
+    const getDistractorPool = (char: string) => {
+        if (distractorStrategy === 'random') return turkishAlphabet.split('');
+        if (distractorStrategy === 'mirror') {
+            const mirror = ['b', 'd', 'p', 'q'].filter(c => c !== char);
+            return mirror.length > 0 ? mirror : getSimilars(char);
+        }
+        return getSimilars(char);
+    };
 
     for (let p = 0; p < worksheetCount; p++) {
         const grids = [];
@@ -46,19 +61,15 @@ export const generateOfflineFindLetterPair = async (options: GeneratorOptions): 
         const logicalItemCount = itemCount || (difficulty === 'Zor' ? 1 : 2);
         
         for (let i = 0; i < logicalItemCount; i++) {
-            const pair = (targetPair || (Math.random() > 0.5 ? 'bd' : 'pq')).toLowerCase().substring(0, 2);
+            const pair = (targetPair || (Math.random() > 0.5 ? 'bd' : 'pq')).toLowerCase().padEnd(2, 'd').substring(0, 2);
+            const distractorPool = getDistractorPool(pair[0]);
 
             const matrix = Array.from({ length: rows }, () =>
-                Array.from({ length: cols }, () => {
-                    const pool = (difficulty === 'Zor' || difficulty === 'Uzman' || Math.random() > 0.3)
-                        ? getSimilars(pair[0])
-                        : turkishAlphabet.split('');
-                    return pool[getRandomInt(0, pool.length - 1)];
-                })
+                Array.from({ length: cols }, () => distractorPool[getRandomInt(0, distractorPool.length - 1)])
             );
 
-            // HEDEF YERLEŞTİRME: %15 doluluk oranı (Yoğun tarama için)
-            const countToPlace = Math.floor((rows * cols) * 0.15); 
+            // HEDEF YERLEŞTİRME: targetFrequency ayarına göre doluluk oranı
+            const countToPlace = Math.max(1, Math.floor((rows * cols) * targetDensity));
 
             for (let k = 0; k < countToPlace; k++) {
                 const r = getRandomInt(0, rows - 1);
@@ -68,8 +79,8 @@ export const generateOfflineFindLetterPair = async (options: GeneratorOptions): 
             }
 
             grids.push({
-                grid: matrix.map(row => row.map(cell => options.case === 'upper' ? cell.toLocaleUpperCase('tr') : cell)),
-                targetPair: options.case === 'upper' ? pair.toLocaleUpperCase('tr') : pair
+                grid: matrix.map(row => row.map(cell => letterCase === 'upper' ? cell.toLocaleUpperCase('tr') : cell)),
+                targetPair: letterCase === 'upper' ? pair.toLocaleUpperCase('tr') : pair
             });
         }
         
@@ -80,8 +91,13 @@ export const generateOfflineFindLetterPair = async (options: GeneratorOptions): 
             grids,
             settings: {
                 gridSize: Math.max(rows, cols),
+                gridRows: rows,
+                gridCols: cols,
                 itemCount: logicalItemCount,
                 difficulty: difficulty,
+                letterCase,
+                targetFrequency,
+                distractorStrategy,
                 ultraCompact: true,
                 clinicalFocus: 'Visual Scanning & Interference Control'
             },
@@ -93,25 +109,46 @@ export const generateOfflineFindLetterPair = async (options: GeneratorOptions): 
 
 // ... (Other functions generateOfflineFamilyRelations, generateOfflineFamilyLogicTest, generateOfflineSyllableWordBuilder remain unchanged) ...
 export const generateOfflineFamilyRelations = async (options: GeneratorOptions): Promise<FamilyRelationsData[]> => {
-    const { worksheetCount = 1, difficulty, itemCount = 8 } = options;
+    const cp = (options.customParams || {}) as Record<string, unknown>;
+    const leg = (options.customSettings || {}) as Record<string, unknown>;
+    const read = <T,>(key: string, fallback: T): T =>
+        (cp[key] !== undefined ? cp[key] : (leg[key] !== undefined ? leg[key] : ((options as Record<string, unknown>)[key] !== undefined ? (options as Record<string, unknown>)[key] : fallback))) as T;
+    const worksheetCount = Number(read('worksheetCount', options.worksheetCount ?? 1)) || 1;
+    const difficulty = String(read('difficulty', options.difficulty || 'Orta'));
+    const itemCount = Number(read('itemCount', 8)) || 8;
+    const variant = String(read('variant', 'categorize'));
+    const showImage = read<boolean>('showImage', true) !== false;
     const pages: FamilyRelationsData[] = [];
 
     for (let p = 0; p < worksheetCount; p++) {
         let pool = [...FAMILY_POOL_BASIC];
-        if (difficulty !== 'Başlangıç') pool = [...pool, ...FAMILY_POOL_EXTENDED];
+        if (difficulty !== 'Başlangıç' && difficulty !== 'Kolay') pool = [...pool, ...FAMILY_POOL_EXTENDED];
 
         const selection = shuffle(pool).slice(0, itemCount);
-        const momRelatives = selection.filter(s => s.side === 'mom').map(s => s.label);
-        const dadRelatives = selection.filter(s => s.side === 'dad').map(s => s.label);
+        const momRelatives = variant === 'categorize' ? selection.filter(s => s.side === 'mom').map(s => s.label) : [];
+        const dadRelatives = variant === 'categorize' ? selection.filter(s => s.side === 'dad').map(s => s.label) : [];
+
+        const instruction = variant === 'matching'
+            ? 'Aşağıdaki tanımları doğru akrabalık isimleri ile eşleştirin.'
+            : variant === 'writing'
+            ? 'Aşağıdaki tanımlara uygun akrabalık isimlerini noktalı alanlara kendiniz yazın.'
+            : 'Aşağıdaki tanımları doğru akrabalık isimleri ile eşleştirin ve anne/baba tarafı olarak gruplandırın.';
 
         pages.push({
             title: "Akrabalık İlişkileri Atölyesi",
-            instruction: "Aşağıdaki tanımları doğru akrabalık isimleri ile eşleştirin ve anne/baba tarafı olarak gruplandırın.",
+            instruction,
             pedagogicalNote: 'Akrabalık ilişkileri; sözcük dağarcığı ve aile yapısını anlamlandırma becerisini güçlendirir.',
-            pairs: selection.map(s => ({ definition: s.definition, label: s.label, side: s.side as 'mom' | 'dad' | 'both' | 'none' })),
+            pairs: selection.map(s => ({
+                definition: s.definition,
+                label: variant === 'writing' ? '' : s.label,
+                side: s.side as 'mom' | 'dad' | 'both' | 'none'
+            })),
             momRelatives,
             dadRelatives,
-            difficulty: difficulty || 'Orta'
+            difficulty,
+            variant: variant as 'categorize' | 'matching' | 'writing',
+            showImage,
+            settings: { variant, showImage, difficulty, itemCount },
         });
     }
     return pages;
@@ -212,17 +249,21 @@ export const generateOfflineSyllableWordBuilder = async (options: GeneratorOptio
         ]
     };
 
+    const customParams = (options.customParams || {}) as Record<string, unknown>;
     const [minSyl, maxSyl] = syllableRange.split('-').map(Number);
     const selectedPool = WORD_POOLS[topic as keyof typeof WORD_POOLS] || WORD_POOLS.animals;
     
-    // Hece sayısına göre filtrele
+    // Hece sayısına göre filtrele (boş kalırsa havuza geri dön)
     const filteredWords = selectedPool.filter(w => w.syllables.length >= minSyl && w.syllables.length <= maxSyl);
+    const effectivePool = filteredWords.length > 0 ? filteredWords : selectedPool;
+    if (filteredWords.length > 0 && filteredWords.length < 4) effectivePool.push(...selectedPool.filter(w => !filteredWords.includes(w)));
     
     // Dolu dolu A4 için kelime sayısı
     const finalItemCount = itemCount || (difficulty === 'Zor' ? 8 : difficulty === 'Orta' ? 6 : 4);
+    const showAnswerKey = Boolean(options.showAnswerKey ?? customParams.showAnswerKey ?? (options.customSettings as Record<string, unknown> | undefined)?.showAnswerKey);
     
     return Array.from({ length: worksheetCount || 1 }, () => {
-        const selectedWords = getRandomItems(filteredWords, finalItemCount);
+        const selectedWords = getRandomItems(effectivePool, finalItemCount);
         const syllableBank = shuffle(selectedWords.flatMap(w => w.syllables));
         
         return {
@@ -244,7 +285,7 @@ export const generateOfflineSyllableWordBuilder = async (options: GeneratorOptio
                 syllableRange,
                 itemCount: finalItemCount
             },
-            showAnswerKey: Boolean(options.showAnswerKey ?? (options.customParams as Record<string, unknown> | undefined)?.showAnswerKey ?? (options.customSettings as Record<string, unknown> | undefined)?.showAnswerKey),
+            showAnswerKey,
             pedagogicalNote: 'Hece dedektifi; hece bölme ve kelime oluşturma becerisini güçlendirir.',
         };
     });

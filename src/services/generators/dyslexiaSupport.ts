@@ -55,12 +55,31 @@ export const generateSyllableMasterLabFromAI = async (options: GeneratorOptions)
 
 // Letter-Visual Matching (AI Generator)
 export const generateLetterVisualMatchingFromAI = async (options: GeneratorOptions): Promise<LetterVisualMatchingData[]> => {
-    const { difficulty = 'Orta', itemCount, topic, case: letterCase = 'mixed' } = options;
+    const cp = (options.customParams || {}) as Record<string, unknown>;
+    const leg = (options.customSettings || {}) as Record<string, unknown>;
+    const read = <T,>(key: string, fallback: T): T =>
+        (cp[key] !== undefined ? cp[key] : (leg[key] !== undefined ? leg[key] : ((options as Record<string, unknown>)[key] !== undefined ? (options as Record<string, unknown>)[key] : fallback))) as T;
+    const difficulty = String(read('difficulty', 'Orta'));
+    const itemCount = Number(read('itemCount', 10)) || 10;
+    const topic = read<string | undefined>('topic', undefined);
+    const letterCase = String(read('case', 'upper'));
+    const imageStyle = String(read('imageStyle', 'colorful'));
+    const columnLayout = String(read('columnLayout', '3-col'));
+    const showTracing = read<boolean>('showTracing', true);
+    const fontFamily = String(read('fontFamily', 'Lexend'));
+    const styleRaw = [
+        cp.imageStyle, leg.imageStyle, (options as Record<string, unknown>).imageStyle,
+    ].find(v => v !== undefined);
+    const resolvedStyle = styleRaw !== undefined ? String(styleRaw) : imageStyle;
+    const styleDesc = resolvedStyle === 'bw' ? 'siyah-beyaz boyama stili' : resolvedStyle === 'outline' ? 'sade çizgi (outline) stili' : 'renkli';
 
     const specifics = `
     - KONU/TEMA: ${topic || 'Karma (Hayvanlar, Eşyalar, Meyveler vb.)'}
-    - ADET: ${itemCount || 10} çift (harf-kelime-görsel eşleşmesi).
+    - ADET: ${itemCount} çift (harf-kelime-görsel eşleşmesi).
     - HARF TİPİ: ${letterCase}.
+    - GÖRSEL STİL: ${styleDesc}.
+    - GÖRSEL PROMPT DİLİ: ${columnLayout === '2-col' ? 'geniş 2 sütun' : columnLayout === '4-col' ? 'kompakt 4 sütun' : '3 sütun'} yerleşim için sade arka plan.
+    - İZLEME ÇİZGİSİ: ${showTracing ? 'göster' : 'gösterme'}.
     - ZORLUK: ${difficulty}.
     
     ÜRETİM KURALLARI:
@@ -101,5 +120,22 @@ export const generateLetterVisualMatchingFromAI = async (options: GeneratorOptio
         required: ['title', 'instruction', 'settings', 'pairs']
     };
 
-    return await generateWithSchema(prompt, { type: 'ARRAY', items: singleSchema }) as unknown as LetterVisualMatchingData[];
+    const cols = columnLayout === '2-col' ? 2 : columnLayout === '4-col' ? 4 : 3;
+    const rawResult = await generateWithSchema(prompt, { type: 'ARRAY', items: singleSchema });
+    const pages = (Array.isArray(rawResult) ? rawResult : [rawResult]).filter(
+        (p): p is Record<string, unknown> => Boolean(p) && typeof p === 'object'
+    );
+    return pages.map((p) => ({
+        ...p,
+        settings: {
+            ...(typeof p.settings === 'object' && p.settings ? (p.settings as Record<string, unknown>) : {}),
+            fontFamily,
+            letterCase: (letterCase === 'lower' ? 'lower' : 'upper') as 'upper' | 'lower',
+            showTracing,
+            gridCols: cols,
+            imageStyle: resolvedStyle,
+            columnLayout,
+            itemCount,
+        },
+    })) as unknown as LetterVisualMatchingData[];
 };

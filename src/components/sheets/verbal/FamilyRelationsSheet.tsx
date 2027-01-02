@@ -4,6 +4,7 @@ import { PedagogicalHeader , StandardSheetFooter} from '../common';
 import { EditableText } from '../../Editable';
 
 export const FamilyRelationsSheet = ({ data }: { data: FamilyRelationsData }) => {
+  const variant = (data as unknown as { variant?: string }).variant || 'categorize';
   const shuffledLabels = React.useMemo(() => {
     const arr = [...(data.pairs || [])];
     // Deterministic index-based shuffle (no Math.random in render)
@@ -39,6 +40,7 @@ export const FamilyRelationsSheet = ({ data }: { data: FamilyRelationsData }) =>
             ))}
           </div>
 
+          {variant !== 'writing' && (
           <div className="w-44 print:w-40 space-y-3 print:space-y-1.5">
             <h4 className="text-[8px] font-black text-rose-500 uppercase tracking-widest mb-1 border-b border-rose-100 pb-0.5">
               AKRABALIK ADI
@@ -52,8 +54,28 @@ export const FamilyRelationsSheet = ({ data }: { data: FamilyRelationsData }) =>
               </div>
             ))}
           </div>
+          )}
         </div>
 
+        {variant === 'writing' && (
+          <div className="space-y-3 print:space-y-1.5">
+            <h4 className="text-[8px] font-black text-rose-500 uppercase tracking-widest mb-1 border-b border-rose-100 pb-0.5">
+              CEVAP ALANLARI
+            </h4>
+            {(data.pairs || []).map((pair, idx) => (
+              <div key={idx} className="flex items-center gap-2 print:gap-1">
+                <div className="w-7 h-7 rounded-lg bg-zinc-800 text-white flex items-center justify-center font-black text-xs shrink-0 shadow">
+                  {idx + 1}
+                </div>
+                <div className="flex-1 p-2 print:p-1 bg-white border-2 border-dashed border-zinc-400 rounded-xl font-bold text-sm print:text-xs text-zinc-500">
+                  {pair.label || 'Â…'}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {variant === 'categorize' && (
         <div className="grid grid-cols-2 gap-4 print:gap-2">
           <div className="border-2 border-zinc-800 rounded-2xl overflow-hidden shadow-lg group hover:border-indigo-500 transition-colors">
             <div className="bg-zinc-800 group-hover:bg-indigo-600 text-white p-2 print:p-1 text-center transition-colors">
@@ -87,6 +109,7 @@ export const FamilyRelationsSheet = ({ data }: { data: FamilyRelationsData }) =>
             </div>
           </div>
         </div>
+        )}
       </div>
 
       <div className="mt-auto pt-4 print:pt-1 border-t border-zinc-200 flex justify-between items-center px-3 print:px-1 opacity-30">
